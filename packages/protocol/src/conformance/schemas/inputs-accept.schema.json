@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "inputs-accept.schema.json",
+  "title": "inputs/accept.jsonl: whether a node may push an input to a run, acceptInput",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input"],
+      "properties": {
+        "run": {
+          "$ref": "row.schema.json#/$defs/transitionGiven"
+        },
+        "input": true
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["input"],
+          "properties": {
+            "input": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "$ref": "row.schema.json#/$defs/refusal"
+        }
+      ]
+    }
+  }
+}

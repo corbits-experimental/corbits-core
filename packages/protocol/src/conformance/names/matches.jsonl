@@ -1,0 +1,39 @@
+{"id":"covers-a-name","name":"* covers a name","rules":["name.pattern.every"],"given":{"grammar":"name","pattern":"*","value":"weather"},"answer":true}
+{"id":"covers-a-name-in-segments","name":"* covers a name in segments","rules":["name.pattern.every"],"given":{"grammar":"name","pattern":"*","value":"plugin/coder"},"answer":true}
+{"id":"a-refused-name-is-covered-by-nothing-not-even","name":"a refused name is covered by nothing, not even *","rules":["name.pattern.refused-covers-nothing"],"given":{"grammar":"name","pattern":"*","value":"Weather"},"answer":false}
+{"id":"covers-no-empty-name","name":"* covers no empty name","rules":["name.pattern.refused-covers-nothing"],"given":{"grammar":"name","pattern":"*","value":""},"answer":false}
+{"id":"a-name-covers-itself","name":"a name covers itself","rules":["name.pattern.itself"],"given":{"grammar":"name","pattern":"weather","value":"weather"},"answer":true}
+{"id":"a-name-covers-only-itself","name":"a name covers only itself","rules":["name.pattern.itself"],"given":{"grammar":"name","pattern":"weather","value":"weather-2"},"answer":false}
+{"id":"names-are-compared-byte-for-byte","name":"names are compared byte for byte","rules":["name.same"],"given":{"grammar":"name","pattern":"weather","value":"Weather"},"answer":false}
+{"id":"p-covers-a-name-under-p","name":"P/* covers a name under P","rules":["name.pattern.under"],"given":{"grammar":"name","pattern":"plugin/*","value":"plugin/coder"},"answer":true}
+{"id":"p-covers-a-name-deeper-under-p","name":"P/* covers a name deeper under P","rules":["name.pattern.under"],"given":{"grammar":"name","pattern":"plugin/*","value":"plugin/coder/review"},"answer":true}
+{"id":"p-never-covers-p","name":"P/* never covers P","rules":["name.pattern.under"],"given":{"grammar":"name","pattern":"plugin/*","value":"plugin"},"answer":false}
+{"id":"p-never-covers-a-name-under-one-that-p-only-begins","name":"P/* never covers a name under one that P only begins","rules":["name.pattern.under"],"given":{"grammar":"name","pattern":"plugin/*","value":"plugins/coder"},"answer":false}
+{"id":"p-under-segments-never-covers-p","name":"P/* under segments never covers P","rules":["name.pattern.under"],"given":{"grammar":"name","pattern":"plugin/coder/*","value":"plugin/coder"},"answer":false}
+{"id":"a-refused-pattern-covers-nothing-in-segment-wildcard","name":"a refused pattern covers nothing: in-segment wildcard","rules":["name.pattern.refused-covers-nothing"],"given":{"grammar":"name","pattern":"coder*","value":"coder-2"},"answer":false}
+{"id":"a-refused-pattern-covers-nothing-wildcard-before-the-last","name":"a refused pattern covers nothing: wildcard before the last","rules":["name.pattern.refused-covers-nothing"],"given":{"grammar":"name","pattern":"plugin/*/review","value":"plugin/x/review"},"answer":false}
+{"id":"covers-any-word","name":"* covers any word","rules":["name.word.pattern"],"given":{"grammar":"word","pattern":"*","value":"agent:weather"},"answer":true}
+{"id":"covers-a-pooled-word","name":"* covers a pooled word","rules":["name.word.pattern"],"given":{"grammar":"word","pattern":"*","value":"director:weather@lab"},"answer":true}
+{"id":"a-malformed-word-is-covered-by-no-pattern-not-even","name":"a malformed word is covered by no pattern, not even *","rules":["name.word.malformed-uncovered"],"given":{"grammar":"word","pattern":"*","value":"weather"},"answer":false}
+{"id":"a-kind-s-covers-its-words","name":"a kind's * covers its words","rules":["name.word.kinds"],"given":{"grammar":"word","pattern":"agent:*","value":"agent:weather"},"answer":true}
+{"id":"a-kind-s-covers-no-other-kind","name":"a kind's * covers no other kind","rules":["name.word.kinds"],"given":{"grammar":"word","pattern":"agent:*","value":"workflow:weather"},"answer":false}
+{"id":"an-agent-pattern-under-a-name","name":"an agent pattern under a name","rules":["name.word.kinds"],"given":{"grammar":"word","pattern":"agent:plugin/*","value":"agent:plugin/coder"},"answer":true}
+{"id":"an-agent-pattern-under-a-name-never-covers-the-name","name":"an agent pattern under a name never covers the name","rules":["name.word.kinds"],"given":{"grammar":"word","pattern":"agent:plugin/*","value":"agent:plugin"},"answer":false}
+{"id":"a-director-word-covers-itself","name":"a director word covers itself","rules":["name.word.kinds"],"given":{"grammar":"word","pattern":"director:weather","value":"director:weather"},"answer":true}
+{"id":"a-pattern-without-covers-no-pooled-word","name":"a pattern without @ covers no pooled word","rules":["name.word.pattern.pool"],"given":{"grammar":"word","pattern":"director:weather","value":"director:weather@lab"},"answer":false}
+{"id":"director-covers-no-pooled-word","name":"director:* covers no pooled word","rules":["name.word.pattern.pool"],"given":{"grammar":"word","pattern":"director:*","value":"director:weather@lab"},"answer":false}
+{"id":"director-covers-an-unpooled-word","name":"director:* covers an unpooled word","rules":["name.word.pattern.pool"],"given":{"grammar":"word","pattern":"director:*","value":"director:weather"},"answer":true}
+{"id":"covers-every-pool","name":"@* covers every pool","rules":["name.word.pattern.pool"],"given":{"grammar":"word","pattern":"director:*@*","value":"director:weather@lab"},"answer":true}
+{"id":"covers-no-unpooled-word","name":"@* covers no unpooled word","rules":["name.word.pattern.pool"],"given":{"grammar":"word","pattern":"director:*@*","value":"director:weather"},"answer":false}
+{"id":"p-covers-pools-under-p","name":"@P/* covers pools under P","rules":["name.word.pattern.pool"],"given":{"grammar":"word","pattern":"director:weather@lab/*","value":"director:weather@lab/gpu"},"answer":true}
+{"id":"p-never-covers-pool-p","name":"@P/* never covers pool P","rules":["name.word.pattern.pool"],"given":{"grammar":"word","pattern":"director:weather@lab/*","value":"director:weather@lab"},"answer":false}
+{"id":"a-pool-covers-itself","name":"a pool covers itself","rules":["name.word.pattern.pool"],"given":{"grammar":"word","pattern":"director:*@lab","value":"director:coder@lab"},"answer":true}
+{"id":"a-pool-covers-only-itself","name":"a pool covers only itself","rules":["name.word.pattern.pool"],"given":{"grammar":"word","pattern":"director:*@lab","value":"director:coder@lab-2"},"answer":false}
+{"id":"tool-covers-every-tool","name":"tool:* covers every tool","rules":["name.word.kinds"],"given":{"grammar":"word","pattern":"tool:*","value":"tool:read_file"},"answer":true}
+{"id":"a-tool-covers-itself","name":"a tool covers itself","rules":["name.word.kinds"],"given":{"grammar":"word","pattern":"tool:read_file","value":"tool:read_file"},"answer":true}
+{"id":"a-tool-covers-no-tool-it-begins","name":"a tool covers no tool it begins","rules":["name.word.kinds"],"given":{"grammar":"word","pattern":"tool:read","value":"tool:read_file"},"answer":false}
+{"id":"a-refused-tool-pattern-covers-nothing","name":"a refused tool pattern covers nothing","rules":["name.pattern.refused-covers-nothing"],"given":{"grammar":"word","pattern":"tool:lookup_*","value":"tool:lookup_order"},"answer":false}
+{"id":"run-covers-every-run","name":"run:* covers every run","rules":["name.word.kinds"],"given":{"grammar":"word","pattern":"run:*","value":"run:run-7"},"answer":true}
+{"id":"a-run-covers-only-itself","name":"a run covers only itself","rules":["name.word.kinds"],"given":{"grammar":"word","pattern":"run:run-7","value":"run:run-8"},"answer":false}
+{"id":"a-kind-of-the-caller-s-own-covers-its-words","name":"a kind of the caller's own covers its words","rules":["name.word.kinds"],"given":{"grammar":"word","pattern":"doc:*","value":"doc:report:2026"},"answer":true}
+{"id":"a-refused-agent-pattern-covers-nothing","name":"a refused agent pattern covers nothing","rules":["name.pattern.refused-covers-nothing"],"given":{"grammar":"word","pattern":"agent:coder*","value":"agent:coder-2"},"answer":false}

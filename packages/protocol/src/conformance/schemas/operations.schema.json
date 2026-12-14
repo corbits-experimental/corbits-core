@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "operations.schema.json",
+  "title": "A line of ports/operations.jsonl: an operation, who calls it and how it is carried",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["operation", "caller", "kind"],
+  "properties": {
+    "operation": {
+      "type": "string",
+      "pattern": "^[a-z-]+\\.[a-z-]+$"
+    },
+    "caller": {
+      "enum": ["executor", "node"]
+    },
+    "kind": {
+      "enum": ["unary", "held", "bytes-in", "bytes-out"]
+    }
+  }
+}

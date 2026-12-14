@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "access-decision.schema.json",
+  "title": "adapters/access-*.jsonl: a policy as the adapter takes it, a request and the run's principal, and the decision",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["request"],
+      "properties": {
+        "rules": { "type": "array", "items": { "type": "object" } },
+        "cedar": {
+          "type": "object",
+          "required": ["policies"],
+          "properties": { "policies": { "type": "string" } }
+        },
+        "now": {
+          "type": "string",
+          "description": "The clock a rule's expiry and time window are read against."
+        },
+        "principal": { "type": "string", "minLength": 1 },
+        "request": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["agent", "action", "resource"],
+          "properties": {
+            "agent": { "type": "string" },
+            "action": { "type": "string" },
+            "resource": { "type": "string" },
+            "context": { "type": "object" }
+          }
+        }
+      }
+    },
+    "answer": {
+      "anyOf": [
+        { "$ref": "transcript.schema.json#/$defs/failure" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["decision"],
+          "properties": {
+            "decision": { "enum": ["allow", "deny", "ask"] },
+            "matched": true,
+            "reason": { "type": "string" }
+          }
+        }
+      ]
+    }
+  }
+}

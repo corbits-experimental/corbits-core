@@ -1,0 +1,88 @@
+{
+  "id": "outcome-carries-intent",
+  "rule": "an issue that names its intentId is recorded under that id, and the outcome cause carries the intent it answers beside the outcome's event",
+  "rules": ["director.intent-id.honoured", "director.cause.outcome-intent"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": { "type": "started" },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "tools",
+            "op": "list",
+            "input": {},
+            "intentId": "mine"
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "event": {
+            "seq": 4,
+            "kind": "outcome.tools.list",
+            "data": { "intentId": "mine" }
+          },
+          "intent": {
+            "seq": 3,
+            "kind": "intent.tools.list",
+            "data": { "intentId": "mine", "input": {} }
+          }
+        },
+        "commands": [{ "type": "complete" }]
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "calls": { "mine": { "answer": { "ok": true, "output": { "tools": [] } } } },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 5 } }],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "intent.tools.list",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": { "intentId": "mine", "input": {} }
+      },
+      {
+        "seq": 4,
+        "kind": "outcome.tools.list",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 3,
+        "data": {
+          "intentId": "mine",
+          "result": { "ok": true, "output": { "tools": [] } }
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "run.completed",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 4,
+        "data": {}
+      }
+    ]
+  }
+}

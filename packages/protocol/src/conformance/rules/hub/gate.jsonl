@@ -1,0 +1,4 @@
+{"id":"gate.answered-by.http","says":"Over HTTP, `POST /runs/:id/gates/:gateId/answer` `GateAnswer` answers 202 (an `input.answer`). The client: `answer(gate, answer)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"gate.open-gates.http","says":"Over HTTP, `GET /gates` `?runId&label.<name>` answers `OpenGate[]`: each a `GateView` with `runId`, `parentRunId?`, `directorRef`. The client: `gates({ runId?, labels? })`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"gate.check.refused.not-open.http","says":"Over HTTP, `POST /runs/:id/gates/:gateId/answer`, the `detail` saying `no open gate` answers 404 `not found`. The client: `answer(gate, answer)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"gate.check.refused.unfit.http","says":"Over HTTP, `POST /runs/:id/gates/:gateId/answer` answers 400. The client: `answer(gate, answer)`.","role":"hub","level":"must","binds":"protocol"}

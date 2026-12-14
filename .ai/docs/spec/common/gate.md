@@ -1,0 +1,64 @@
+# Every role: gate
+
+Generated from the rule records. Do not edit. Protocol 0.47.0.
+
+## Contents
+
+- [gate.type](#gatetype)
+- [gate.request](#gaterequest)
+- [gate.reason-expires](#gatereason-expires)
+- [gate.answered-by](#gateanswered-by)
+- [gate.result-content](#gateresult-content)
+- [gate.stays-open](#gatestays-open)
+- [gate.ref](#gateref)
+
+## gate.type
+
+<a id="gate.type"></a>
+**gate.type** · MUST · rows — `GateType = "approval" | "answer"`.
+
+## gate.request
+
+<a id="gate.request"></a>
+**gate.request** · MUST · unchecked — A gate's `request` is what the person answering sees, any JSON value, shaped by whatever opened the gate and never read by the protocol.
+
+## gate.reason-expires
+
+<a id="gate.reason-expires"></a>
+**gate.reason-expires** · MUST · rows — `reason` says why the gate was opened (an access port's reason for asking) and `expiresAt` until when its opener means to wait; the protocol reads neither.
+
+## gate.answered-by
+
+<a id="gate.answered-by"></a>
+**gate.answered-by** · MUST · unchecked — A gate is answered by the input `input.answer`, carrying the `gateId` and a `GateAnswer`:
+
+```ts
+type GateAnswer = {
+  decision?: "approved" | "denied"; // answers an approval gate
+  content?: ResultContent; // answers an answer gate: the call's or step's result
+  reason?: string; // why, in the answerer's words
+  principal?: string; // who answered: a principal id
+  sigs?: Sigs; // what `principal` signed ("Signatures")
+};
+```
+
+## gate.result-content
+
+<a id="gate.result-content"></a>
+**gate.result-content** · MUST · types — The blocks are those a `tool_result` block holds: text, image, audio, video, document.
+
+Type: [`ResultContent`](../../EXPORTS.md)
+
+Why: an attachment in an answer reaches the model as a media block, not as text.
+
+## gate.stays-open
+
+<a id="gate.stays-open"></a>
+**gate.stays-open** · MUST · rows — A gate the director does not clear stays open for another answer.
+
+## gate.ref
+
+<a id="gate.ref"></a>
+**gate.ref** · MUST · types
+
+Type: [`GateRef`](../../EXPORTS.md)

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "blobs-sizes.schema.json",
+  "title": "blobs/sizes.jsonl: a value's JCS, its UTF-8 size and whether it spills, from its raw JSON text",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["raw"],
+      "properties": {
+        "raw": {
+          "type": "string"
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jcs", "bytes", "spills"],
+      "properties": {
+        "jcs": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "spills": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

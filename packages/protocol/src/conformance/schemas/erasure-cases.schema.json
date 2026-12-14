@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "erasure-cases.schema.json",
+  "title": "erasure/cases.jsonl: an erasure on a node over a world a test builds (harness: each name is a fixture)",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "required": ["node"],
+      "properties": {
+        "node": {
+          "enum": ["local", "hub"]
+        }
+      }
+    },
+    "answer": true
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "golden.schema.json",
+  "title": "A line of a golden log: one event, as the published schema has it",
+  "$ref": "../../../schema/protocol.schema.json#/$defs/Event"
+}

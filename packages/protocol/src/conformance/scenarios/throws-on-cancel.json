@@ -1,0 +1,67 @@
+{
+  "id": "throws-on-cancel",
+  "rule": "a decide that throws on a cancel still ends the run cancelled",
+  "rules": [
+    "exec.cancel.wins",
+    "scenario.entry.envelope",
+    "scenario.entry.appended-id"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      { "cause": { "type": "started" }, "commands": [] },
+      {
+        "cause": { "type": "input", "event": { "data": { "inputId": "c1" } } },
+        "throws": "decide blew up"
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "steps": [
+    { "run": "a", "result": { "status": "idle", "head": 2 } },
+    {
+      "push": {
+        "kind": "input.cancel",
+        "data": { "inputId": "c1", "reason": "stop", "origin": "operator" }
+      }
+    },
+    { "run": "a", "result": { "status": "done", "head": 4 } }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "input.cancel",
+        "actor": { "executorId": "a", "lease": 3 },
+        "data": { "inputId": "c1", "reason": "stop", "origin": "operator" }
+      },
+      {
+        "seq": 4,
+        "kind": "run.cancelled",
+        "actor": { "executorId": "a", "lease": 3 },
+        "cause": 3,
+        "data": {}
+      }
+    ]
+  }
+}

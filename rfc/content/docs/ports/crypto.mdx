@@ -1,0 +1,84 @@
+---
+title: Crypto
+description: Makes keys, signs, verifies, and encrypts a value for one recipient, in one fixed format.
+---
+
+The crypto port makes keys, signs and verifies with Ed25519, and seals and opens envelopes with X25519. To seal is to encrypt a value so that only the holder of one private key can read it. Adapters use this port, for example to seal a credential or to sign a message, and so does the hub. No director asks for it.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+|                   | Interchange                                                                         | Corbits Core                                     |
+| ----------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Where keys are    | `CryptoProvider` in `@intx/types` holds one instance's Ed25519 private key.         | `Crypto` takes keys per call, as strings.        |
+| Signature formats | Raw and SSH (`signSSH`). `@intx/crypto` adds PGP signatures.                        | One raw Ed25519 signature format. No SSH or PGP. |
+| Sealing           | None. The hub sends credentials to the sidecar decrypted.                           | X25519 sealed envelopes.                         |
+| Who uses it       | `@intx/mime`, `@intx/storage-isogit`, `@intx/mail-memory` and `@intx/hub-sessions`. | Adapters and the hub.                            |
+
+</Accordion>
+</Accordions>
+
+## Shape
+
+```ts
+interface Crypto {
+  generateSigningKeyPair(signal?): Promise<KeyPair>; // Ed25519
+  generateSealingKeyPair(signal?): Promise<KeyPair>; // X25519
+  sign(req: SignRequest, signal?): Promise<Uint8Array>;
+  verify(req: VerifyRequest, signal?): Promise<boolean>;
+  seal(req: SealRequest, signal?): Promise<string>;
+  open(req: OpenRequest, signal?): Promise<Uint8Array>;
+}
+type KeyPair = { publicKey: string; privateKey: string };
+type SignRequest = { privateKey: string; content: Uint8Array };
+type VerifyRequest = {
+  publicKey: string;
+  content: Uint8Array;
+  signature: Uint8Array;
+};
+type SealRequest = {
+  recipientPublicKey: string;
+  plaintext: Uint8Array;
+  aad: string;
+};
+type OpenRequest = { privateKey: string; envelope: string; aad: string };
+```
+
+The requests are types only, not schemas. They carry bytes and never cross a wire.
+
+## Principles
+
+**Every adapter uses the same formats.** A signature made by one adapter verifies in another, and an envelope sealed by one opens in another, because every adapter MUST produce and accept exactly the formats below.
+
+**The port holds no key.** Every call is given the key it uses. Where a private key is kept is the caller's concern.
+
+**An envelope is bound to its recipient and its purpose.** `seal` takes the recipient's public key and an `aad` string, and `open` rejects on a wrong key or a wrong `aad`. An envelope made for one recipient or one use cannot be opened as another.
+
+## Formats
+
+| item                           | format                                                                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| public key                     | base64 of the raw key, 32 bytes for both curves                                                                                                               |
+| private key                    | base64 of its PKCS#8 encoding                                                                                                                                 |
+| envelope key                   | ephemeral X25519 pair, HKDF-SHA256 over the shared secret, salt = the ephemeral public key's raw bytes, info `"intx-seal-v1"`, giving an AES-256-GCM key      |
+| envelope                       | base64 of `ephemeralPublicKey (32) \|\| iv (12) \|\| ciphertext`, random 12-byte iv, `aad` (UTF-8) as additional data, ciphertext ends in the 16-byte GCM tag |
+| `aad` of a credential envelope | the recipient public key string                                                                                                                               |
+| `envelopeHash`                 | lowercase hex SHA-256 of the UTF-8 envelope string                                                                                                            |
+
+## Failures
+
+`open` rejects on a wrong key or `aad`. An aborted call rejects with an `AbortError`.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Example adapters and conformance">
+
+| Adapter   | Backing                      | In Interchange                 |
+| --------- | ---------------------------- | ------------------------------ |
+| WebCrypto | WebCrypto Ed25519 and X25519 | `@intx/crypto`, without X25519 |
+| OpenSSL   | `libcrypto`                  | none                           |
+| BoringSSL | `libcrypto`                  | none                           |
+
+6 cases in `cryptoCases`: distinct key pairs in the key formats, signatures bound to content and key, envelopes bound to key and `aad` with the specified layout, and abort.
+
+</Accordion>
+</Accordions>

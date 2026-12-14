@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "report.schema.json",
+  "title": "A line of a row runner's report: the header, one row's result, or the summary",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["report", "corpus", "implementation", "attachment"],
+      "properties": {
+        "report": {
+          "const": 1
+        },
+        "corpus": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["format", "protocol"],
+          "properties": {
+            "format": {
+              "const": 1
+            },
+            "protocol": {
+              "type": "string"
+            }
+          }
+        },
+        "implementation": {
+          "type": "string"
+        },
+        "attachment": {
+          "enum": ["in-process", "stdio"]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["row", "rules", "result"],
+      "properties": {
+        "row": {
+          "type": "string"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "row.schema.json#/$defs/citation"
+          }
+        },
+        "result": {
+          "enum": ["pass", "fail", "skipped"]
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary"],
+      "properties": {
+        "summary": {
+          "type": "object"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "integrity-verify-log.schema.json",
+  "title": "integrity/verify-log.jsonl: a whole log judged by a reader of the schemes given and, when given, only trusted keys, verifyLog; a refusal by the seq it names",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemes", "events"],
+      "properties": {
+        "schemes": {
+          "type": "array",
+          "items": {
+            "enum": ["fnv1a64"]
+          }
+        },
+        "trusted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "type": "array"
+        }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ok", "scheme", "signers"],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "scheme": {
+              "type": "string"
+            },
+            "signers": {
+              "type": "array",
+              "items": {
+                "type": ["string", "null"]
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ok", "seq"],
+          "properties": {
+            "ok": {
+              "const": false
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        }
+      ]
+    }
+  }
+}

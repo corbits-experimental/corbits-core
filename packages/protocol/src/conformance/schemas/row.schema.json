@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "row.schema.json",
+  "title": "A pure row: its stable id, its name, the rules it cites, what the function is given and what it must answer",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "rules", "given", "answer"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Unique in its file and never changed once written; reports name the row by it."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the row shows, for a reader; never compared."
+    },
+    "rules": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "row.schema.json#/$defs/citation"
+      },
+      "description": "Literal rule ids; a case of a rule as rule.id#caseKey."
+    },
+    "label": {
+      "enum": [
+        "kind",
+        "closed",
+        "causation",
+        "input-id",
+        "integer",
+        "name",
+        "null",
+        "depth",
+        "coverage"
+      ],
+      "description": "A parse row's group where it pins no one rule (fixture.parse.rule)."
+    },
+    "requires": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z-]*$"
+      },
+      "description": "Optional capabilities a runner must offer, else the row is skipped."
+    },
+    "given": true,
+    "answer": true
+  },
+  "$defs": {
+    "citation": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*(?:#[a-z0-9]+(?:-[a-z0-9]+)*)?$"
+    },
+    "refusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["refused"],
+      "properties": {
+        "refused": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code"],
+          "properties": {
+            "code": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "hex": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{2})*$"
+    },
+    "hexGiven": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hex"],
+      "properties": {
+        "hex": {
+          "$ref": "#/$defs/hex"
+        }
+      }
+    },
+    "transitionGiven": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["events"],
+      "properties": {
+        "log": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "description": "A golden log, golden/<log>.jsonl"
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "events": {
+          "type": "array"
+        }
+      }
+    }
+  }
+}

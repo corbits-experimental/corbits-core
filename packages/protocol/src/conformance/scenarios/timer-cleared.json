@@ -1,0 +1,110 @@
+{
+  "id": "timer-cleared",
+  "rule": "a timer's firing that loses to timer.cleared is acked unrecorded, never decided on",
+  "rules": [
+    "timer.stale.unheld",
+    "input.pulled#stale-firing",
+    "scenario.end.read"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": { "type": "started" },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "timer.set",
+              "data": { "timerId": "t1", "at": "2026-01-01T00:00:00.000Z" }
+            }
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": { "data": { "inputId": "in-1" } }
+        },
+        "commands": [
+          {
+            "type": "append",
+            "event": { "kind": "timer.cleared", "data": { "timerId": "t1" } }
+          }
+        ]
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "steps": [
+    { "run": "a", "result": { "status": "idle", "head": 3 } },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "in-1",
+          "signalName": "n",
+          "signalId": "sig-in-1",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "push": {
+        "kind": "input.timer",
+        "data": { "inputId": "_timer-t1", "timerId": "t1" }
+      }
+    },
+    { "run": "a", "result": { "status": "idle", "head": 5 } }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "timer.set",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "timerId": "t1", "at": "2026-01-01T00:00:00.000Z" }
+      },
+      {
+        "seq": 4,
+        "kind": "input.signal",
+        "actor": { "executorId": "a", "lease": 3 },
+        "data": {
+          "inputId": "in-1",
+          "signalName": "n",
+          "signalId": "sig-in-1",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "timer.cleared",
+        "actor": { "executorId": "a", "lease": 3 },
+        "cause": 4,
+        "data": { "timerId": "t1" }
+      }
+    ],
+    "inbox": []
+  }
+}

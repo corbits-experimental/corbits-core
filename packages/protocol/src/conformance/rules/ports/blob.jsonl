@@ -1,0 +1,1 @@
+{"id":"blob.bytes.not-held.http","says":"Over HTTP, an executor's `log-store.append` answers 409 `blob not held`. So does a start, an input or an answer naming bytes the run does not hold at the size it states.","role":"hub","level":"must","binds":"protocol"}

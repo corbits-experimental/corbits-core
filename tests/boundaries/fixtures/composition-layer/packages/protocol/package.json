@@ -1,0 +1,6 @@
+{
+  "name": "@corbits-experimental/core-protocol",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

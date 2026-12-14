@@ -1,0 +1,219 @@
+{
+  "id": "sidecars-stopped-at-end",
+  "rule": "the batch that holds a run's terminal event ends, after it, with an intent.isolation.stop the director did not issue for each sidecar the isolation view holds live then, and none for one already stopped; its intent id is stop-<fnv1a64(sidecarId)>",
+  "rules": [
+    "ending.sidecars.stopped",
+    "ending.sidecars.intent-id",
+    "intent.ended.only-stops"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": { "type": "started" },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "isolation",
+            "op": "start",
+            "input": { "spec": {} },
+            "intentId": "a"
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": { "data": { "intentId": "a" } }
+        },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "isolation",
+            "op": "start",
+            "input": { "spec": {} },
+            "intentId": "b"
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": { "data": { "intentId": "b" } }
+        },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "isolation",
+            "op": "stop",
+            "input": { "sidecarId": "sc-1" },
+            "intentId": "own-stop"
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": { "data": { "intentId": "own-stop" } }
+        },
+        "commands": [{ "type": "complete" }]
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "calls": {
+    "a": {
+      "answer": {
+        "ok": true,
+        "output": { "sidecarId": "sc-1", "publicKey": "pk-1" }
+      }
+    },
+    "b": {
+      "answer": {
+        "ok": true,
+        "output": { "sidecarId": "sc-2", "publicKey": "pk-2" }
+      }
+    },
+    "own-stop": { "answer": { "ok": true, "output": {} } },
+    "stop-f85eb918b5f20b18": { "answer": { "ok": true, "output": {} } }
+  },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 11 } }],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "intent.isolation.start",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": { "intentId": "a", "input": { "spec": {} } }
+      },
+      {
+        "seq": 4,
+        "kind": "outcome.isolation.start",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 3,
+        "data": {
+          "intentId": "a",
+          "result": {
+            "ok": true,
+            "output": { "sidecarId": "sc-1", "publicKey": "pk-1" }
+          }
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "intent.isolation.start",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": { "intentId": "b", "input": { "spec": {} } }
+      },
+      {
+        "seq": 6,
+        "kind": "outcome.isolation.start",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 5,
+        "data": {
+          "intentId": "b",
+          "result": {
+            "ok": true,
+            "output": { "sidecarId": "sc-2", "publicKey": "pk-2" }
+          }
+        }
+      },
+      {
+        "seq": 7,
+        "kind": "intent.isolation.stop",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": { "intentId": "own-stop", "input": { "sidecarId": "sc-1" } }
+      },
+      {
+        "seq": 8,
+        "kind": "outcome.isolation.stop",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 7,
+        "data": {
+          "intentId": "own-stop",
+          "result": { "ok": true, "output": {} }
+        }
+      },
+      {
+        "seq": 9,
+        "kind": "run.completed",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 8,
+        "data": {}
+      },
+      {
+        "seq": 10,
+        "kind": "intent.isolation.stop",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": {
+          "intentId": "stop-f85eb918b5f20b18",
+          "input": { "sidecarId": "sc-2" }
+        }
+      },
+      {
+        "seq": 11,
+        "kind": "outcome.isolation.stop",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 10,
+        "data": {
+          "intentId": "stop-f85eb918b5f20b18",
+          "result": { "ok": true, "output": {} }
+        }
+      }
+    ],
+    "calls": [
+      {
+        "executor": "a",
+        "port": "isolation",
+        "op": "start",
+        "intentId": "a",
+        "input": { "spec": {} },
+        "aborted": false
+      },
+      {
+        "executor": "a",
+        "port": "isolation",
+        "op": "start",
+        "intentId": "b",
+        "input": { "spec": {} },
+        "aborted": false
+      },
+      {
+        "executor": "a",
+        "port": "isolation",
+        "op": "stop",
+        "intentId": "own-stop",
+        "input": { "sidecarId": "sc-1" },
+        "aborted": false
+      },
+      {
+        "executor": "a",
+        "port": "isolation",
+        "op": "stop",
+        "intentId": "stop-f85eb918b5f20b18",
+        "input": { "sidecarId": "sc-2" },
+        "aborted": false
+      }
+    ]
+  }
+}

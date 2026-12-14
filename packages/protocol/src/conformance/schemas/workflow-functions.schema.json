@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workflow-functions.schema.json",
+  "title": "workflow/functions.jsonl: what a function stub answers its arguments",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stub", "args"],
+      "properties": {
+        "stub": { "$ref": "workflow-function.schema.json" },
+        "args": { "type": "array" }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "returns": true,
+        "throws": {
+          "description": "The message it throws: a string, or $any where the stub does not say one."
+        }
+      }
+    }
+  }
+}

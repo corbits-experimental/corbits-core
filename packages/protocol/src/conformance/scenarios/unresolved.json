@@ -1,0 +1,52 @@
+{
+  "id": "unresolved",
+  "rule": "a run that has not ended whose ref nothing resolves is unresolved: nothing is written and no lease is taken, so the next executor's lease is the first after the node's",
+  "rules": [
+    "scenario.executor.made",
+    "scenario.executor.directors",
+    "exec.resolve.unresolved"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      { "cause": { "type": "started" }, "commands": [{ "type": "complete" }] }
+    ]
+  },
+  "executors": { "a": { "resolves": false }, "b": {} },
+  "steps": [
+    { "run": "a", "result": { "status": "unresolved", "head": 1 } },
+    { "run": "b", "result": { "status": "done", "head": 3 } }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "b", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "run.completed",
+        "actor": { "executorId": "b", "lease": 2 },
+        "cause": 1,
+        "data": {}
+      }
+    ],
+    "releases": [{ "executor": "b", "unfinished": false }]
+  }
+}

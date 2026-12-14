@@ -1,0 +1,250 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error",
+    "pedantic": "error"
+  },
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/explicit-module-boundary-types": "error",
+    "import/no-cycle": "error",
+    "import/no-default-export": "error",
+    "no-unused-vars": [
+      "error",
+      {
+        "ignoreUsingDeclarations": true,
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "caughtErrorsIgnorePattern": "^_",
+        "destructuredArrayIgnorePattern": "^_"
+      }
+    ],
+    "no-redeclare": "off"
+  },
+  "overrides": [
+    {
+      "files": [
+        "packages/protocol/src/internal/**",
+        "packages/executor/src/internal/**"
+      ],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "Date",
+            "message": "decision code takes the time as a fact (a Clock or `now`); read it only in ambient.ts"
+          },
+          {
+            "name": "performance",
+            "message": "decision code takes the time as a fact (a Clock or `now`); read it only in ambient.ts"
+          },
+          {
+            "name": "setTimeout",
+            "message": "decision code answers how long to wait; wait only in ambient.ts or an allow-listed shell"
+          },
+          {
+            "name": "setInterval",
+            "message": "decision code answers how long to wait; wait only in ambient.ts or an allow-listed shell"
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "crypto",
+            "property": "randomUUID",
+            "message": "decision code takes its ids and random bytes as facts; mint them only in ambient.ts"
+          },
+          {
+            "object": "crypto",
+            "property": "getRandomValues",
+            "message": "decision code takes its ids and random bytes as facts; mint them only in ambient.ts"
+          },
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "decision code takes its ids and random bytes as facts; mint them only in ambient.ts"
+          }
+        ],
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "node:timers/promises",
+                "message": "decision code answers how long to wait; wait only in ambient.ts or an allow-listed shell"
+              },
+              {
+                "name": "node:timers",
+                "message": "decision code answers how long to wait; wait only in ambient.ts or an allow-listed shell"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/hub/src/internal/**", "packages/sdk/src/internal/**"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "performance",
+            "message": "decision code takes the time as a fact (a Clock or `now`); read it only in ambient.ts"
+          },
+          {
+            "name": "setTimeout",
+            "message": "decision code answers how long to wait; wait only in ambient.ts or an allow-listed shell"
+          },
+          {
+            "name": "setInterval",
+            "message": "decision code answers how long to wait; wait only in ambient.ts or an allow-listed shell"
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Date",
+            "property": "now",
+            "message": "decision code takes the time as a fact (a Clock or `now`); read it only in ambient.ts"
+          },
+          {
+            "object": "crypto",
+            "property": "randomUUID",
+            "message": "decision code takes its ids and random bytes as facts; mint them only in ambient.ts"
+          },
+          {
+            "object": "crypto",
+            "property": "getRandomValues",
+            "message": "decision code takes its ids and random bytes as facts; mint them only in ambient.ts"
+          },
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "decision code takes its ids and random bytes as facts; mint them only in ambient.ts"
+          }
+        ],
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "node:timers/promises",
+                "message": "decision code answers how long to wait; wait only in ambient.ts or an allow-listed shell"
+              },
+              {
+                "name": "node:timers",
+                "message": "decision code answers how long to wait; wait only in ambient.ts or an allow-listed shell"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/*/src/internal/ambient.ts"],
+      "rules": {
+        "no-restricted-globals": "off",
+        "no-restricted-properties": "off",
+        "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": ["packages/protocol/src/internal/clock.ts"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "performance",
+            "message": "decision code takes the time as a fact (a Clock or `now`); read it only in ambient.ts"
+          },
+          {
+            "name": "setTimeout",
+            "message": "decision code answers how long to wait; wait only in ambient.ts or an allow-listed shell"
+          },
+          {
+            "name": "setInterval",
+            "message": "decision code answers how long to wait; wait only in ambient.ts or an allow-listed shell"
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/protocol/src/internal/transport/websocket.ts"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "Date",
+            "message": "decision code takes the time as a fact (a Clock or `now`); read it only in ambient.ts"
+          },
+          {
+            "name": "performance",
+            "message": "decision code takes the time as a fact (a Clock or `now`); read it only in ambient.ts"
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/executor/src/internal/lease.ts"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "Date",
+            "message": "decision code takes the time as a fact (a Clock or `now`); read it only in ambient.ts"
+          },
+          {
+            "name": "performance",
+            "message": "decision code takes the time as a fact (a Clock or `now`); read it only in ambient.ts"
+          },
+          {
+            "name": "setTimeout",
+            "message": "decision code answers how long to wait; wait only in ambient.ts or an allow-listed shell"
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/hub/src/internal/appends.ts"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "performance",
+            "message": "decision code takes the time as a fact (a Clock or `now`); read it only in ambient.ts"
+          },
+          {
+            "name": "setInterval",
+            "message": "decision code answers how long to wait; wait only in ambient.ts or an allow-listed shell"
+          }
+        ]
+      }
+    },
+    {
+      "files": ["examples/*/*.ts"],
+      "rules": {
+        "no-inline-comments": "off",
+        "require-await": "off",
+        "import/max-dependencies": "off"
+      }
+    },
+    {
+      "files": ["rfc/*.config.ts"],
+      "rules": { "import/no-default-export": "off" }
+    },
+    {
+      "files": ["rfc/src/routes/**"],
+      "rules": { "no-underscore-dangle": "off" }
+    }
+  ],
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/.tsbuild/**",
+    "tests/boundaries/fixtures/**",
+    "spikes/**"
+  ]
+}

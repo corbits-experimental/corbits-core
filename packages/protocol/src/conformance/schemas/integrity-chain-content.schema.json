@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "integrity-chain-content.schema.json",
+  "title": "integrity/chain-content.jsonl: what a chain covers of an event, chainContent",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event"],
+      "properties": {
+        "event": {
+          "type": "object"
+        }
+      }
+    },
+    "answer": {
+      "type": "object"
+    }
+  }
+}

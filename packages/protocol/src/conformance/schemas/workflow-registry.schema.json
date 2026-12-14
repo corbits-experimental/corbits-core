@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workflow-registry.schema.json",
+  "title": "What a stored workflow's names mean, as data: its functions as stubs, its directors named by ref (and hash), its tools' definitions",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "functions": {
+      "type": "object",
+      "additionalProperties": { "$ref": "workflow-function.schema.json" }
+    },
+    "directors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref"],
+        "properties": {
+          "ref": { "type": "string", "minLength": 1 },
+          "hash": { "type": "string", "minLength": 1 }
+        },
+        "description": "A child director whoever serves it runs: its spawns name this ref and hash."
+      }
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": { "name": { "type": "string", "minLength": 1 } }
+      }
+    }
+  }
+}

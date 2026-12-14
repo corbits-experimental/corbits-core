@@ -1,0 +1,42 @@
+{
+  "name": "@corbits-experimental/core-app-worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "bun src/main.ts"
+  },
+  "dependencies": {
+    "@corbits-experimental/core-adapter-access-cedar": "workspace:*",
+    "@corbits-experimental/core-adapter-access-grants": "workspace:*",
+    "@corbits-experimental/core-adapter-access-openfga": "workspace:*",
+    "@corbits-experimental/core-adapter-access-static": "workspace:*",
+    "@corbits-experimental/core-adapter-crypto-webcrypto": "workspace:*",
+    "@corbits-experimental/core-adapter-inference-anthropic": "workspace:*",
+    "@corbits-experimental/core-adapter-inference-openai": "workspace:*",
+    "@corbits-experimental/core-adapter-inference-scripted": "workspace:*",
+    "@corbits-experimental/core-adapter-isolation-docker": "workspace:*",
+    "@corbits-experimental/core-adapter-isolation-inprocess": "workspace:*",
+    "@corbits-experimental/core-adapter-isolation-subprocess": "workspace:*",
+    "@corbits-experimental/core-adapter-kit": "workspace:*",
+    "@corbits-experimental/core-adapter-secrets-env": "workspace:*",
+    "@corbits-experimental/core-adapter-secrets-infisical": "workspace:*",
+    "@corbits-experimental/core-adapter-secrets-memory": "workspace:*",
+    "@corbits-experimental/core-adapter-secrets-vault": "workspace:*",
+    "@corbits-experimental/core-adapter-tools-lsp": "workspace:*",
+    "@corbits-experimental/core-adapter-tools-mail": "workspace:*",
+    "@corbits-experimental/core-adapter-tools-mcp": "workspace:*",
+    "@corbits-experimental/core-adapter-tools-posix": "workspace:*",
+    "@corbits-experimental/core-adapter-messaging-http": "workspace:*",
+    "@corbits-experimental/core-adapter-messaging-mail": "workspace:*",
+    "@corbits-experimental/core-adapter-messaging-memory": "workspace:*",
+    "@corbits-experimental/core-protocol": "workspace:*",
+    "@corbits-experimental/core-worker": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  }
+}

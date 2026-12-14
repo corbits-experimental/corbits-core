@@ -1,0 +1,65 @@
+node_modules/
+dist/
+.tsbuild/
+*.tsbuildinfo
+coverage/
+.DS_Store
+target/
+tmp/
+# The code-generation check's generated Go and its input (codegen/go).
+codegen/go/gen/
+codegen/go/protocol/*_gen.go
+# Local secrets: never committed.
+.env.local
+
+# Editors and OS.
+/.idea/
+/.vscode/
+*.swp
+*~
+Thumbs.db
+
+# Claude Code: local worktrees and settings.
+.claude/worktrees/
+.claude/settings.local.json
+
+# Logs.
+*.log
+
+# Local environment files (examples stay committed).
+.env
+.env.*
+!.env.example
+
+# Rust and Cargo (target/ above covers build output).
+**/*.rs.bk
+*.pdb
+
+# Go: test binaries, profiles, built commands.
+*.test
+*.prof
+go.work.sum
+
+# C and C++: objects, libraries, executables, CMake and ESP-IDF output.
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.out
+*.elf
+*.map
+sdkconfig
+sdkconfig.old
+managed_components/
+.pio/

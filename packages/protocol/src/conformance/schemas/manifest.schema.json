@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "manifest.schema.json",
+  "title": "The corpus's manifest: its format, the protocol it pins, and every data file with its schemas",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "protocol",
+    "operators",
+    "rules",
+    "capabilities",
+    "files"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "const": 1
+    },
+    "protocol": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "operators": {
+      "const": 1,
+      "description": "The version of the matching rule's operators (match.ts); a runner refuses a newer one."
+    },
+    "rules": {
+      "const": "rules/"
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "family", "schemas"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+/(?:[a-z0-9-]+/)?[a-z0-9-]+\\.jsonl?$"
+          },
+          "family": {
+            "enum": [
+              "pure",
+              "adapter",
+              "harness",
+              "fixture",
+              "golden",
+              "states",
+              "scenario",
+              "table",
+              "stepped",
+              "port"
+            ],
+            "description": "pure: rows of a pure function (subject), any language runs them; adapter: rows of an adapter's subject (a provider's transcripts, an adapter's decisions), run as pure rows by a testee that holds the adapter; harness: whole-data rows a running node, worker or TLS peer answers (requires); fixture: rows that still name a world only a TypeScript test builds; golden, states, scenario, table: data read whole; stepped: port conversations; port: port descriptions."
+          },
+          "schemas": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^schemas/[a-z0-9-]+\\.schema\\.json$"
+            }
+          },
+          "subject": {
+            "type": "string",
+            "pattern": "^[a-z]+(?:[.-][a-zA-Z0-9-]+)+$"
+          },
+          "matching": {
+            "enum": ["exact", "subset"]
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fixtures": {
+            "type": "array",
+            "description": "Committed files the rows name by path from the repository's root, each pinned by the hex SHA-256 of its bytes.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "sha256"],
+              "properties": {
+                "path": { "type": "string" },
+                "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

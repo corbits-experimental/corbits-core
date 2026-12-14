@@ -1,0 +1,28 @@
+{"id":"0","name":"0","rules":["wire.codec.cbor.profile#integers"],"given":0,"answer":{"hex":"00"}}
+{"id":"23-the-largest-in-the-head","name":"23, the largest in the head","rules":["wire.codec.cbor.profile#integers"],"given":23,"answer":{"hex":"17"}}
+{"id":"24-the-smallest-in-one-byte","name":"24, the smallest in one byte","rules":["wire.codec.cbor.profile#integers"],"given":24,"answer":{"hex":"1818"}}
+{"id":"255","name":"255","rules":["wire.codec.cbor.profile#integers"],"given":255,"answer":{"hex":"18ff"}}
+{"id":"256-the-smallest-in-two-bytes","name":"256, the smallest in two bytes","rules":["wire.codec.cbor.profile#integers"],"given":256,"answer":{"hex":"190100"}}
+{"id":"65536-the-smallest-in-four-bytes","name":"65536, the smallest in four bytes","rules":["wire.codec.cbor.profile#integers"],"given":65536,"answer":{"hex":"1a00010000"}}
+{"id":"2-32-the-smallest-in-eight-bytes","name":"2^32, the smallest in eight bytes","rules":["wire.codec.cbor.profile#integers"],"given":4294967296,"answer":{"hex":"1b0000000100000000"}}
+{"id":"2-53-1","name":"2^53-1","rules":["wire.codec.cbor.profile#integers"],"given":9007199254740991,"answer":{"hex":"1b001fffffffffffff"}}
+{"id":"1","name":"-1","rules":["wire.codec.cbor.profile#integers"],"given":-1,"answer":{"hex":"20"}}
+{"id":"24","name":"-24","rules":["wire.codec.cbor.profile#integers"],"given":-24,"answer":{"hex":"37"}}
+{"id":"25","name":"-25","rules":["wire.codec.cbor.profile#integers"],"given":-25,"answer":{"hex":"3818"}}
+{"id":"2-53-1-2","name":"-(2^53-1)","rules":["wire.codec.cbor.profile#integers"],"given":-9007199254740991,"answer":{"hex":"3b001ffffffffffffe"}}
+{"id":"0-as-0","name":"-0 as 0","rules":["wire.codec.cbor.profile#integers"],"given":0,"answer":{"hex":"00"}}
+{"id":"2-53-as-a-double","name":"2^53 as a double","rules":["wire.codec.cbor.profile#floats"],"given":9007199254740992,"answer":{"hex":"fb4340000000000000"}}
+{"id":"1-5-as-a-double-never-shorter","name":"1.5 as a double, never shorter","rules":["wire.codec.cbor.profile#floats"],"given":1.5,"answer":{"hex":"fb3ff8000000000000"}}
+{"id":"0-1","name":"0.1","rules":["wire.codec.cbor.profile#floats"],"given":0.1,"answer":{"hex":"fb3fb999999999999a"}}
+{"id":"1e300","name":"1e300","rules":["wire.codec.cbor.profile#floats"],"given":1e+300,"answer":{"hex":"fb7e37e43c8800759c"}}
+{"id":"null","name":"null","rules":["wire.codec.cbor.profile#literals"],"given":null,"answer":{"hex":"f6"}}
+{"id":"true","name":"true","rules":["wire.codec.cbor.profile#literals"],"given":true,"answer":{"hex":"f5"}}
+{"id":"false","name":"false","rules":["wire.codec.cbor.profile#literals"],"given":false,"answer":{"hex":"f4"}}
+{"id":"an-empty-string","name":"an empty string","rules":["wire.codec.cbor.profile#text"],"given":"","answer":{"hex":"60"}}
+{"id":"a-string-outside-ascii","name":"a string outside ASCII","rules":["wire.codec.cbor.profile#text"],"given":"ü","answer":{"hex":"62c3bc"}}
+{"id":"a-string-of-24-bytes","name":"a string of 24 bytes","rules":["wire.codec.cbor.profile#text"],"given":"xxxxxxxxxxxxxxxxxxxxxxxx","answer":{"hex":"7818787878787878787878787878787878787878787878787878"}}
+{"id":"an-empty-array","name":"an empty array","rules":["wire.codec.cbor.profile#definite"],"given":[],"answer":{"hex":"80"}}
+{"id":"nested-arrays","name":"nested arrays","rules":["wire.codec.cbor.profile#definite"],"given":[1,[2]],"answer":{"hex":"82018102"}}
+{"id":"an-empty-object","name":"an empty object","rules":["wire.codec.cbor.profile#definite"],"given":{},"answer":{"hex":"a0"}}
+{"id":"an-object-s-keys-in-the-order-jcs-sorts-them","name":"an object's keys in the order JCS sorts them","rules":["wire.codec.cbor.profile#keys"],"given":{"b":1,"a":2,"é":3,"Z":4,"aa":5},"answer":{"hex":"a5615a046161026261610561620162c3a903"}}
+{"id":"a-key-outside-the-bmp-sorts-by-its-utf-16-code-units","name":"a key outside the BMP sorts by its UTF-16 code units","rules":["wire.codec.cbor.profile#keys"],"given":{"😀":1,"￿":2},"answer":{"hex":"a264f09f98800163efbfbf02"}}

@@ -1,0 +1,96 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+@import "@xyflow/react/dist/style.css";
+
+html {
+  scrollbar-gutter: stable;
+}
+
+/* React Flow follows the Fumadocs palette in both themes. */
+.rfc-flow .react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: var(--color-fd-muted-foreground);
+  --xy-edge-label-color: var(--color-fd-foreground);
+  --xy-edge-label-background-color: var(--color-fd-background);
+  --xy-node-color: var(--color-fd-foreground);
+  --xy-node-background-color: var(--color-fd-card);
+  --xy-node-border: 1px solid var(--color-fd-border);
+  --xy-node-boxshadow-hover: none;
+  --xy-node-boxshadow-selected: none;
+  --xy-controls-button-background-color: var(--color-fd-card);
+  --xy-controls-button-background-color-hover: var(--color-fd-accent);
+  --xy-controls-button-color: var(--color-fd-foreground);
+  --xy-controls-button-border-color: var(--color-fd-border);
+}
+
+/* Diagrams are read-only, so connection handles are hidden. */
+.rfc-flow .react-flow__handle {
+  visibility: hidden;
+}
+
+/* Edge and box colours for import diagrams, one set per theme. */
+.rfc-flow {
+  --rfc-edge-allowed: var(--color-fd-muted-foreground);
+  --rfc-edge-documented: #9333ea;
+  --rfc-edge-violation: #dc2626;
+  --rfc-edge-cross: #ea580c;
+  --rfc-tone-app: #f59e0b;
+  --rfc-tone-layer: #16a34a;
+  --rfc-tone-hotspot: #dc2626;
+  --rfc-tone-foundation: #2563eb;
+  --rfc-band: color-mix(in oklab, var(--color-fd-foreground) 4%, transparent);
+  --rfc-band-border: color-mix(
+    in oklab,
+    var(--color-fd-foreground) 10%,
+    transparent
+  );
+}
+
+.dark .rfc-flow {
+  --rfc-edge-documented: #c084fc;
+  --rfc-edge-violation: #f87171;
+  --rfc-edge-cross: #fb923c;
+  --rfc-tone-app: #fbbf24;
+  --rfc-tone-layer: #4ade80;
+  --rfc-tone-hotspot: #f87171;
+  --rfc-tone-foundation: #60a5fa;
+  --rfc-band: color-mix(in oklab, var(--color-fd-foreground) 6%, transparent);
+  --rfc-band-border: color-mix(
+    in oklab,
+    var(--color-fd-foreground) 12%,
+    transparent
+  );
+}
+
+.rfc-flow .react-flow__node[class*="rfc-tone-"] {
+  background: color-mix(in oklab, var(--tone) 16%, var(--color-fd-card));
+  border-color: color-mix(in oklab, var(--tone) 60%, var(--color-fd-border));
+}
+
+.rfc-flow .rfc-tone-app {
+  --tone: var(--rfc-tone-app);
+}
+
+.rfc-flow .rfc-tone-layer {
+  --tone: var(--rfc-tone-layer);
+}
+
+.rfc-flow .rfc-tone-hotspot {
+  --tone: var(--rfc-tone-hotspot);
+}
+
+.rfc-flow .rfc-tone-foundation {
+  --tone: var(--rfc-tone-foundation);
+}
+
+.rfc-flow .rfc-band {
+  background: var(--rfc-band);
+  border: 1px solid var(--rfc-band-border);
+}
+
+.rfc-flow .rfc-hexagon polygon {
+  fill: var(--rfc-band);
+  stroke: var(--rfc-band-border);
+  stroke-width: 1.5;
+}

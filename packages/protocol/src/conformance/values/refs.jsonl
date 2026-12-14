@@ -1,0 +1,6 @@
+{"id":"a-text-ref","name":"a `text:` ref reads as its text","rules":["value.ref.read","value.ref.value"],"given":{"ref":"text:hi"},"answer":{"read":"hi","value":"hi"}}
+{"id":"a-json-ref","name":"a `json:` ref reads as its JSON","rules":["value.ref.read","value.ref.value"],"given":{"ref":"json:{\"a\":[1]}"},"answer":{"read":{"a":[1]},"value":{"a":[1]}}}
+{"id":"a-json-null","name":"`json:null` reads as null","rules":["value.ref.read"],"given":{"ref":"json:null"},"answer":{"read":null,"value":null}}
+{"id":"malformed-json","name":"a `json:` ref whose JSON does not parse is not read","rules":["value.ref.read"],"given":{"ref":"json:{"},"answer":{"unread":true,"value":"json:{"}}
+{"id":"another-scheme","name":"a ref of any other scheme is not read, and its value is the ref itself","rules":["value.ref.read","value.ref.unknown-kept"],"given":{"ref":"blob:x"},"answer":{"unread":true,"value":"blob:x"}}
+{"id":"no-ref","name":"no ref has no value","rules":["value.ref.value"],"given":{},"answer":{"value":null}}

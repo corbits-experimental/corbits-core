@@ -1,0 +1,31 @@
+---
+title: Model catalog
+description: Catalog, pricing and discovery as an extension.
+---
+
+A product that uses several models needs to choose one for each call and to know what the call cost. Core records which model source a call used and how many tokens it spent. It does not choose the source and has no prices. Both are built outside Core.
+
+<Accordions type="single" className="my-3">
+<Accordion title="The catalog in Interchange">
+
+Interchange has a model catalog, pricing and discovery in its core.
+
+- A catalog of models, providers, offerings and append-only pricing.
+- Model requirements and invoker preferences choose a model for a call.
+- A discovery rig records what each provider's models support and seeds the catalog from it (`@intx/inference-discovery`).
+
+</Accordion>
+</Accordions>
+
+## What Core records
+
+Every model call is in the log twice: the `inference.complete` intent carries an `InferenceSourceRef`, and its outcome carries `TokenUsage`. That is enough to say, for any run, which source was used and what it spent.
+
+## Where each part goes
+
+| Part                         | On Core                                                                                        |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| Catalog                      | An [`inference`](/docs/ports/inference) adapter. It maps a source ref to a provider's adapter. |
+| Requirements and preferences | Input to that adapter's choice.                                                                |
+| Pricing                      | A reader over the log: usage by source, multiplied by a price table.                           |
+| Discovery                    | A job the extension runs. It fills the catalog.                                                |

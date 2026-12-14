@@ -1,0 +1,12 @@
+{
+  "name": "@corbits-experimental/core-worker",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@corbits-experimental/core-adapter-memory": "workspace:*",
+    "@corbits-experimental/core-executor": "workspace:*",
+    "@corbits-experimental/core-local": "workspace:*",
+    "@corbits-experimental/core-protocol": "workspace:*"
+  }
+}

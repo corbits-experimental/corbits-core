@@ -1,0 +1,48 @@
+{
+  "id": "fail-unresolved",
+  "rule": "an executor given failUnresolved fails a run whose ref it does not resolve once it holds the lease: director-not-found after director.resolved with an empty hash, both caused by run.started, nothing else decided",
+  "rules": [
+    "director-version.sole.not-found",
+    "scenario.executor.fail-unresolved",
+    "exec.resolve.fail-unresolved",
+    "exec.resolve.fail-unresolved.batch"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": { "ref": "d", "hash": "h1", "decisions": [] },
+  "executors": { "a": { "resolves": false, "failUnresolved": true } },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 3 } }],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "" }
+      },
+      {
+        "seq": 3,
+        "kind": "run.failed",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": {
+          "error": {
+            "code": "director-not-found",
+            "message": { "$text": ["d"] }
+          }
+        }
+      }
+    ]
+  }
+}

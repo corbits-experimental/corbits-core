@@ -1,0 +1,31 @@
+---
+title: Tool hooks
+description: Before-tool and after-tool hooks as an extension.
+---
+
+A hook is code that runs before or after a tool call: to allow or block the call, to ask a person, or to change the arguments or the result. Core has no hooks. Each thing a hook did has a part of Core that already does it.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Hooks in Interchange">
+
+Interchange has two hooks in its core.
+
+| Hook                  | Result                                                 |
+| --------------------- | ------------------------------------------------------ |
+| `BeforeToolExtension` | `allow`, `block` with a reason, or `suspend` on a gate |
+| `AfterToolExtension`  | May transform the result. Writes a `TransformRecord`.  |
+
+</Accordion>
+</Accordions>
+
+## Where each use of a hook goes
+
+| A hook that                       | On Core                                                                                        |
+| --------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Allows or blocks a call           | [`access`](/docs/ports/access) answers `allow` or `deny`.                                      |
+| Suspends a call for approval      | `access` answers `ask`. The director opens an approval [gate](/docs/state/gates).              |
+| Suspends a call for anything else | The tool returns `pending`. The director opens an answer gate.                                 |
+| Changes arguments or a result     | A wrapper around the [`tools`](/docs/ports/tools) port.                                        |
+| Records what it changed           | Nothing to add. The intent records the call as issued, and the outcome the result as returned. |
+
+Hooks compose by wrapping a port. The executor has no list of hooks.

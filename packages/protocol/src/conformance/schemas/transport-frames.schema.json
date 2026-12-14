@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "transport-frames.schema.json",
+  "title": "transport/frames.jsonl: a WebSocket frame as hex, read, or refused malformed",
+  "type": "object",
+  "properties": {
+    "given": {
+      "$ref": "row.schema.json#/$defs/hexGiven"
+    },
+    "answer": {
+      "anyOf": [
+        {
+          "$ref": "row.schema.json#/$defs/refusal"
+        },
+        {
+          "type": "object",
+          "required": ["type"]
+        }
+      ]
+    }
+  }
+}

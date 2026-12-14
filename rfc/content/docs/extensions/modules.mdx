@@ -1,0 +1,221 @@
+---
+title: Modules
+description: How an extension records its own typed events in a log.
+---
+
+A module is how an extension writes its own events to a [run](/docs/state)'s log. It is a value that declares three things: what the extension records, what it asks an outside service to do, and what it receives from outside. A [director](/docs/directors) imports the module and uses it.
+
+Most extensions do not need one. An adapter, a wrapper around a port, a tool or a gate is enough when the extension leaves nothing of its own in the log. See [how Core can be extended](/docs/core-and-extensions#how-can-core-be-extended).
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+| Interchange                                                                                                     | Corbits Core                                                         |
+| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Two extension points, both around a tool call: `BeforeToolExtension` and `AfterToolExtension` in `@intx/types`. | An extension declares its own events, operations and inputs.         |
+| Message kinds are one fixed list (`Interchange-Type`). Payment and offering kinds are in it.                    | A module adds kinds under its own name. Core's list does not change. |
+
+</Accordion>
+</Accordions>
+
+## The smallest module
+
+```ts
+import { defineModule } from "@corbits-experimental/core-protocol";
+import { type } from "arktype";
+
+const notes = defineModule({
+  name: "notes",
+  events: { added: type({ text: "string" }) },
+});
+```
+
+This module is called `notes` and declares one event, `added`, with the shape of its data. A director appends the event and reads the module's state back:
+
+```ts
+notes.events.added.append({ text: "opened" }); // a command, in decide
+notes.read(result.state).added; // [{ text: "opened" }]
+```
+
+Everything else has a default. The module's version is 1, and its state is a list for each event, operation and input, in log order.
+
+## What a module declares
+
+```ts
+const payments = defineModule({
+  name: "payments",
+  events: { refunded: type({ chargeId: "string" }) },
+  ops: {
+    charge: {
+      input: type({ amount: "number > 0", currency: "'EUR' | 'USD'" }),
+      output: type({ chargeId: "string" }),
+      idempotent: true,
+    },
+  },
+  inputs: { settled: type({ chargeId: "string", paid: "boolean" }) },
+});
+```
+
+| Part     | What it is                                                          | Who writes it to the log                   |
+| -------- | ------------------------------------------------------------------- | ------------------------------------------ |
+| `events` | A fact the director records.                                        | The executor, for the director.            |
+| `ops`    | A request to an outside service, and its result.                    | The executor, around a call to an adapter. |
+| `inputs` | Something that arrives from outside.                                | The executor, from the inbox.              |
+| `state`  | A pure function that builds the module's state from its own events. | Nobody. It is computed on read.            |
+
+Each shape is written once. The TypeScript types, the check on arriving data and a JSON Schema all come from it, so a reader in another language can check the same data.
+
+## Using a module
+
+A director uses a module through the handles the module gives it. The three kinds of director use the same ones.
+
+**An agent** offers an operation to its model as a tool:
+
+```ts
+const cashier = defineAgent({
+  id: "cashier",
+  systemPrompt: "Charge the customer what they owe.",
+  tools: [asTool(payments.ops.charge, { description: "Charge a card." })],
+});
+```
+
+**A workflow** calls an operation with a `call` step and waits for an input with a `receive` step:
+
+```ts
+const checkout = defineWorkflow({
+  id: "checkout",
+  steps: {
+    charge: call(payments.ops.charge),
+    paid: receive(payments.inputs.settled, {
+      after: ["charge"],
+      where: (r) => r.paid,
+    }),
+  },
+});
+```
+
+**A director written by hand** issues the operation and reads its outcome:
+
+```ts
+decide(_state, cause) {
+  if (cause.type === "started") return [payments.ops.charge.issue({ amount: 5 })];
+  const charged = payments.ops.charge.outcome(cause); // typed, or undefined
+  if (charged?.ok) return [{ type: "complete" }];
+  return [];
+}
+```
+
+## What Core promises
+
+Core never runs a module's code and never reads a module's data.
+
+- Replaying a log gives the same core state with the module and without it.
+- The check on an append reads only the log. It takes no module.
+- A log store checks a module event's envelope and the form of its kind. It does not check its data.
+
+So a log stays readable, checkable and [verifiable](/docs/extensions/signed-audit) by anyone, in any language, whatever modules wrote to it.
+
+## A module's events in the log
+
+A module's kinds contain a colon, after the module's own name. No core kind does, now or later, so the two can never collide.
+
+| Class    | Kind                      | Data                                   |
+| -------- | ------------------------- | -------------------------------------- |
+| Decision | `payments:refunded`       | `{ data }`                             |
+| Intent   | `intent.payments:charge`  | `{ intentId; key?; input }`            |
+| Outcome  | `outcome.payments:charge` | `{ intentId; result }`                 |
+| Input    | `input.payments:settled`  | `{ inputId; principal?; sigs?; data }` |
+
+Core treats a module event by its class, like any other event: an outcome answers an intent that is in flight, an input id is appended once, and nothing but outcomes follows the end of a run. It does not read `data`, `input` or `result.output`.
+
+A director lists its modules, and the executor records them in the log on `director.resolved`. A module kind is legal only in a log that declares its module.
+
+## Operations are served by an adapter
+
+A module declares an operation. An adapter carries it out. A node is given the adapter under the module's name, beside the adapters of the ports:
+
+```ts
+createWorker({
+  ...options,
+  directors: [checkout],
+  ports: { inference, payments: createPaymentsStripe({ apiKey }) },
+});
+```
+
+To try a module, an inline function is enough:
+
+```ts
+ports: {
+  payments: payments.adapter({
+    charge: ({ amount }, { key }) => ({ ok: true, output: { chargeId: `ch_${key}` } }),
+  }),
+}
+```
+
+Two rules make an operation safe to use for something like a charge:
+
+- **Every call has a key.** The adapter receives a `key` that is the same on every attempt of the same call and different for every log. The adapter passes it to the provider, so the customer is charged once.
+- **An interrupted call is repeated only if the module says so.** An operation marked `idempotent` is called again after a crash. One that is not is recorded as `interrupted`, and the director decides.
+
+## Inputs arrive from the application
+
+The application's own webhook handler pushes a typed input to the run:
+
+```ts
+await client.push(
+  runId,
+  payments.inputs.settled({ chargeId, paid: true }, { id: event.id }),
+);
+```
+
+`id` is required. It is the input's identity at its source, such as the provider's event id, so the same event delivered twice is appended once.
+
+In a workflow, `receive` first looks at inputs that arrived before the step started, so an early input is not lost. An input goes to one `receive` step at most.
+
+## Versions
+
+A module's `version` is an integer. Any change to a shape, or to what the `state` function makes of an event, is a new version. A new version says which older versions it still reads:
+
+```ts
+const payments = defineModule({
+  name: "payments",
+  version: 2,
+  reads: [1], // this version also reads events written under version 1
+  // ...
+});
+```
+
+| Situation                                                                              | What happens                                                                                                     |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| A log was written under version 1 and the director carries version 2 with `reads: [1]` | It works. Each event the `state` function receives carries the `version` it was written under.                   |
+| The director carries version 2 without `reads: [1]`                                    | The executor refuses and writes nothing. The message gives both versions and says to add `reads: [1]`.           |
+| A reader has a version that does not read the log's                                    | It reads none of that module's events and lists the module under `unknown`. A module's state is exact or absent. |
+
+## Reading a module's state
+
+The hub serves a log's events and Core's state. It is never given a module. A reader that wants a module's state reads the events with the module: `readRun(events, { modules })`. A reader without the module gets Core's state and the module's events in log order.
+
+The hub does not serve a module's operations either. An adapter belongs to whoever runs the operation. To reach a service written in another language, the adapter is an HTTP client to it.
+
+## What a module cannot do
+
+- Change what a core event means, or what Core accepts.
+- Give a node work to do on its own. A deadline is a core timer. A webhook is the application's handler.
+- Carry code other than its `state` function.
+
+<Accordions type="single" className="my-3">
+<Accordion title="What happens when something is missing">
+
+Each case below is refused or reported, and says what is missing.
+
+| Situation                                                 | What happens                                                                                       |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A node is given no adapter for a module's operations      | It throws when it starts: `director "order" uses payments@1, and no "payments" adapter was given`. |
+| An executor lacks the adapter                             | It refuses before it takes the lease and writes nothing.                                           |
+| A reader does not have the module                         | `readRun(events)` returns the core state and `unknown: [{ name: "payments", version: 1 }]`.        |
+| An input is for a module the log does not declare         | The hub answers 409 `unknown-module`.                                                              |
+| An input does not fit its shape                           | The executor records `input.refused` and does not give it to the director.                         |
+| An event's kind is neither core's nor a declared module's | The read is refused with `unknown-kind`.                                                           |
+
+</Accordion>
+</Accordions>

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "integrity-sha256.schema.json",
+  "title": "integrity/sha256.jsonl: the sha256 scheme's bytes, links, seals and verdicts as values",
+  "description": "bytes: an event's bytes as UTF-8 text; link: an event's link; seal: a log's first events sealed, each one's prev and own link; verify: whether stored events continue from no head, and the index where not (its reason is words, never compared).",
+  "type": "object",
+  "properties": {
+    "given": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["bytes"],
+          "properties": { "bytes": { "type": "object" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["link"],
+          "properties": { "link": { "type": "object" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["seal"],
+          "properties": {
+            "seal": { "type": "array", "items": { "type": "object" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["verify"],
+          "properties": {
+            "verify": { "type": "array", "items": { "type": "object" } }
+          }
+        }
+      ]
+    },
+    "answer": true
+  }
+}

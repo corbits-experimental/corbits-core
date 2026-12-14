@@ -1,0 +1,317 @@
+{
+  "id": "merged-user-turns",
+  "rule": "inference.complete is called with its PortContext and the conversation as of the intent, consecutive user turns as one: the first's fields, tool_result blocks first, each group in order",
+  "rules": [
+    "scenario.call.record",
+    "scenario.compare.calls",
+    "exec.dispatch.hydrated"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": { "type": "started" },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "turn.appended",
+              "data": {
+                "turn": {
+                  "role": "user",
+                  "content": [{ "type": "text", "text": "first" }],
+                  "at": "2026-01-01T00:00:01.000Z"
+                }
+              }
+            }
+          },
+          {
+            "type": "append",
+            "event": {
+              "kind": "turn.appended",
+              "data": {
+                "turn": {
+                  "role": "assistant",
+                  "content": [
+                    {
+                      "type": "tool_call",
+                      "id": "c1",
+                      "name": "t",
+                      "arguments": {}
+                    }
+                  ],
+                  "at": "2026-01-01T00:00:02.000Z"
+                }
+              }
+            }
+          },
+          {
+            "type": "append",
+            "event": {
+              "kind": "turn.appended",
+              "data": {
+                "turn": {
+                  "role": "user",
+                  "content": [{ "type": "text", "text": "and also" }],
+                  "at": "2026-01-01T00:00:03.000Z"
+                }
+              }
+            }
+          },
+          {
+            "type": "append",
+            "event": {
+              "kind": "turn.appended",
+              "data": {
+                "turn": {
+                  "role": "user",
+                  "content": [
+                    {
+                      "type": "tool_result",
+                      "callId": "c1",
+                      "content": [{ "type": "text", "text": "done" }]
+                    }
+                  ],
+                  "at": "2026-01-01T00:00:04.000Z"
+                }
+              }
+            }
+          },
+          {
+            "type": "issue",
+            "port": "inference",
+            "op": "complete",
+            "input": {
+              "source": { "sourceId": "s" },
+              "conversation": 4,
+              "turns": [
+                {
+                  "role": "user",
+                  "content": [{ "type": "text", "text": "issued" }],
+                  "at": "2026-01-01T00:00:05.000Z"
+                }
+              ],
+              "tools": []
+            },
+            "intentId": "i1"
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": { "data": { "intentId": "i1" } }
+        },
+        "commands": [{ "type": "complete" }]
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "calls": {
+    "i1": {
+      "answer": {
+        "ok": true,
+        "output": {
+          "turn": {
+            "role": "assistant",
+            "content": [],
+            "at": "2026-01-01T00:00:00.000Z"
+          },
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "thinking": 0
+          },
+          "stopReason": "end"
+        }
+      }
+    }
+  },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 9 } }],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "turn.appended",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": {
+          "turn": {
+            "role": "user",
+            "content": [{ "type": "text", "text": "first" }],
+            "at": "2026-01-01T00:00:01.000Z"
+          }
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "turn.appended",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": {
+          "turn": {
+            "role": "assistant",
+            "content": [
+              { "type": "tool_call", "id": "c1", "name": "t", "arguments": {} }
+            ],
+            "at": "2026-01-01T00:00:02.000Z"
+          }
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "turn.appended",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": {
+          "turn": {
+            "role": "user",
+            "content": [{ "type": "text", "text": "and also" }],
+            "at": "2026-01-01T00:00:03.000Z"
+          }
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "turn.appended",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": {
+          "turn": {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "callId": "c1",
+                "content": [{ "type": "text", "text": "done" }]
+              }
+            ],
+            "at": "2026-01-01T00:00:04.000Z"
+          }
+        }
+      },
+      {
+        "seq": 7,
+        "kind": "intent.inference.complete",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": {
+          "intentId": "i1",
+          "input": {
+            "source": { "sourceId": "s" },
+            "conversation": 4,
+            "turns": [
+              {
+                "role": "user",
+                "content": [{ "type": "text", "text": "issued" }],
+                "at": "2026-01-01T00:00:05.000Z"
+              }
+            ],
+            "tools": []
+          }
+        }
+      },
+      {
+        "seq": 8,
+        "kind": "outcome.inference.complete",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 7,
+        "data": {
+          "intentId": "i1",
+          "result": {
+            "ok": true,
+            "output": {
+              "turn": {
+                "role": "assistant",
+                "content": [],
+                "at": "2026-01-01T00:00:00.000Z"
+              },
+              "usage": {
+                "input": 1,
+                "output": 1,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "thinking": 0
+              },
+              "stopReason": "end"
+            }
+          }
+        }
+      },
+      {
+        "seq": 9,
+        "kind": "run.completed",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 8,
+        "data": {}
+      }
+    ],
+    "calls": [
+      {
+        "executor": "a",
+        "port": "inference",
+        "op": "complete",
+        "intentId": "i1",
+        "input": {
+          "source": { "sourceId": "s" },
+          "tools": [],
+          "turns": [
+            {
+              "role": "user",
+              "content": [{ "type": "text", "text": "first" }],
+              "at": "2026-01-01T00:00:01.000Z"
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "tool_call",
+                  "id": "c1",
+                  "name": "t",
+                  "arguments": {}
+                }
+              ],
+              "at": "2026-01-01T00:00:02.000Z"
+            },
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "tool_result",
+                  "callId": "c1",
+                  "content": [{ "type": "text", "text": "done" }]
+                },
+                { "type": "text", "text": "and also" },
+                { "type": "text", "text": "issued" }
+              ],
+              "at": "2026-01-01T00:00:03.000Z"
+            }
+          ]
+        },
+        "aborted": false,
+        "context": { "runId": "run-1", "intentId": "i1", "directorRef": "d" }
+      }
+    ]
+  }
+}

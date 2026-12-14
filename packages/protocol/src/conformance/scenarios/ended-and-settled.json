@@ -1,0 +1,130 @@
+{
+  "id": "ended-and-settled",
+  "rule": "a run that has ended with nothing in flight is done, with nothing written and nothing decided",
+  "rules": [
+    "scenario.start.checked",
+    "scenario.start.legal",
+    "scenario.start.append",
+    "scenario.start.holders",
+    "exec.cycle.done"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": { "executorId": "x", "lease": 2 },
+      "cause": 1,
+      "data": { "directorRef": "d", "directorHash": "h1" }
+    },
+    {
+      "seq": 3,
+      "kind": "step.started",
+      "actor": { "executorId": "x", "lease": 2 },
+      "cause": 1,
+      "data": { "stepId": "s1", "attempt": 1, "input": { "ref": "text:in" } }
+    },
+    {
+      "seq": 4,
+      "kind": "intent.tools.list",
+      "actor": { "executorId": "x", "lease": 2 },
+      "data": { "intentId": "i1", "input": {} }
+    },
+    {
+      "seq": 5,
+      "kind": "outcome.tools.list",
+      "actor": { "executorId": "x", "lease": 2 },
+      "cause": 4,
+      "data": {
+        "intentId": "i1",
+        "result": { "ok": true, "output": { "tools": [] } }
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "intent.inference.complete",
+      "actor": { "executorId": "x", "lease": 2 },
+      "data": {
+        "intentId": "i2",
+        "input": { "source": { "sourceId": "s" }, "turns": [], "tools": [] }
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "outcome.inference.complete",
+      "actor": { "executorId": "x", "lease": 2 },
+      "cause": 6,
+      "data": {
+        "intentId": "i2",
+        "result": {
+          "ok": true,
+          "output": {
+            "turn": {
+              "role": "assistant",
+              "content": [],
+              "at": "2026-01-01T00:00:00.000Z"
+            },
+            "usage": {
+              "input": 1,
+              "output": 1,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "thinking": 0
+            },
+            "stopReason": "end"
+          }
+        }
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "intent.access.decide",
+      "actor": { "executorId": "x", "lease": 2 },
+      "data": {
+        "intentId": "i3",
+        "input": { "agent": "p", "action": "a", "resource": "r" }
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "outcome.access.decide",
+      "actor": { "executorId": "x", "lease": 2 },
+      "cause": 8,
+      "data": {
+        "intentId": "i3",
+        "result": { "ok": true, "output": { "decision": "allow" } }
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "step.completed",
+      "actor": { "executorId": "x", "lease": 2 },
+      "cause": 9,
+      "data": { "stepId": "s1", "attempt": 1, "output": { "ref": "text:o" } }
+    },
+    {
+      "seq": 11,
+      "kind": "run.completed",
+      "actor": { "executorId": "x", "lease": 2 },
+      "cause": 9,
+      "data": { "output": { "ref": "text:o" } }
+    }
+  ],
+  "director": { "ref": "d", "hash": "h1", "decisions": [] },
+  "executors": { "a": {} },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 11 } }],
+  "expect": {
+    "log": [],
+    "calls": [],
+    "releases": [{ "executor": "a", "unfinished": false }]
+  }
+}

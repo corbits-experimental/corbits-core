@@ -1,0 +1,74 @@
+{
+  "id": "illegal-transition",
+  "rule": "a decision that is not a legal transition fails the run invalid-transition, its rule the id of the rule it broke and its message the validator's, and none of the commands is appended",
+  "rules": [
+    "scenario.compare.lists",
+    "scenario.compare.exact",
+    "exec.decide.invalid-transition",
+    "exec.decide.failure-batch"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": { "type": "started" },
+        "commands": [
+          {
+            "type": "append",
+            "event": { "kind": "checkpoint", "data": { "message": "dropped" } }
+          },
+          {
+            "type": "append",
+            "event": {
+              "kind": "step.completed",
+              "data": {
+                "stepId": "s1",
+                "attempt": 1,
+                "output": { "ref": "text:o" }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 3 } }],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "run.failed",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": {
+          "error": {
+            "message": "unknown step s1",
+            "code": "invalid-transition",
+            "rule": "settle-known-step"
+          }
+        }
+      }
+    ]
+  }
+}

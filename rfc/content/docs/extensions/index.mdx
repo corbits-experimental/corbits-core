@@ -1,0 +1,29 @@
+---
+title: Extensions
+description: What Interchange has that Core leaves out, and where each part goes.
+---
+
+Interchange has each capability below in its core. Core leaves them out. Each one is built from parts Core already has, or is not needed.
+
+Most extensions are an adapter, a wrapper around a port, a tool or a gate. One that must record events of its own in a log declares them in a [module](/docs/extensions/modules).
+
+## Capabilities with a page of their own
+
+| Capability                                                           | Where it is in Interchange                                             | Built on, in Core                             |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------- |
+| [Typed, signed messages between parties](/docs/extensions/messaging) | `InterchangeType`, `MessageTransport`, `@intx/mailbox`                 | `transport`, `crypto`, `input.message`        |
+| [Offerings, payments, wallets](/docs/extensions/payments)            | `offerings.ts`, `wallets.ts`, `payment` and `budget` gates             | An answer gate, `tools`, `access`             |
+| [Tenants, principals, roles, sessions](/docs/extensions/tenancy)     | `tenants.ts`, `principals.ts`, `roles.ts`                              | The application in front of the hub, `access` |
+| [Model catalog, pricing, discovery](/docs/extensions/model-catalog)  | `catalog.ts`, `@intx/inference-catalog`, `@intx/inference-discovery-*` | An `inference` adapter, a reader of usage     |
+| [Signed audit](/docs/extensions/signed-audit)                        | `audit.ts`, `@intx/storage-isogit`                                     | An integrity scheme given to a node, `crypto` |
+| [Before-tool and after-tool hooks](/docs/extensions/tool-hooks)      | `BeforeToolExtension`, `AfterToolExtension`                            | `access`, a wrapper around `tools`            |
+
+## Smaller capabilities
+
+| Capability                            | Where it is in Interchange                    | In Core                                                                                                                       |
+| ------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Tool packages shipped to the sidecar  | `@intx/tool-packaging`                        | A `tools` adapter that loads packages, or an MCP adapter.                                                                     |
+| Inference deltas as events            | `inference-events.ts`                         | A stream the application reads (`onDelta`): text, thinking and tool-call fragments. The log keeps the intent and the outcome. |
+| Reactor fork (`independent`, `child`) | `ForkMode`. Declared. The reactor refuses it. | A child run, or [`forkRun`](/docs/state/lease-and-replay).                                                                    |
+| Git context and checkpoints           | `@intx/storage-isogit`                        | The log. `checkpoint` is an event.                                                                                            |
+| Repository transfer to the sidecar    | `@intx/pack-transport`                        | Not needed. A worker reads the log through the hub.                                                                           |

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ports-context.schema.json",
+  "title": "ports/context.jsonl: what a port is told of the run beside an intent, but its byte reader, portContext",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run", "intentId"],
+      "properties": {
+        "run": {
+          "$ref": "row.schema.json#/$defs/transitionGiven"
+        },
+        "intentId": {
+          "type": "string"
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runId", "intentId", "directorRef"],
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "intentId": {
+          "type": "string"
+        },
+        "directorRef": {
+          "type": "string"
+        },
+        "principal": {
+          "type": "string"
+        },
+        "labels": {
+          "type": "object"
+        },
+        "parentRunId": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

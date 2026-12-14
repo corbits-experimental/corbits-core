@@ -1,0 +1,35 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "dev",
+      "displayName": "Debug, Apple clang",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/dev",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "CMAKE_CXX_COMPILER": "/usr/bin/clang++" }
+    },
+    {
+      "name": "test",
+      "displayName": "Debug with ASan and UBSan",
+      "inherits": "dev",
+      "binaryDir": "${sourceDir}/build/test",
+      "cacheVariables": { "INTX_SANITIZE": "ON" }
+    },
+    {
+      "name": "size",
+      "displayName": "MinSizeRel, to measure the core",
+      "inherits": "dev",
+      "binaryDir": "${sourceDir}/build/size",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "MinSizeRel" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "dev", "configurePreset": "dev" },
+    { "name": "test", "configurePreset": "test" },
+    { "name": "size", "configurePreset": "size" }
+  ],
+  "testPresets": [
+    { "name": "dev", "configurePreset": "dev", "output": { "outputOnFailure": true } },
+    { "name": "test", "configurePreset": "test", "output": { "outputOnFailure": true } }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "messaging-mail-receive.schema.json",
+  "title": "adapters/messaging-mail-receive.jsonl: raw mail messaging-mail's receive is given, and what it pushes, or that it rejects",
+  "description": "routes: resolveRun as a table, the run of the first recipient it lists. A rejection is words alone, so the answer says only that it rejected.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mime", "routes"],
+      "properties": {
+        "mime": {
+          "type": "string",
+          "description": "The mail as received, CRLF line ends and all: an inputId may hash its bytes."
+        },
+        "routes": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pushed"],
+      "properties": {
+        "rejected": { "const": true },
+        "pushed": { "type": "array" }
+      }
+    }
+  }
+}

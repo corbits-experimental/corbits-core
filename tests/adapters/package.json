@@ -1,0 +1,21 @@
+{
+  "name": "@corbits-experimental/core-tests-adapters",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@corbits-experimental/core-adapter-access-cedar": "workspace:*",
+    "@corbits-experimental/core-adapter-access-grants": "workspace:*",
+    "@corbits-experimental/core-adapter-access-openfga": "workspace:*",
+    "@corbits-experimental/core-adapter-access-static": "workspace:*",
+    "@corbits-experimental/core-adapter-crypto-webcrypto": "workspace:*",
+    "@corbits-experimental/core-adapter-inference-anthropic": "workspace:*",
+    "@corbits-experimental/core-adapter-inference-openai": "workspace:*",
+    "@corbits-experimental/core-adapter-integrity-sha256": "workspace:*",
+    "@corbits-experimental/core-adapter-kit": "workspace:*",
+    "@corbits-experimental/core-adapter-messaging-http": "workspace:*",
+    "@corbits-experimental/core-adapter-messaging-mail": "workspace:*",
+    "@corbits-experimental/core-protocol": "workspace:*",
+    "@types/bun": "catalog:"
+  }
+}

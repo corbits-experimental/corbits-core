@@ -1,0 +1,112 @@
+{
+  "id": "invalid-output",
+  "rule": "an output that fails its op's schema is recorded as a failed outcome coded invalid-output, its message naming the op and each field",
+  "rules": [
+    "exec.dispatch.invalid-output",
+    "format.closed.executor",
+    "scenario.call.answer",
+    "scenario.rest.blocked"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": { "type": "started" },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "tools",
+            "op": "run",
+            "input": {
+              "call": { "id": "c", "name": "t", "arguments": {} },
+              "grants": []
+            },
+            "intentId": "i1"
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": { "data": { "intentId": "i1" } }
+        },
+        "commands": [{ "type": "complete" }]
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "calls": {
+    "i1": {
+      "answer": {
+        "ok": true,
+        "output": { "result": { "callId": "c", "sku": "x" } }
+      }
+    }
+  },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 5 } }],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "intent.tools.run",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": {
+          "intentId": "i1",
+          "input": {
+            "call": { "id": "c", "name": "t", "arguments": {} },
+            "grants": []
+          }
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "outcome.tools.run",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 3,
+        "data": {
+          "intentId": "i1",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": {
+                "$text": [
+                  "tools.run answered an output the protocol cannot record: ",
+                  "result.content",
+                  "result.sku"
+                ]
+              },
+              "code": "invalid-output"
+            }
+          }
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "run.completed",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 4,
+        "data": {}
+      }
+    ]
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "id": "invalid-commands-node-failure-after-start",
+  "rule": "a fail with code unserved-after-start, the node's verdict on a run whose work no executor took in time once one had appended, fails the run invalid-commands, and none of the list's commands is appended",
+  "rules": ["run.unserved.code.director"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "checkpoint",
+              "data": {
+                "message": "dropped"
+              }
+            }
+          },
+          {
+            "type": "fail",
+            "error": {
+              "code": "unserved-after-start",
+              "message": "x"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 3
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "run.failed",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "error": {
+            "message": {
+              "$text": ["unserved-after-start"]
+            },
+            "code": "invalid-commands"
+          }
+        }
+      }
+    ]
+  }
+}

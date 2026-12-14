@@ -1,0 +1,117 @@
+---
+title: Tools
+description: Lists the tools a model may call and runs one tool call.
+---
+
+The tools port lists the tools a model may call and runs one tool call to a result. The executor calls it when a director asks for a tool call.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+|                       | Interchange                                                                                                             | Corbits Core                                                                                               |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Who runs a tool       | The reactor calls the tool runner (`ToolRunner.run(call, signal)`).                                                     | The executor calls `tools.run` from an intent, with the call and the `grants` that allowed it.             |
+| A tool that must wait | The tool returns a marker with a correlation id (`pendingMarker`), and the reactor waits for a message that matches it. | The tool returns `pending`. The director opens an `answer` gate, and the answer arrives as `input.answer`. |
+| Where tools come from | The hub resolves tools as npm packages and the sidecar installs them (`@intx/tool-packaging`).                          | A `tools` adapter delivers tools, for example from MCP servers.                                            |
+
+</Accordion>
+</Accordions>
+
+## Shape
+
+| op           | issued and port input                    | output and recorded           | idempotent |
+| ------------ | ---------------------------------------- | ----------------------------- | ---------- |
+| `tools.run`  | `{ call: ToolCall; grants: GrantRef[] }` | `{ result: ToolResult }`      | no         |
+| `tools.list` | `{}`                                     | `{ tools: ToolDefinition[] }` | yes        |
+
+```ts
+type Tools = DrivenPort<"tools">;
+
+type ToolCall = {
+  id: string;
+  name: string;
+  arguments: Record<string, unknown>;
+};
+type ToolDefinition = {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>; // JSON Schema of `arguments`
+};
+type ToolResult = {
+  callId: string;
+  content: ResultContent;
+  detail?: unknown;
+  isError?: boolean;
+  error?: { code: string; message: string };
+  pending?: { request?: unknown };
+};
+type GrantRef = { grantId: string };
+```
+
+## Principles
+
+**A tool's own failure is a result, not a port failure.** A tool that fails returns a result with `isError: true`, and the model reads it and can try something else. A `Failure` is kept for the port itself, such as a tool server that cannot be reached. An unknown tool is also a result, with `error.code = "not-found"`.
+
+**A result has one part for the model and one for the application.** `content` is what the model reads. `detail` is for the application and is never shown to the model.
+
+**A tool can wait for someone outside the [run](/docs/state).** It returns `pending` in place of a result. The director opens an `answer` [gate](/docs/state/gates) that carries `pending.request`, and the gate's answer becomes the result of the call.
+
+```mermaid
+sequenceDiagram
+  participant P as director
+  participant E as executor
+  participant T as tools
+  participant H as node
+  participant I as inbox
+  P->>E: issue tools.run(call)
+  E->>E: append intent.tools.run
+  E->>T: run(call, grants)
+  T-->>E: result with pending.request
+  E->>E: append outcome.tools.run
+  P->>E: gate.opened (type answer, call, request)
+  H->>H: answerInput(state, gateId, answer)
+  H->>I: push input.answer
+  E->>I: pull
+  E->>E: append input.answer
+  P->>E: gate.cleared, call result = answer.content
+```
+
+<Callout type="warn" title="A tool call is never repeated on its own">
+  `tools.run` is not idempotent, since a tool may have acted before its result
+  was recorded. A call that was in flight when an executor stopped is recorded
+  as failed with `interrupted`, and the director decides what to do.
+</Callout>
+
+<Accordions type="single" className="my-3">
+<Accordion title="Rules for an adapter">
+
+- `error` beside `isError: true` says why in a form a director can branch on.
+- `ResultContent` is a string, an array of the blocks a `tool_result` holds, or an object the model reads as JSON text.
+- `tools.list` is idempotent.
+- `grants` are the rules that allowed the call, as [`access`](/docs/ports/access) returned them in `matched`.
+
+</Accordion>
+</Accordions>
+
+## Failures
+
+`unauthorized`, `rate-limited`, `provider-error`, `invalid-request`, `aborted`. A result's `error.code` is `not-found` for an unknown tool. The POSIX adapter adds `denied`, the MCP adapter adds `tool-error`, and the mail adapter adds `send-failed` or the code of the transport's Failure.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Example adapters and conformance">
+
+| Adapter        | Backing                                                                                   | In Interchange         |
+| -------------- | ----------------------------------------------------------------------------------------- | ---------------------- |
+| Local          | in-process tools                                                                          | none                   |
+| POSIX          | `read_file`, `write_file`, `edit_file`, `list_directory`, `shell`, `git` inside `workdir` | `@intx/tools-posix`    |
+| LSP            | `diagnostics`, `hover`, `definition` from language servers                                | `@intx/tools-lsp`      |
+| Mail           | `send_mail` over the `messaging` port                                                     | `@intx/tools-mail`     |
+| MCP            | Model Context Protocol servers over Streamable HTTP and stdio                             | none                   |
+| Tool packages  | npm tool packages, resolved and installed                                                 | `@intx/tool-packaging` |
+| Playwright     | browser tools                                                                             | none                   |
+| Jupyter kernel | code execution                                                                            | none                   |
+
+5 cases in `toolsCases`: a known tool runs, `list` includes it, an unknown tool is a `not-found` result, `list` is idempotent, and abort.
+
+</Accordion>
+</Accordions>

@@ -1,0 +1,36 @@
+{
+  "name": "@corbits-experimental/core-app-hub",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "bun src/main.ts"
+  },
+  "dependencies": {
+    "@corbits-experimental/core-adapter-blobs-fs": "workspace:*",
+    "@corbits-experimental/core-adapter-blobs-postgres": "workspace:*",
+    "@corbits-experimental/core-adapter-blobs-sqlite": "workspace:*",
+    "@corbits-experimental/core-adapter-inbox-fs": "workspace:*",
+    "@corbits-experimental/core-adapter-inbox-memory": "workspace:*",
+    "@corbits-experimental/core-adapter-inbox-postgres": "workspace:*",
+    "@corbits-experimental/core-adapter-inbox-sqlite": "workspace:*",
+    "@corbits-experimental/core-adapter-kit": "workspace:*",
+    "@corbits-experimental/core-adapter-lease-fs": "workspace:*",
+    "@corbits-experimental/core-adapter-lease-memory": "workspace:*",
+    "@corbits-experimental/core-adapter-lease-postgres": "workspace:*",
+    "@corbits-experimental/core-adapter-lease-sqlite": "workspace:*",
+    "@corbits-experimental/core-adapter-log-store-jsonl": "workspace:*",
+    "@corbits-experimental/core-adapter-log-store-memory": "workspace:*",
+    "@corbits-experimental/core-adapter-log-store-postgres": "workspace:*",
+    "@corbits-experimental/core-adapter-log-store-sqlite": "workspace:*",
+    "@corbits-experimental/core-hub": "workspace:*",
+    "@corbits-experimental/core-protocol": "workspace:*",
+    "postgres": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  }
+}

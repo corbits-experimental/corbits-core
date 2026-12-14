@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "integrity-seal.schema.json",
+  "title": "integrity/seal.jsonl: events as a writer seals them after a head, under the conformance scheme fnv1a64",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scheme", "events"],
+      "properties": {
+        "scheme": {
+          "enum": ["fnv1a64"]
+        },
+        "head": {
+          "type": "object"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "answer": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["prev"],
+        "properties": {
+          "prev": {
+            "type": "string",
+            "pattern": "^fnv1a64-[0-9a-f]{16}$"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "rootDir": "src", "types": ["bun"] },
+  "include": ["src"],
+  "references": [
+    { "path": "../protocol" },
+    { "path": "../adapter-kit" },
+    { "path": "../executor" },
+    { "path": "../adapters/access-static" }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "id": "timer-fired-twice",
+  "rule": "a timer's firing pulled again once it has fired is a redelivery: acked, with nothing recorded and nothing decided",
+  "rules": ["input.timer.fired-twice"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "timer.set",
+              "data": {
+                "timerId": "t1",
+                "at": "2026-01-01T00:00:00.000Z"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "_timer-t1"
+            }
+          }
+        },
+        "commands": []
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 3
+      }
+    },
+    {
+      "push": {
+        "kind": "input.timer",
+        "data": {
+          "inputId": "_timer-t1",
+          "timerId": "t1"
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 4
+      }
+    },
+    {
+      "push": {
+        "kind": "input.timer",
+        "data": {
+          "inputId": "_timer-t1",
+          "timerId": "t1"
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 4
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "timer.set",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "timerId": "t1",
+          "at": "2026-01-01T00:00:00.000Z"
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "input.timer",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "_timer-t1",
+          "timerId": "t1"
+        }
+      }
+    ],
+    "inbox": []
+  }
+}

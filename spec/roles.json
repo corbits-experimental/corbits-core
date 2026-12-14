@@ -1,0 +1,213 @@
+{
+  "roles": [
+    {
+      "role": "log-store",
+      "title": "A log store keeps each run's log: it appends, fences, reads and lists, and never updates or deletes one event.",
+      "paths": ["packages/adapters/log-store-*/**"],
+      "run": [
+        "bun test packages/adapters/log-store-memory packages/adapters/log-store-sqlite packages/adapters/log-store-jsonl"
+      ]
+    },
+    {
+      "role": "lease",
+      "title": "A lease store hands out the exclusive, fenced right to append to a run, as an increasing number.",
+      "paths": ["packages/adapters/lease-*/**"],
+      "run": [
+        "bun test packages/adapters/lease-memory packages/adapters/lease-sqlite packages/adapters/lease-fs"
+      ]
+    },
+    {
+      "role": "inbox",
+      "title": "An inbox queues the inputs pushed to a run until the executor holding it pulls and acks them.",
+      "paths": ["packages/adapters/inbox-*/**"],
+      "run": [
+        "bun test packages/adapters/inbox-memory packages/adapters/inbox-sqlite packages/adapters/inbox-fs"
+      ]
+    },
+    {
+      "role": "blobs",
+      "title": "A blob store keeps a run's values too large for its log, named by their hash.",
+      "paths": [
+        "packages/adapters/blobs-*/**",
+        "packages/protocol/src/internal/blobs/**"
+      ],
+      "run": [
+        "bun test packages/adapters/blobs-fs packages/adapters/blobs-sqlite"
+      ]
+    },
+    {
+      "role": "crypto",
+      "title": "A crypto adapter seals and opens secret material by handle, never returning it.",
+      "paths": ["packages/adapters/crypto-*/**"],
+      "run": ["bun test packages/adapters/crypto-webcrypto"]
+    },
+    {
+      "role": "integrity",
+      "title": "An integrity scheme links each event to the one before it and, given a key, signs it.",
+      "paths": [
+        "packages/adapters/integrity-*/**",
+        "packages/protocol/src/internal/integrity/**"
+      ],
+      "run": ["bun test packages/adapters/integrity-sha256"]
+    },
+    {
+      "role": "access",
+      "title": "An access adapter decides whether an agent may take an action on a resource: allow, deny or ask.",
+      "paths": ["packages/adapters/access-*/**"],
+      "run": [
+        "bun test packages/adapters/access-static packages/adapters/access-grants"
+      ]
+    },
+    {
+      "role": "secrets",
+      "title": "A secrets adapter resolves credential handles to material for the adapters that need it.",
+      "paths": ["packages/adapters/secrets-*/**"],
+      "run": [
+        "bun test packages/adapters/secrets-memory packages/adapters/secrets-env"
+      ]
+    },
+    {
+      "role": "inference",
+      "title": "An inference adapter turns a conversation and tools into a model's next turn.",
+      "paths": ["packages/adapters/inference-*/**"],
+      "run": [
+        "bun test packages/adapters/inference-scripted packages/adapters/inference-anthropic packages/adapters/inference-openai"
+      ]
+    },
+    {
+      "role": "tools",
+      "title": "A tools adapter lists tools and runs a call of one.",
+      "paths": ["packages/adapters/tools-*/**"],
+      "run": [
+        "bun test packages/adapters/tools-posix packages/adapters/tools-mcp"
+      ]
+    },
+    {
+      "role": "isolation",
+      "title": "An isolation adapter runs tool calls inside sidecars and speaks the sidecar wire protocol to them.",
+      "paths": ["packages/adapters/isolation-*/**"],
+      "run": [
+        "bun test packages/adapters/isolation-inprocess packages/adapters/isolation-subprocess"
+      ]
+    },
+    {
+      "role": "messaging",
+      "title": "A messaging adapter sends messages and delivers those that arrive as inputs.",
+      "paths": ["packages/adapters/messaging-*/**"],
+      "run": [
+        "bun test packages/adapters/messaging-memory packages/adapters/messaging-http"
+      ]
+    },
+    {
+      "role": "executor",
+      "title": "An executor drives a director over the ports: it holds a run's lease, appends to its log and calls its ports.",
+      "paths": ["packages/executor/**", "packages/worker/**"],
+      "run": ["bun test packages/executor tests/executor"]
+    },
+    {
+      "role": "director",
+      "title": "A director is the decision function a run executes: given the state and a cause, it answers commands and never touches a port.",
+      "paths": ["packages/protocol/src/internal/director.ts"],
+      "run": ["bun test tests/executor"]
+    },
+    {
+      "role": "node",
+      "title": "A node supplies the ports, holds the stores and leases, starts runs, carries out the duties the log asks of the world outside a run, and authenticates its callers.",
+      "paths": [
+        "packages/protocol/src/internal/node*.ts",
+        "packages/protocol/src/internal/erase*.ts",
+        "packages/local/**"
+      ],
+      "run": ["bun test packages/protocol packages/local tests/local"]
+    },
+    {
+      "role": "hub",
+      "title": "A hub is a node served over HTTP: its door, its control plane and its workers.",
+      "paths": ["packages/hub/**", "apps/hub/**"],
+      "run": ["bun test packages/hub tests/hub"]
+    },
+    {
+      "role": "client",
+      "title": "A client calls a node from outside: it starts runs, pushes inputs and reads views.",
+      "paths": ["packages/client/**"],
+      "run": ["bun test packages/client"]
+    },
+    {
+      "role": "sdk",
+      "title": "The SDK compiles agent and workflow definitions to directors.",
+      "paths": ["packages/sdk/**"],
+      "run": ["bun test packages/sdk"]
+    },
+    {
+      "role": "reader",
+      "title": "A reader reads a run's log, in any language, and folds its views.",
+      "paths": ["packages/protocol/src/internal/projections/**"],
+      "run": ["bun test packages/protocol"]
+    },
+    {
+      "role": "operator",
+      "title": "An operator deploys a node and keeps what no code can check for it.",
+      "paths": ["apps/**"],
+      "run": ["bun run check"]
+    },
+    {
+      "role": "adapter",
+      "title": "What every adapter keeps, whichever port it implements.",
+      "paths": ["packages/adapters/**", "packages/adapter-kit/**"],
+      "run": ["bun test packages/adapters packages/adapter-kit"]
+    },
+    {
+      "role": "any",
+      "title": "What every implementation keeps: the format, the shapes and the pure functions.",
+      "paths": ["packages/protocol/**"],
+      "run": ["bun test packages/protocol", "bun run conformance:rows"]
+    },
+    {
+      "role": "runner",
+      "title": "A conformance runner reads the corpus and judges an implementation by it.",
+      "paths": [
+        "packages/protocol/src/conformance/**",
+        "conformance-go/**",
+        "packages/protocol/scripts/rows*.ts"
+      ],
+      "run": ["bun run conformance:rows", "bun run conformance:go"]
+    }
+  ],
+  "packages": [
+    {
+      "package": "protocol",
+      "title": "`@corbits-experimental/core-protocol`, its tooling and its conformance harness.",
+      "dirs": ["protocol", "ports"],
+      "paths": ["packages/protocol/**"],
+      "run": ["bun test packages/protocol"]
+    },
+    {
+      "package": "executor",
+      "title": "`@corbits-experimental/core-executor`, the reference executor.",
+      "dirs": ["executor"],
+      "paths": ["packages/executor/**"],
+      "run": ["bun test packages/executor tests/executor"]
+    },
+    {
+      "package": "hub",
+      "title": "`@corbits-experimental/core-hub` and `@corbits-experimental/core-client`.",
+      "dirs": ["hub"],
+      "paths": ["packages/hub/**", "packages/client/**"],
+      "run": ["bun test packages/hub packages/client tests/hub"]
+    },
+    {
+      "package": "adapters",
+      "title": "The adapters of this repository and `@corbits-experimental/core-adapter-kit`.",
+      "dirs": ["adapters"],
+      "paths": ["packages/adapters/**", "packages/adapter-kit/**"],
+      "run": ["bun test packages/adapters packages/adapter-kit"]
+    },
+    {
+      "package": "sdk",
+      "title": "`@corbits-experimental/core-sdk`.",
+      "dirs": ["sdk"],
+      "paths": ["packages/sdk/**"],
+      "run": ["bun test packages/sdk"]
+    }
+  ]
+}

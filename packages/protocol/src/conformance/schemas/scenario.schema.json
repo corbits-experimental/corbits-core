@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scenario.schema.json",
+  "title": "An executor scenario: a scripted world and the log it must leave",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "rule",
+    "rules",
+    "clock",
+    "log",
+    "director",
+    "executors",
+    "steps",
+    "expect"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "rule": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the scenario shows, in one line: its name, never a citation."
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "row.schema.json#/$defs/citation"
+      }
+    },
+    "clock": {
+      "$ref": "../../../schema/protocol.schema.json#/$defs/IsoTime"
+    },
+    "leaseTtlMs": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "log": {
+      "type": "array"
+    },
+    "director": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "hash", "decisions"],
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string"
+        },
+        "decisions": {
+          "type": "array"
+        }
+      }
+    },
+    "executors": {
+      "type": "object"
+    },
+    "calls": {
+      "type": "object"
+    },
+    "steps": {
+      "type": "array"
+    },
+    "expect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["log"],
+      "properties": {
+        "log": {
+          "type": "array"
+        },
+        "calls": {
+          "type": "array"
+        },
+        "inbox": {
+          "type": "array"
+        },
+        "releases": {
+          "type": "array"
+        }
+      }
+    }
+  }
+}

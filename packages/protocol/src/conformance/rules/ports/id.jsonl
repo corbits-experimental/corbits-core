@@ -1,0 +1,1 @@
+{"id":"id.node-prefix.executor-event.http","says":"Over HTTP, an executor's `log-store.append` answers 400.","role":"hub","level":"must","binds":"protocol"}

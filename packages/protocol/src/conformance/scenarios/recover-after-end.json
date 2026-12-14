@@ -1,0 +1,58 @@
+{
+  "id": "recover-after-end",
+  "rule": "an intent in flight in a run that has ended is recorded aborted after the terminal event, uncalled",
+  "rules": ["exec.recover.ended", "scenario.run.order"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": { "executorId": "x", "lease": 2 },
+      "cause": 1,
+      "data": { "directorRef": "d", "directorHash": "h1" }
+    },
+    {
+      "seq": 3,
+      "kind": "intent.tools.list",
+      "actor": { "executorId": "x", "lease": 2 },
+      "data": { "intentId": "i1", "input": {} }
+    },
+    {
+      "seq": 4,
+      "kind": "run.completed",
+      "actor": { "executorId": "x", "lease": 2 },
+      "cause": 1,
+      "data": {}
+    }
+  ],
+  "director": { "ref": "d", "hash": "h1", "decisions": [] },
+  "executors": { "a": {} },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 5 } }],
+  "expect": {
+    "log": [
+      {
+        "seq": 5,
+        "kind": "outcome.tools.list",
+        "actor": { "executorId": "a", "lease": 3 },
+        "cause": 3,
+        "data": {
+          "intentId": "i1",
+          "result": {
+            "ok": false,
+            "error": { "message": { "$text": [] }, "code": "aborted" }
+          }
+        }
+      }
+    ],
+    "calls": []
+  }
+}

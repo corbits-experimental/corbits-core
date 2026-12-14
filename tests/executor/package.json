@@ -1,0 +1,14 @@
+{
+  "name": "@corbits-experimental/core-tests-executor",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@corbits-experimental/core-adapter-inbox-memory": "workspace:*",
+    "@corbits-experimental/core-adapter-lease-memory": "workspace:*",
+    "@corbits-experimental/core-adapter-log-store-memory": "workspace:*",
+    "@corbits-experimental/core-executor": "workspace:*",
+    "@corbits-experimental/core-protocol": "workspace:*",
+    "@types/bun": "catalog:"
+  }
+}

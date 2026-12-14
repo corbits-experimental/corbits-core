@@ -1,0 +1,88 @@
+{
+  "id": "cancel-keeps-appends",
+  "rule": "a cancel keeps the decisions it appends and ignores every other command",
+  "rules": ["input.cancel.other-commands"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      { "cause": { "type": "started" }, "commands": [] },
+      {
+        "cause": { "type": "input", "event": { "data": { "inputId": "c1" } } },
+        "commands": [
+          {
+            "type": "append",
+            "event": { "kind": "checkpoint", "data": { "message": "kept" } }
+          },
+          {
+            "type": "issue",
+            "port": "inference",
+            "op": "complete",
+            "input": {
+              "source": { "sourceId": "s" },
+              "turns": [],
+              "tools": []
+            },
+            "intentId": "ignored"
+          },
+          { "type": "complete" }
+        ]
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "steps": [
+    { "run": "a", "result": { "status": "idle", "head": 2 } },
+    {
+      "push": {
+        "kind": "input.cancel",
+        "data": { "inputId": "c1", "reason": "stop", "origin": "operator" }
+      }
+    },
+    { "run": "a", "result": { "status": "done", "head": 5 } }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "input.cancel",
+        "actor": { "executorId": "a", "lease": 3 },
+        "data": { "inputId": "c1", "reason": "stop", "origin": "operator" }
+      },
+      {
+        "seq": 4,
+        "kind": "checkpoint",
+        "actor": { "executorId": "a", "lease": 3 },
+        "cause": 3,
+        "data": { "message": "kept" }
+      },
+      {
+        "seq": 5,
+        "kind": "run.cancelled",
+        "actor": { "executorId": "a", "lease": 3 },
+        "cause": 3,
+        "data": {}
+      }
+    ],
+    "calls": []
+  }
+}

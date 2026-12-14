@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "states.schema.json",
+  "title": "A line of states/<log>.jsonl: the run state after the event at seq, written by the reference",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["seq", "state"],
+  "properties": {
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "state": {
+      "type": "object"
+    }
+  }
+}

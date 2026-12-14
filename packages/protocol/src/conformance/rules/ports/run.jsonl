@@ -1,0 +1,2 @@
+{"id":"run.start.requested.http","says":"Over HTTP, `POST /runs` answers 201.","role":"hub","level":"must","binds":"protocol"}
+{"id":"run.principal.hub.http","says":"Over HTTP, `POST /runs`, `principal` replaced with the caller the server authenticated answers 201.","role":"hub","level":"must","binds":"protocol"}

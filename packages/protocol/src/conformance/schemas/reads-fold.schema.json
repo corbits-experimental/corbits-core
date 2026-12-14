@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reads-fold.schema.json",
+  "title": "reads/fold.jsonl: a run's state, or the views named, after its log, folded whole or onto the state of its first `from` events, runState.fold",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run"],
+      "properties": {
+        "run": {
+          "$ref": "row.schema.json#/$defs/transitionGiven"
+        },
+        "from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "views": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "head",
+              "inputIds",
+              "intentIds",
+              "status",
+              "steps",
+              "conversation",
+              "inFlight",
+              "gates",
+              "signals",
+              "timers",
+              "children",
+              "isolation",
+              "tools",
+              "usage"
+            ]
+          }
+        }
+      }
+    },
+    "answer": {
+      "type": "object"
+    }
+  }
+}

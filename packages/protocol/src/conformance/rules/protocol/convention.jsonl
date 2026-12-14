@@ -1,0 +1,3 @@
+{"id":"convention.unchecked","says":"Nothing in `@corbits-experimental/core-protocol` checks or exports a convention.","role":"any","level":"must","binds":"protocol","unchecked":"an absence over every export of the package"}
+{"id":"convention.valid-log","says":"A log that ignores a convention is a valid log.","role":"any","level":"must","binds":"protocol","unchecked":"it follows from r[convention.unchecked]"}
+{"id":"convention.no-bump","says":"A convention changes with no format or protocol bump.","role":"any","level":"must","binds":"protocol","unchecked":"a statement about future changes"}

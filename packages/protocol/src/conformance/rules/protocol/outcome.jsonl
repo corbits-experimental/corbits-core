@@ -1,0 +1,1 @@
+{"id":"outcome.ended.aborted","says":"Once the run has its terminal event the executor aborts the other calls still in flight and appends their outcomes after the terminal event, and nothing decides on them.","role":"executor","level":"must","binds":"protocol"}

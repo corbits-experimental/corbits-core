@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workflow-run.schema.json",
+  "title": "workflow/run/*.jsonl: a stored workflow's run driven over a feed of causes, as an executor drives it, and the log it writes",
+  "description": "The run starts with run.started (directorRef the workflow's id, trigger { type: manual, payload }) and director.resolved (directorHash h), and `started` is decided. Then each fed cause is appended and decided, every command appended under it (an issue as its intent, complete and fail as run.completed and run.failed), each event checked as a legal transition; nothing is decided once the run has ended. Envelopes as in workflow-decide.schema.json. The answer is the log from seq 3 on.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["workflow", "clock", "payload", "feed"],
+      "properties": {
+        "workflow": { "$ref": "workflow-stored.schema.json" },
+        "registry": { "$ref": "workflow-registry.schema.json" },
+        "clock": { "type": "string" },
+        "payload": true,
+        "feed": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["input"],
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["kind", "data"],
+                    "properties": { "kind": { "type": "string" }, "data": true }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["outcome"],
+                "properties": {
+                  "outcome": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["intentId", "result"],
+                    "properties": {
+                      "intentId": { "type": "string" },
+                      "result": true
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["log"],
+      "properties": {
+        "log": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "data"],
+            "properties": {
+              "kind": { "type": "string" },
+              "data": true,
+              "causationId": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

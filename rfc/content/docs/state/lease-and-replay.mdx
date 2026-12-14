@@ -1,0 +1,123 @@
+---
+title: Lease, replay and fork
+description: What happens when the process running an agent or a workflow stops, and how a recorded run can be checked again or copied.
+---
+
+The process that runs an agent or a workflow can crash, stall or lose its network at any moment. Another process must then be able to take over, and the two must never write to the same [run state](/docs/state) at once.
+
+This page covers how that works. It then covers two concepts that are made possible by having a single source of truth in an append only log:
+
+- **Replay** runs a recorded log through a director again, to check that the director still decides the same way.
+- **Fork** copies the start of a run into a new run, which can then take a different path.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+| Interchange                                                                                                                         | Corbits Core                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| An agent resumes from its git repository. The hub moves the repository to and from a sidecar as git packs (`@intx/pack-transport`). | Every run resumes by folding its log under a new lease.                                |
+| Pending operations are persisted beside the repository and re-armed on rehydration (`PersistedPendingOperation`).                   | An intent with no outcome is a call in flight. The new executor re-issues or fails it. |
+| A workflow resumes by folding its own event log (`@intx/workflow`).                                                                 | Every run resumes this way.                                                            |
+| The reactor declares a `fork` action (`independent`, `child`) and refuses it: "Fork action is not supported in this build".         | `forkRun` starts a new run from a cut of another run's log.                            |
+
+</Accordion>
+</Accordions>
+
+## One writer at a time
+
+The lease is the right to write to a run's log given to one executor at a time. The following rules help deal with cases when a process crashes, stalls or loses its network.
+
+- **A lease expires.** The holder renews it while it works. When the holder stops, the lease runs out and another executor can take it.
+- **Acquiring a lease token increments it automatically.** The log store will refuse any token lower than one it has already seen. An executor that lost the lease cannot write due to holding a token that's lower than the current leased one, even when it does not know yet that it lost it.
+- **A new holder must write to the log to activate the token.** Before anything else it sends an empty write with its new token, which shuts the previous holder out.
+
+What an executor does next depends on how it stopped:
+
+| What happened                                 | What the executor does                                                                        |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| It lost the lease to another executor.        | It cancels the calls it has in progress and leaves the run to the new holder.                 |
+| It is shutting down, and the run is not done. | It releases the lease and marks the run unfinished. The hub gives the run to the next worker. |
+
+One event is not written by an executor. The first event of a run, `run.started`, is written by the hub, or by the local runtime when there is no hub, and it holds the lease only for that one write.
+
+The [lease port](/docs/ports/lease) page describes the interface an adapter that deals with lease acquisition must conform to.
+
+## When the writer stops
+
+```mermaid
+sequenceDiagram
+  participant A as Executor A
+  participant S as Log store
+  participant B as Executor B
+  A->>S: append intent, token 7
+  Note over A: A stops before the outcome
+  Note over B: the lease of A expires, B acquires token 8
+  B->>S: fencing append, token 8
+  B->>S: read and fold the log
+  Note over B: intent in flight, no outcome
+  B->>S: outcome, re-dispatched or interrupted, and the decisions on it
+  A->>S: late append, token 7
+  S-->>A: LeaseLost
+```
+
+The new executor reads the log. A port call that was asked for and has no outcome was in flight when the old executor stopped, and nobody knows if it happened. What the new executor does depends on the call:
+
+| The call is                                     | The new executor                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------------- |
+| Idempotent, as its port declares                | Makes the call again.                                                     |
+| Not idempotent, such as one that charges a card | Records it as failed with `interrupted`. The director decides what to do. |
+
+The new executor takes these calls one at a time, in the order the log asked for them. The director decides on each outcome as it would on any other, before the next call is taken. It has no special case for recovery.
+
+**An executor keeps nothing it cannot rebuild from the log.** That is why any executor can take over from any other and reach the same place.
+
+## Replay
+
+Replay runs a recorded log through a director, to check that the director's behavior still matches the log. It works because `decide` is pure: the same state and cause give the same commands.
+
+<Callout title="Core uses replay on itself">
+  A set of recorded runs, the golden logs, ships with the protocol with the
+  state each one should give after every event. Every executor must reproduce
+  each golden log event for event, apart from times, ids and actors. A change
+  that alters one of the expected states is a protocol change. The logs and
+  states are plain files, so an implementation in any language can be checked
+  against them.
+</Callout>
+
+## Fork
+
+A fork starts a new run from a point in the past of another one. It answers the question "what if this had gone differently from here?": the new run has the same history up to that point and is free to continue another way, while the original is left as it was.
+
+```ts
+forkRun(node: StartNode, req: ForkRequest, signal?): Promise<NewRun>
+type ForkRequest = { from: string; through: number; runId?: string };
+```
+
+A request says which run to fork, in `from`, and how much of its log to keep, in `through`. The new run's log is the first `through` events of the original, each with the new run's id. Its large values are copied into the new run under new names, so erasing either run leaves the other whole.
+
+Not every point is a valid place to cut. An executor writes a cause and everything the director decided on it as one write, and a log cut in the middle of one would hold half of a decision. So a log is cut only between two writes: at its end, right after `run.started`, or just before an input or an outcome.
+
+From there the new run is a run like any other. An executor takes its lease, reads its log and goes on. If a port call was in flight at the cut, the executor treats it as it does [when a writer stops](#when-the-writer-stops): it makes the call again, or records it as interrupted.
+
+Two details follow from a fork being a copy of one log:
+
+- **Child runs are not copied.** A child has its own log, so the new run refers to the original's children.
+- **An erased value stops a fork.** A fork whose kept events contain a value that was erased is refused.
+- **A fork is idempotent.** Asking for the same cut into the same run id again succeeds, so a request that got no answer can be sent again.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Functions that read a run's state">
+
+`runState` is the one reducer: `init()`, `reduce(state, event)` and `fold(events, from?)`, giving `RunState`. Every reader is a pure function of it.
+
+| Reader                             | Returns                                                                           |
+| ---------------------------------- | --------------------------------------------------------------------------------- |
+| `runReport(state, tree?, queued?)` | `{ runId; status; output; error?; reply?; gates; waitingOn?; state }`             |
+| `openGates(states)`                | every open gate on the runs given, with `runId`, `parentRunId?` and `directorRef` |
+| `answers(events)`                  | every answered gate with its answer and `answeredAt`                              |
+| `totalUsage(state)`                | the `usage` view's `bySource` rows summed                                         |
+| `lastReply(state)`                 | the text of the latest assistant turn                                             |
+| `toolResults(state)`               | every `tool_result` in the conversation                                           |
+
+</Accordion>
+</Accordions>

@@ -1,0 +1,198 @@
+{
+  "id": "resolved-stays",
+  "rule": "a director.resolved recorded for a changed hash stays whatever decide returns: after an empty list it is the batch's last event, and after a throw run.failed director-error follows it",
+  "rules": ["director-change.stays"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h1"
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "in-1"
+            }
+          }
+        },
+        "state": {
+          "head": 4,
+          "status": {
+            "directorHash": "h2"
+          }
+        },
+        "commands": []
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "in-2"
+            }
+          }
+        },
+        "state": {
+          "head": 6,
+          "status": {
+            "directorHash": "h3"
+          }
+        },
+        "throws": "decide blew up"
+      }
+    ]
+  },
+  "executors": {
+    "b": {
+      "hash": "h2"
+    },
+    "c": {
+      "hash": "h3"
+    }
+  },
+  "steps": [
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "in-1",
+          "signalName": "n",
+          "signalId": "sig-in-1",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "run": "b",
+      "result": {
+        "status": "idle",
+        "head": 4
+      }
+    },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "in-2",
+          "signalName": "n",
+          "signalId": "sig-in-2",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "run": "c",
+      "result": {
+        "status": "done",
+        "head": 7
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 3,
+        "kind": "input.signal",
+        "actor": {
+          "executorId": "b",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "in-1",
+          "signalName": "n",
+          "signalId": "sig-in-1",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "b",
+          "lease": 3
+        },
+        "cause": 3,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h2"
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "input.signal",
+        "actor": {
+          "executorId": "c",
+          "lease": 4
+        },
+        "data": {
+          "inputId": "in-2",
+          "signalName": "n",
+          "signalId": "sig-in-2",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "c",
+          "lease": 4
+        },
+        "cause": 5,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h3"
+        }
+      },
+      {
+        "seq": 7,
+        "kind": "run.failed",
+        "actor": {
+          "executorId": "c",
+          "lease": 4
+        },
+        "cause": 5,
+        "data": {
+          "error": {
+            "message": {
+              "$text": ["d", "decide blew up"]
+            },
+            "code": "director-error"
+          }
+        }
+      }
+    ],
+    "inbox": []
+  }
+}

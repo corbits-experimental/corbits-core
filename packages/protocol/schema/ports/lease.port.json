@@ -1,0 +1,122 @@
+{
+  "$schema": "../port.schema.json",
+  "format": 1,
+  "port": "lease",
+  "role": "store",
+  "shapes": "protocol.schema.json",
+  "clock": "injected",
+  "absent": "null",
+  "operations": [
+    {
+      "op": "acquire",
+      "method": "acquire",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": false,
+      "readsClock": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/AcquireRequest" },
+      "answer": { "$ref": "../protocol.schema.json#/$defs/AcquireResult" },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "port.lease.increase",
+        "port.lease.exclusion",
+        "port.lease.per-run",
+        "port.lease.expiry",
+        "port.lease.retire",
+        "port.suites.lease-clock",
+        "adapter.store.clock"
+      ]
+    },
+    {
+      "op": "renew",
+      "method": "renew",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": true,
+      "readsClock": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/RenewRequest" },
+      "answer": { "$ref": "../protocol.schema.json#/$defs/RenewResult" },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "port.lease.renew",
+        "port.lease.renew.expired",
+        "port.lease.renew.superseded"
+      ]
+    },
+    {
+      "op": "release",
+      "method": "release",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": true,
+      "readsClock": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/ReleaseRequest" },
+      "answer": { "$ref": "../protocol.schema.json#/$defs/ReleaseResult" },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "port.lease.release.idempotent",
+        "port.lease.release.holder-only",
+        "port.lease.release.clean",
+        "port.lease.retire",
+        "port.lease.retire.holder-only",
+        "port.lease.retire.for-life",
+        "port.lease.retire.never-abandoned",
+        "port.lease.release.stale"
+      ]
+    },
+    {
+      "op": "abandoned",
+      "method": "abandoned",
+      "caller": "node",
+      "carriage": "unary",
+      "idempotent": true,
+      "readsClock": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/AbandonedRequest" },
+      "answer": {
+        "type": "array",
+        "items": { "$ref": "../protocol.schema.json#/$defs/Abandoned" }
+      },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "port.lease.abandoned",
+        "port.lease.abandoned.lists",
+        "port.lease.abandoned.run-id",
+        "port.lease.abandoned.until-acquire",
+        "port.lease.abandoned.row"
+      ]
+    },
+    {
+      "op": "holder",
+      "method": "holder",
+      "caller": "node",
+      "carriage": "unary",
+      "idempotent": true,
+      "readsClock": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/HolderRequest" },
+      "answer": {
+        "oneOf": [
+          { "$ref": "../protocol.schema.json#/$defs/Holder" },
+          { "type": "null" }
+        ]
+      },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": ["port.lease.holder", "port.lease.holder.takeover"]
+    },
+    {
+      "op": "listen",
+      "method": "listen",
+      "caller": "node",
+      "carriage": "held",
+      "idempotent": true,
+      "request": null,
+      "answer": { "type": "null" },
+      "refusals": ["aborted"],
+      "rules": [
+        "port.lease.listen",
+        "port.lease.listen.spurious",
+        "port.lease.listen.abort",
+        "port.cancel.held"
+      ]
+    }
+  ]
+}

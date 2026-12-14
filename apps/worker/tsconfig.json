@@ -1,0 +1,85 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "types": ["bun"]
+  },
+  "include": ["src"],
+  "references": [
+    {
+      "path": "../../packages/adapter-kit"
+    },
+    {
+      "path": "../../packages/adapters/access-cedar"
+    },
+    {
+      "path": "../../packages/adapters/access-grants"
+    },
+    {
+      "path": "../../packages/adapters/access-openfga"
+    },
+    {
+      "path": "../../packages/adapters/access-static"
+    },
+    {
+      "path": "../../packages/adapters/crypto-webcrypto"
+    },
+    {
+      "path": "../../packages/adapters/inference-anthropic"
+    },
+    {
+      "path": "../../packages/adapters/inference-openai"
+    },
+    {
+      "path": "../../packages/adapters/inference-scripted"
+    },
+    {
+      "path": "../../packages/adapters/isolation-docker"
+    },
+    {
+      "path": "../../packages/adapters/isolation-inprocess"
+    },
+    {
+      "path": "../../packages/adapters/isolation-subprocess"
+    },
+    {
+      "path": "../../packages/adapters/secrets-env"
+    },
+    {
+      "path": "../../packages/adapters/secrets-infisical"
+    },
+    {
+      "path": "../../packages/adapters/secrets-memory"
+    },
+    {
+      "path": "../../packages/adapters/secrets-vault"
+    },
+    {
+      "path": "../../packages/adapters/tools-lsp"
+    },
+    {
+      "path": "../../packages/adapters/tools-mail"
+    },
+    {
+      "path": "../../packages/adapters/tools-mcp"
+    },
+    {
+      "path": "../../packages/adapters/tools-posix"
+    },
+    {
+      "path": "../../packages/adapters/messaging-http"
+    },
+    {
+      "path": "../../packages/adapters/messaging-mail"
+    },
+    {
+      "path": "../../packages/adapters/messaging-memory"
+    },
+    {
+      "path": "../../packages/protocol"
+    },
+    {
+      "path": "../../packages/worker"
+    }
+  ]
+}

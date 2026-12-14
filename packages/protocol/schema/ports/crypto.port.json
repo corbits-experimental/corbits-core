@@ -1,0 +1,158 @@
+{
+  "$schema": "../port.schema.json",
+  "format": 1,
+  "port": "crypto",
+  "role": "adapter",
+  "shapes": "protocol.schema.json",
+  "clock": "none",
+  "absent": "null",
+  "operations": [
+    {
+      "op": "generate-signing-key-pair",
+      "method": "generateSigningKeyPair",
+      "caller": "any",
+      "carriage": "unary",
+      "idempotent": false,
+      "request": null,
+      "answer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["publicKey", "privateKey"],
+        "properties": {
+          "publicKey": { "type": "string" },
+          "privateKey": { "type": "string" }
+        }
+      },
+      "refusals": ["aborted"],
+      "rules": ["port.crypto.keys", "port.crypto.keys.distinct"]
+    },
+    {
+      "op": "generate-sealing-key-pair",
+      "method": "generateSealingKeyPair",
+      "caller": "any",
+      "carriage": "unary",
+      "idempotent": false,
+      "request": null,
+      "answer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["publicKey", "privateKey"],
+        "properties": {
+          "publicKey": { "type": "string" },
+          "privateKey": { "type": "string" }
+        }
+      },
+      "refusals": ["aborted"],
+      "rules": ["port.crypto.keys", "port.crypto.keys.distinct"]
+    },
+    {
+      "op": "sign",
+      "method": "sign",
+      "caller": "any",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["privateKey", "content"],
+        "properties": {
+          "privateKey": { "type": "string" },
+          "content": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["base64"],
+            "properties": { "base64": { "type": "string" } }
+          }
+        }
+      },
+      "answer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["base64"],
+        "properties": { "base64": { "type": "string" } }
+      },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": ["port.crypto.verify"]
+    },
+    {
+      "op": "verify",
+      "method": "verify",
+      "caller": "any",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["publicKey", "content", "signature"],
+        "properties": {
+          "publicKey": { "type": "string" },
+          "content": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["base64"],
+            "properties": { "base64": { "type": "string" } }
+          },
+          "signature": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["base64"],
+            "properties": { "base64": { "type": "string" } }
+          }
+        }
+      },
+      "answer": { "type": "boolean" },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": ["port.crypto.verify"]
+    },
+    {
+      "op": "seal",
+      "method": "seal",
+      "caller": "any",
+      "carriage": "unary",
+      "idempotent": false,
+      "request": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["recipientPublicKey", "plaintext", "aad"],
+        "properties": {
+          "recipientPublicKey": { "type": "string" },
+          "plaintext": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["base64"],
+            "properties": { "base64": { "type": "string" } }
+          },
+          "aad": { "type": "string" }
+        }
+      },
+      "answer": { "type": "string" },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": ["port.crypto.envelope", "port.crypto.open"]
+    },
+    {
+      "op": "open",
+      "method": "open",
+      "caller": "any",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["privateKey", "envelope", "aad"],
+        "properties": {
+          "privateKey": { "type": "string" },
+          "envelope": { "type": "string" },
+          "aad": { "type": "string" }
+        }
+      },
+      "answer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["base64"],
+        "properties": { "base64": { "type": "string" } }
+      },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": ["port.crypto.open", "port.crypto.open.rejects"]
+    }
+  ]
+}

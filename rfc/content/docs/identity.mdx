@@ -1,0 +1,118 @@
+---
+title: Identity and decentralization
+description: A comparative analysis of the decentralization story between Interchange and Core
+---
+
+Interchange operates on primitives for a vision where agents talk to each other in an autonomous and decentralized fashion. This communication happens using mail signed via PGP. Per-agent state is saved in a git repository.
+
+Core attempts to preserve this vision while also reducing the overhead for non-decentralized use by introducing a concept of a trust boundary. Everything outside it is not trusted, while everything in it is assumed as trusted to conform to the purpose of a single unit of work being done.
+
+## Why Core does it this way
+
+A key is required when the reader of a signature does not have to trust the one who holds the key. In Interchange the hub was a central trusted party over every agent's key, so an agent's signature told a reader nothing more than the hub's word did.
+
+### The node
+
+Core therefore introduces the **node**.
+
+A node is a logical unit that groups everything one operator runs to do work with Core: a hub, its workers and its stores. It can be one process on a laptop or many machines in several regions. What makes it one node is not where it runs but rather that one operator answers for all of it, so its parts trust each other.
+
+The node is the trust boundary:
+
+- **Inside a node, nothing is signed between the parts.** A worker believes the hub, and the hub believes its stores, because the same operator runs them.
+- **Outside a node, its word is believed only when it is signed.** A node MAY have a signing key. A node that has one signs every event it writes, so someone who does not run the node can check later that the log is the node's and was not changed.
+- **Nodes are peers.** No node is above another. One company's node and another company's node meet as two companies do.
+
+A third **party** is a person or an organization outside the node that asks it for work or approves something. A party MAY have signing keys of its own that it uses to sign its requests and approvals.
+
+There are two boundaries of trust:
+
+| Boundary                       | Who is on each side                                | Identity is confirmed by                                                                |
+| ------------------------------ | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Inside one node                | Callers, agents and workers of one operator        | An id field that is authenticated by the node and written authoritatively into the log. |
+| Between a node and anyone else | The node, and a third party or a reader outside it | A signature that whoever is on the other side can check.                                |
+
+Inside a node, ids are enough, because everything there already depends on the same operator. Across the second boundary signatures are used to authenticate each entry to the log.
+
+Other systems draw the line in the same place:
+
+- **Email.** A mail server signs outgoing mail with one key for the whole domain (DKIM). It does not sign per mailbox. The receiver trusts the domain's key, and the name of the mailbox is the domain's claim. In core: an agent is like a mailbox, and a node is like a domain.
+- **Websites.** A certificate identifies the site. It does not identify each server process behind it.
+- **Contracts.** A company signs a contract. Which employee drafted it is the company's own record. When two companies sign, each uses its own signature, as two parties do here.
+
+This is also less to learn. A single operator with one agent doesn't need to think about keys at all.
+
+## When keys are needed
+
+Keys will be needed only when more than two organizations or operators will need to communicate: ask for work, approve it, audit it or get paid for it. No product we are building has such a party today.
+
+So Core currently reserves only one primitive for this: a field in the log for party signatures. It is included now because the log format cannot gain a new field after 1.0. Everything else on this page is a convention with one example, and it can still change.
+
+## Party signatures in the log
+
+A party can sign anything it sends to a node: the start of a [run](/docs/state), an [approval](/docs/state/gates), a cancel, a message or a signal. Core stores the signatures with the event and never checks them, for two reasons.
+
+Core knows no signature algorithm, so a party can move to a new one, including one that resists quantum computers, with no change to Core or to the log. And whoever relies on a signature is the one to check it: the node when it receives the request, and a reader afterwards.
+
+A stored signature cannot be swapped, because the log's hash chain covers it. It also stays in the log when the run's content is erased, which is explained below.
+
+## A party's request
+
+The convention has three steps, as demonstrated in `examples/16-two-parties/01-a-party-request.ts`.
+
+1. The party has an id, which is a hash of its public keys.
+2. The party signs a short statement of what it asks for: who asks, which node is asked, which director, a hash of the input, and when the request expires. The party can also state which version of the director it expects, and the node then refuses if it runs another.
+3. The node checks the signature before it starts anything. The run's id is made from the request, and a node uses an id once, even after the run is deleted. So a request that is sent again starts nothing, with no code in the application. If the signature holds, the node records the party's id as the principal. Otherwise it refuses and says why.
+
+An approval is signed and checked the same way.
+
+A party that changes its keys gets a new id. The node keeps a table of the party ids it deals with and refuses a request from any other, so the party gives the node its new id, and its old keys stop counting there as soon as the node drops the old row. That two ids are one party is the table's word, as the party's name already is. A way for the old keys to vouch for the new ones can be added to this convention later with no change to Core, because it fits in the signatures a request already has.
+
+## Claims that can be verified by a reader of the log
+
+A reader is anyone who wants to read and potentially verify claims in a log afterwards, such as an auditor. With only an exported log, such a reader can check four claims, and the first two need no party.
+
+| Claim                                      | Checked with                                    |
+| ------------------------------------------ | ----------------------------------------------- |
+| The log was not changed                    | The hash chain                                  |
+| Which node wrote it                        | The node's key, which the reader already trusts |
+| Which party asked, of which node, for what | The party's signatures on the start             |
+| Which party approved                       | The party's signatures on the approval          |
+
+<Callout>
+  A node can [erase](/docs/state/log#large-values) the content of a run after it
+  has ended and keep the record of what happened. A product does this when a
+  customer asks for their data to be deleted, for example. The last two checks
+  still work afterwards, because the party signed the input's hash and not the
+  input.
+</Callout>
+
+A reader cannot check that the director's code ran as written. The log records which director decided, and that is only the node's claim.
+
+## Moving a log between nodes
+
+A log can be exported, read and verified anywhere, without a node.
+
+Continuing a run on another node is a different matter, and Core makes no promise about it. A copied log can be continued in two places, and neither copy shows that there is another.
+
+<Callout>
+  In a test, two nodes continued the same log and both charged the customer. We
+  are purposefully not addressing hypotheticals like that because no use cases
+  exist.
+</Callout>
+
+To move a run safely, the old node stops it and the new node continues it under a new id.
+
+## Later
+
+Each of these would use the signature field.
+
+1. Signed approvals, so that a decision cannot be denied later. Payments will probably need this first.
+2. A run on one node that causes a run on another.
+3. A directory of keys, kept outside the log. It maps a party's id to its keys and records keys that are no longer valid.
+4. Payments to a party, with party ids as payer and payee in the [payments](/docs/extensions/payments) module.
+
+## Not planned
+
+- Keys, addresses or repositories for each agent.
+- A check of party signatures inside Core.

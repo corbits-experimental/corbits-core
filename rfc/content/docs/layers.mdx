@@ -1,0 +1,574 @@
+---
+title: Layers
+---
+
+import { coreHexagon, coreTones } from "../../src/components/core-hexagon";
+import { interchangeLayers } from "../../src/components/interchange-layers";
+
+The main source of inspiration for layering comes from studying LAYOUT.md in Interchange. The diagram below studies the layers expressed in LAYOUT.md while pointing out agentic drift from the original purpose.
+
+<Flow {...interchangeLayers} height={380} />
+
+Corbits Core keeps the spirit of the layers and adds three rules to prevent repeat agentic drift.
+
+1. **A layer imports only the layer below it and the protocol.** Nothing imports sideways or upwards. This is enforced deterministically by build time tooling.
+2. **Everything an agent needs from outside is a port.** A model, tools, storage and secrets are each an API contract in the protocol. Code that fits a contract can be swapped without touching anything else.
+3. **Logic and state are separate.** A director makes decisions but keeps no state. An append only log is the only source of truth for all state. The executor is the only thing that on decisions and mutates the log.
+
+The aim is to make behavior as localized as possible and lower the chance of an agent reaching into other modules while addressing a need in one of them.
+
+## Corbits Core
+
+<Flow
+  tones={coreTones}
+  height={400}
+  nodes={[
+    { id: "builder", label: "Builder", row: "L3 product", tone: "app" },
+    {
+      id: "host",
+      label: "node: hub, worker",
+      row: "L2 assemblies",
+      group: "runtime",
+      tone: "layer",
+    },
+    {
+      id: "director",
+      label: "director",
+      row: "L2 custom behaviors",
+      group: "defining behavior",
+      tone: "app",
+    },
+    {
+      id: "executor",
+      label: "executor",
+      row: "L1 parts",
+      group: "runtime",
+      tone: "layer",
+    },
+    {
+      id: "log-store",
+      label: "log store",
+      row: "L1 parts",
+      group: "runtime",
+      tone: "layer",
+    },
+    {
+      id: "lease",
+      label: "lease",
+      row: "L1 parts",
+      group: "runtime",
+      tone: "layer",
+    },
+    {
+      id: "inbox",
+      label: "inbox",
+      row: "L1 parts",
+      group: "runtime",
+      tone: "layer",
+    },
+    {
+      id: "crypto",
+      label: "crypto",
+      row: "L1 parts",
+      group: "runtime",
+      tone: "layer",
+    },
+    {
+      id: "inference",
+      label: "inference",
+      row: "L1 parts",
+      group: "runtime",
+      tone: "layer",
+    },
+    {
+      id: "tools",
+      label: "tools",
+      row: "L1 parts",
+      group: "runtime",
+      tone: "layer",
+    },
+    {
+      id: "access",
+      label: "access",
+      row: "L1 parts",
+      group: "runtime",
+      tone: "layer",
+    },
+    {
+      id: "secrets",
+      label: "secrets",
+      row: "L1 parts",
+      group: "runtime",
+      tone: "layer",
+    },
+    {
+      id: "isolation",
+      label: "isolation",
+      row: "L1 parts",
+      group: "runtime",
+      tone: "layer",
+    },
+    {
+      id: "messaging",
+      label: "messaging",
+      row: "L1 parts",
+      group: "runtime",
+      tone: "layer",
+    },
+    {
+      id: "sdk",
+      label: "defineAgent, defineWorkflow",
+      row: "L1 helpers",
+      group: "defining behavior",
+      tone: "layer",
+    },
+    {
+      id: "protocol",
+      label: "protocol: schemas, ports, reducer",
+      row: "L0 protocol",
+      tone: "foundation",
+    },
+  ]}
+  edges={[
+    { from: "builder", to: "host" },
+    { from: "builder", to: "director" },
+    { from: "host", to: "executor" },
+    { from: "host", to: "log-store" },
+    { from: "host", to: "lease" },
+    { from: "host", to: "inbox" },
+    { from: "host", to: "crypto" },
+    { from: "host", to: "inference" },
+    { from: "host", to: "tools" },
+    { from: "host", to: "access" },
+    { from: "host", to: "secrets" },
+    { from: "host", to: "isolation" },
+    { from: "host", to: "messaging" },
+    { from: "director", to: "sdk" },
+    { from: "builder", to: "protocol", kind: "allowed", faint: true },
+    { from: "host", to: "protocol", kind: "allowed", faint: true },
+    { from: "director", to: "protocol", kind: "allowed", faint: true },
+    { from: "executor", to: "protocol", kind: "allowed", faint: true },
+    { from: "sdk", to: "protocol", kind: "allowed", faint: true },
+    { from: "log-store", to: "protocol", kind: "allowed", faint: true },
+    { from: "lease", to: "protocol", kind: "allowed", faint: true },
+    { from: "inbox", to: "protocol", kind: "allowed", faint: true },
+    { from: "crypto", to: "protocol", kind: "allowed", faint: true },
+    { from: "inference", to: "protocol", kind: "allowed", faint: true },
+    { from: "tools", to: "protocol", kind: "allowed", faint: true },
+    { from: "access", to: "protocol", kind: "allowed", faint: true },
+    { from: "secrets", to: "protocol", kind: "allowed", faint: true },
+    { from: "isolation", to: "protocol", kind: "allowed", faint: true },
+    { from: "messaging", to: "protocol", kind: "allowed", faint: true },
+  ]}
+/>
+
+### What's in each layer?
+
+<table className="[&_p]:my-0">
+  <thead>
+    <tr>
+      <th>Piece</th>
+      <th>Purpose</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th colSpan={2} className="bg-fd-muted text-base">
+        Runtime
+      </th>
+    </tr>
+    <tr>
+      <th
+        colSpan={2}
+        className="text-fd-muted-foreground text-xs font-medium uppercase tracking-wide"
+      >
+        L0 protocol
+      </th>
+    </tr>
+    <tr>
+      <td>Protocol</td>
+      <td>
+        The protocol that binds every single piece of Corbits Core. It is
+        expressed as a set of events that get written to an append-only
+        auditable log, commands that directors can return, various ports that
+        allow for separation of implementation details from the protocol and
+        rules for how a log is read and interpreted.
+      </td>
+    </tr>
+    <tr>
+      <td>Ports</td>
+      <td>
+        The ten things an agent needs from outside, such as a model, tools,
+        storage and secrets. Each port is an API contract in the protocol.
+      </td>
+    </tr>
+    <tr>
+      <td>Reducer</td>
+      <td>
+        The one function that turns a log into an agent's current state. It's a
+        function with the shape `reduce(state, event) → state` and asks the
+        question "Given this incoming event, what is the current state?".
+      </td>
+    </tr>
+    <tr>
+      <th
+        colSpan={2}
+        className="text-fd-muted-foreground text-xs font-medium uppercase tracking-wide"
+      >
+        L1 parts
+      </th>
+    </tr>
+    <tr>
+      <td>Adapters</td>
+      <td>
+        Code that connects one port to one real system, such as a model provider
+        or a database.
+      </td>
+    </tr>
+    <tr>
+      <td>Executor</td>
+      <td>
+        The loop that runs an agent. It reads the log, asks the director what to
+        do next, calls the ports, and writes down what happened.
+      </td>
+    </tr>
+    <tr>
+      <th
+        colSpan={2}
+        className="text-fd-muted-foreground text-xs font-medium uppercase tracking-wide"
+      >
+        L2 assemblies
+      </th>
+    </tr>
+    <tr>
+      <td>Hub Process</td>
+      <td>
+        A node that projects the log of every agent into a state queryable by
+        the product and takes requests from both the product and from workers.
+      </td>
+    </tr>
+    <tr>
+      <td>Worker Process</td>
+      <td>
+        Claims an agent from the hub, reads the agent's log, and runs the
+        executor: model calls and tools happen here, and each result is sent
+        back to the hub's log. A worker stores nothing itself, so you can run as
+        many as you need, and if one stops, another continues from the log.
+        Everything a worker knows is in the hub's log. You can run as many as
+        you need, and if one stops, another picks up where it left off.
+      </td>
+    </tr>
+    <tr>
+      <th
+        colSpan={2}
+        className="text-fd-muted-foreground text-xs font-medium uppercase tracking-wide"
+      >
+        L3 product
+      </th>
+    </tr>
+    <tr>
+      <td>Builder</td>
+      <td>
+        The application. It imports a hub and a worker, or the local runtime,
+        passes them its directors and adapters, and starts them.
+      </td>
+    </tr>
+    <tr>
+      <th colSpan={2} className="bg-fd-muted text-base">
+        Defining behavior
+      </th>
+    </tr>
+    <tr>
+      <th
+        colSpan={2}
+        className="text-fd-muted-foreground text-xs font-medium uppercase tracking-wide"
+      >
+        L1 helpers
+      </th>
+    </tr>
+    <tr>
+      <td>
+        <code>defineAgent</code>, <code>defineWorkflow</code>
+      </td>
+      <td>Helpers that write a director from a short description.</td>
+    </tr>
+    <tr>
+      <th
+        colSpan={2}
+        className="text-fd-muted-foreground text-xs font-medium uppercase tracking-wide"
+      >
+        L2 custom behaviors
+      </th>
+    </tr>
+    <tr>
+      <td>Director</td>
+      <td>
+        What one agent or workflow does. It has the shape of `decide(state,
+        cause) → commands` and asks the question "Given the current state, what
+        should happen next?".
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+An example: an agent is asked to delete a file. The director only answers with commands. The executor makes every call.
+
+```mermaid
+sequenceDiagram
+  participant O as Ports
+  participant E as Executor
+  participant D as Director
+  Note over E: a message arrives, delete notes.txt
+  E->>D: a message arrived
+  D-->>E: issue inference.complete
+  E->>O: call the model
+  O-->>E: the model wants the delete tool
+  E->>D: the model answered
+  D-->>E: issue access.decide
+  E->>O: check the permission
+  O-->>E: ask a person
+  E->>D: the answer is ask
+  D-->>E: append gate.opened
+  Note over E: waits until a person approves
+  E->>D: the person approved
+  D-->>E: issue tools.run
+  E->>O: run the delete tool
+  O-->>E: file deleted
+  E->>D: the tool finished
+  D-->>E: issue inference.complete
+  E->>O: call the model
+  O-->>E: the model writes the reply
+  E->>D: the model answered
+  D-->>E: complete
+```
+
+### Changes
+
+The changes are presented with case studies of agentic drift that motivates them.
+
+<Steps>
+
+<Step>
+
+### Strict layering
+
+Packages are no longer allowed to cross-import, and have a clear top-down import hierarchy. We can verify that and enforce that with `dependency-cruiser` in TypeScript and similar tools for other programming languages.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Case study: removing one feature changed 11 packages across every layer">
+
+**Wanted:** Interchange used to download an agent's tools when an agent started. Agents now import their tools directly, so the code that did the downloading, the tool package loader, was deleted.
+
+**It took:** Edits in 11 packages, in every layer.
+
+**Because:** The loader's settings were fields in five other packages: the shared types (`types`), the database (`db`), agent definitions (`agent`), `workflow` and `hub-sessions`. The three tool packages in the lowest layer (`tools-posix`, `tools-lsp`, `tools-mail`) do not import the loader. They changed too, because their comments described it.
+
+**In Core:** Loading tools is one [`tools`](/docs/ports/tools) adapter. Removing it removes one package.
+
+</Accordion>
+</Accordions>
+
+</Step>
+
+<Step>
+
+### Ports
+
+Ports are API contracts, defined by the Corbits Core protocol, for everything an agent needs from the outside: a model, tools, storage, secrets. They decouple implementation from the protocol, so any external system can serve one of those needs through an adapter that fits the port.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Case study: a new credential provider could not be added from outside">
+
+**Wanted:** Builder publishes apps to a person's server over ssh, so tools needed to use an ssh key.
+
+**It took:** 11 files in 5 packages. An earlier provider, for HTTP headers, took 2 files in 1 package, `harness`, which hands credentials to tools.
+
+**Because:** Ssh is a new kind of credential. The kinds are a fixed type, `MediatedCredential`, in the shared `types` package. The providers are a fixed list inside `workflow-host`, the package that runs workflows. Both had to be edited.
+
+**In Core:** A provider is an adapter. A new one is one new package, with no edits anywhere else.
+
+</Accordion>
+</Accordions>
+
+<Accordions type="single" className="my-3">
+<Accordion title="Case study: one yes-or-no field changed six packages">
+
+**Wanted:** Some tools work without a credential, but an agent would not start when one was missing. A tool needed a way to mark a credential as optional.
+
+**It took:** 10 files in 6 packages, for one yes-or-no field.
+
+**Because:** Two packages copy a tool's settings field by field: `agent`, where tools are defined, and `workflow-host`, which runs them. Three more each hold part of the rule for a missing credential: the database package (`db`), the hub's `hub-sessions`, and `harness`, which hands credentials to tools.
+
+**In Core:** Credentials are one port, [`secrets`](/docs/ports/secrets). The rule is in one adapter.
+
+</Accordion>
+</Accordions>
+
+</Step>
+
+<Step>
+
+### Separation of logic and state
+
+_In Interchange:_ a running agent's state is fragmented between the reactor, the hub and the runtime. About 4,500 lines of code in 18 files, and 157 tests, exist to work around synchronization edge cases. In seven months, 96 commits changed those files, and 27 of them repair a case where the copies disagreed or one was lost.
+
+<Accordions type="single" className="my-3">
+<Accordion title="What those 4,500 lines do">
+
+| Job                                                                                           | Files | Lines | Tests       |
+| --------------------------------------------------------------------------------------------- | ----- | ----- | ----------- |
+| Send an agent's history between the sidecar and the hub, and install it again after a restart | 11    | 2,524 | 114         |
+| Track what an agent is waiting for, in the sidecar and in the hub's database                  | 6     | 934   | 43          |
+| Rebuild the reactor's conversation after its process is replaced                              | 1     | 1,026 | not counted |
+
+The above is from commit `02280b6e`. Other files do part of this work and are left out, so the totals are a lower bound.
+
+Commits are from Interchange's history of those 18 files, 20 April to 15 November 2026. The 27 are picked by their subject line. Five of them:
+
+- "Recover missing workflow-run objects with a full resend"
+- "Refuse to mirror a conversation whose local checkpoint failed"
+- "Resume a child workflow whose queued approval its parent never relayed"
+- "Hold a signal for a resumed park until the run waits again"
+- "Stop resending a registration once its run stops waiting on it"
+
+</Accordion>
+</Accordions>
+
+_In Core:_ The executor runs every agent and workflow. The log holds all of its state. A node joins parts and holds neither logic nor state.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Case study: adding a second kind of pause changed five layers">
+
+**Wanted:** Builder's agents need to ask the person a question and continue when the answer arrives.
+
+**It took:** 21 files in 7 packages, in 5 of the 6 layers. Interchange could already wait for an approval, so this shouldn't have sent so many tentacles into various files.
+
+**Because:** "This agent is waiting" as a concept is recorded in five places: the reactor in `inference` (the agent's loop), the `workflow` runtime, `workflow-host`, the git store (`storage-isogit`) and a route in the hub's `hub-api`. Each one had to learn the new kind of wait.
+
+**In Core:** A wait is a [gate](/docs/state/gates) in the log, defined in just one place. The protocol already has an `answer` gate, so nothing below the product layer has to change.
+
+</Accordion>
+</Accordions>
+
+</Step>
+
+<Step>
+
+### A product uses Core without assembling it
+
+_In Interchange:_ A product has to put Interchange together itself. Builder's hub imports 16 of the 31 packages and connects them: the database (`db`), sessions (`hub-sessions`), HTTP routes (`hub-api`), mail parsing (`mime`), the git store (`storage-isogit`) and eleven more. It has to know how they fit, and it breaks when they change.
+
+_In Core,_ a product does three things:
+
+1. It writes what its agents do, as directors. A director speaks only the protocol: it reads events and returns commands, so it depends on nothing in the runtime.
+2. It imports a hub and a worker, or the local runtime. Together these are a node.
+3. It passes the node the adapters to use, such as which model provider and which database.
+
+Everything else is inside the node.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Case study: moving code inside Interchange broke Builder">
+
+**Wanted:** Builder took a newer version of Interchange. Builder's own code was not meant to change.
+
+**It took:** New imports in 7 files of Builder's hub.
+
+**Because:** Interchange had moved code between its packages. `HUB_CONDITION_REGISTRY` moved from `hub-api` to `authz`. `verifyMimeSignature`, which checks a mail's signature, moved from `mailbox` to `mime`. Builder's hub imports 16 of the 31 Interchange packages directly, so each move was a change in Builder.
+
+**In Core:** The product imports a node's parts, the helpers and the protocol. A move between parts below the node does not reach it.
+
+</Accordion>
+</Accordions>
+
+</Step>
+
+<Step>
+
+### Build time deterministic enforcement of layering rules
+
+_In Interchange:_ `LAYOUT.md` states the rule in prose. This caused a ton of agentic drift, and the codebase meaningfully breaks many of the tenets set in that document.
+
+_In Core:_ A dependency-cruiser check fails the build on an import the rule forbids. Obviously, layering can evolve, but not drift by accident.
+
+</Step>
+
+</Steps>
+
+If you're wondering how each interchange package individually maps to a new package in Corbits Core, check out [Where each package goes](/docs/differences#where-each-interchange-package-goes).
+
+## Expressing the layering in Corbits Core as a hexagonal architecture pattern
+
+Another way to explain the layering of
+
+<Flow {...coreHexagon} height={640} />
+
+## Questions
+
+<Accordions type="single">
+<Accordion title="Where did the reactor go?">
+
+The executor replaces reactor. The reactor's decisions (when to call the model or run a tool) move into the director returned by `defineAgent`. The calls themselves move into the executor.
+
+</Accordion>
+<Accordion title="Is the sidecar gone?">
+
+In Interchange, the sidecar is the process that runs an agent. In Core, a worker does that, so that sidecar is gone. Core still uses the word for something smaller: a sandbox that runs a tool's code. A worker starts one through the isolation port.
+
+</Accordion>
+<Accordion title="What replaces the git repository per agent?">
+
+One log for each agent or workflow.
+
+Interchange saves snapshots. After each cycle the reactor writes the whole conversation to `turns.jsonl` and commits it to the agent's git repository. A snapshot shows the conversation at one moment. It does not show how the agent got there: which approval it was waiting for, or which input arrived. Interchange keeps those in the reactor's memory and in hub rows.
+
+Core saves events. You can build a snapshot from the events. You cannot build the events from snapshots.
+
+With no repository to store or send, `@intx/storage-isogit` and `@intx/pack-transport` are removed. A worker reads and appends events over HTTP.
+
+</Accordion>
+<Accordion title="Is mail still how agents get messages?">
+
+Mail is one adapter of the messaging port. Every input, mail included, arrives through the inbox port as an `input.*` event.
+
+</Accordion>
+<Accordion title="Do defineAgent and defineWorkflow still exist?">
+
+Yes, under the same names. Both now return a director.
+
+</Accordion>
+<Accordion title="Is there still a workflow runtime?">
+
+No. A workflow is a director, and runs on the executor. `@intx/workflow-host` has no counterpart.
+
+</Accordion>
+<Accordion title="What happened to grants?">
+
+Authorization is the [`access` port](/docs/ports/access). The grants engine is one adapter of it.
+
+</Accordion>
+<Accordion title="Where do pending approvals live now?">
+
+In the log, as `gate.opened` and `gate.cleared`. Not in the reactor's memory and not in hub rows.
+
+</Accordion>
+<Accordion title="What happened to the signed audit records?">
+
+The log is the audit record. [Signing it is optional.](/docs/extensions/signed-audit) A node that is given an integrity scheme signs what it appends.
+
+</Accordion>
+<Accordion title="Where did @intx/types and runtime-core.ts go?">
+
+The protocol. The table under [Changes](#changes) says where each part of `runtime-core.ts` went.
+
+</Accordion>
+<Accordion title="How does the hub reach an agent now?">
+
+It does not push. A worker claims a lease from the hub and calls three ports over HTTP.
+
+</Accordion>
+<Accordion title="Which Interchange packages have no place yet?">
+
+[From Interchange to Core](/docs/differences) marks them `open`. `@intx/db` is one.
+
+</Accordion>
+</Accordions>

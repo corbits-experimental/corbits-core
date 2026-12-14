@@ -1,0 +1,6 @@
+# NOT BUILT HERE. The run happens on the main task: give it room for the
+# executor's decide (a RunState copy and a JSON writer on the stack).
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
+CONFIG_COMPILER_CXX_EXCEPTIONS=n
+CONFIG_COMPILER_CXX_RTTI=n
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y

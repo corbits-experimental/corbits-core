@@ -1,0 +1,64 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "types": ["bun"]
+  },
+  "include": ["src"],
+  "references": [
+    {
+      "path": "../../packages/adapters/blobs-fs"
+    },
+    {
+      "path": "../../packages/adapters/blobs-postgres"
+    },
+    {
+      "path": "../../packages/adapters/blobs-sqlite"
+    },
+    {
+      "path": "../../packages/adapters/inbox-fs"
+    },
+    {
+      "path": "../../packages/adapters/inbox-memory"
+    },
+    {
+      "path": "../../packages/adapters/inbox-postgres"
+    },
+    {
+      "path": "../../packages/adapters/inbox-sqlite"
+    },
+    {
+      "path": "../../packages/adapter-kit"
+    },
+    {
+      "path": "../../packages/adapters/lease-fs"
+    },
+    {
+      "path": "../../packages/adapters/lease-memory"
+    },
+    {
+      "path": "../../packages/adapters/lease-postgres"
+    },
+    {
+      "path": "../../packages/adapters/lease-sqlite"
+    },
+    {
+      "path": "../../packages/adapters/log-store-jsonl"
+    },
+    {
+      "path": "../../packages/adapters/log-store-memory"
+    },
+    {
+      "path": "../../packages/adapters/log-store-postgres"
+    },
+    {
+      "path": "../../packages/adapters/log-store-sqlite"
+    },
+    {
+      "path": "../../packages/hub"
+    },
+    {
+      "path": "../../packages/protocol"
+    }
+  ]
+}

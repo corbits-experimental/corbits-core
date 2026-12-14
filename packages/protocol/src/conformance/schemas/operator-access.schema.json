@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "operator-access.schema.json",
+  "title": "hub/operator-access.jsonl: an operator call under a scoped credential, over a hub holding runs",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["credential"],
+      "properties": {
+        "credential": {
+          "type": "object"
+        },
+        "call": {
+          "type": "object"
+        },
+        "runs": {
+          "type": "array"
+        }
+      }
+    },
+    "answer": true
+  }
+}

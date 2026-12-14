@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workflow-refusal.schema.json",
+  "title": "A stored workflow refused before any run, by the code rule sdk.stored.refused-code lists",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["refused"],
+  "properties": {
+    "refused": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code"],
+      "properties": {
+        "code": {
+          "enum": [
+            "not-a-workflow",
+            "field",
+            "unheld",
+            "modules",
+            "kind",
+            "id",
+            "names",
+            "handlers",
+            "cycle",
+            "input",
+            "count",
+            "tool",
+            "placement",
+            "racers",
+            "winner",
+            "path",
+            "error-read",
+            "never-runs",
+            "output-absent",
+            "shape",
+            "address"
+          ]
+        }
+      }
+    }
+  }
+}

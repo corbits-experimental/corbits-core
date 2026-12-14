@@ -1,0 +1,16 @@
+{
+  "title": "Corbits Core Proposal",
+  "pages": [
+    "index",
+    "methodology",
+    "layers",
+    "core-and-extensions",
+    "identity",
+    "state",
+    "directors",
+    "workflows",
+    "ports",
+    "extensions",
+    "differences"
+  ]
+}

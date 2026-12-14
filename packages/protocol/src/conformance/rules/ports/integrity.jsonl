@@ -1,0 +1,1 @@
+{"id":"integrity.seals.executor-refused.http","says":"Over HTTP, an executor's `log-store.append` answers 403.","role":"hub","level":"must","binds":"protocol"}

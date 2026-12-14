@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "claim-answers.schema.json",
+  "title": "work/claim-answers.jsonl: whether a worker stops or carries on after an operation is answered with a status",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation", "status"],
+      "properties": {
+        "operation": {
+          "type": "string"
+        },
+        "status": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        }
+      }
+    },
+    "answer": {
+      "enum": ["stop", "continue"]
+    }
+  }
+}

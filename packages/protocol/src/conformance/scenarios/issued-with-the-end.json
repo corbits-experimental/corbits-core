@@ -1,0 +1,76 @@
+{
+  "id": "issued-with-the-end",
+  "rule": "once a run has its terminal event the executor issues and calls nothing more: an intent issued in the batch that ends the run is never called, and is recorded aborted after the terminal event",
+  "rules": ["intent.ended.only-stops", "exec.dispatch.ended-batch"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": { "type": "started" },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "tools",
+            "op": "list",
+            "input": {},
+            "intentId": "never"
+          },
+          { "type": "complete" }
+        ]
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 5 } }],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "intent.tools.list",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": { "intentId": "never", "input": {} }
+      },
+      {
+        "seq": 4,
+        "kind": "run.completed",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": {}
+      },
+      {
+        "seq": 5,
+        "kind": "outcome.tools.list",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 3,
+        "data": {
+          "intentId": "never",
+          "result": {
+            "ok": false,
+            "error": { "message": { "$text": [] }, "code": "aborted" }
+          }
+        }
+      }
+    ],
+    "calls": []
+  }
+}

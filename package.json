@@ -1,0 +1,64 @@
+{
+  "name": "corbits-core",
+  "private": true,
+  "type": "module",
+  "workspaces": {
+    "packages": [
+      "packages/*",
+      "packages/adapters/*",
+      "apps/*",
+      "examples",
+      "demos/*",
+      "tests/*",
+      "rfc"
+    ],
+    "catalog": {
+      "@cedar-policy/cedar-wasm": "4.14.0",
+      "@swc/core": "1.16.22",
+      "@types/bun": "1.4.5",
+      "@types/nodemailer": "8.0.2",
+      "arktype": "2.2.9",
+      "dependency-cruiser": "18.8.0",
+      "hono": "4.13.20",
+      "imapflow": "2.11.0",
+      "nodemailer": "10.4.0",
+      "oxlint": "1.94.0",
+      "postal-mime": "4.2.1",
+      "postgres": "4.1.0",
+      "prettier": "3.10.1",
+      "typescript": "7.0.2"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "lint": "oxlint --deny-warnings",
+    "fmt": "prettier --write .",
+    "fmt:check": "prettier --check .",
+    "boundaries": "depcruise packages apps examples demos tests scripts --config .dependency-cruiser.cjs",
+    "check-deps": "bun scripts/check-deps.ts",
+    "test": "bun test",
+    "loc": "bun scripts/loc-report.ts",
+    "schema": "bun packages/protocol/scripts/schema.ts",
+    "conformance": "bun packages/protocol/scripts/conformance.ts",
+    "conformance:rows": "bun packages/protocol/scripts/rows.ts --also 'bun tests/adapters/src/testee.ts' --also 'bun packages/sdk/scripts/rows-testee.ts' --executor 'bun tests/executor/src/scenario-testee.ts' --conversations 'bun tests/e2e/src/conversation-testee.ts'",
+    "conformance:go": "sh conformance-go/run.sh",
+    "wasm": "bun scripts/wasm.ts",
+    "codegen:check": "bun scripts/codegen-check.ts",
+    "spec": "bun scripts/spec.ts",
+    "rfc:dev": "bun run --cwd rfc dev",
+    "rfc:build": "bun run --cwd rfc build",
+    "release:publish": "bun scripts/publish.ts",
+    "check": "bun run typecheck && bun run lint && bun run fmt:check && bun run boundaries && bun run check-deps && bun run spec check && bun test && bun run loc"
+  },
+  "devDependencies": {
+    "@swc/core": "catalog:",
+    "@types/bun": "catalog:",
+    "dependency-cruiser": "catalog:",
+    "oxlint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:"
+  },
+  "patchedDependencies": {
+    "@swc/core@1.16.22": "patches/@swc%2Fcore@1.16.22.patch"
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "id": "recover-ended-midway",
+  "rule": "a recovered outcome that ends the run ends it for the intents after it: each is recorded aborted and never called, even one whose port the executor was not given",
+  "rules": ["exec.recover.ended.each"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": { "executorId": "x", "lease": 2 },
+      "cause": 1,
+      "data": { "directorRef": "d", "directorHash": "h1" }
+    },
+    {
+      "seq": 3,
+      "kind": "intent.tools.list",
+      "actor": { "executorId": "x", "lease": 2 },
+      "data": { "intentId": "i1", "input": {} }
+    },
+    {
+      "seq": 4,
+      "kind": "intent.access.decide",
+      "actor": { "executorId": "x", "lease": 2 },
+      "data": {
+        "intentId": "i2",
+        "input": { "agent": "p", "action": "a", "resource": "r" }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": { "data": { "intentId": "i1" } }
+        },
+        "commands": [{ "type": "complete" }]
+      }
+    ]
+  },
+  "executors": { "a": { "ports": ["tools"] } },
+  "calls": {
+    "i1": { "answer": { "ok": true, "output": { "tools": [] } } }
+  },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 7 } }],
+  "expect": {
+    "log": [
+      {
+        "seq": 5,
+        "kind": "outcome.tools.list",
+        "actor": { "executorId": "a", "lease": 3 },
+        "cause": 3,
+        "data": {
+          "intentId": "i1",
+          "result": { "ok": true, "output": { "tools": [] } }
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "run.completed",
+        "actor": { "executorId": "a", "lease": 3 },
+        "cause": 5,
+        "data": {}
+      },
+      {
+        "seq": 7,
+        "kind": "outcome.access.decide",
+        "actor": { "executorId": "a", "lease": 3 },
+        "cause": 4,
+        "data": {
+          "intentId": "i2",
+          "result": {
+            "ok": false,
+            "error": { "message": { "$text": [] }, "code": "aborted" }
+          }
+        }
+      }
+    ],
+    "calls": [
+      {
+        "executor": "a",
+        "port": "tools",
+        "op": "list",
+        "intentId": "i1",
+        "input": {},
+        "aborted": false
+      }
+    ]
+  }
+}

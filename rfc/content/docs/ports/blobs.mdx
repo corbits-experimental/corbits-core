@@ -1,0 +1,147 @@
+---
+title: Blobs
+description: Keeps the large values and the media of a run beside the log, where they can be deleted.
+---
+
+The blob store keeps what is too large, or too private, to stay in the log forever: an event's large values, and media such as images and audio. The default bolb storage implementation is an in-memory blob store. Only a node can delete a blob once it is created.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+| Interchange                                                                                   | Corbits Core                                                     |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| An agent's files and conversation are commits in its git repository (`@intx/storage-isogit`). | A large value is one blob, identified by its hash, kept per run. |
+
+</Accordion>
+</Accordions>
+
+## Shape
+
+```ts
+interface Blobs {
+  put(req: PutBlobRequest, signal?): Promise<{ blob: BlobName }>;
+  get(req: GetBlobRequest, signal?): Promise<BlobBody | undefined>;
+  stat(req: StatBlobsRequest, signal?): Promise<(number | undefined)[]>;
+  delete(req: DeleteBlobsRequest, signal?): Promise<void>;
+}
+type PutBlobRequest = { runId; size: number; bytes: ByteStream };
+type GetBlobRequest = { runId; blob: BlobName; range?: ByteRange };
+type BlobBody = { size: number; bytes: ByteStream };
+type ByteRange = { offset: number; length: number };
+type StatBlobsRequest = { runId; ids: BlobName[] };
+type DeleteBlobsRequest = { runId; ids?: BlobName[] };
+
+type BlobDescriptor = { blob: BlobName; mediaType: string; size: number };
+```
+
+`BlobName` is `sha256-<64 hex>`, and the store answers it from `put`. `ByteStream` is a `ReadableStream<Uint8Array>`.
+
+```text title="HTTP binding"
+POST /ports/blobs/put          the size, then the bytes      → { blob }
+POST /ports/blobs/get          GetBlobRequest                → the size, then the bytes
+POST /ports/blobs/stat         StatBlobsRequest              → (number | null)[]
+```
+
+## Principles
+
+**The log is never changed, so what must be deletable is kept beside it.** A large value moves to the blob store, and its event keeps the value's hash and size. Deleting the blob erases the value and leaves the log intact. [The log page](/docs/state/log#large-values) describes this from the log's side.
+
+**Nothing changes for a developer.** The node moves an event's large values out before it stores the event, and reading puts them back.
+
+**A blob belongs to one run.** Another run gets nothing under the same id. A value handed to a child, back to a parent or into a fork is copied under a new name, so deleting one run's content never touches another's.
+
+**A missing value is reported.** A reader that finds a blob gone says the value is absent. It never computes state from one as if it were there.
+
+**A blob's id says nothing about a deleted value.** The store puts random bytes in front of each blob and names it by the hash of both, so nobody can confirm a guess at an erased value by hashing the guess. As a result, equal values in two events are stored twice.
+
+**Bytes never travel inside an event.** An image or a recording is put as raw bytes, and the event contains its `BlobDescriptor`. A reader asks for a range, so a device with little memory reads a blob of any size a piece at a time.
+
+## Using it
+
+A node can be given a durable blob store:
+
+```ts
+await using runtime = createLocalRuntime({
+  ports: { blobs: createBlobsFs({ dir }) },
+  directors: [agent],
+});
+```
+
+| Situation                       | What happens                                          |
+| ------------------------------- | ----------------------------------------------------- |
+| A value is at most 16,384 bytes | It stays in its event.                                |
+| A value is larger               | It moves to the blob store. The event keeps its name. |
+| A blob was erased               | The value reads as absent, and `readRun` lists it.    |
+
+<Callout type="warn" title="Only a moved value can be erased">
+  A value under the size limit stays in its event, and an event is never
+  changed. A node that must be able to erase short values sets the limit to
+  zero, so every value is moved.
+</Callout>
+
+## Bytes
+
+A tool, a workflow step or whoever starts a run hands over bytes with `bytes(source, mediaType)`. The node stores them and the event contains the descriptor:
+
+```ts
+await runtime.run(agent, {
+  input: {
+    conversation: [
+      { role: "user", content: [imageBlock(bytes(photo, "image/png"))], at },
+    ],
+  },
+});
+```
+
+A director sees descriptors only. A tool or an adapter reads the bytes with `ctx.bytes.open(descriptor, range?)`.
+
+## Erasing
+
+```ts
+await client.erase(runId);
+await client.eraseRuns({ labels: { subject: "user-42" } });
+await client.deleteRuns({ labels: { subject: "user-42" } });
+```
+
+**The record comes first.** The node appends `values.erased` to the run's log and then deletes the blobs. From that event on the values read absent, whatever a store still contains, and a run erased whole takes no more events.
+
+**Deleting goes further.** `deleteRuns` deletes each run carrying the labels, its log with its content, so it also takes a run whose values stayed in its events, which `eraseRun` refuses.
+
+**Erasing needs its own grant.** An operator's credential erases and deletes only when it carries `erase: true`.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Rules for an adapter">
+
+- `put` stores 16 random bytes followed by the content and answers `sha256-<hex>` of what it stored. It commits only a complete blob: a `put` whose bytes are not the size it stated keeps nothing.
+- `get` answers the content's size and its bytes, or `undefined` for a blob that is not in the store. A range counts from the start of the content and is cut at its end.
+- `stat` answers sizes in the order asked, with `undefined` for a blob that is not in the store.
+- `delete` removes every blob of the run, or only the blobs listed in `ids`. Deleting a blob the store does not hold succeeds.
+- The store keeps bytes exactly and never reads them. A reader that asks for a blob as stored checks that it hashes to its id.
+- Only a node deletes, through `eraseRun`, `eraseValues` or `deleteRun`. `eraseValues` also works on a log that has not ended, for a value the run's state no longer contains. `delete` is not reachable through a hub.
+- `eraseRun` is refused with `values-inline` when an event of the run contains a value that was never moved; `deleteRun`, or `deleteRuns` by labels, removes such a run instead.
+- A `BlobEntry` locates one value: `path` is a JSON Pointer into the event's `data`, and `blob` is `sha256-<hex>` of the stored bytes. It also gives the `size` in bytes and, when the value is bytes, the `mediaType`. The event is left with the empty value of the same JSON type at `path`: `""`, `[]` or `{}`.
+- Only fixed positions can move: a trigger's payload, a turn's content, a tool call's arguments and result, a message's content, a gate's request, a failure's message, and the whole of a [module](/docs/extensions/modules)'s data.
+
+</Accordion>
+</Accordions>
+
+## Failures
+
+An aborted call rejects with an `AbortError`.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Example adapters and conformance">
+
+| Adapter                    | Backing                                         |
+| -------------------------- | ----------------------------------------------- |
+| Memory                     | a map in this process                           |
+| Files                      | `<dir>/<runId>/blobs/`, one file per blob       |
+| SQLite                     | a `blobs` table                                 |
+| Postgres                   | a `blobs` table                                 |
+| Remote                     | a hub's operations, through `createRemotePorts` |
+| S3 or another object store | one object per blob                             |
+
+`blobsCases` covers: `put` answers the name of what it stored, `stat` answers in the order asked, a blob belongs to its run, equal content put twice has two names, every byte value round-trips, a range is cut at the content's end, a blob larger than the reader's buffer reads range by range, a `put` of the wrong size keeps nothing, and abort. `blobsNodeCases` covers `delete`.
+
+</Accordion>
+</Accordions>

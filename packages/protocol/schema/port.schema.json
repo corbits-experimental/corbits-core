@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "port.schema.json",
+  "title": "A port: its operations, each one's request, answer and refusals",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "format",
+    "port",
+    "role",
+    "shapes",
+    "clock",
+    "absent",
+    "operations"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": 1 },
+    "port": {
+      "enum": [
+        "log-store",
+        "lease",
+        "inbox",
+        "blobs",
+        "crypto",
+        "inference",
+        "tools",
+        "messaging",
+        "access",
+        "secrets",
+        "isolation"
+      ]
+    },
+    "role": { "enum": ["store", "adapter"] },
+    "shapes": { "const": "protocol.schema.json" },
+    "clock": { "enum": ["none", "injected"] },
+    "absent": { "const": "null" },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "op",
+          "method",
+          "caller",
+          "carriage",
+          "idempotent",
+          "request",
+          "answer",
+          "refusals",
+          "rules"
+        ],
+        "properties": {
+          "op": { "type": "string", "pattern": "^[a-z][a-z-]*$" },
+          "method": { "type": "string", "pattern": "^[a-z][A-Za-z]*$" },
+          "caller": { "enum": ["executor", "node", "any"] },
+          "carriage": { "enum": ["unary", "held", "bytes-in", "bytes-out"] },
+          "idempotent": { "type": "boolean" },
+          "readsClock": { "const": true },
+          "request": { "type": ["object", "null"] },
+          "bytes": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["direction", "sizeAt"],
+            "properties": {
+              "direction": { "enum": ["in", "out"] },
+              "sizeAt": { "type": "string" }
+            }
+          },
+          "answer": { "type": "object" },
+          "narrow": {
+            "type": "object",
+            "additionalProperties": { "type": "object" }
+          },
+          "pages": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cursor", "items", "limit"],
+            "properties": {
+              "cursor": { "type": "string" },
+              "items": { "type": "string" },
+              "limit": { "type": "string" }
+            }
+          },
+          "refusals": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "invalid-request",
+                "aborted",
+                "blob-size",
+                "too-large",
+                "run-closed"
+              ]
+            }
+          },
+          "rules": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 1
+          }
+        }
+      }
+    }
+  }
+}

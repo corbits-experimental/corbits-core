@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "parse-appends.schema.json",
+  "title": "parse/appends.jsonl: whether parseAppendRequest takes a value as an AppendRequest",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value"],
+      "properties": {
+        "value": true
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "const": "accepted"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["refused"],
+          "properties": {
+            "refused": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code"],
+              "properties": {
+                "code": {
+                  "const": "shape"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

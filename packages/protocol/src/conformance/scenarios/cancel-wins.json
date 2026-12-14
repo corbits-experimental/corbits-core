@@ -1,0 +1,114 @@
+{
+  "id": "cancel-wins",
+  "rule": "a cancel is decided on once and ends the run at once, run.cancelled caused by it; the call it aborts is recorded after",
+  "rules": [
+    "input.cancel.decided-once",
+    "input.cancel.batch",
+    "exec.cancel.wins"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": { "type": "started" },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "inference",
+            "op": "complete",
+            "input": {
+              "source": { "sourceId": "s" },
+              "turns": [],
+              "tools": []
+            },
+            "intentId": "inf"
+          }
+        ]
+      },
+      {
+        "cause": { "type": "input", "event": { "data": { "inputId": "c1" } } },
+        "commands": []
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "calls": { "inf": { "hang": true } },
+  "steps": [
+    { "run": "a", "result": { "status": "done", "head": 6 } },
+    {
+      "push": {
+        "kind": "input.cancel",
+        "data": { "inputId": "c1", "reason": "stop", "origin": "operator" }
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "intent.inference.complete",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": {
+          "intentId": "inf",
+          "input": { "source": { "sourceId": "s" }, "turns": [], "tools": [] }
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "input.cancel",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": { "inputId": "c1", "reason": "stop", "origin": "operator" }
+      },
+      {
+        "seq": 5,
+        "kind": "run.cancelled",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 4,
+        "data": {}
+      },
+      {
+        "seq": 6,
+        "kind": "outcome.inference.complete",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 3,
+        "data": {
+          "intentId": "inf",
+          "result": {
+            "ok": false,
+            "error": { "code": "aborted", "message": "aborted" }
+          }
+        }
+      }
+    ],
+    "calls": [
+      {
+        "executor": "a",
+        "port": "inference",
+        "op": "complete",
+        "intentId": "inf",
+        "input": { "source": { "sourceId": "s" }, "tools": [], "turns": [] },
+        "aborted": true
+      }
+    ]
+  }
+}

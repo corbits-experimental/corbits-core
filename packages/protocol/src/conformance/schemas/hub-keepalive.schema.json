@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hub-keepalive.schema.json",
+  "title": "hub/keepalive.jsonl: whether a stream quiet since `since` owes a keepalive at `now`, and when the next is owed, in milliseconds",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["since", "now"],
+      "properties": {
+        "since": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "now": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["due", "at"],
+      "properties": {
+        "due": {
+          "type": "boolean"
+        },
+        "at": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

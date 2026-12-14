@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "values-refs.schema.json",
+  "title": "values/refs.jsonl: what readRef reads of a ref and what refValue answers for it",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "type": "string"
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value"],
+      "properties": {
+        "read": true,
+        "unread": {
+          "const": true
+        },
+        "value": true
+      }
+    }
+  }
+}

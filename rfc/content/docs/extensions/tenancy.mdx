@@ -1,0 +1,56 @@
+---
+title: Tenancy
+description: Tenants, principals and roles as an extension.
+---
+
+A product with many customers must know who is calling, which tenant they belong to, and keep one tenant's work from another's. Core has no tenants, users, roles or sessions. In Core a tenant is a label, and the product's own server tells the hub who is calling.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Tenancy in Interchange">
+
+Interchange has tenants, principals and roles in its core. `@intx/types` defines tenants, principals (`user`, `agent`, `workflow`), roles, grants, sessions and OAuth clients. The hub API checks every request against them.
+
+</Accordion>
+</Accordions>
+
+## What Core knows
+
+Core knows four things, and decides on none of them.
+
+| Core part                      | What it knows                                                                                                                                                    |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A [run](/docs/state)           | `principal`, who started it, and `labels`, the tags the application gave it. Both are on `run.started`, and Core copies them to children and to every port call. |
+| The hub                        | Two sets of tokens, for operators and for executors, and an `authenticate` hook for every other caller.                                                          |
+| `principal`                    | An id for who started, sent, answered or cancelled. The hub sets it from the caller it authenticated.                                                            |
+| [`access`](/docs/ports/access) | Whether an agent may do an action on a resource. A rule can also depend on the run's `principal` and `labels`.                                                   |
+
+## A tenant is a label
+
+The product authenticates the caller with its own sessions and returns two things to the hub: the caller's id, and the caller's `scope`, which is a set of labels.
+
+```ts
+createHub({
+  ...options,
+  authenticate: async (request) => {
+    const user = await sessionOf(request); // the product's own sessions
+    return user && { id: `user:${user.id}`, scope: { tenant: user.tenant } };
+  },
+});
+```
+
+The hub does the rest. Everything a scoped caller starts carries the labels of its scope, and the caller sees only runs that carry them.
+
+| Job                                 | Done by                                                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authenticate a caller               | The product, in `authenticate`. The hub has no users, sessions or roles of its own.                                                                                 |
+| Map a caller to a tenant            | The product. It returns the tenant as the caller's `scope`.                                                                                                         |
+| Keep one tenant's work from another | The hub. Any run outside the caller's scope answers 404 to that caller, for reading, sending an input, answering and cancelling. Lists show only the caller's runs. |
+| Record the caller in the log        | The hub. It writes the caller's `id` as `principal`.                                                                                                                |
+| Tell a tool whose work it is doing  | Core. `principal` and `labels` are in the `PortContext` of every tool call.                                                                                         |
+| Roles and grants                    | An `access` adapter, such as the grants adapter.                                                                                                                    |
+
+## Tenants kept apart at rest
+
+Labels keep tenants apart in one set of stores. A deployment that must keep each tenant's data in its own store runs one hub per tenant, each over that tenant's stores. The application in front sends a caller to its tenant's hub.
+
+A hub holds no state of its own, so this costs one object per tenant.

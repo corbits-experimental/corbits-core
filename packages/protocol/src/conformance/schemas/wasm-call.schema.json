@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "wasm-call.schema.json",
+  "title": "wasm/abi.jsonl: a library loaded under function ABI 1 and its functions called in turn, each with its arguments (one reaches the function as itself, several as a list, none as null): the functions it offers and each call's value, error or refusal, or the library's refusal",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["module", "calls"],
+      "properties": {
+        "module": { "$ref": "wasm-module.schema.json" },
+        "calls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["fn", "args"],
+            "properties": {
+              "fn": { "type": "string" },
+              "args": { "type": "array" }
+            }
+          }
+        }
+      }
+    },
+    "answer": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["functions", "calls"],
+          "properties": {
+            "functions": { "type": "array", "items": { "type": "string" } },
+            "calls": { "type": "array", "items": { "$ref": "#/$defs/called" } }
+          }
+        },
+        { "$ref": "#/$defs/refused" }
+      ]
+    }
+  },
+  "$defs": {
+    "refused": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["refused"],
+      "properties": {
+        "refused": {
+          "$ref": "row.schema.json#/$defs/refusal/properties/refused"
+        },
+        "found": { "type": "string" }
+      }
+    },
+    "called": {
+      "description": "ok: the value the function answered; error: the message of its { error }; refused: a trap (said: what trap_message answered, when it did), out of fuel, or a name it does not offer.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ok"],
+          "properties": { "ok": true }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["error"],
+          "properties": { "error": { "type": "string" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["refused"],
+          "properties": {
+            "refused": {
+              "$ref": "row.schema.json#/$defs/refusal/properties/refused"
+            },
+            "said": { "type": "string" }
+          }
+        }
+      ]
+    }
+  }
+}

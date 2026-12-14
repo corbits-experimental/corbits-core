@@ -1,0 +1,131 @@
+{
+  "$schema": "../port.schema.json",
+  "format": 1,
+  "port": "inbox",
+  "role": "store",
+  "shapes": "protocol.schema.json",
+  "clock": "injected",
+  "absent": "null",
+  "operations": [
+    {
+      "op": "push",
+      "method": "push",
+      "caller": "node",
+      "carriage": "unary",
+      "idempotent": true,
+      "readsClock": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/PushRequest" },
+      "answer": { "$ref": "../protocol.schema.json#/$defs/PushResult" },
+      "narrow": {
+        "store": { "$ref": "../protocol.schema.json#/$defs/PushResult.store" }
+      },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "port.inbox.push.takes-all",
+        "port.inbox.close.push",
+        "port.inbox.id.queued-once",
+        "port.inbox.id.anew"
+      ]
+    },
+    {
+      "op": "pull",
+      "method": "pull",
+      "caller": "executor",
+      "carriage": "held",
+      "idempotent": true,
+      "readsClock": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/PullRequest" },
+      "answer": {
+        "type": "array",
+        "items": { "$ref": "../protocol.schema.json#/$defs/NewInput" }
+      },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "port.inbox.pull.order",
+        "port.inbox.pull.max",
+        "port.inbox.pull.keeps",
+        "port.inbox.pull.wait",
+        "port.inbox.pull.wait.none",
+        "port.inbox.runs-apart",
+        "port.inbox.delayed",
+        "port.log.read.max-bytes.pull"
+      ]
+    },
+    {
+      "op": "ack",
+      "method": "ack",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/AckRequest" },
+      "answer": { "type": "null" },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "port.inbox.pull.keeps",
+        "port.inbox.delayed.ack",
+        "port.inbox.ack.idempotent"
+      ]
+    },
+    {
+      "op": "waiting",
+      "method": "waiting",
+      "caller": "node",
+      "carriage": "unary",
+      "idempotent": true,
+      "readsClock": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/WaitingRequest" },
+      "answer": {
+        "type": "array",
+        "items": { "$ref": "../protocol.schema.json#/$defs/Waiting" }
+      },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "port.inbox.waiting.lists",
+        "port.inbox.waiting.acked",
+        "port.inbox.waiting.row",
+        "port.inbox.waiting.run-id"
+      ]
+    },
+    {
+      "op": "listen",
+      "method": "listen",
+      "caller": "node",
+      "carriage": "held",
+      "idempotent": true,
+      "request": null,
+      "answer": { "type": "null" },
+      "refusals": ["aborted"],
+      "rules": [
+        "port.inbox.listen",
+        "port.inbox.listen.abort",
+        "port.cancel.held"
+      ]
+    },
+    {
+      "op": "delete",
+      "method": "delete",
+      "caller": "node",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/DeleteRunRequest" },
+      "answer": { "type": "null" },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": ["port.inbox.delete"]
+    },
+    {
+      "op": "close",
+      "method": "close",
+      "caller": "node",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/DeleteRunRequest" },
+      "answer": { "type": "null" },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "port.inbox.close",
+        "port.inbox.close.push",
+        "port.inbox.close.sticky"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "codec-encode.schema.json",
+  "title": "codec/cbor-encoded.jsonl: a value of the model and its one CBOR encoding",
+  "type": "object",
+  "properties": {
+    "given": true,
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hex"],
+      "properties": {
+        "hex": {
+          "$ref": "row.schema.json#/$defs/hex"
+        }
+      }
+    }
+  }
+}

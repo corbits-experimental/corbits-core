@@ -1,0 +1,1 @@
+{"id":"erase.record.node-only.http","says":"Over HTTP, an executor's append of `values.erased` answers 403.","role":"hub","level":"must","binds":"protocol"}

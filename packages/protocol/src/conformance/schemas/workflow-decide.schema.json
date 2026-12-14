@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workflow-decide.schema.json",
+  "title": "workflow/decide/*.jsonl: what a stored workflow decides on a log and a cause",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["workflow", "clock", "log", "cause"],
+      "properties": {
+        "workflow": { "$ref": "workflow-stored.schema.json" },
+        "registry": { "$ref": "workflow-registry.schema.json" },
+        "clock": {
+          "type": "string",
+          "description": "The time an event's `at` counts from when it writes none: clock plus seq seconds."
+        },
+        "log": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/written" },
+          "description": "The run's log, folded to the state decide is given. Each event's envelope, unless it writes it: seq its position from 1, id e<seq>, at clock plus seq seconds, runId run-1, actor { executorId: exec, lease: 1 }, v 1."
+        },
+        "cause": { "$ref": "#/$defs/cause" }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["commands"],
+          "properties": {
+            "commands": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["type"],
+                "properties": {
+                  "type": {
+                    "enum": ["append", "issue", "complete", "fail", "module"]
+                  }
+                },
+                "description": "A director's command."
+              }
+            }
+          }
+        },
+        { "$ref": "workflow-refusal.schema.json" }
+      ]
+    }
+  },
+  "$defs": {
+    "written": {
+      "type": "object",
+      "required": ["kind", "data"],
+      "properties": {
+        "kind": { "type": "string" },
+        "data": true,
+        "causationId": { "type": "string" }
+      }
+    },
+    "cause": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "at"],
+          "properties": {
+            "type": { "const": "started" },
+            "at": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "seq"],
+          "properties": {
+            "type": { "enum": ["input", "outcome"] },
+            "seq": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "The cause's event in the log; an outcome's intent is the log's intent of its intentId."
+            }
+          }
+        }
+      ]
+    }
+  }
+}

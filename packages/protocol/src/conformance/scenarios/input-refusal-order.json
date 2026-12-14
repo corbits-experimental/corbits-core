@@ -1,0 +1,240 @@
+{
+  "id": "input-refusal-order",
+  "rule": "a pulled input already in the log is acked unrecorded, even once the run has ended; any other is refused by the first check it fails: run-ended, input.refused pushed, unknown-module, its shape, then the transition rules",
+  "rules": ["input.pulled", "input.pulled#redelivery"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": []
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "end"
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 2
+      }
+    },
+    {
+      "push": {
+        "kind": "input.refused",
+        "data": {
+          "inputId": "r",
+          "kind": "input.signal",
+          "code": "x",
+          "message": "m"
+        }
+      }
+    },
+    {
+      "push": {
+        "kind": "input.audit:noted",
+        "data": {
+          "inputId": "stray",
+          "data": {}
+        }
+      }
+    },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "a:b",
+          "signalName": "n"
+        }
+      }
+    },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "end",
+          "signalName": "n",
+          "signalId": "sig-end",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 7
+      }
+    },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "end",
+          "signalName": "n",
+          "signalId": "sig-end",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "push": {
+        "kind": "input.audit:noted",
+        "data": {
+          "inputId": "stray",
+          "data": {}
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 8
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "input.refused",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "r",
+          "kind": "input.refused",
+          "code": "invalid-request",
+          "message": {
+            "$text": []
+          }
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "input.refused",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "stray",
+          "kind": "input.audit:noted",
+          "code": "unknown-module",
+          "message": {
+            "$text": ["audit"]
+          }
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "input.refused",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "a:b",
+          "kind": "input.signal",
+          "code": "invalid-request",
+          "message": {
+            "$text": ["signalId"]
+          }
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "input.signal",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "end",
+          "signalName": "n",
+          "signalId": "sig-end",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 7,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 6,
+        "data": {}
+      },
+      {
+        "seq": 8,
+        "kind": "input.refused",
+        "actor": {
+          "executorId": "a",
+          "lease": 4
+        },
+        "data": {
+          "inputId": "stray",
+          "kind": "input.audit:noted",
+          "code": "run-ended",
+          "message": "run run-1 has ended"
+        }
+      }
+    ],
+    "inbox": []
+  }
+}

@@ -1,0 +1,52 @@
+---
+title: Core and extensions
+description: Core should make the simple easy and the complex possible
+---
+
+Corbits Core is meant to be adopted in steps, and the first step has to be small. So each feature of Interchange was put to one question:
+
+> Does (nearly) **every** agent need this feature?
+
+A feature that gets a "yes" is part of Core. The rest are extensions.
+
+## Core features vs extensions
+
+Sorted by that question, Interchange's features land as follows.
+
+| Part                              | Where                                          |
+| --------------------------------- | ---------------------------------------------- |
+| Log, events                       | Core                                           |
+| Lease, inbox                      | Core                                           |
+| Director, executor                | Core                                           |
+| Gates                             | Core                                           |
+| The eleven ports                  | Core                                           |
+| Hub HTTP binding                  | Core                                           |
+| `defineAgent`, `defineWorkflow`   | SDK in Core                                    |
+| Typed messages between parties    | [Extension](/docs/extensions/messaging)        |
+| Payments, wallets, offerings      | [Extension](/docs/extensions/payments)         |
+| Tenants, principals, roles        | [Extension](/docs/extensions/tenancy)          |
+| Model catalog, pricing, discovery | [Extension](/docs/extensions/model-catalog)    |
+| Signed audit records              | [Optional part](/docs/extensions/signed-audit) |
+| Tool hooks                        | [Extension](/docs/extensions/tool-hooks)       |
+
+## How can Core be extended?
+
+There are six ways to extend Core, listed from the simplest to the one that can do the most. An extension author should use the first one that does the job.
+
+| Method                                              | Use it when                                           | Example                                                                            | Log footprint        |
+| --------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------- |
+| Adapter for a port                                  | A new implementation is needed for an existing port.  | A catalog that picks the model for `inference`.                                    | Nothing              |
+| Wrapper around a port                               | The extension checks or changes calls to a port.      | An inbox that accepts only signed inputs.                                          | Nothing              |
+| Tool or a director                                  | The extension gives an agent something new to do.     | A tool that looks up an order.                                                     | Core events only     |
+| Gate with a typed request                           | The run has to wait for an answer from outside.       | A gate with `request.kind = "payments.required"` waits for a payment.              | Core events only     |
+| A hub option, or an application in front of the hub | The extension acts before a request reaches a run.    | The hub's `authenticate` hook says who the caller is and which tenant they are in. | Nothing              |
+| [Module](/docs/extensions/modules)                  | The extension has to record its own facts in the log. | A payment charge, with a result and a receipt.                                     | Its own typed events |
+
+Most extensions need no module, because a tool or an adapter is usually enough. A module is for an extension that has to put new kinds of events in the log: facts it records, inputs it receives, and calls to the extension's outside service. The extension's director then reads those events back.
+
+An extension of any kind MUST NOT:
+
+- append to a log except through the executor.
+- keep any run state outside the log.
+- require a change to the executor.
+- change what a core event means, or which events core accepts.

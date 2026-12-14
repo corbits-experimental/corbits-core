@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workflow-load.schema.json",
+  "title": "workflow/stored/*.jsonl: a stored workflow loaded from its registry: its ref, or the code it is refused with",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["workflow"],
+      "properties": {
+        "workflow": {
+          "description": "The document as stored; a refused one need not fit workflow-stored.schema.json."
+        },
+        "registry": { "$ref": "workflow-registry.schema.json" }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ref"],
+          "properties": { "ref": { "type": "string" } }
+        },
+        { "$ref": "workflow-refusal.schema.json" }
+      ]
+    }
+  }
+}

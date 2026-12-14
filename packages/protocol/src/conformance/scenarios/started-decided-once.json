@@ -1,0 +1,42 @@
+{
+  "id": "started-decided-once",
+  "rule": "started is decided once, by the first executor to hold a log that is only run.started, even when it decides nothing",
+  "rules": ["run.resolved.first"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [{ "cause": { "type": "started" }, "commands": [] }]
+  },
+  "executors": { "a": {} },
+  "steps": [
+    { "run": "a", "result": { "status": "idle", "head": 2 } },
+    { "run": "a", "result": { "status": "idle", "head": 2 } }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      }
+    ],
+    "releases": [
+      { "executor": "a", "unfinished": false },
+      { "executor": "a", "unfinished": false }
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+---
+title: Messaging between parties
+description: Typed, signed messages as an extension.
+---
+
+Two [parties](/docs/identity) that work together exchange messages: a request, an approval, a receipt. Each message has a type, and the receiver wants to know who sent it.
+
+Core sends and receives a message and delivers it to a [run](/docs/state). It has no addresses and no message types. This extension adds both, in one part called a router.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Messaging in Interchange">
+
+Interchange has typed, signed messages in its core.
+
+- Every agent has a mail address.
+- Parties exchange signed mail. Each message has an `Interchange-Type`:
+
+| Family         | Kinds                                                    |
+| -------------- | -------------------------------------------------------- |
+| `conversation` | `message`, `join`, `leave`                               |
+| `offering`     | `request`, `response`, `error`, `discover`, `catalog`    |
+| `payment`      | `required`, `receipt`, `verified`                        |
+| `approval`     | `request`, `granted`, `denied`                           |
+| `system`       | `health`, `register`, `deregister`, `credential.refresh` |
+
+- The hub gives each inbound message a verdict: `clean`, `untrustedFrom`, `mismatchedFrom`, `absentFrom`, `invalid`, `missing`, `unknown`.
+
+</Accordion>
+</Accordions>
+
+## What Core provides
+
+| Core part                            | Role                                                      |
+| ------------------------------------ | --------------------------------------------------------- |
+| [`messaging`](/docs/ports/messaging) | Sends an `OutboundMessage`. Receives an `InboundMessage`. |
+| [`crypto`](/docs/ports/crypto)       | Signs and verifies.                                       |
+| `input.message`                      | Delivers a message to a run.                              |
+
+## The router
+
+A router works between the messaging adapter and the inbox. It decides which run a message is for, what type it is and who sent it.
+
+```mermaid
+sequenceDiagram
+  participant S as Sender
+  participant T as messaging
+  participant R as Router (extension)
+  participant I as inbox
+  participant X as Run
+  S->>T: signed message
+  T->>R: InboundMessage
+  R->>R: verify signature, resolve address to run id
+  R->>I: push input.message
+  I->>X: next turn reads it
+```
+
+The router does three things with each message:
+
+1. **It finds the run.** The router keeps its own table from an address to a run id.
+2. **It checks the sender.** It verifies the signature before it pushes anything.
+3. **It delivers the message as the input of its type.** The table below gives the input for each type.
+
+| Message type                     | Delivered as                                                                |
+| -------------------------------- | --------------------------------------------------------------------------- |
+| Plain conversation mail          | `input.message`                                                             |
+| An approval                      | [`input.answer`](/docs/state/gates)                                         |
+| A payment or an offering message | Handled by the [payments](/docs/extensions/payments) extension              |
+| Any other type                   | An input of a [module](/docs/extensions/modules) that the director declares |
+
+A router refuses a message whose type it has no input for.
+
+## Where a verdict goes
+
+A message in Core has no field for a verdict. What the node found out about the sender is in two fields that every input has:
+
+- `principal` is who the node authenticated the sender as. A message with no `principal` came from nobody the node authenticated.
+- `sigs` is what that sender signed.
+
+A router that finds more than that, such as why a signature failed, refuses the message or records the finding in its own module's input.

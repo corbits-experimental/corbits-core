@@ -1,0 +1,5 @@
+{"id":"valid-name-passes","name":"a name the wire takes passes through the tool-name codec as it is","rules":["adapter.kit.tool-name"],"given":{"max":20,"encode":"read_file"},"answer":"read_file"}
+{"id":"qualified-name-encoded","name":"a package-qualified name is the marker IX_ and each byte of every other character as -XX","rules":["adapter.kit.tool-name"],"given":{"max":20,"encode":"@x/t:read"},"answer":"IX_-40x-2Ft-3Aread"}
+{"id":"encoded-name-decodes","name":"an encoded name decodes to the name it encodes","rules":["adapter.kit.tool-name"],"given":{"max":20,"decode":"IX_-40x-2Ft-3Aread"},"answer":"@x/t:read"}
+{"id":"undecodable-name-unchanged","name":"a name the codec cannot invert decodes unchanged, so it reaches the tools port as an unknown tool","rules":["adapter.kit.tool-name"],"given":{"max":20,"decode":"IX_-zz"},"answer":"IX_-zz"}
+{"id":"name-over-limit-refused","name":"a name over the limit on the wire is refused `invalid-request`","rules":["adapter.kit.tool-name"],"given":{"max":20,"encode":"@scope/package:a-very-long-tool"},"answer":{"refused":{"code":"invalid-request"},"retryable":false}}

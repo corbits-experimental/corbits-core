@@ -1,0 +1,288 @@
+---
+title: Directors and the executor
+description: The function that decides what an agent or a workflow does next, and the runtime component responsibel for runnig it.
+---
+
+## What is a director?
+
+A director is the function that decides what an agent or a workflow does next. Every agent and every workflow is a director. An application usually creates a director using one of the director builder helpers (`defineAgent` and `defineWorkflow`).
+
+## What is an executor?
+
+The executor is the runtime component that runs a director. It reads the log, asks the director what to do, acts on the director's decisions through the various [ports](/docs/ports) and documents what happened in the log.
+
+A director decides and never acts. An executor acts and never decides. Neither imports the other, so directors are deterministic in their nature and will produce the same results whether run in a unit test, on a laptop and in production.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+| Interchange                                                                                                                                | Corbits Core                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| An agent's director is `ReactorDirector.decide(event, state, capabilities)` in `@intx/types`. It is async and returns `ReactorAction`s.    | The name is kept. `Director.decide(state, cause)` is synchronous and returns `Command`s. |
+| The director reads a `ReactorState` held in session memory.                                                                                | A director reads a `RunState` folded from the log.                                       |
+| Workflows have no director. They run in a separate runtime with its own state machine (`@intx/workflow`, hosted by `@intx/workflow-host`). | Agents and workflows are both directors.                                                 |
+| The reactor in `@intx/inference` calls inference and the `ToolRunner` itself.                                                              | The executor calls the ports. The director only decides.                                 |
+
+</Accordion>
+</Accordions>
+
+## The director
+
+```ts
+interface Director {
+  readonly ref: string; // directorRef on run.started and director.resolved
+  readonly hash: string; // directorHash on director.resolved
+  readonly directors?: readonly Director[]; // the directors its runs may spawn
+  readonly tools?: readonly ToolDefinition[]; // the tools this director offers
+  readonly modules?: readonly Module[]; // the modules it writes events of
+  decide(state: RunState, cause: Cause): Command[];
+}
+
+type Cause =
+  | { type: "started"; at: IsoTime }
+  | { type: "input"; event: InputEvent }
+  | { type: "outcome"; event: OutcomeEvent; intent: IntentEvent }
+  | ModuleCause; // an input or an outcome of a module the director carries
+
+type Command =
+  | { type: "append"; event: DecisionDraft } // { kind, data }; the executor fills the envelope
+  | {
+      // one member per driven port and op of PORT_OPS
+      type: "issue";
+      port: P;
+      op: O;
+      input: PortIssued<P, O>;
+      intentId?: IntentId;
+    }
+  | { type: "complete"; output?: { ref: string } }
+  | { type: "fail"; error: Failure };
+```
+
+### decide function
+
+**`decide` is pure.** The same `state` and `cause` give the same commands. It calls no port, reads no clock and keeps nothing between calls. Everything it knows is in the [state](/docs/state), which is read from the log.
+
+**A cause is what the director is asked about.** There are three:
+
+| Cause     | When                                                                        |
+| --------- | --------------------------------------------------------------------------- |
+| `started` | Once, at the start of a [run](/docs/state). Its `at` is the director's now. |
+| `input`   | Something arrived from outside: a message, an answer, a signal, a cancel.   |
+| `outcome` | A port call the director asked for has ended, with its result or failure.   |
+
+A [module](/docs/extensions/modules) the director uses adds its own inputs and outcomes as causes.
+
+**A command is what the director answers with.** There are four:
+
+| Command    | What it means                                              |
+| ---------- | ---------------------------------------------------------- |
+| `append`   | Record a decision in the log, such as a step that started. |
+| `issue`    | Ask for a port call, such as a model call or a tool call.  |
+| `complete` | End the run with an output.                                |
+| `fail`     | End the run with an error.                                 |
+
+A director that answers with no `issue`, `complete` or `fail` is waiting for the next cause. An empty list is legal.
+
+## The executor
+
+The executor is the only part that calls ports and interacts with the outside world, and it writes every event of a run after it started. It works in a loop:
+
+1. It reads the run's state from the log and finds the run's director.
+2. It acquires a [lease](/docs/state/lease-and-replay) on the log, so that it is the only executor on the run.
+3. It finishes whatever an earlier executor left in flight.
+4. For each cause, it calls `decide` and writes the cause, the decisions and the requested port calls to the log as one write.
+5. It makes each port call and records the outcome, which is the next cause.
+
+It stops when the run has ended, or when nothing is in flight and no input is waiting.
+
+```mermaid
+sequenceDiagram
+  participant X as Inbox
+  participant E as Executor
+  participant P as Director
+  participant L as Log store
+  participant D as Driven port
+  E->>X: pull
+  X-->>E: input
+  E->>P: decide with state and cause
+  P-->>E: commands
+  Note over E: each event passes parseEvent and validateTransition
+  E->>L: append input, decisions and intents as one batch at expectedSeq
+  E->>X: ack
+  E->>D: call per intent, input hydrated from the log
+  D-->>E: result
+  E->>P: decide with the outcome
+  P-->>E: commands
+  E->>L: append outcome and its decisions as one batch
+```
+
+```ts
+interface Executor {
+  run(runId: RunId): Promise<RunResult>;
+  stop(): Promise<void>;
+}
+
+type RunResult = {
+  readonly status: RunOutcome;
+  readonly head: number;
+  readonly refusal?: Failure; // with "refused": why
+};
+type RunOutcome = "done" | "idle" | "busy" | "lost" | "unresolved" | "refused";
+```
+
+`run(runId)` takes one run as far as it can go now, and its result says where that is:
+
+| Status       | Meaning                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------- |
+| `done`       | The run has ended.                                                                                  |
+| `idle`       | The run is waiting for an input. Nothing is in flight.                                              |
+| `busy`       | Another executor holds the run.                                                                     |
+| `lost`       | Another executor took the run over while this one worked.                                           |
+| `unresolved` | This executor has no director for the run. It wrote nothing.                                        |
+| `refused`    | This executor cannot continue this log, such as one in a format it does not know. It wrote nothing. |
+
+Any module that passes the conformance cases in `executorCases` is an executor.
+
+<Accordions type="single" className="my-3">
+<Accordion title="The executor's options">
+
+```ts
+interface ExecutorOptions {
+  readonly executorId: ExecutorId;
+  readonly ports: Pick<Ports, "logStore" | "lease" | "inbox"> &
+    Partial<Pick<Ports, DrivenPortName | "blobs">>;
+  readonly directors: (
+    ref: string,
+    hash?: string,
+  ) => Promise<Director | undefined>;
+  readonly failUnresolved?: (ref: string) => boolean; // only a node that is the sole executor
+  readonly clock?: Clock; // stamps `at`
+  readonly ids?: () => string; // mints event and intent ids
+  readonly leaseTtlMs?: number;
+  readonly integrity?: IntegrityScheme; // signs what it appends
+  readonly spill?: SpillOptions; // when a value moves to the blob store
+}
+```
+
+</Accordion>
+</Accordions>
+
+### A director cannot corrupt a run
+
+Whatever a director returns or throws, the run ends up in a state the log explains. Nothing fails without a record.
+
+| What goes wrong                                                     | What happens                                                                    |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `decide` throws.                                                    | The run fails with `director-error`.                                            |
+| A decision breaks the log's rules.                                  | The run fails with `invalid-transition`.                                        |
+| The commands cannot be carried out, such as two `complete`s.        | The run fails with `invalid-commands`.                                          |
+| A port throws, or the executor was not given it.                    | The call is recorded as failed with `port-error`, and the director decides.     |
+| A port returns something that does not fit the shape of its result. | The call is recorded as failed with `invalid-output`, and the director decides. |
+
+A cancel wins over all of these, whatever `decide` returned or threw.
+
+### What happens to a worker that can no longer work?
+
+A worker is a process that takes runs from a hub and runs an executor on them. A worker that is set up wrongly is told so at the start, before it does any work.
+
+Each time a worker asks the hub for work, it says how it would write to a log: in which format, with which signing key, and where it would put large values. If the hub could not accept what such a worker writes, it refuses the worker there and says what to fix. The worker has not taken a run yet, so no run is affected.
+
+What the worker does with an error depends on the error:
+
+| The error                                        | What the worker does                                                                          |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| The hub refused it (`unfit`).                    | It stops. Its `stopped` promise rejects with the hub's reason.                                |
+| Anything else, such as a hub it could not reach. | It tries again and reports the error to `onError`, or prints it if the application gave none. |
+
+## Versions
+
+A director's `hash` serves as a version identifier. A deploy that changes a director changes its hash, which is recorded alongside every decision the director makes in the log, as `director.resolved`.
+
+What happens to work in flight at a deploy is the application's choice:
+
+- **By default it moves to the new version** at its next cause.
+- **It stays on the old version** when the node also holds that version, in `previous`. New work starts on the new version. Every worker that serves the director must hold the old version for this to work.
+
+```ts
+createWorker({ ...options, directors: [refundV2], previous: [refundV1] });
+```
+
+A child run starts on the version its parent's version carries, so work kept on an old version keeps its children there too. A start MAY ask for a hash, to begin on a version that is not the current one.
+
+## Builders
+
+A director can be written by hand, but most are built using helpers. Each such helper returns a `Director`.
+
+| Builder          | For                                   | Its `decide`                                                                                                                                                                          |
+| ---------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defineAgent`    | An agent: a prompt, a model and tools | Calls the model, asks [`access`](/docs/ports/access) about each tool call, runs the tools, and compacts the conversation. It completes with the reply, or waits for the next message. |
+| `defineWorkflow` | A workflow: steps written as data     | Starts each step when the steps before it have ended. See [Workflows and code](/docs/workflows).                                                                                      |
+| `defineDirector` | A `decide` written by hand            | Calls the `decide` it is given, which MAY be a WebAssembly function.                                                                                                                  |
+
+### Opening up an agent
+
+An agent's loop is fixed, and these optional fields of `defineAgent` are the places an application can change it. An agent that uses none of them behaves and hashes the same. Each function is pure and receives `{ state, cause, runId, config }`.
+
+| Field                     | What it does                                                                                                                                                                                  |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modules`                 | The [modules](/docs/extensions/modules) the agent carries. Their inputs reach it.                                                                                                             |
+| `before`                  | Asked before each model call. It MAY show the model a turn, record module events, call a module operation, ask a person, or fail. It is asked again when the operation or the person answers. |
+| `show`                    | How an input is shown to the model. By default a message is shown with its sender, subject and attachments.                                                                                   |
+| `systemPrompt`, `source`  | MAY be functions, asked on every model call.                                                                                                                                                  |
+| `conversation: { until }` | When an open conversation ends.                                                                                                                                                               |
+| `compactor`               | How the conversation is summarized: another prompt and model, or a pure function.                                                                                                             |
+| `gateTimeoutMs`           | How long an approval waits. After that the call is refused and the model is told.                                                                                                             |
+| `config`                  | JSON given to the functions. It is part of the hash.                                                                                                                                          |
+
+For example, retrieval before each model call:
+
+```ts
+const librarian = defineAgent({
+  id: "librarian",
+  systemPrompt: "Answer from the passages you are shown.",
+  modules: [kb],
+  before: ({ state, cause }) => {
+    const found = kb.ops.search.outcome(cause);
+    if (found?.ok) return { show: found.output.passages.join("\n") };
+    if (found) return { show: "No passages." };
+    return { call: kb.ops.search.issue({ query: lastUserText(state) }) };
+  },
+});
+```
+
+### Wrapping a director
+
+`extend(director, layer)` returns a director that decides first and MAY pass each cause to the director it wraps. It works on an agent, a workflow and a director written by hand.
+
+```ts
+const desk = extend(triage, {
+  id: "desk",
+  directors: [billing],
+  modules: [handoff],
+  decide: ({ state, cause, inner }) =>
+    inner(cause, handoff.read(state).switched.length > 0 ? billing : triage),
+});
+```
+
+Here `desk` hands a conversation from one agent to another: it passes each cause to `billing` once a handoff has been recorded, and to `triage` before that.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Mapping of Interchange reactor actions to Core commands">
+
+| `ReactorAction`                | Core command                                                                                 |
+| ------------------------------ | -------------------------------------------------------------------------------------------- |
+| `infer`                        | `issue` `inference.complete`                                                                 |
+| `execute_tools`                | `issue` `tools.run` or `isolation.call` per call. The intents of one batch run concurrently. |
+| `suspend`                      | `append` `gate.opened`, and `timer.set` for a deadline                                       |
+| `fork` with mode `child`       | `append` `child.spawned`                                                                     |
+| `fork` with mode `independent` | No command. A node forks a whole run with [`forkRun`](/docs/state/lease-and-replay).         |
+| `emit` of a `custom.*` event   | `append` of an event that a [module](/docs/extensions/modules) declares                      |
+| `reply`                        | `complete` with `output`, or `issue` `messaging.send`                                        |
+| `checkpoint`                   | `append` `checkpoint`                                                                        |
+| `compact`                      | `issue` `inference.complete` for the summary, then `append` `turn.compacted`                 |
+| `wait`                         | No `issue`, `complete` or `fail`                                                             |
+| `done`                         | `complete`                                                                                   |
+| none                           | `fail`                                                                                       |
+
+</Accordion>
+</Accordions>

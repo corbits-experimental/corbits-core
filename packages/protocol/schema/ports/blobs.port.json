@@ -1,0 +1,117 @@
+{
+  "$schema": "../port.schema.json",
+  "format": 1,
+  "port": "blobs",
+  "role": "store",
+  "shapes": "protocol.schema.json",
+  "clock": "none",
+  "absent": "null",
+  "operations": [
+    {
+      "op": "put",
+      "method": "put",
+      "caller": "executor",
+      "carriage": "bytes-in",
+      "idempotent": false,
+      "request": {
+        "$ref": "../protocol.schema.json#/$defs/PutBlobRequestHead"
+      },
+      "bytes": { "direction": "in", "sizeAt": "/size" },
+      "answer": { "$ref": "../protocol.schema.json#/$defs/PutBlobResult" },
+      "refusals": [
+        "invalid-request",
+        "blob-size",
+        "too-large",
+        "run-closed",
+        "aborted"
+      ],
+      "rules": [
+        "blob.salt",
+        "blob.size",
+        "port.blobs.put.size",
+        "port.blobs.put.streams",
+        "port.blobs.put.ended",
+        "port.blobs.put.errored",
+        "port.blobs.put.twice",
+        "blob.restore",
+        "port.blobs.close.put"
+      ]
+    },
+    {
+      "op": "get",
+      "method": "get",
+      "caller": "executor",
+      "carriage": "bytes-out",
+      "idempotent": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/GetBlobRequest" },
+      "bytes": { "direction": "out", "sizeAt": "/size" },
+      "answer": {
+        "oneOf": [
+          { "$ref": "../protocol.schema.json#/$defs/BlobHead" },
+          { "type": "null" }
+        ]
+      },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "port.blobs.get.absent",
+        "port.blobs.get.size-first",
+        "port.blobs.get.stored",
+        "port.blobs.bytes-exact",
+        "blob.one-run"
+      ]
+    },
+    {
+      "op": "stat",
+      "method": "stat",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/StatBlobsRequest" },
+      "answer": {
+        "type": "array",
+        "items": {
+          "oneOf": [
+            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            { "type": "null" }
+          ]
+        }
+      },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": ["port.blobs.stat", "port.blobs.get.absent"]
+    },
+    {
+      "op": "delete",
+      "method": "delete",
+      "caller": "node",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": {
+        "$ref": "../protocol.schema.json#/$defs/DeleteBlobsRequest"
+      },
+      "answer": { "type": "null" },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "port.blobs.delete.ids",
+        "port.blobs.delete.except",
+        "port.blobs.delete.all",
+        "port.blobs.delete.closed",
+        "port.blobs.delete.streaming-put"
+      ]
+    },
+    {
+      "op": "close",
+      "method": "close",
+      "caller": "node",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/DeleteRunRequest" },
+      "answer": { "type": "null" },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "port.blobs.close",
+        "port.blobs.close.put",
+        "port.blobs.close.sticky"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+---
+title: Isolation
+description: Starts sandboxes that hold credentials and run the tool calls that use them.
+---
+
+The isolation port starts sidecars. A sidecar is an isolated process that receives a sealed credential, is the only thing that ever holds it in the clear, and runs the tool calls that use it. The executor calls the port when a director asks.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+|                         | Interchange                                                                                             | Corbits Core                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| What a sidecar is       | The process that hosts agents the hub deployed, and runs them (`apps/sidecar`).                         | A sidecar runs no agent. It runs only the tool calls that use its credentials.           |
+| How it gets credentials | The hub decrypts them and sends them to the sidecar (`CredentialDelivery`, `credentials.update` frame). | The sidecar gets credentials sealed to its own key and opens them itself.                |
+| Who starts it           | The sidecar's supervisor starts one child process per deployment (`@intx/workflow-host`).               | The executor starts a sidecar with `isolation.start` and stops it with `isolation.stop`. |
+
+</Accordion>
+</Accordions>
+
+## Shape
+
+| op                  | issued                                              | port input                                      | output and recorded                | idempotent |
+| ------------------- | --------------------------------------------------- | ----------------------------------------------- | ---------------------------------- | ---------- |
+| `isolation.start`   | `{ spec: SidecarSpec }`                             | the issued input                                | `{ sidecarId; publicKey: string }` | no         |
+| `isolation.deliver` | `{ sidecarId; envelopeHash: string; name: string }` | `{ sidecarId; envelope: string; name: string }` | `{ envelopeHash: string }`         | yes        |
+| `isolation.call`    | `{ sidecarId; call: ToolCall; grants: GrantRef[] }` | the issued input                                | `{ result: ToolResult }`           | no         |
+| `isolation.stop`    | `{ sidecarId }`                                     | the issued input                                | `{}`                               | yes        |
+
+```ts
+type Isolation = DrivenPort<"isolation">;
+
+type SidecarSpec = {
+  command?: string[];
+  image?: string;
+  env?: Record<string, string>;
+};
+```
+
+`ToolCall`, `ToolResult` and `GrantRef` are the [tools](/docs/ports/tools) shapes.
+
+## Principles
+
+**Only the sidecar sees a credential in the clear.** A sidecar makes its own key pair when it starts and reports the public key. The [secrets](/docs/ports/secrets) port seals a credential to that key, and the sidecar opens it. The private key never leaves the sidecar, so the executor, the hub and the log only ever handle a sealed envelope or its hash.
+
+**A tool reads a credential by name.** A credential is delivered under a name the director chose. The tools the sidecar runs read it by that name, from memory. It is never passed through an environment variable, a file or another process.
+
+**A sidecar lives no longer than its [run](/docs/state).** The director starts and stops it, and the executor stops any that are still alive when the run ends.
+
+**A tool call in a sidecar answers like any tool call.** `isolation.call` follows the rules of [`tools.run`](/docs/ports/tools): a tool's own failure, an unknown tool and a call that waits are results, not port failures.
+
+```mermaid
+sequenceDiagram
+  participant E as executor
+  participant S as secrets
+  participant I as isolation adapter
+  participant C as sidecar
+  E->>S: resolve(handle, agent)
+  S-->>E: credentialId, version
+  E->>I: start(spec)
+  I->>C: launch
+  C-->>I: hello(publicKey)
+  I-->>E: sidecarId, publicKey
+  E->>S: seal(credentialId, version, recipientPublicKey)
+  S-->>E: envelope, envelopeHash
+  Note over E: log records envelopeHash only, envelope kept in TransientStore
+  E->>I: deliver(sidecarId, envelope, name)
+  I->>C: deliver
+  C-->>I: delivered(envelopeHash)
+  I-->>E: envelopeHash
+  E->>I: call(sidecarId, call, grants)
+  I->>C: call(id)
+  C-->>I: result(id)
+  I-->>E: result
+  E->>I: stop(sidecarId)
+  I->>C: stop
+```
+
+<Accordions type="single" className="my-3">
+<Accordion title="Rules for an adapter">
+
+- `start` answers once the sidecar has said `hello`, with the sidecar's X25519 key as `publicKey`. That key is the recipient key for `secrets.seal`.
+- The sidecar opens an envelope with `aad` = its own public key.
+- Material delivered under a `name` replaces what that name held.
+- A redelivery of an envelope that `name` already holds is answered `delivered` without opening it again.
+- `env` in the spec never holds material. Limits and working directories are adapter options.
+- `stop` of a stopped sidecar succeeds. An aborted `start` leaves no sidecar running.
+- An adapter given no `command` runs a default sidecar, which holds what it opens and runs no tools.
+
+</Accordion>
+</Accordions>
+
+<Accordions type="single" className="my-3">
+<Accordion title="The wire between an adapter and a sidecar">
+
+The adapter and the sidecar exchange one JSON object per line (UTF-8, `\n`-terminated) over the sidecar's stdin and stdout.
+
+| direction          | message                                                                                            | meaning                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| sidecar to adapter | `{ "type": "hello", "publicKey": string }`                                                         | sent once, at start: the sidecar's X25519 public key        |
+| adapter to sidecar | `{ "type": "deliver", "envelope": string, "name": string }`                                        | open this envelope and hold its material under `name`       |
+| sidecar to adapter | `{ "type": "delivered", "envelopeHash": string }`                                                  | the envelope with this hash opened and its material is held |
+| sidecar to adapter | `{ "type": "refused", "envelopeHash": string, "message": string }`                                 | the envelope with this hash did not open                    |
+| adapter to sidecar | `{ "type": "call", "id": string, "call": ToolCall, "grants": GrantRef[], "context": PortContext }` | run this tool call for the run and intent in `context`      |
+| sidecar to adapter | `{ "type": "result", "id": string, "result": ToolResult }`                                         | the result of the call sent with this `id`                  |
+| adapter to sidecar | `{ "type": "stop" }`                                                                               | discard all material and exit                               |
+
+</Accordion>
+</Accordions>
+
+## Failures
+
+`start-failed`, `sidecar-lost`, `not-found` (an unknown or stopped `sidecarId`), `aborted`. A delivery the sidecar refused is a Failure with the code `open-failed`.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Example adapters and conformance">
+
+| Adapter         | Backing                                             | In Interchange                                        |
+| --------------- | --------------------------------------------------- | ----------------------------------------------------- |
+| In-process      | a key pair and held tools in this process           | none                                                  |
+| Subprocess      | a Bun subprocess per sidecar, the wire on its stdio | `@intx/workflow-host`, a child process per deployment |
+| Docker          | `docker run -i --rm`, `--network=none` by default   | none                                                  |
+| gVisor          | a sandboxed container runtime                       | none                                                  |
+| Firecracker     | a microVM per sidecar                               | none                                                  |
+| Kata Containers | a container in a lightweight VM                     | none                                                  |
+
+9 cases in `isolationCases`: `start` returns an X25519 key and a delivery sealed for it is acknowledged by hash, idempotent deliver and stop, `not-found` for an unknown or stopped sidecar, an unknown tool is a `not-found` result, delivered material reaches a tool by name and a redelivery replaces it, and abort.
+
+</Accordion>
+</Accordions>

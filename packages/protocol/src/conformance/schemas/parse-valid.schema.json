@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "parse-valid.schema.json",
+  "title": "parse/valid.jsonl: an event every reader accepts",
+  "type": "object",
+  "properties": {
+    "given": {
+      "$ref": "../../../schema/protocol.schema.json#/$defs/Event"
+    },
+    "answer": {
+      "const": "accepted"
+    }
+  }
+}

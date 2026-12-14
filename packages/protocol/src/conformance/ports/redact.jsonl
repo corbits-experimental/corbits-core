@@ -1,0 +1,1 @@
+{"id":"a-seal-output-keeps-its-hash","name":"of a seal's output the log records `{ envelopeHash }`, the envelope stripped","rules":["port.secrets.seal.recorded","port.ops.redact"],"given":{"port":"secrets","op":"seal","output":{"envelope":"secret","envelopeHash":"h"}},"answer":{"envelopeHash":"h"}}

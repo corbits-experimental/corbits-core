@@ -1,0 +1,46 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "types": ["bun"]
+  },
+  "include": ["src"],
+  "references": [
+    {
+      "path": "../../packages/protocol"
+    },
+    {
+      "path": "../../packages/adapter-kit"
+    },
+    {
+      "path": "../../packages/adapters/access-cedar"
+    },
+    {
+      "path": "../../packages/adapters/access-grants"
+    },
+    {
+      "path": "../../packages/adapters/access-openfga"
+    },
+    {
+      "path": "../../packages/adapters/access-static"
+    },
+    {
+      "path": "../../packages/adapters/crypto-webcrypto"
+    },
+    {
+      "path": "../../packages/adapters/inference-anthropic"
+    },
+    {
+      "path": "../../packages/adapters/inference-openai"
+    },
+    {
+      "path": "../../packages/adapters/integrity-sha256"
+    },
+    {
+      "path": "../../packages/adapters/messaging-http"
+    },
+    {
+      "path": "../../packages/adapters/messaging-mail"
+    }
+  ]
+}

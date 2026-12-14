@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kit-helpers.schema.json",
+  "title": "adapters/kit-{sse,tool-names,retry-after}.jsonl: the adapter kit's pure helpers",
+  "description": "kit.sse-data: the data payloads of an event stream read piece bytes at a time; kit.tool-name: a tool name encoded for a wire of at most max characters, or decoded; kit.retry-after: a Retry-After header in milliseconds from now (ms since the epoch), null when absent or unreadable.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text", "piece"],
+          "properties": {
+            "text": { "type": "string" },
+            "piece": { "type": "integer", "minimum": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["max"],
+          "properties": {
+            "max": { "type": "integer", "minimum": 1 },
+            "encode": { "type": "string" },
+            "decode": { "type": "string" }
+          },
+          "oneOf": [{ "required": ["encode"] }, { "required": ["decode"] }]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["header"],
+          "properties": {
+            "header": { "type": ["string", "null"] },
+            "now": { "type": "integer" }
+          }
+        }
+      ]
+    },
+    "answer": true
+  }
+}

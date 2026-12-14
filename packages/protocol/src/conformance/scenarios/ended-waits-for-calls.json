@@ -1,0 +1,285 @@
+{
+  "id": "ended-waits-for-calls",
+  "rule": "a run that has ended pulls no input while a call is in flight: a queued input is refused run-ended once every outcome is recorded",
+  "rules": [
+    "input.ended.refused",
+    "scenario.step.await",
+    "scenario.executor.ids.unused",
+    "exec.cycle.ended.no-pull"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "isolation",
+            "op": "start",
+            "input": {
+              "spec": {}
+            },
+            "intentId": "start"
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": {
+            "data": {
+              "intentId": "start"
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "tools",
+            "op": "list",
+            "input": {},
+            "intentId": "never"
+          },
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "calls": {
+    "start": {
+      "answer": {
+        "ok": true,
+        "output": {
+          "sidecarId": "sc-1",
+          "publicKey": "pk-1"
+        }
+      }
+    },
+    "stop-f85ebc18b5f21031": {
+      "answer": {
+        "ok": true,
+        "output": {}
+      },
+      "held": true
+    }
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 10
+      }
+    },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "late",
+          "signalName": "n",
+          "signalId": "sig-late",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "answer": "stop-f85ebc18b5f21031"
+    },
+    {
+      "await": "a"
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "intent.isolation.start",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "data": {
+          "intentId": "start",
+          "input": {
+            "spec": {}
+          }
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "outcome.isolation.start",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 3,
+        "data": {
+          "intentId": "start",
+          "result": {
+            "ok": true,
+            "output": {
+              "sidecarId": "sc-1",
+              "publicKey": "pk-1"
+            }
+          }
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "intent.tools.list",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "data": {
+          "intentId": "never",
+          "input": {}
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 4,
+        "data": {}
+      },
+      {
+        "seq": 7,
+        "kind": "intent.isolation.stop",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "data": {
+          "intentId": "stop-f85ebc18b5f21031",
+          "input": {
+            "sidecarId": "sc-1"
+          }
+        }
+      },
+      {
+        "seq": 8,
+        "kind": "outcome.tools.list",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 5,
+        "data": {
+          "intentId": "never",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": {
+                "$text": []
+              },
+              "code": "aborted"
+            }
+          }
+        }
+      },
+      {
+        "seq": 9,
+        "kind": "outcome.isolation.stop",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 7,
+        "data": {
+          "intentId": "stop-f85ebc18b5f21031",
+          "result": {
+            "ok": true,
+            "output": {}
+          }
+        }
+      },
+      {
+        "seq": 10,
+        "kind": "input.refused",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "data": {
+          "inputId": "late",
+          "kind": "input.signal",
+          "code": "run-ended",
+          "message": "run run-1 has ended"
+        }
+      }
+    ],
+    "calls": [
+      {
+        "executor": "a",
+        "port": "isolation",
+        "op": "start",
+        "intentId": "start",
+        "input": {
+          "spec": {}
+        },
+        "aborted": false
+      },
+      {
+        "executor": "a",
+        "port": "isolation",
+        "op": "stop",
+        "intentId": "stop-f85ebc18b5f21031",
+        "input": {
+          "sidecarId": "sc-1"
+        },
+        "aborted": false
+      }
+    ],
+    "releases": [
+      {
+        "executor": "a",
+        "unfinished": false
+      }
+    ],
+    "inbox": []
+  }
+}

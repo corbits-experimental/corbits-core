@@ -1,0 +1,147 @@
+{
+  "$schema": "../port.schema.json",
+  "format": 1,
+  "port": "isolation",
+  "role": "adapter",
+  "shapes": "protocol.schema.json",
+  "clock": "none",
+  "absent": "null",
+  "operations": [
+    {
+      "op": "start",
+      "method": "start",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": false,
+      "request": {
+        "$ref": "../protocol.schema.json#/$defs/PortOps.isolation.start.input"
+      },
+      "answer": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["ok", "output"],
+            "properties": {
+              "ok": { "const": true },
+              "output": {
+                "$ref": "../protocol.schema.json#/$defs/PortOps.isolation.start.output"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["ok", "error"],
+            "properties": {
+              "ok": { "const": false },
+              "error": { "$ref": "../protocol.schema.json#/$defs/Failure" }
+            }
+          }
+        ]
+      },
+      "refusals": [],
+      "rules": ["port.suites.driven.isolation", "port.abort.driven"]
+    },
+    {
+      "op": "deliver",
+      "method": "deliver",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": {
+        "$ref": "../protocol.schema.json#/$defs/PortOps.isolation.deliver.input"
+      },
+      "answer": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["ok", "output"],
+            "properties": {
+              "ok": { "const": true },
+              "output": {
+                "$ref": "../protocol.schema.json#/$defs/PortOps.isolation.deliver.output"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["ok", "error"],
+            "properties": {
+              "ok": { "const": false },
+              "error": { "$ref": "../protocol.schema.json#/$defs/Failure" }
+            }
+          }
+        ]
+      },
+      "refusals": [],
+      "rules": ["port.suites.driven.isolation", "port.abort.driven"]
+    },
+    {
+      "op": "call",
+      "method": "call",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": false,
+      "request": {
+        "$ref": "../protocol.schema.json#/$defs/PortOps.isolation.call.input"
+      },
+      "answer": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["ok", "output"],
+            "properties": {
+              "ok": { "const": true },
+              "output": {
+                "$ref": "../protocol.schema.json#/$defs/PortOps.isolation.call.output"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["ok", "error"],
+            "properties": {
+              "ok": { "const": false },
+              "error": { "$ref": "../protocol.schema.json#/$defs/Failure" }
+            }
+          }
+        ]
+      },
+      "refusals": [],
+      "rules": ["port.suites.driven.isolation", "port.abort.driven"]
+    },
+    {
+      "op": "stop",
+      "method": "stop",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": {
+        "$ref": "../protocol.schema.json#/$defs/PortOps.isolation.stop.input"
+      },
+      "answer": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["ok", "output"],
+            "properties": {
+              "ok": { "const": true },
+              "output": {
+                "$ref": "../protocol.schema.json#/$defs/PortOps.isolation.stop.output"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["ok", "error"],
+            "properties": {
+              "ok": { "const": false },
+              "error": { "$ref": "../protocol.schema.json#/$defs/Failure" }
+            }
+          }
+        ]
+      },
+      "refusals": [],
+      "rules": ["port.suites.driven.isolation", "port.abort.driven"]
+    }
+  ]
+}

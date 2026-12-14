@@ -1,0 +1,16 @@
+{"id":"work-identity-answered-401-is-refused-no-retry-fixes-it","name":"work.identity answered 401 is refused: no retry fixes it","rules":["op.work.refused"],"given":{"operation":"work.identity","status":401},"answer":"stop"}
+{"id":"work-identity-answered-403-is-refused-no-retry-fixes-it","name":"work.identity answered 403 is refused: no retry fixes it","rules":["op.work.refused"],"given":{"operation":"work.identity","status":403},"answer":"stop"}
+{"id":"work-identity-answered-404-is-refused-no-retry-fixes-it","name":"work.identity answered 404 is refused: no retry fixes it","rules":["op.work.refused"],"given":{"operation":"work.identity","status":404},"answer":"stop"}
+{"id":"work-identity-answered-408-is-tried-again","name":"work.identity answered 408 is tried again","rules":["op.work.retried"],"given":{"operation":"work.identity","status":408},"answer":"continue"}
+{"id":"work-identity-answered-429-is-tried-again","name":"work.identity answered 429 is tried again","rules":["op.work.retried"],"given":{"operation":"work.identity","status":429},"answer":"continue"}
+{"id":"work-identity-answered-500-is-tried-again","name":"work.identity answered 500 is tried again","rules":["op.work.retried"],"given":{"operation":"work.identity","status":500},"answer":"continue"}
+{"id":"work-identity-answered-503-is-tried-again","name":"work.identity answered 503 is tried again","rules":["op.work.retried"],"given":{"operation":"work.identity","status":503},"answer":"continue"}
+{"id":"work-claim-answered-400-is-refused-no-retry-fixes-it","name":"work.claim answered 400 is refused: no retry fixes it","rules":["op.work.refused"],"given":{"operation":"work.claim","status":400},"answer":"stop"}
+{"id":"work-claim-answered-401-is-refused-no-retry-fixes-it","name":"work.claim answered 401 is refused: no retry fixes it","rules":["op.work.refused"],"given":{"operation":"work.claim","status":401},"answer":"stop"}
+{"id":"work-claim-answered-403-is-refused-no-retry-fixes-it","name":"work.claim answered 403 is refused: no retry fixes it","rules":["op.work.refused"],"given":{"operation":"work.claim","status":403},"answer":"stop"}
+{"id":"work-claim-answered-404-is-refused-no-retry-fixes-it","name":"work.claim answered 404 is refused: no retry fixes it","rules":["op.work.refused"],"given":{"operation":"work.claim","status":404},"answer":"stop"}
+{"id":"work-claim-answered-409-is-refused-no-retry-fixes-it","name":"work.claim answered 409 is refused: no retry fixes it","rules":["op.work.refused"],"given":{"operation":"work.claim","status":409},"answer":"stop"}
+{"id":"work-claim-answered-408-is-tried-again","name":"work.claim answered 408 is tried again","rules":["op.work.retried"],"given":{"operation":"work.claim","status":408},"answer":"continue"}
+{"id":"work-claim-answered-429-is-tried-again","name":"work.claim answered 429 is tried again","rules":["op.work.retried"],"given":{"operation":"work.claim","status":429},"answer":"continue"}
+{"id":"work-claim-answered-500-is-tried-again","name":"work.claim answered 500 is tried again","rules":["op.work.retried"],"given":{"operation":"work.claim","status":500},"answer":"continue"}
+{"id":"work-claim-answered-503-is-tried-again","name":"work.claim answered 503 is tried again","rules":["op.work.retried"],"given":{"operation":"work.claim","status":503},"answer":"continue"}

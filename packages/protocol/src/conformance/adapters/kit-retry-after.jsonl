@@ -1,0 +1,4 @@
+{"id":"seconds","name":"a Retry-After of delay-seconds is that many seconds in milliseconds","rules":["adapter.kit.retry-after","adapter.inference.rate-limited"],"given":{"header":"17"},"answer":17000}
+{"id":"http-date","name":"a Retry-After of an HTTP date is the milliseconds from now until it","rules":["adapter.kit.retry-after"],"given":{"header":"Thu, 01 Jan 2026 00:00:10 GMT","now":1767225600000},"answer":10000}
+{"id":"absent","name":"no Retry-After header is no delay","rules":["adapter.kit.retry-after"],"given":{"header":null},"answer":null}
+{"id":"unreadable","name":"a Retry-After that is neither seconds nor a date is no delay","rules":["adapter.kit.retry-after"],"given":{"header":"soon"},"answer":null}

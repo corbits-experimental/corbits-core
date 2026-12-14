@@ -1,0 +1,103 @@
+{
+  "$schema": "../port.schema.json",
+  "format": 1,
+  "port": "log-store",
+  "role": "store",
+  "shapes": "protocol.schema.json",
+  "clock": "none",
+  "absent": "null",
+  "operations": [
+    {
+      "op": "append",
+      "method": "append",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/AppendRequest" },
+      "answer": { "$ref": "../protocol.schema.json#/$defs/AppendResult" },
+      "narrow": {
+        "store": { "$ref": "../protocol.schema.json#/$defs/AppendResult.store" }
+      },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "log.append.answers",
+        "log.append.fencing",
+        "log.append.well-formed",
+        "log.append.atomic",
+        "log.append.idempotent",
+        "log.append.lease.current",
+        "port.log.append.no-interleave",
+        "port.log.owed.never-store"
+      ]
+    },
+    {
+      "op": "read",
+      "method": "read",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/ReadRequest" },
+      "answer": {
+        "type": "array",
+        "items": { "$ref": "../protocol.schema.json#/$defs/Event" }
+      },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "log.read.ordered",
+        "port.log.read.max-bytes",
+        "port.log.read.max-bytes.one"
+      ]
+    },
+    {
+      "op": "head",
+      "method": "head",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/HeadRequest" },
+      "answer": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": ["log.read.head"]
+    },
+    {
+      "op": "list-runs",
+      "method": "listRuns",
+      "caller": "node",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/ListRunsRequest" },
+      "answer": { "$ref": "../protocol.schema.json#/$defs/ListRunsResult" },
+      "pages": { "cursor": "/cursor", "items": "/runIds", "limit": "/limit" },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "port.log.list.with-events",
+        "port.log.list.order",
+        "port.log.list.newest",
+        "port.log.list.page",
+        "port.log.list.cursor",
+        "port.log.list.follows",
+        "port.log.list.live",
+        "port.log.list.labels"
+      ]
+    },
+    {
+      "op": "delete",
+      "method": "delete",
+      "caller": "node",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": { "$ref": "../protocol.schema.json#/$defs/DeleteRunRequest" },
+      "answer": { "type": "null" },
+      "refusals": ["invalid-request", "aborted"],
+      "rules": [
+        "port.log.delete.all",
+        "port.log.delete.no-other",
+        "port.log.delete.absent"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "match-operators.schema.json",
+  "title": "A row of the matching rule's operator table (match.ts, conformance-go/match.go): an expected value, an answer, how the file matches, and whether the answer matches, or the code a runner refuses the row with",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expected", "actual", "matching"],
+      "properties": {
+        "expected": true,
+        "actual": true,
+        "matching": { "enum": ["exact", "subset"] }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["matches"],
+          "properties": { "matches": { "type": "boolean" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["refused"],
+          "properties": {
+            "refused": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code"],
+              "properties": { "code": { "const": "unknown-operator" } }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

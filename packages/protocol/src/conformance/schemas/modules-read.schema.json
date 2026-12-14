@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "modules-read.schema.json",
+  "title": "modules/read.jsonl: what readRun answers of a log, holding modules named from the conformance registry",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run"],
+      "properties": {
+        "run": {
+          "$ref": "row.schema.json#/$defs/transitionGiven"
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "payments",
+              "payments-traps",
+              "ledger-v1",
+              "ledger-v2",
+              "ledger-versions"
+            ]
+          }
+        }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["error"],
+          "properties": {
+            "error": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["threw"],
+          "properties": {
+            "threw": {
+              "const": true
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state", "modules", "unknown", "absent"],
+          "properties": {
+            "state": {
+              "type": "object"
+            },
+            "modules": {
+              "type": "object"
+            },
+            "unknown": {
+              "type": "array"
+            },
+            "absent": {
+              "type": "array"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

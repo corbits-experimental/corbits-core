@@ -1,0 +1,96 @@
+---
+title: Inbox
+description: Holds what is sent to a run from outside until the executor has written it to the log.
+---
+
+The inbox queues the inputs sent to a [run](/docs/state) until the executor has written them to the log. The hub and messaging adapters push inputs to it. The executor pulls an input and acknowledges it once it is in the log.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+|                                              | Interchange                                                                                                  | Corbits Core                                                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Where an input waits                         | An agent's harness watches its mail `INBOX` through `MessageTransport.watch` (IMAP IDLE) in `@intx/harness`. | Every input to a run is pushed to one inbox per run.                                                        |
+| Kinds of input                               | Mail and signals reach a sidecar as separate `mail.inbound` and `signal.deliver` frames from the hub.        | `input.message`, `input.signal`, `input.cancel`, `input.timer` and `input.answer` all go through the inbox. |
+| What an adapter does with a received message | It delivers mail into a mailbox (`@intx/mailbox`).                                                           | It pushes the message to the inbox.                                                                         |
+
+</Accordion>
+</Accordions>
+
+## Shape
+
+```ts
+interface Inbox {
+  push(req: PushRequest, signal?): Promise<PushResult>; // called by nodes and messaging adapters
+  pull(req: PullRequest, signal?): Promise<NewInput[]>; // called by the executor
+  ack(req: AckRequest, signal?): Promise<void>;
+  waiting(req: WaitingRequest, signal?): Promise<RunId[]>;
+}
+type PushRequest = { runId; input: NewInput; notBefore?: IsoTime };
+type PushResult = { ok: true } | { ok: false; error: Failure };
+type PullRequest = { runId; max: number; waitMs?: number };
+type AckRequest = { runId; inputIds: string[] };
+type WaitingRequest = { limit: number };
+```
+
+`NewInput` is `{ kind, data }` for an input kind.
+
+```text title="HTTP binding"
+POST /ports/inbox/pull         PullRequest      → NewInput[]
+POST /ports/inbox/ack          AckRequest       → 204
+```
+
+## Principles
+
+**An input is kept until it is in the log.** An input can arrive while no executor holds the run, or just before an executor crashes. The inbox keeps it, so the next executor still gets it.
+
+**Pulling does not remove.** The executor pulls an input, appends it to the log, and only then acknowledges it. An input that was pulled and not acknowledged is delivered again on the next `pull`, and the executor recognizes it by its `inputId`. So an input is delivered at least once and written once.
+
+**Inputs keep their order.** `pull` returns the inputs of one run in the order they were pushed, and never the inputs of another run.
+
+**Ready work can be found.** `waiting` lists the runs that have an input ready now. The hub finds work by asking it, so it does not have to visit every log.
+
+**A timer is a delayed input.** An input pushed with `notBefore` is not delivered before that time. The hub queues a timer this way when the timer is set. A timer that is set again before it fires is moved: the hub takes the earlier firing back and queues one for the new time.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Rules for an adapter">
+
+- `pull` returns inputs in push order, at most `max`.
+- An unacked input is delivered again on the next `pull`. The executor dedups on `inputId`.
+- The executor appends `input.*` for each pulled input, then acks.
+- `ack` is idempotent and ignores unknown ids.
+- Pushing an id that is still queued leaves the first. An acked input is forgotten, so pushing its id again queues it anew.
+- `waiting` lists the longest waiting run first, at most `limit`. A run whose inputs are all acked or still delayed is not listed.
+- With `waitMs`, a `pull` that finds nothing waits up to that long and returns early on a push for the run. A server MAY cap `waitMs`.
+- An inbox adapter takes every input pushed to it. A decorator in front of one MAY refuse a push with a `Failure`, for example one that accepts only signed inputs. The hub answers a refusal with a 4xx, `denied` as 403.
+
+</Accordion>
+</Accordions>
+
+## Failures
+
+`push` answers a `Failure` when a decorator refuses the input. An aborted call, a waiting `pull` included, rejects with an `AbortError`.
+
+<Callout type="warn" title="A worker cannot push">
+  A worker's token MAY NOT call `push` on the hub. An input is sent through the
+  hub's `POST /runs/:id/inputs`, which records who sent it.
+</Callout>
+
+<Accordions type="single" className="my-3">
+<Accordion title="Example adapters and conformance">
+
+| Adapter        | Backing                                               | In Interchange |
+| -------------- | ----------------------------------------------------- | -------------- |
+| Memory         | a map in this process, a waiting pull wakes on a push | none           |
+| Files          | `<dir>/<runId>/inbox/`, one file per unacked input    | none           |
+| SQLite         | an `inbox` table, one row per unacked input           | none           |
+| Postgres       | an `inbox` table, as SQLite                           | none           |
+| Remote         | a hub's operations, through `createRemotePorts`       | none           |
+| NATS JetStream | a stream per run                                      | none           |
+| RabbitMQ       | a queue per run                                       | none           |
+| Redis Streams  | a stream with consumer groups                         | none           |
+
+15 cases in `inboxCases`: push order, `max`, ack and redelivery, idempotent ack, runs kept apart, waiting pull, `waiting`, delayed inputs, and abort.
+
+</Accordion>
+</Accordions>

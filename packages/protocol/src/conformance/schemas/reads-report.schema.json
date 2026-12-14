@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reads-report.schema.json",
+  "title": "reads/report.jsonl: a run's report within its tree, without its state, and whether it settles, runReport and isSettled",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run"],
+      "properties": {
+        "run": {
+          "$ref": "row.schema.json#/$defs/transitionGiven"
+        },
+        "tree": {
+          "type": "array",
+          "items": {
+            "$ref": "row.schema.json#/$defs/transitionGiven"
+          }
+        },
+        "queued": {
+          "type": "boolean"
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runId", "status", "gates", "settled"],
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "status": {
+          "enum": ["running", "completed", "failed", "cancelled"]
+        },
+        "output": true,
+        "error": {
+          "type": "object"
+        },
+        "reply": {
+          "type": "string"
+        },
+        "gates": {
+          "type": "array"
+        },
+        "waitingOn": {
+          "enum": [
+            "answer",
+            "input",
+            "signal",
+            "child",
+            "timer",
+            "message",
+            "executor"
+          ]
+        },
+        "unserved": {
+          "type": "array"
+        },
+        "settled": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

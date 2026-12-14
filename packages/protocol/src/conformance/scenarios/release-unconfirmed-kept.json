@@ -1,0 +1,122 @@
+{
+  "id": "release-unconfirmed-kept",
+  "rule": "a lease whose release the store did not confirm is the executor's still: its next run of the run renews that lease rather than acquiring one, and writes under it",
+  "rules": [
+    "exec.lease.unconfirmed",
+    "scenario.step.fault",
+    "scenario.lease.acquire-held"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": []
+      },
+      {
+        "cause": {
+          "type": "input"
+        },
+        "commands": []
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "fault": {
+        "lease.release": "rejects"
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 2
+      }
+    },
+    {
+      "fault": {
+        "lease.release": "answers"
+      }
+    },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "s1",
+          "signalName": "n",
+          "signalId": "s1",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 3
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "input.signal",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "data": {
+          "inputId": "s1",
+          "signalName": "n",
+          "signalId": "s1",
+          "payload": {}
+        }
+      }
+    ],
+    "releases": [
+      {
+        "executor": "a",
+        "unfinished": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "id": "changed-hash",
+  "rule": "an executor whose director's hash differs from the run's records it in the first batch in which it calls decide: right after the cause and before the decision, a director.resolved naming the same directorRef and the new hash, caused by that cause",
+  "rules": [
+    "director-change.recorded",
+    "director-change.event",
+    "scenario.executor.director-hash"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      { "cause": { "type": "started" }, "commands": [] },
+      {
+        "cause": {
+          "type": "input",
+          "event": { "data": { "inputId": "in-1" } }
+        },
+        "state": { "head": 4, "status": { "directorHash": "h2" } },
+        "commands": [
+          {
+            "type": "append",
+            "event": { "kind": "checkpoint", "data": { "message": "m" } }
+          }
+        ]
+      }
+    ]
+  },
+  "executors": { "a": {}, "b": { "hash": "h2" } },
+  "steps": [
+    { "run": "a", "result": { "status": "idle", "head": 2 } },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "in-1",
+          "signalName": "n",
+          "signalId": "sig-in-1",
+          "payload": {}
+        }
+      }
+    },
+    { "run": "b", "result": { "status": "idle", "head": 5 } }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "input.signal",
+        "actor": { "executorId": "b", "lease": 3 },
+        "data": {
+          "inputId": "in-1",
+          "signalName": "n",
+          "signalId": "sig-in-1",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "director.resolved",
+        "actor": { "executorId": "b", "lease": 3 },
+        "cause": 3,
+        "data": { "directorRef": "d", "directorHash": "h2" }
+      },
+      {
+        "seq": 5,
+        "kind": "checkpoint",
+        "actor": { "executorId": "b", "lease": 3 },
+        "cause": 3,
+        "data": { "message": "m" }
+      }
+    ]
+  }
+}

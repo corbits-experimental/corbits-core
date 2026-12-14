@@ -1,0 +1,103 @@
+{
+  "id": "ref-stops-resolving",
+  "rule": "a run whose director no longer resolves is left alone, or with failUnresolved failed with nothing in flight called again",
+  "rules": [
+    "scenario.executor.stores",
+    "scenario.call.hang",
+    "scenario.call.aborted"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": { "type": "started" },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "tools",
+            "op": "list",
+            "input": {},
+            "intentId": "i1"
+          }
+        ]
+      }
+    ]
+  },
+  "executors": {
+    "a": {},
+    "b": { "resolves": false },
+    "c": { "resolves": false, "failUnresolved": true }
+  },
+  "calls": { "i1": { "hang": true } },
+  "steps": [
+    { "run": "a", "result": { "status": "lost", "head": 3 } },
+    { "stop": "a" },
+    { "run": "b", "result": { "status": "unresolved", "head": 3 } },
+    { "run": "c", "result": { "status": "done", "head": 5 } }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "intent.tools.list",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": { "intentId": "i1", "input": {} }
+      },
+      {
+        "seq": 4,
+        "kind": "run.failed",
+        "actor": { "executorId": "c", "lease": 3 },
+        "cause": 1,
+        "data": {
+          "error": {
+            "code": "director-not-found",
+            "message": { "$text": ["d"] }
+          }
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "outcome.tools.list",
+        "actor": { "executorId": "c", "lease": 3 },
+        "cause": 3,
+        "data": {
+          "intentId": "i1",
+          "result": {
+            "ok": false,
+            "error": { "message": "aborted", "code": "aborted" }
+          }
+        }
+      }
+    ],
+    "calls": [
+      {
+        "executor": "a",
+        "port": "tools",
+        "op": "list",
+        "intentId": "i1",
+        "input": {},
+        "aborted": true
+      }
+    ]
+  }
+}

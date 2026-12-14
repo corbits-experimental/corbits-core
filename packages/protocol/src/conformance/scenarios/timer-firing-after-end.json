@@ -1,0 +1,166 @@
+{
+  "id": "timer-firing-after-end",
+  "rule": "a timer's firing pulled once the run has ended is acked unrecorded, never refused run-ended",
+  "rules": [
+    "timer.stale.ended",
+    "timer.never-refused",
+    "input.pulled#stale-firing"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "timer.set",
+              "data": {
+                "timerId": "t1",
+                "at": "2026-01-01T00:01:00.000Z"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "end"
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 3
+      }
+    },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "end",
+          "signalName": "n",
+          "signalId": "sig-end",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 5
+      }
+    },
+    {
+      "push": {
+        "kind": "input.timer",
+        "data": {
+          "inputId": "_timer-t1",
+          "timerId": "t1"
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 5
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "timer.set",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "timerId": "t1",
+          "at": "2026-01-01T00:01:00.000Z"
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "input.signal",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "end",
+          "signalName": "n",
+          "signalId": "sig-end",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 4,
+        "data": {}
+      }
+    ],
+    "inbox": []
+  }
+}

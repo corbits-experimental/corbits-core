@@ -1,0 +1,24 @@
+{"id":"a-single-segment","name":"a single segment","rules":["name.grammar"],"given":{"grammar":"name","value":"weather"},"answer":"accepted"}
+{"id":"digits-and","name":"digits and -","rules":["name.grammar"],"given":{"grammar":"name","value":"billing-2"},"answer":"accepted"}
+{"id":"a-digit-first","name":"a digit first","rules":["name.grammar"],"given":{"grammar":"name","value":"7up"},"answer":"accepted"}
+{"id":"a-segment-of","name":"a segment of -","rules":["name.grammar"],"given":{"grammar":"name","value":"--"},"answer":"accepted"}
+{"id":"a-name-of-segments-which-groups-into-a-tree","name":"a name of segments, which / groups into a tree","rules":["name.tree"],"given":{"grammar":"name","value":"plugin/coder/review"},"answer":"accepted"}
+{"id":"100-characters","name":"100 characters","rules":["name.grammar"],"given":{"grammar":"name","value":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"answer":"accepted"}
+{"id":"100-characters-in-segments","name":"100 characters in segments","rules":["name.grammar"],"given":{"grammar":"name","value":"ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/ab/a"},"answer":"accepted"}
+{"id":"the-pattern-for-every-name","name":"the pattern * for every name","rules":["name.pattern.every"],"given":{"grammar":"pattern","value":"*"},"answer":"accepted"}
+{"id":"a-name-as-a-pattern","name":"a name as a pattern","rules":["name.pattern.itself"],"given":{"grammar":"pattern","value":"plugin/coder"},"answer":"accepted"}
+{"id":"every-name-under-one","name":"every name under one","rules":["name.pattern.under"],"given":{"grammar":"pattern","value":"plugin/*"},"answer":"accepted"}
+{"id":"every-name-under-a-deeper-one","name":"every name under a deeper one","rules":["name.pattern.under"],"given":{"grammar":"pattern","value":"plugin/coder/*"},"answer":"accepted"}
+{"id":"the-word-pattern-for-every-word","name":"the word pattern * for every word","rules":["name.word.pattern"],"given":{"grammar":"word pattern","value":"*"},"answer":"accepted"}
+{"id":"every-agent","name":"every agent","rules":["name.word.kinds"],"given":{"grammar":"word pattern","value":"agent:*"},"answer":"accepted"}
+{"id":"every-agent-under-one","name":"every agent under one","rules":["name.word.kinds"],"given":{"grammar":"word pattern","value":"agent:plugin/*"},"answer":"accepted"}
+{"id":"one-agent","name":"one agent","rules":["name.word.kinds"],"given":{"grammar":"word pattern","value":"agent:weather"},"answer":"accepted"}
+{"id":"every-director-outside-a-pool","name":"every director outside a pool","rules":["name.word.kinds"],"given":{"grammar":"word pattern","value":"director:*"},"answer":"accepted"}
+{"id":"every-director-in-any-pool","name":"every director in any pool","rules":["name.word.kinds"],"given":{"grammar":"word pattern","value":"director:*@*"},"answer":"accepted"}
+{"id":"one-director-in-pools-under-one","name":"one director in pools under one","rules":["name.word.kinds"],"given":{"grammar":"word pattern","value":"director:weather@lab/*"},"answer":"accepted"}
+{"id":"directors-under-one-in-any-pool","name":"directors under one in any pool","rules":["name.word.kinds"],"given":{"grammar":"word pattern","value":"director:plugin/*@*"},"answer":"accepted"}
+{"id":"every-tool","name":"every tool","rules":["name.word.kinds"],"given":{"grammar":"word pattern","value":"tool:*"},"answer":"accepted"}
+{"id":"one-tool","name":"one tool","rules":["name.word.kinds"],"given":{"grammar":"word pattern","value":"tool:read_file"},"answer":"accepted"}
+{"id":"every-run","name":"every run","rules":["name.word.kinds"],"given":{"grammar":"word pattern","value":"run:*"},"answer":"accepted"}
+{"id":"one-run","name":"one run","rules":["name.word.kinds"],"given":{"grammar":"word pattern","value":"run:run-7"},"answer":"accepted"}
+{"id":"every-word-of-a-kind-of-the-caller-s-own","name":"every word of a kind of the caller's own","rules":["name.word.kinds"],"given":{"grammar":"word pattern","value":"doc:*"},"answer":"accepted"}

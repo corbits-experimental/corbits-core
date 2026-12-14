@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "names-node-inputs.schema.json",
+  "title": "names/node-inputs.jsonl: an input only a node pushes, by what it is for: timerInput, childEnded, childCancel",
+  "type": "object",
+  "properties": {
+    "given": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["of", "timerId"],
+          "properties": {
+            "of": {
+              "const": "timer"
+            },
+            "timerId": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["of", "childRunId", "end"],
+          "properties": {
+            "of": {
+              "const": "child-end"
+            },
+            "childRunId": {
+              "type": "string"
+            },
+            "end": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["of", "parentRunId"],
+          "properties": {
+            "of": {
+              "const": "child-cancel"
+            },
+            "parentRunId": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "data"],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

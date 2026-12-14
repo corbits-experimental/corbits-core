@@ -1,0 +1,26 @@
+{
+  "name": "@corbits-experimental/core-tests-local",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@corbits-experimental/core-tests-support": "workspace:*",
+    "@corbits-experimental/core-adapter-access-static": "workspace:*",
+    "@corbits-experimental/core-adapter-inbox-memory": "workspace:*",
+    "@corbits-experimental/core-adapter-inbox-sqlite": "workspace:*",
+    "@corbits-experimental/core-adapter-inference-scripted": "workspace:*",
+    "@corbits-experimental/core-adapter-integrity-sha256": "workspace:*",
+    "@corbits-experimental/core-adapter-lease-memory": "workspace:*",
+    "@corbits-experimental/core-adapter-lease-sqlite": "workspace:*",
+    "@corbits-experimental/core-adapter-log-store-memory": "workspace:*",
+    "@corbits-experimental/core-adapter-log-store-sqlite": "workspace:*",
+    "@corbits-experimental/core-client": "workspace:*",
+    "@corbits-experimental/core-hub": "workspace:*",
+    "@corbits-experimental/core-local": "workspace:*",
+    "@corbits-experimental/core-protocol": "workspace:*",
+    "@corbits-experimental/core": "workspace:*",
+    "@corbits-experimental/core-worker": "workspace:*",
+    "@types/bun": "catalog:",
+    "arktype": "catalog:"
+  }
+}

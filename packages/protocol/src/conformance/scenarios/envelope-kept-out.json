@@ -1,0 +1,170 @@
+{
+  "id": "envelope-kept-out",
+  "rule": "a sealed envelope never reaches the log and is handed to the deliver that names its hash",
+  "rules": [
+    "intent.records-issued",
+    "intent.differs-for-secrets",
+    "exec.dispatch.redacted",
+    "executor.keeps.envelopes"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": { "type": "started" },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "secrets",
+            "op": "seal",
+            "input": {
+              "credentialId": "c",
+              "version": "1",
+              "recipientPublicKey": "k",
+              "agent": "agent:a"
+            },
+            "intentId": "seal"
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": { "data": { "intentId": "seal" } }
+        },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "isolation",
+            "op": "deliver",
+            "input": {
+              "sidecarId": "sc1",
+              "envelopeHash": "h1",
+              "name": "key"
+            },
+            "intentId": "deliver"
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": { "data": { "intentId": "deliver" } }
+        },
+        "commands": [{ "type": "complete" }]
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "calls": {
+    "seal": {
+      "answer": {
+        "ok": true,
+        "output": { "envelope": "CIPHERTEXT", "envelopeHash": "h1" }
+      }
+    },
+    "deliver": { "answer": { "ok": true, "output": { "envelopeHash": "h1" } } }
+  },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 7 } }],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "intent.secrets.seal",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": {
+          "intentId": "seal",
+          "input": {
+            "credentialId": "c",
+            "version": "1",
+            "recipientPublicKey": "k",
+            "agent": "agent:a"
+          }
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "outcome.secrets.seal",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 3,
+        "data": {
+          "intentId": "seal",
+          "result": { "ok": true, "output": { "envelopeHash": "h1" } }
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "intent.isolation.deliver",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": {
+          "intentId": "deliver",
+          "input": { "sidecarId": "sc1", "envelopeHash": "h1", "name": "key" }
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "outcome.isolation.deliver",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 5,
+        "data": {
+          "intentId": "deliver",
+          "result": { "ok": true, "output": { "envelopeHash": "h1" } }
+        }
+      },
+      {
+        "seq": 7,
+        "kind": "run.completed",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 6,
+        "data": {}
+      }
+    ],
+    "calls": [
+      {
+        "executor": "a",
+        "port": "secrets",
+        "op": "seal",
+        "intentId": "seal",
+        "input": {
+          "credentialId": "c",
+          "version": "1",
+          "recipientPublicKey": "k",
+          "agent": "agent:a"
+        },
+        "aborted": false
+      },
+      {
+        "executor": "a",
+        "port": "isolation",
+        "op": "deliver",
+        "intentId": "deliver",
+        "input": {
+          "sidecarId": "sc1",
+          "name": "key",
+          "envelope": "CIPHERTEXT"
+        },
+        "aborted": false
+      }
+    ]
+  }
+}

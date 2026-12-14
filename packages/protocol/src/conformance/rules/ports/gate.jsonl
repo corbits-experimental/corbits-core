@@ -1,0 +1,1 @@
+{"id":"gate.open-gates.given.http","says":"Over HTTP, `GET /gates` over `RunStates.live`, or `RunStates.tree` of `?runId` answers .","role":"hub","level":"must","binds":"protocol"}

@@ -1,0 +1,53 @@
+---
+title: Kitchen sink
+description: Every component the RFC pages use, for checking the site renders them.
+---
+
+## Mermaid
+
+```mermaid
+sequenceDiagram
+  participant H as Hub
+  participant E as Executor
+  H->>E: lease run
+  E->>H: append events
+  H-->>E: lease renewed
+```
+
+## Flow
+
+<Flow
+  direction="LR"
+  height={320}
+  nodes={[
+    { id: "executor", label: "Executor", group: "Core" },
+    { id: "log", label: "LogStore", group: "Ports" },
+    { id: "inference", label: "Inference", group: "Ports" },
+    { id: "sqlite", label: "log-store-sqlite" },
+  ]}
+  edges={[
+    { from: "executor", to: "log", label: "append" },
+    { from: "executor", to: "inference" },
+    { from: "log", to: "sqlite", label: "adapter" },
+  ]}
+/>
+
+## Callout
+
+<Callout title="Differs from Interchange">A callout with a title.</Callout>
+
+## Table
+
+| Status     | Meaning                        |
+| ---------- | ------------------------------ |
+| `Kept`     | Same idea as Interchange.      |
+| `Proposed` | Not in the reference repo yet. |
+
+## Code
+
+```ts title="example.ts"
+interface Event {
+  seq: number;
+  type: string;
+}
+```

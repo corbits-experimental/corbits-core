@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "names-grammar.schema.json",
+  "title": "names/valid.jsonl and names/refused.jsonl: a name, pattern or word pattern accepted or refused with its reason",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grammar", "value"],
+      "properties": {
+        "grammar": {
+          "enum": ["name", "pattern", "word pattern"]
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "answer": {
+      "anyOf": [
+        {
+          "const": "accepted"
+        },
+        {
+          "$ref": "row.schema.json#/$defs/refusal"
+        }
+      ]
+    }
+  }
+}

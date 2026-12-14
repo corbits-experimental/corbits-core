@@ -1,0 +1,100 @@
+---
+title: The log
+description: An ordered append only log of events
+---
+
+Each time an agent or a workflow is started it keeps an ordered list of events that records everything that happened in it. Events are only ever added to the end.
+
+## Identity
+
+| Id           | Given by                     | Identifies                               |
+| ------------ | ---------------------------- | ---------------------------------------- |
+| `RunId`      | the node that starts the run | one run                                  |
+| `seq`        | the log store                | an event's position in the log, from 1   |
+| `EventId`    | whoever writes the event     | one event                                |
+| `IntentId`   | the executor or the director | one call, and the result that answers it |
+| `ExecutorId` | an executor when it starts   | who wrote an event                       |
+| `LeaseToken` | the lease adapter            | which lease an event was written under   |
+
+## Envelope
+
+All events in Core share the same envelope:
+
+```ts
+type Event = {
+  v: 1; // the format
+  runId: RunId;
+  seq: number; // position in the log
+  id: EventId;
+  at: IsoTime;
+  causationId?: EventId; // the event that caused this one
+  actor: { executorId: ExecutorId; leaseToken: LeaseToken };
+  kind: string; // which kind of event
+  data: unknown; // what that kind records
+  prev?: string; // link to the event before, when the log is signed
+  proof?: { key: string; sig: string }; // signature, when the log is signed
+  blobs?: BlobEntry[]; // values of `data` kept in the blob store
+};
+```
+
+The shape is closed: an event with any other key is refused. `prev` and `proof` come from [signed audit](/docs/extensions/signed-audit), and `blobs` from [large values](#large-values).
+
+## Who can write
+
+One executor at a time writes to a log. It holds the run's **lease**.
+
+If that executor dies, the lease expires and another executor takes it, reads the log and goes on from where the log ends. A later lease has a higher number, and the log store refuses a write from an earlier one. So an executor that was only slow cannot write over the one that replaced it.
+
+[Lease, replay and fork](/docs/state/lease-and-replay) has the details.
+
+## Appending
+
+```ts
+type AppendRequest = {
+  runId;
+  expectedSeq?: number; // how many events the writer has seen
+  leaseToken;
+  events: NewEvent[];
+};
+```
+
+- **Events are never changed.** No event is updated or deleted. A log is deleted whole or not at all.
+- **A write is all or nothing.** The events of one append are stored together or not at all.
+- **A write never lands on a log that has moved on.** The writer says how many events it has seen (`expectedSeq`). If the log holds more by then, someone else has written, and the store refuses the write. So two writers can never both add the next event.
+- **A write is idempotent.** An append whose events are already stored succeeds and writes nothing, so a writer that got no answer can send it again.
+
+Logs are stored by an adapter that implements the [log store](/docs/ports/log-store) port. You can read more about the API and schema for log storage on its page.
+
+## Reading
+
+Anyone the node allows can read a log. Reading needs no lease, and a reader can start from any position and follow new events as they arrive.
+
+## Large values
+
+A node MAY be given a [blob store](/docs/ports/blobs). A large value is then stored there and not in the event. The event records where the value was and the name of its blob, and reading the log at runtime retrieves those values from the blob store.
+
+```ts
+type BlobEntry = {
+  path: string;
+  blob: BlobName;
+  size: number;
+  mediaType?: string;
+};
+```
+
+This also lets content be erased while the record stays. A signature covers the blob's name alone without including values, so a signed log still verifies after its values are gone.
+
+## Never in the log
+
+Secrets are never written to the log. It holds only references to them, such as a credential's handle.
+
+## Versioning
+
+|                                      | Version             | Recorded in the log         |
+| ------------------------------------ | ------------------- | --------------------------- |
+| The protocol                         | semver              | no                          |
+| The format                           | an integer, 1 today | `v` on every event          |
+| A [director](/docs/directors)        | its hash            | `director.resolved`         |
+| A [module](/docs/extensions/modules) | an integer          | `director.resolved.modules` |
+
+The format is closed. A reader refuses a log upon mismatch.

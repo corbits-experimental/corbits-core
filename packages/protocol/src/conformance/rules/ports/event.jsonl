@@ -1,0 +1,2 @@
+{"id":"event.depth.body.http","says":"Over HTTP, every request (the codec refuses it) answers 400.","role":"hub","level":"must","binds":"protocol"}
+{"id":"event.integer.wire.http","says":"Over HTTP, every request (`conformance/wire/integers.jsonl`) answers 400.","role":"hub","level":"must","binds":"protocol"}

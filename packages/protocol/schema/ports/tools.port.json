@@ -1,0 +1,79 @@
+{
+  "$schema": "../port.schema.json",
+  "format": 1,
+  "port": "tools",
+  "role": "adapter",
+  "shapes": "protocol.schema.json",
+  "clock": "none",
+  "absent": "null",
+  "operations": [
+    {
+      "op": "run",
+      "method": "run",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": false,
+      "request": {
+        "$ref": "../protocol.schema.json#/$defs/PortOps.tools.run.input"
+      },
+      "answer": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["ok", "output"],
+            "properties": {
+              "ok": { "const": true },
+              "output": {
+                "$ref": "../protocol.schema.json#/$defs/PortOps.tools.run.output"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["ok", "error"],
+            "properties": {
+              "ok": { "const": false },
+              "error": { "$ref": "../protocol.schema.json#/$defs/Failure" }
+            }
+          }
+        ]
+      },
+      "refusals": [],
+      "rules": ["port.suites.driven.tools", "port.abort.driven"]
+    },
+    {
+      "op": "list",
+      "method": "list",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": {
+        "$ref": "../protocol.schema.json#/$defs/PortOps.tools.list.input"
+      },
+      "answer": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["ok", "output"],
+            "properties": {
+              "ok": { "const": true },
+              "output": {
+                "$ref": "../protocol.schema.json#/$defs/PortOps.tools.list.output"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["ok", "error"],
+            "properties": {
+              "ok": { "const": false },
+              "error": { "$ref": "../protocol.schema.json#/$defs/Failure" }
+            }
+          }
+        ]
+      },
+      "refusals": [],
+      "rules": ["port.suites.driven.tools", "port.abort.driven"]
+    }
+  ]
+}

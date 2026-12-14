@@ -1,0 +1,131 @@
+---
+title: Inference
+description: Sends a conversation to a model and returns one assistant turn.
+---
+
+The inference port sends a conversation to a model and returns one assistant turn, what the call spent and why the model stopped. The executor calls it when a director asks for a model call.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+|                       | Interchange                                                                                                                    | Corbits Core                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Who runs the loop     | The inference package runs the whole turn loop: model call, tools, next model call (`@intx/inference`).                        | The port answers one request with one turn. The loop belongs to the director.             |
+| Which model answers   | A request carries the provider, its URL and a credential id (`InferenceSource` with `provider`, `baseURL` and `credentialId`). | A request carries a `sourceId` and a `model`. The adapter holds the provider and its key. |
+| A reply as it streams | Streaming deltas are events (`inference.*`).                                                                                   | The log records the finished turn. Deltas stay outside it.                                |
+
+</Accordion>
+</Accordions>
+
+## Shape
+
+| `inference.complete` | shape                                                                                                                        |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| issued               | `{ source: InferenceSourceRef; conversation?: number; turns?: Turn[]; tools: ToolDefinition[]; options?: InferenceOptions }` |
+| port input           | `{ source: InferenceSourceRef; turns: Turn[]; tools: ToolDefinition[]; options?: InferenceOptions }`                         |
+| output               | `{ turn: Turn; usage: TokenUsage; stopReason: StopReason; served?: InferenceSourceRef }`                                     |
+| recorded             | the output                                                                                                                   |
+| idempotent           | no                                                                                                                           |
+
+```ts
+type Inference = DrivenPort<"inference">;
+
+type InferenceSourceRef = { sourceId: string; model?: string };
+type TokenUsage = {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  thinking: number;
+};
+type StopReason = "end" | "max-tokens" | "refusal" | "tool-use";
+type ToolDefinition = {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+};
+```
+
+**`InferenceOptions`**, no other field accepted:
+
+| field           | type                                                                       | meaning                                                |
+| --------------- | -------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `maxTokens?`    | integer, at least 1                                                        | the most tokens the reply may hold, thinking included  |
+| `temperature?`  | number, at least 0                                                         | sampling temperature                                   |
+| `thinking?`     | `{ enabled: boolean; budgetTokens?: integer, at least 1 }`, no other field | whether the model thinks first, and within how much    |
+| `effort?`       | `"low" \| "medium" \| "high" \| "max"`                                     | how hard the model works, where the provider offers it |
+| `systemPrompt?` | string                                                                     | the system prompt                                      |
+
+**`Turn`**:
+
+| field     | type                                | meaning                                    |
+| --------- | ----------------------------------- | ------------------------------------------ |
+| `role`    | `"user" \| "assistant" \| "system"` | who speaks, a tool result is a `user` turn |
+| `content` | `ContentBlock[]`                    | what the turn says, in order               |
+| `model?`  | string                              | the model that wrote an assistant turn     |
+| `at`      | IsoTime                             | when the turn was written                  |
+
+**`ContentBlock`**, told apart by `type`. A `signature?` is an opaque provider signature, echoed back verbatim:
+
+| `type`                   | other fields                                                                                                                                                                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`                   | `text: string; signature?: string`                                                                                                                                                                                                |
+| `thinking`               | `thinking: string; signature?: string`                                                                                                                                                                                            |
+| `redacted_thinking`      | `data: string`                                                                                                                                                                                                                    |
+| `refusal`                | `reason: string` (not empty)                                                                                                                                                                                                      |
+| `image`                  | `source: MediaSource; signature?: string`                                                                                                                                                                                         |
+| `audio`                  | `source: MediaSource`                                                                                                                                                                                                             |
+| `video`                  | `source: MediaSource`                                                                                                                                                                                                             |
+| `document`               | `source: MediaSource; title?: string; context?: string`                                                                                                                                                                           |
+| `citation`               | `citedText: string; source: { title?: string; uri?: string; documentRef?: { index: number } }; location?: { kind: "page" \| "char" \| "content-block"; start: number; end: number }; textOffset?: { start: number; end: number }` |
+| `safety_rating`          | `blockReason: string` (not empty)                                                                                                                                                                                                 |
+| `code_execution_request` | `id: string; code: string; language?: string; signature?: string`                                                                                                                                                                 |
+| `code_execution_result`  | `requestId: string; status: "ok" \| "error" \| "aborted" \| "timeout"; stdout?: string; stderr?: string; returnCode?: number; providerOutcome?: string; abortReason?: string`                                                     |
+| `tool_call`              | `id: string; name: string; arguments: object; signature?: string`                                                                                                                                                                 |
+| `tool_result`            | `callId: string; content: (text \| image \| audio \| video \| document block)[]; detail?: unknown; isError?: boolean`                                                                                                             |
+
+**`MediaSource`**, told apart by `kind`: `blob` (`blob: BlobName; mediaType: string; size: number`, the bytes kept in the run's [blob store](/docs/ports/blobs#bytes)), `file-reference` (`mediaType: string; reference: string`), `url` (`mediaType: string; url: string`).
+
+## Principles
+
+**One request, one turn.** The port does not loop, call tools or keep a conversation. The director decides what to send and what to do with the reply, so an agent's whole behavior is in the log and none of it is inside an adapter.
+
+**The log holds each turn once.** A request does not repeat the conversation. It says how many turns of the run's conversation to send, and the executor builds the model's input from the log. The log therefore grows with the conversation, not with its square.
+
+**A request says which model, not how to reach it.** `source.sourceId` picks a configured adapter, and `source.model` picks a model when the adapter offers several. The provider's address and key stay in the adapter and never appear in a request, a result or the log.
+
+**Usage means the same for every provider.** `TokenUsage` has one definition, so spending can be added up across models.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Rules for an adapter">
+
+- The executor builds the port input (`hydrateInput`) from the first `conversation` turns of the run's conversation, then the issued `turns`. Consecutive user turns are sent as one, with `tool_result` blocks first.
+- `TokenUsage.input` counts input tokens not read from cache. `cacheRead` and `cacheWrite` count the input tokens read from and written to the provider's cache. `output` counts every generated token, thinking included. `thinking` is the thinking share of `output` when the provider reports it, else 0.
+- `stopReason` is `end` (the model finished), `max-tokens` (it reached the output limit), `refusal` (it declined) or `tool-use` (it wants the tool calls in the turn run).
+- `served` is the source and model that answered, when the adapter knows it differs from the one asked for, as with a fallback route. Usage is counted against it.
+- Showing a reply as it streams is the business of the adapter's `onDelta`, outside the log: fragments of text, of thinking, and of a tool call (its id and name first, then its arguments' JSON text piece by piece). The union is open, so a consumer skips a kind it does not know.
+
+</Accordion>
+</Accordions>
+
+## Failures
+
+`context-overflow`, `rate-limited` (with `retryAfterMs`), `provider-error`, `invalid-request`, `unauthorized`, `aborted`. The scripted adapter adds `script-exhausted`.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Example adapters and conformance">
+
+| Adapter          | Backing                                                 | In Interchange            |
+| ---------------- | ------------------------------------------------------- | ------------------------- |
+| Anthropic        | Anthropic Messages API, streamed                        | `@intx/inference`         |
+| OpenAI           | OpenAI Chat Completions or a compatible relay, streamed | `@intx/inference`         |
+| Google GenAI     | Gemini API                                              | `@intx/inference`         |
+| Scripted         | a script of replies and Failures, for tests             | `@intx/inference-testing` |
+| vLLM             | an OpenAI-compatible server                             | none                      |
+| Ollama           | a local model server                                    | none                      |
+| llama.cpp server | a local model server                                    | none                      |
+
+3 cases in `inferenceCases`: a text reply with usage and `stopReason: "end"`, a tool call with `"tool-use"`, and abort.
+
+</Accordion>
+</Accordions>

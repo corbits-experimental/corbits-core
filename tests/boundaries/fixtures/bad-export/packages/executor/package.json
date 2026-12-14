@@ -1,0 +1,7 @@
+{
+  "name": "@corbits-experimental/core-executor",
+  "exports": {
+    ".": "./src/index.ts",
+    "./internal": "./src/internal/index.ts"
+  }
+}

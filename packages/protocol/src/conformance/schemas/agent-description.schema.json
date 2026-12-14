@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agent-description.schema.json",
+  "title": "An agent as plain data: what an agent row decides with, every function a named stub, every module a description over the protocol's shapes by name, a held child an agent description itself",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "systemPrompt"],
+  "properties": {
+    "id": { "type": "string" },
+    "systemPrompt": {
+      "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/stub" }]
+    },
+    "tools": { "type": "array", "items": { "$ref": "#/$defs/tool" } },
+    "source": {
+      "anyOf": [
+        {
+          "$ref": "../../../schema/protocol.schema.json#/$defs/InferenceSourceRef"
+        },
+        { "$ref": "#/$defs/stub" }
+      ]
+    },
+    "inference": {
+      "anyOf": [{ "type": "object" }, { "$ref": "#/$defs/stub" }]
+    },
+    "maxTurns": { "type": "number" },
+    "conversation": {
+      "anyOf": [
+        { "enum": ["single", "open"] },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["until"],
+          "properties": { "until": { "$ref": "#/$defs/stub" } }
+        }
+      ]
+    },
+    "compactAtTokens": { "type": "number" },
+    "compactor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "keep": { "type": "number" },
+        "prompt": { "type": "string" },
+        "source": {
+          "$ref": "../../../schema/protocol.schema.json#/$defs/InferenceSourceRef"
+        },
+        "summarize": { "$ref": "#/$defs/stub" }
+      }
+    },
+    "retry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attempts", "backoffMs"],
+      "properties": {
+        "attempts": { "type": "number" },
+        "backoffMs": { "type": "number" }
+      }
+    },
+    "isolation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "spec": {
+          "$ref": "../../../schema/protocol.schema.json#/$defs/SidecarSpec"
+        },
+        "credentials": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "modules": { "type": "array", "items": { "$ref": "#/$defs/module" } },
+    "config": true,
+    "gateTimeoutMs": { "type": "number" },
+    "before": { "$ref": "#/$defs/stub" },
+    "after": { "$ref": "#/$defs/stub" },
+    "show": { "$ref": "#/$defs/stub" }
+  },
+  "$defs": {
+    "stub": {
+      "description": "A function as data. constant: answers value (none: undefined) on every call. sequence: answers each of answers in turn, the last again once they run out.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stub"],
+          "properties": { "stub": { "const": "constant" }, "value": true }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stub", "answers"],
+          "properties": {
+            "stub": { "const": "sequence" },
+            "answers": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": { "value": true }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "shape": {
+      "description": "A shape the protocol exports, by its name.",
+      "enum": ["OutboundMessage", "SendReceipt"]
+    },
+    "shapes": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/shape" }
+    },
+    "module": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "integer", "minimum": 1 },
+        "events": { "$ref": "#/$defs/shapes" },
+        "inputs": { "$ref": "#/$defs/shapes" },
+        "ops": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["input", "output"],
+            "properties": {
+              "input": { "$ref": "#/$defs/shape" },
+              "output": { "$ref": "#/$defs/shape" }
+            }
+          }
+        }
+      }
+    },
+    "tool": {
+      "description": "A tool as the model sees it; a module's op offered as a tool (asTool of an op); or a run offered as a tool (asTool of a director).",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "description", "inputSchema"],
+          "properties": {
+            "name": { "type": "string" },
+            "description": { "type": "string" },
+            "inputSchema": { "type": "object" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["description", "op"],
+          "properties": {
+            "name": { "type": "string" },
+            "description": { "type": "string" },
+            "op": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["module", "op"],
+              "properties": {
+                "module": { "$ref": "#/$defs/module" },
+                "op": { "type": "string" }
+              }
+            },
+            "result": { "$ref": "#/$defs/stub" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "description", "spawn"],
+          "properties": {
+            "name": { "type": "string" },
+            "description": { "type": "string" },
+            "spawn": { "$ref": "#/$defs/spawn" }
+          }
+        }
+      ]
+    },
+    "spawn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["child", "wait"],
+      "properties": {
+        "child": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["agent"],
+              "properties": { "agent": { "$ref": "#" } }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["ref"],
+              "properties": {
+                "ref": {
+                  "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/stub" }]
+                },
+                "hash": { "type": "string" }
+              }
+            }
+          ]
+        },
+        "input": { "$ref": "#/$defs/shape" },
+        "pool": {
+          "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/stub" }]
+        },
+        "scheduleToStartMs": { "type": "number" },
+        "wait": true,
+        "result": { "$ref": "#/$defs/stub" }
+      }
+    }
+  }
+}

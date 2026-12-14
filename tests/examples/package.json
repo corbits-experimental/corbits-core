@@ -1,0 +1,10 @@
+{
+  "name": "@corbits-experimental/core-tests-examples",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@corbits-experimental/core-tests-support": "workspace:*",
+    "@types/bun": "catalog:"
+  }
+}

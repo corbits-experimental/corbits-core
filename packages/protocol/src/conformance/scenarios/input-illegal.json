@@ -1,0 +1,66 @@
+{
+  "id": "input-illegal",
+  "rule": "an input the run cannot take, here an answer to a gate that is not open, is never appended as itself: the executor appends input.refused in its place, naming the input's id and kind, the code invalid-transition, the rule it broke and a message, acks it and never decides on it",
+  "rules": [
+    "input.refused.in-place",
+    "input.refused.record",
+    "input.refused.rule",
+    "gate.late-answer"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [{ "cause": { "type": "started" }, "commands": [] }]
+  },
+  "executors": { "a": {} },
+  "steps": [
+    { "run": "a", "result": { "status": "idle", "head": 2 } },
+    {
+      "push": {
+        "kind": "input.answer",
+        "data": {
+          "inputId": "stray",
+          "gateId": "no-such-gate",
+          "answer": { "decision": "approved" }
+        }
+      }
+    },
+    { "run": "a", "result": { "status": "idle", "head": 3 } }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "input.refused",
+        "actor": { "executorId": "a", "lease": 3 },
+        "data": {
+          "inputId": "stray",
+          "kind": "input.answer",
+          "code": "invalid-transition",
+          "rule": "gate-open",
+          "message": { "$text": [] }
+        }
+      }
+    ],
+    "inbox": []
+  }
+}

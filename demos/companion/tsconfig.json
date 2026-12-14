@@ -1,0 +1,24 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "types": ["bun"]
+  },
+  "include": ["*.ts", "mind/*.ts"],
+  "references": [
+    { "path": "../../packages/adapter-kit" },
+    { "path": "../../packages/adapters/access-static" },
+    { "path": "../../packages/adapters/blobs-sqlite" },
+    { "path": "../../packages/adapters/inbox-sqlite" },
+    { "path": "../../packages/adapters/inference-anthropic" },
+    { "path": "../../packages/adapters/inference-scripted" },
+    { "path": "../../packages/adapters/lease-sqlite" },
+    { "path": "../../packages/adapters/log-store-sqlite" },
+    { "path": "../../packages/client" },
+    { "path": "../../packages/executor" },
+    { "path": "../../packages/hub" },
+    { "path": "../../packages/protocol" },
+    { "path": "../../packages/sdk" },
+    { "path": "../../packages/worker" }
+  ]
+}

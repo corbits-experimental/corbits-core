@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "transcript.schema.json",
+  "title": "A provider transcript (providers/**): one port call, the requests an adapter of that provider must send for it, the provider's answers, and the port's answer",
+  "description": "Replayed in order: each request the adapter sends is matched with the next exchange's expectRequest (method and url exactly; headers and body as subset, $exact pinning a whole body) and answered with its respond, the body in 7-byte pieces. A request beyond the exchange, an exchange never requested, a media read or delta not as expected, or a secret quoted in the answer fails the row. Every {{name}} in a string stands for the secret minted for name, so no file holds a key. Streams are their events, never their timing.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["call", "exchange"],
+      "properties": {
+        "secrets": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z-]+$" },
+          "description": "Names of secrets the runner mints, each written {{name}} where it is used."
+        },
+        "adapter": {
+          "type": "object",
+          "description": "The adapter's configuration: its key, base URL, default model, as the adapter takes them."
+        },
+        "held": {
+          "type": "object",
+          "propertyNames": { "pattern": "^sha256-[0-9a-f]{64}$" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["base64"],
+            "properties": { "base64": { "type": "string" } }
+          },
+          "description": "The bytes the run holds, by blob name; a read of any other blob is absent."
+        },
+        "principal": { "type": "string" },
+        "call": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "input"],
+          "properties": {
+            "op": { "type": "string", "pattern": "^[a-z][a-zA-Z]*$" },
+            "input": true
+          }
+        },
+        "exchange": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/exchange" }
+        },
+        "expectReads": {
+          "description": "The blobs the adapter reads through ctx.bytes, under the matching rule (a list, or $set)."
+        },
+        "expectDeltas": {
+          "type": "array",
+          "description": "Each fragment the adapter passes to onDelta, in order, all with the call's context and before the call resolves."
+        }
+      }
+    },
+    "answer": {
+      "description": "The port's output, or a Failure as its code (matched alone) beside the rest of it but its message."
+    }
+  },
+  "$defs": {
+    "exchange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["respond"],
+      "properties": {
+        "expectRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "method": { "type": "string" },
+            "url": true,
+            "headers": { "type": "object" },
+            "body": true
+          }
+        },
+        "respond": { "$ref": "#/$defs/respond" }
+      }
+    },
+    "respond": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": { "type": "integer", "minimum": 100, "maximum": 599 },
+        "headers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "body": { "description": "A JSON body, sent as application/json." },
+        "text": { "type": "string", "description": "A body as it is." },
+        "sse": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["data"],
+            "properties": {
+              "event": { "type": "string" },
+              "data": {
+                "description": "The data line: a string as it is, else its JSON."
+              }
+            }
+          },
+          "description": "An event stream: each event an optional event: line and a data: line, then a blank line."
+        },
+        "drop": {
+          "const": true,
+          "description": "The connection drops after the body's bytes."
+        },
+        "network": {
+          "type": "string",
+          "description": "The request fails before any answer, with this error."
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["refused"],
+      "properties": {
+        "refused": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code"],
+          "properties": { "code": { "type": "string", "minLength": 1 } }
+        },
+        "retryable": { "type": "boolean" },
+        "retryAfterMs": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

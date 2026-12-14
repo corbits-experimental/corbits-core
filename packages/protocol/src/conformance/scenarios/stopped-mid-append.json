@@ -1,0 +1,137 @@
+{
+  "id": "stopped-mid-append",
+  "rule": "stop() resolves once the run it halted has returned lost, its lease released unfinished, even when the stop aborted an append in flight",
+  "rules": ["exec.stop", "scenario.step.fault"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "tools",
+            "op": "list",
+            "input": {},
+            "intentId": "i1"
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": {
+            "data": {
+              "intentId": "i1"
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "calls": {
+    "i1": {
+      "answer": {
+        "ok": true,
+        "output": {
+          "tools": []
+        }
+      },
+      "held": true
+    }
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "lost",
+        "head": 3
+      }
+    },
+    {
+      "fault": {
+        "logStore.append": "hangs"
+      }
+    },
+    {
+      "answer": "i1"
+    },
+    {
+      "stop": "a"
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "intent.tools.list",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "data": {
+          "intentId": "i1",
+          "input": {}
+        }
+      }
+    ],
+    "calls": [
+      {
+        "executor": "a",
+        "port": "tools",
+        "op": "list",
+        "intentId": "i1",
+        "input": {},
+        "aborted": false
+      }
+    ],
+    "releases": [
+      {
+        "executor": "a",
+        "unfinished": true
+      }
+    ]
+  }
+}

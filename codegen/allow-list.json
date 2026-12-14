@@ -1,0 +1,143 @@
+{
+  "rust": {
+    "accepted": {
+      "`not` is not checked, so a module kind may name a reserved module": [
+        "a decision kind of the reserved module intent",
+        "a decision kind of the reserved module outcome",
+        "a decision kind of the reserved module input",
+        "a intent kind of the reserved module intent",
+        "a intent kind of the reserved module outcome",
+        "a intent kind of the reserved module input",
+        "a outcome kind of the reserved module intent",
+        "a outcome kind of the reserved module outcome",
+        "a outcome kind of the reserved module input",
+        "a input kind of the reserved module intent",
+        "a input kind of the reserved module outcome",
+        "a input kind of the reserved module input"
+      ],
+      "`null` reads as absent where a key may only be absent": [
+        "causationId null on a decision",
+        "correlationId null on a signal",
+        "principal null on run.started",
+        "output null on run.completed",
+        "prev null"
+      ],
+      "`maxProperties` is not checked": ["18 labels"],
+      "`maximum` is not checked, so an integer past 2^53 - 1 is read": [
+        "seq 2^53",
+        "attempt 2^53"
+      ],
+      "JSON Schema bounds no depth, so a value nested past 64 is read": [
+        "an event nesting 65 arrays and objects deep"
+      ],
+      "`minimum` is not checked on a number": [
+        "an input.childEnded whose /data/end/error/retryAfterMs is -1",
+        "an intent.inference.complete whose /data/input/options/temperature is -1"
+      ],
+      "`minItems` is not checked": [
+        "an input.answer whose /data/answer/sigs is 0 items",
+        "an input.cancel whose /data/sigs is 0 items",
+        "an input.message whose /data/sigs is 0 items",
+        "an input.signal whose /data/sigs is 0 items",
+        "a run.started whose /data/sigs is 0 items",
+        "a values.erased naming no value"
+      ]
+    },
+    "refused": {
+      "an integer type refuses a number spelled with a fraction or an exponent": [
+        "integers spelled with a fraction or an exponent",
+        "an attempt spelled 1.0"
+      ],
+      "two inline shapes of one name become one type, so a media block's source is read as a citation's": [
+        "an intent.inference.complete with every field its shape takes, form 5",
+        "an intent.inference.complete with every field its shape takes, form 6",
+        "an intent.inference.complete with every field its shape takes, form 7"
+      ]
+    },
+    "changed": {
+      "an empty optional record is left out when written back": [
+        "an input.message with every field its shape takes",
+        "an intent.access.decide with every field its shape takes",
+        "an intent.isolation.start with every field its shape takes",
+        "an intent.messaging.send with every field its shape takes"
+      ]
+    }
+  },
+  "go": {
+    "accepted": {
+      "a key no shape declares is dropped": [
+        "an unknown envelope key",
+        "an unknown key in actor",
+        "an unknown data key",
+        "an unknown key in a nested shape",
+        "causationId on run.started",
+        "causationId on a kernel intent",
+        "causationId on a kernel input",
+        "causationId on a module intent",
+        "causationId on a module input",
+        "a values.erased with a cause"
+      ],
+      "an inner union is read as any value": [
+        "an outcome result with both output and error",
+        "an outcome.isolation.start whose /data/result/output/sidecarId is \"\"",
+        "an outcome.inference.complete whose /data/result/output/stopReason is \"\"",
+        "an outcome.messaging.send whose /data/result/output/receipt/messageId is \"\"",
+        "an outcome.messaging.send whose /data/result/output/receipt/status is \"\"",
+        "an outcome.access.decide whose /data/result/output/decision is \"\"",
+        "an intent.inference.complete whose /data/input/turns/0/content/1/blockReason is \"\"",
+        "an intent.inference.complete whose /data/input/turns/1/content/2/location/kind is \"\"",
+        "an intent.inference.complete whose /data/input/turns/2/content/2/reason is \"\"",
+        "an intent.inference.complete whose /data/input/turns/2/content/2/status is \"\"",
+        "an intent.inference.complete whose /data/input/turns/0/content/2/content/0/source/mediaType is \"\"",
+        "an intent.inference.complete whose /data/input/turns/0/content/2/content/1/source/blob is \"\"",
+        "an intent.inference.complete whose /data/input/turns/0/content/2/content/1/source/size is 0.5",
+        "an intent.inference.complete whose /data/input/turns/2/content/2/source/mediaType is \"\"",
+        "an intent.inference.complete whose /data/input/turns/2/content/2/source/blob is \"\"",
+        "an intent.inference.complete whose /data/input/turns/2/content/2/source/size is 0.5",
+        "an input.answer whose /data/answer/content/1/source/blob is \"\"",
+        "an input.answer whose /data/answer/content/1/source/mediaType is \"\"",
+        "an input.answer whose /data/answer/content/1/source/size is 0.5"
+      ],
+      "`null` reads as absent where a key may only be absent": [
+        "causationId null on a decision",
+        "correlationId null on a signal",
+        "principal null on run.started",
+        "output null on run.completed",
+        "prev null",
+        "blobs null"
+      ],
+      "a record's `patternProperties`, its values' lengths and `maxProperties` are not checked": [
+        "an empty label value",
+        "a label value of 257 code points",
+        "a label name of 65 characters",
+        "a label name holding a space",
+        "18 labels"
+      ],
+      "JSON Schema bounds no depth, so a value nested past 64 is read": [
+        "an event nesting 65 arrays and objects deep"
+      ],
+      "`minItems` is not checked": [
+        "an input.answer whose /data/answer/sigs is 0 items",
+        "an input.cancel whose /data/sigs is 0 items",
+        "an input.message whose /data/sigs is 0 items",
+        "an input.signal whose /data/sigs is 0 items",
+        "a run.started whose /data/sigs is 0 items"
+      ]
+    },
+    "refused": {
+      "an integer type refuses a number spelled with a fraction or an exponent": [
+        "integers spelled with a fraction or an exponent",
+        "an attempt spelled 1.0"
+      ]
+    },
+    "changed": {
+      "an empty optional record is left out when written back": [
+        "an input.message with every field its shape takes",
+        "an intent.access.decide with every field its shape takes",
+        "an intent.isolation.start with every field its shape takes",
+        "an intent.messaging.send with every field its shape takes",
+        "a run.started with every field its shape takes"
+      ]
+    }
+  }
+}

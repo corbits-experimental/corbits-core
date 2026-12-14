@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "messaging-receive.schema.json",
+  "title": "adapters/messaging-http-receive.jsonl: a request messaging-http's receive is given, and what it answers, pushes and puts",
+  "description": "inbox: how the inbox answers every push (taken when absent); routes: resolveRun as a table, the run of the first recipient it lists. The answer's error is the Problem's code, only where it passes on the inbox's refusal; held is the bytes each pushed attachment names, read back from the run.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "The request body as posted: an inputId may hash its bytes."
+        },
+        "inbox": {
+          "oneOf": [
+            { "const": "unavailable" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["refused"],
+              "properties": { "refused": { "type": "string" } }
+            }
+          ]
+        },
+        "reposted": {
+          "const": true,
+          "description": "The body is posted twice, and the answer is the second post's."
+        },
+        "routes": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "pushed", "held"],
+      "properties": {
+        "status": { "type": "integer" },
+        "error": { "type": "string" },
+        "pushed": { "type": "array" },
+        "held": { "type": "array" }
+      }
+    }
+  }
+}

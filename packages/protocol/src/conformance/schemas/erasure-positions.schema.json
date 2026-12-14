@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "erasure-positions.schema.json",
+  "title": "erasure/positions.jsonl: where a kind holds its values, as JSON pointers",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "data"],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "data": true
+      }
+    },
+    "answer": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?:/[^/]*)*$"
+      }
+    }
+  }
+}

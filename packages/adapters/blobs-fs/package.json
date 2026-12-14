@@ -1,0 +1,24 @@
+{
+  "name": "@corbits-experimental/core-adapter-blobs-fs",
+  "version": "0.47.0",
+  "type": "module",
+  "files": [
+    "src",
+    "README.md",
+    "!src/**/__tests__",
+    "!src/**/*.test.ts"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@corbits-experimental/core-adapter-kit": "workspace:*",
+    "@corbits-experimental/core-protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  }
+}

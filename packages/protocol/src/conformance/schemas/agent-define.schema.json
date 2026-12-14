@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agent-define.schema.json",
+  "title": "agent/define.jsonl: whether an agent's description defines an agent (its ref) or the code defineAgent refuses it with",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent"],
+      "properties": {
+        "agent": { "$ref": "agent-description.schema.json" }
+      }
+    },
+    "answer": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["defined"],
+          "properties": { "defined": { "type": "string" } }
+        },
+        { "$ref": "row.schema.json#/$defs/refusal" }
+      ]
+    }
+  }
+}

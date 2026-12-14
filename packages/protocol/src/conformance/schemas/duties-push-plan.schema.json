@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "duties-push-plan.schema.json",
+  "title": "duties/push-plan.jsonl: which owed pushes are pushed by `now` and when to look again, pushPlan",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owed"],
+      "properties": {
+        "owed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["runId", "input"],
+            "properties": {
+              "runId": {
+                "type": "string"
+              },
+              "input": {
+                "type": "object"
+              },
+              "notBefore": {
+                "type": "string"
+              },
+              "replaces": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "now": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["push"],
+      "properties": {
+        "push": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["runId", "input"],
+            "properties": {
+              "runId": {
+                "type": "string"
+              },
+              "input": {
+                "type": "object"
+              },
+              "notBefore": {
+                "type": "string"
+              },
+              "replaces": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "nextAt": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

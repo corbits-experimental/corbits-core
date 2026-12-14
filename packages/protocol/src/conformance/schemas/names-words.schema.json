@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "names-words.schema.json",
+  "title": "names/words.jsonl: an access word read, or refused with its reason",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "string"
+    },
+    "answer": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "value"],
+          "properties": {
+            "kind": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            },
+            "pool": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "$ref": "row.schema.json#/$defs/refusal"
+        }
+      ]
+    }
+  }
+}

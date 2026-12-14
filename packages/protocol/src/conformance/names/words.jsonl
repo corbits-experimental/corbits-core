@@ -1,0 +1,33 @@
+{"id":"an-agent-word","name":"an agent word","rules":["name.word.kinds"],"given":"agent:weather","answer":{"kind":"agent","value":"weather"}}
+{"id":"a-workflow-word-with-segments","name":"a workflow word with segments","rules":["name.word.kinds"],"given":"workflow:plugin/review","answer":{"kind":"workflow","value":"plugin/review"}}
+{"id":"a-director-word","name":"a director word","rules":["name.word.parse"],"given":"director:weather","answer":{"kind":"director","value":"weather"}}
+{"id":"a-director-word-in-a-pool","name":"a director word in a pool","rules":["name.word.parse"],"given":"director:weather@lab","answer":{"kind":"director","value":"weather","pool":"lab"}}
+{"id":"a-director-word-in-a-pool-both-in-segments","name":"a director word in a pool, both in segments","rules":["name.word.parse"],"given":"director:plugin/coder@lab/gpu","answer":{"kind":"director","value":"plugin/coder","pool":"lab/gpu"}}
+{"id":"a-run-word-holds-an-id","name":"a run word holds an id","rules":["name.word.kinds"],"given":"run:run-7_A","answer":{"kind":"run","value":"run-7_A"}}
+{"id":"a-tool-word-holds-the-tool-s-name","name":"a tool word holds the tool's name","rules":["name.word.kinds"],"given":"tool:read_file","answer":{"kind":"tool","value":"read_file"}}
+{"id":"a-tool-name-with-a-dot","name":"a tool name with a dot","rules":["name.word.kinds"],"given":"tool:github.create-issue","answer":{"kind":"tool","value":"github.create-issue"}}
+{"id":"a-kind-of-the-caller-s-own","name":"a kind of the caller's own","rules":["name.word.kinds"],"given":"doc:report","answer":{"kind":"doc","value":"report"}}
+{"id":"another-kind-s-value-is-everything-after-the-first-colon","name":"another kind's value is everything after the first colon","rules":["name.word.parse"],"given":"doc:report:2026","answer":{"kind":"doc","value":"report:2026"}}
+{"id":"another-kind-s-is-its-value-s","name":"another kind's @ is its value's","rules":["name.word.parse"],"given":"doc:a@b","answer":{"kind":"doc","value":"a@b"}}
+{"id":"a-kind-of-32-characters","name":"a kind of 32 characters","rules":["name.word.kind"],"given":"k0000000000000000000000000000000:v","answer":{"kind":"k0000000000000000000000000000000","value":"v"}}
+{"id":"another-kind-s-after-the-first-is-its-value-s","name":"another kind's : after the first is its value's","rules":["name.word.parse"],"given":"tool:a:b","answer":{"kind":"tool","value":"a:b"}}
+{"id":"a-word-with-no-kind","name":"a word with no kind","rules":["name.refusal.word#no-kind"],"given":"weather","answer":{"refused":{"code":"no-kind"}}}
+{"id":"an-empty-word","name":"an empty word","rules":["name.refusal.word#no-kind"],"given":"","answer":{"refused":{"code":"no-kind"}}}
+{"id":"an-empty-kind","name":"an empty kind","rules":["name.refusal.word#kind"],"given":":weather","answer":{"refused":{"code":"kind"}}}
+{"id":"an-uppercase-kind","name":"an uppercase kind","rules":["name.refusal.word#kind"],"given":"Agent:weather","answer":{"refused":{"code":"kind"}}}
+{"id":"an-in-a-kind","name":"an _ in a kind","rules":["name.refusal.word#kind"],"given":"a_b:x","answer":{"refused":{"code":"kind"}}}
+{"id":"a-kind-of-33-characters","name":"a kind of 33 characters","rules":["name.refusal.word#kind","name.word.kind"],"given":"k00000000000000000000000000000000:v","answer":{"refused":{"code":"kind"}}}
+{"id":"a-kind-starting-with-a-digit","name":"a kind starting with a digit","rules":["name.refusal.word#kind"],"given":"7:x","answer":{"refused":{"code":"kind"}}}
+{"id":"an-agent-word-with-no-value","name":"an agent word with no value","rules":["name.refusal.word#value"],"given":"agent:","answer":{"refused":{"code":"empty"}}}
+{"id":"an-agent-word-that-is-no-name","name":"an agent word that is no name","rules":["name.refusal.word#value"],"given":"agent:Weather","answer":{"refused":{"code":"uppercase"}}}
+{"id":"only-a-director-word-has-a-pool","name":"only a director word has a pool","rules":["name.refusal.word#value"],"given":"agent:weather@lab","answer":{"refused":{"code":"character"}}}
+{"id":"a-director-word-with-an-empty-pool","name":"a director word with an empty pool","rules":["name.refusal.word#value"],"given":"director:weather@","answer":{"refused":{"code":"empty"}}}
+{"id":"a-director-word-with-an-empty-name","name":"a director word with an empty name","rules":["name.refusal.word#value"],"given":"director:@lab","answer":{"refused":{"code":"empty"}}}
+{"id":"a-director-word-with-two-pools","name":"a director word with two pools","rules":["name.refusal.word#value"],"given":"director:weather@lab@gpu","answer":{"refused":{"code":"character"}}}
+{"id":"a-director-pool-that-is-no-name","name":"a director pool that is no name","rules":["name.refusal.word#value"],"given":"director:weather@Lab","answer":{"refused":{"code":"uppercase"}}}
+{"id":"a-word-is-no-pattern","name":"a word is no pattern","rules":["name.refusal.word#value"],"given":"director:*","answer":{"refused":{"code":"wildcard"}}}
+{"id":"a-run-word-that-is-no-id","name":"a run word that is no id","rules":["name.refusal.word#value"],"given":"run:a.b","answer":{"refused":{"code":"not-an-id"}}}
+{"id":"a-run-word-with-no-value","name":"a run word with no value","rules":["name.refusal.word#value"],"given":"run:","answer":{"refused":{"code":"empty"}}}
+{"id":"a-tool-word-is-no-pattern","name":"a tool word is no pattern","rules":["name.refusal.word#value"],"given":"tool:*","answer":{"refused":{"code":"wildcard"}}}
+{"id":"a-in-a-tool-word","name":"a * in a tool word","rules":["name.refusal.word#value"],"given":"tool:read*","answer":{"refused":{"code":"wildcard"}}}
+{"id":"a-director-s-ref-is-judged-before-its-pool","name":"a director's ref is judged before its pool","rules":["name.refusal.word#value","name.word.parse"],"given":"director:Up@Up","answer":{"refused":{"code":"uppercase"}}}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hub-claim-advice.schema.json",
+  "title": "hub/claim-advice.jsonl: what a hub's claims decide from the time they are asked at (holds and served), pure over the offers and claims heard and now, in milliseconds",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "required": ["fn", "now"],
+      "properties": {
+        "fn": {
+          "enum": ["isHeld", "offered", "holdEndsInMs", "servesRun"]
+        },
+        "now": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offeredAt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "at": {},
+        "runIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "heard": {
+          "type": "array"
+        },
+        "since": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "run": {
+          "type": "object",
+          "required": ["directorRef"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "answer": true
+  }
+}

@@ -1,0 +1,3 @@
+{"id":"erasing-a-parent-leaves-its-child-whole","name":"erasing a parent leaves its child whole","rules":["erase.per-run"],"given":{"node":"local","erase":"parent"},"answer":{"absent":["parent"],"whole":["child"]}}
+{"id":"erasing-a-child-leaves-the-parent-s-copy-of-what-it-passed","name":"erasing a child leaves the parent's copy of what it passed whole","rules":["erase.per-run"],"given":{"node":"local","erase":"child"},"answer":{"absent":["child"],"whole":["parent"]}}
+{"id":"a-run-s-lineage-lists-by-its-run-root-its-child-a-fork-and","name":"a run's lineage lists by its run.root: its child, a fork and the fork's child","rules":["run.lineage.root","run.labels.root"],"given":{"node":"local","list":"run.root"},"answer":{"runs":["parent","child","fork","fork's child"]}}

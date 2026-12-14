@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "transitions.schema.json",
+  "title": "transitions/*.jsonl: a golden prefix and events, every one accepted but the last; the state after it, or its refusal",
+  "type": "object",
+  "properties": {
+    "given": {
+      "$ref": "row.schema.json#/$defs/transitionGiven"
+    },
+    "answer": {
+      "anyOf": [
+        {
+          "$ref": "row.schema.json#/$defs/refusal"
+        },
+        {
+          "type": "object",
+          "required": ["status", "head"]
+        }
+      ]
+    }
+  }
+}

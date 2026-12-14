@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reads-apply-decision.schema.json",
+  "title": "reads/apply-decision.jsonl: the state with a decision draft folded on as the next event, applyDecision",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run", "draft"],
+      "properties": {
+        "run": {
+          "$ref": "row.schema.json#/$defs/transitionGiven"
+        },
+        "draft": {
+          "type": "object",
+          "required": ["kind", "data"]
+        }
+      }
+    },
+    "answer": {
+      "type": "object"
+    }
+  }
+}

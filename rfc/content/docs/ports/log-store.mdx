@@ -1,0 +1,120 @@
+---
+title: Log store
+description: Stores the event log of each agent or workflow run, and accepts new events only from the one executor that holds the run.
+---
+
+The log store keeps the events of each [run](/docs/state) in order. The executor appends to it and reads from it, and the hub reads from it and lists runs with it. It accepts an append only from the executor that currently holds the run's [lease](/docs/ports/lease).
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+|                              | Interchange                                                                             | Corbits Core                                                              |
+| ---------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| An agent's history           | A git repository per agent (`ContextStore` and `AuditStore` in `@intx/storage-isogit`). | One append-only event log per run.                                        |
+| A workflow's history         | Files `events/<seq>.json` on a git ref (`RepoStore` in `@intx/workflow`).               | The same log, through the same port.                                      |
+| How a worker reaches history | The hub moves repositories to and from sidecars as git packs (`@intx/pack-transport`).  | A worker reads and appends through the hub's `/ports/log-store/*` routes. |
+
+</Accordion>
+</Accordions>
+
+## Shape
+
+```ts
+interface LogStore {
+  append(req: AppendRequest, signal?): Promise<AppendResult>;
+  read(req: ReadRequest, signal?): Promise<Event[]>;
+  head(req: HeadRequest, signal?): Promise<number>; // 0 for an unknown run
+  listRuns(req: ListRunsRequest, signal?): Promise<ListRunsResult>;
+  delete(req: DeleteRunRequest, signal?): Promise<void>;
+}
+type AppendRequest = {
+  runId;
+  expectedSeq?: number; // omitted only on a fencing append
+  leaseToken;
+  events: NewEvent[];
+};
+type AppendResult =
+  { ok: true; head: number; owed?: true } | { ok: false; error: AppendError };
+type AppendError =
+  | "LeaseLost"
+  | "SequenceConflict"
+  | "DuplicateEvent"
+  | "ChainBroken" // only from a node with an integrity scheme
+  | "RunErased"; // only from a node, for a run erased whole
+type ReadRequest = {
+  runId;
+  fromSeq?: number;
+  limit?: number;
+  maxBytes?: number;
+};
+type HeadRequest = { runId };
+type ListRunsRequest = {
+  cursor?: string;
+  limit?: number;
+  live?: boolean;
+  newest?: boolean;
+  labels?: Labels;
+};
+type ListRunsResult = { runIds: RunId[]; cursor?: string };
+type DeleteRunRequest = { runId };
+
+type NewEvent = Omit<Event, "seq">;
+```
+
+```text title="HTTP binding"
+POST /ports/log-store/append   AppendRequest    → AppendResult
+POST /ports/log-store/read     ReadRequest      → Event[]
+POST /ports/log-store/head     HeadRequest      → number
+```
+
+## Principles
+
+**One writer at a time.** Two executors can believe they hold the same run, for example when one stalls and another takes over. Every append carries the writer's lease token, and the store refuses a token lower than the greatest it has accepted for that run (`LeaseLost`). The store keeps that token beside the log and never reads lease storage, so any log store works with any lease adapter.
+
+**A write is all or nothing.** An append is a batch of events, and a batch that is refused writes none of them. The executor puts a cause and everything the director decided about it in one batch, so the log never holds half a decision.
+
+**A write is idempotent.** An append whose events are already stored succeeds and writes nothing. A writer that got no answer sends the same append again.
+
+**The store assigns the order.** The writer says how many events it has seen (`expectedSeq`), and the store gives each new event its `seq`. An append to a log that has moved on is refused (`SequenceConflict`).
+
+<Accordions type="single" className="my-3">
+<Accordion title="Rules for an adapter">
+
+- The store assigns `seq`. It keeps `at` and the format number `v` as the writer gave them.
+- The current token of a run is the greatest the store has accepted, by `compareLeaseTokens`.
+- An append with no events is the fencing append. It checks only the token, makes it current, writes nothing and needs no `expectedSeq`.
+- An append that fails `parseAppendRequest` is rejected with nothing written.
+- Rejections take the precedence `LeaseLost`, then `SequenceConflict`, then `DuplicateEvent` (`appendVerdict`).
+- A cause (an input or an outcome) and the decisions and intents `decide` produced for it are one batch.
+- A retried append whose events are already in place succeeds also after a newer token fenced.
+- `owed` is set by a hub, never by a store, when the events are stored but the hub failed at what follows from them, such as starting a child. The executor then releases the lease as unfinished, and the next executor finishes it.
+- `listRuns` lists runs whose head is above 0. With `live`, it leaves out runs whose log has a terminal event. With `labels`, it lists only the logs whose `run.started` carries every one of those labels.
+- `listRuns` orders by the last append. A log moves to the end of the list each time events are added to it. `newest` reverses the order. A reader that keeps asking with the cursor it was given misses no change.
+- `delete` removes everything the store keeps of one log. Only a node calls it, through `deleteRun`, after the log has ended.
+
+</Accordion>
+</Accordions>
+
+## Failures
+
+`append` answers one of the `AppendError` values. An aborted call rejects with an `AbortError`.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Example adapters and conformance">
+
+| Adapter                  | Backing                                                     | In Interchange                              |
+| ------------------------ | ----------------------------------------------------------- | ------------------------------------------- |
+| Memory                   | a map in this process                                       | `@intx/workflow`, `createInMemoryRepoStore` |
+| JSONL                    | `<dir>/<runId>/log.jsonl` and `head.json`, fsync per append | none                                        |
+| SQLite                   | `bun:sqlite`, one IMMEDIATE transaction per append          | none                                        |
+| Postgres                 | `postgres`, an advisory lock per run                        | none                                        |
+| Remote                   | a hub's operations, through `createRemotePorts`             | none                                        |
+| EventStoreDB (KurrentDB) | append with expected revision                               | none                                        |
+| FoundationDB             | ordered keys per run                                        | none                                        |
+
+No Core adapter keeps a log in git, as `@intx/storage-isogit` does.
+
+28 cases in `logStoreCases`: ordering, atomic batches, each rejection and its precedence, idempotent retry, paging, `listRuns` filters and order, delete, fencing by the greatest token, and abort.
+
+</Accordion>
+</Accordions>

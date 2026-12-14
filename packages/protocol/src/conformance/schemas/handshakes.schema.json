@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "handshakes.schema.json",
+  "title": "transport/handshakes.jsonl: whether a client over TLS sends its credential to a peer; the client trusts the authority ca, dials localhost and pins pin's key; the peer presents peer, and with redirect redirects to a second peer presenting it, or with then answers, stops, and one presenting then takes its port",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scheme", "pin", "peer"],
+      "properties": {
+        "scheme": {
+          "enum": ["https", "wss"]
+        },
+        "pin": {
+          "$ref": "#/$defs/certificate"
+        },
+        "peer": {
+          "$ref": "#/$defs/certificate"
+        },
+        "redirect": {
+          "$ref": "#/$defs/certificate"
+        },
+        "then": {
+          "$ref": "#/$defs/certificate"
+        }
+      }
+    },
+    "answer": {
+      "enum": ["sent", "withheld"]
+    }
+  },
+  "$defs": {
+    "certificate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["issuer", "host"],
+      "properties": {
+        "issuer": {
+          "enum": ["ca", "rogue"]
+        },
+        "host": {
+          "enum": ["localhost", "other.test"]
+        }
+      },
+      "description": "A leaf for host, signed by the authority issuer; the authorities ca and rogue are self-signed."
+    }
+  }
+}

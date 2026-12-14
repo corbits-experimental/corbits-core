@@ -1,0 +1,68 @@
+{
+  "id": "invalid-commands-input-key",
+  "rule": "an issue whose input has a key its op does not take fails the run invalid-commands, its message naming the op and the key (`issue of inference.complete: input.turnz must be removed`), and none of the list's commands is appended",
+  "rules": ["command.issue.closed", "format.closed.executor"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": { "type": "started" },
+        "commands": [
+          {
+            "type": "append",
+            "event": { "kind": "checkpoint", "data": { "message": "dropped" } }
+          },
+          {
+            "type": "issue",
+            "port": "inference",
+            "op": "complete",
+            "input": {
+              "source": { "sourceId": "s" },
+              "turnz": [],
+              "tools": []
+            },
+            "intentId": "i1"
+          }
+        ]
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 3 } }],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "run.failed",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": {
+          "error": {
+            "message": "issue of inference.complete: input.turnz must be removed",
+            "code": "invalid-commands"
+          }
+        }
+      }
+    ]
+  }
+}

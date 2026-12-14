@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agent-show.schema.json",
+  "title": "agent/show.jsonl: what the model is shown of an inbound message: text, or text and media blocks",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["message"],
+      "properties": {
+        "message": {
+          "$ref": "../../../schema/protocol.schema.json#/$defs/InboundMessage"
+        }
+      }
+    },
+    "answer": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "object" } }
+      ]
+    }
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "id": "ended-with-calls-in-flight",
+  "rule": "a run that ends with calls in flight aborts them and records their outcomes after the terminal event, and nothing decides on them",
+  "rules": ["ending.in-flight", "ending.after", "outcome.ended.aborted"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": { "type": "started" },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "inference",
+            "op": "complete",
+            "input": {
+              "source": { "sourceId": "s" },
+              "turns": [],
+              "tools": []
+            },
+            "intentId": "slow"
+          },
+          {
+            "type": "issue",
+            "port": "tools",
+            "op": "list",
+            "input": {},
+            "intentId": "fast"
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": { "data": { "intentId": "fast" } }
+        },
+        "commands": [{ "type": "complete" }]
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "calls": {
+    "slow": { "hang": true },
+    "fast": { "answer": { "ok": true, "output": { "tools": [] } } }
+  },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 7 } }],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "intent.inference.complete",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": {
+          "intentId": "slow",
+          "input": { "source": { "sourceId": "s" }, "turns": [], "tools": [] }
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "intent.tools.list",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": { "intentId": "fast", "input": {} }
+      },
+      {
+        "seq": 5,
+        "kind": "outcome.tools.list",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 4,
+        "data": {
+          "intentId": "fast",
+          "result": { "ok": true, "output": { "tools": [] } }
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "run.completed",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 5,
+        "data": {}
+      },
+      {
+        "seq": 7,
+        "kind": "outcome.inference.complete",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 3,
+        "data": {
+          "intentId": "slow",
+          "result": {
+            "ok": false,
+            "error": { "code": "aborted", "message": "aborted" }
+          }
+        }
+      }
+    ],
+    "calls": [
+      {
+        "executor": "a",
+        "port": "inference",
+        "op": "complete",
+        "intentId": "slow",
+        "input": { "source": { "sourceId": "s" }, "tools": [], "turns": [] },
+        "aborted": true
+      },
+      {
+        "executor": "a",
+        "port": "tools",
+        "op": "list",
+        "intentId": "fast",
+        "input": {},
+        "aborted": false
+      }
+    ]
+  }
+}

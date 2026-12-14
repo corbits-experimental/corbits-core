@@ -1,0 +1,13 @@
+{
+  "title": "Extensions",
+  "pages": [
+    "index",
+    "modules",
+    "messaging",
+    "payments",
+    "tenancy",
+    "model-catalog",
+    "signed-audit",
+    "tool-hooks"
+  ]
+}

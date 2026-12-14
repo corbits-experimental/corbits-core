@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agent-decide.schema.json",
+  "title": "agent/decide.jsonl: the commands an agent built from its description decides for a cause on the state its log folds to (with the modules it carries), or the code its description is refused with",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent", "log", "cause"],
+      "properties": {
+        "agent": { "$ref": "agent-description.schema.json" },
+        "log": {
+          "type": "array",
+          "items": {
+            "$ref": "../../../schema/protocol.schema.json#/$defs/Event"
+          }
+        },
+        "cause": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": { "enum": ["started", "input", "outcome"] },
+            "at": { "type": "string" },
+            "event": {
+              "$ref": "../../../schema/protocol.schema.json#/$defs/Event"
+            },
+            "intent": {
+              "$ref": "../../../schema/protocol.schema.json#/$defs/Event"
+            }
+          }
+        }
+      }
+    },
+    "answer": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "enum": ["append", "issue", "module", "complete", "fail"]
+              }
+            }
+          }
+        },
+        { "$ref": "row.schema.json#/$defs/refusal" }
+      ]
+    }
+  }
+}

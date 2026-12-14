@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "codec-values.schema.json",
+  "title": "codec/values.jsonl: a value of the model and its JCS after a round trip through each codec",
+  "type": "object",
+  "properties": {
+    "given": true,
+    "answer": {
+      "type": "string"
+    }
+  }
+}

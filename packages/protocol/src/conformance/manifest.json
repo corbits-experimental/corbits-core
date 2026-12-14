@@ -1,0 +1,1983 @@
+{
+  "$schema": "schemas/manifest.schema.json",
+  "format": 1,
+  "protocol": "0.47.0",
+  "operators": 1,
+  "rules": "rules/",
+  "capabilities": ["node", "worker", "tls", "hub", "sdk"],
+  "files": [
+    {
+      "path": "blobs/names.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/blobs-names.schema.json"],
+      "subject": "blobs.name",
+      "matching": "exact"
+    },
+    {
+      "path": "blobs/ranges.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/blobs-ranges.schema.json"
+      ],
+      "subject": "blobs.servedRange",
+      "matching": "exact"
+    },
+    {
+      "path": "blobs/sizes.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/blobs-sizes.schema.json"],
+      "subject": "value.size",
+      "matching": "exact"
+    },
+    {
+      "path": "codec/cbor-encoded.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/codec-encode.schema.json"
+      ],
+      "subject": "codec.cbor.encode",
+      "matching": "exact"
+    },
+    {
+      "path": "codec/cbor.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/codec-decode.schema.json"
+      ],
+      "subject": "codec.cbor.decode",
+      "matching": "exact"
+    },
+    {
+      "path": "codec/json.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/codec-decode.schema.json"
+      ],
+      "subject": "codec.json.decode",
+      "matching": "exact"
+    },
+    {
+      "path": "codec/values.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/codec-values.schema.json"
+      ],
+      "subject": "codec.round-trip",
+      "matching": "exact"
+    },
+    {
+      "path": "duties/node.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/duties-node.schema.json"],
+      "subject": "node.duties",
+      "matching": "exact"
+    },
+    {
+      "path": "duties/unserved.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/duties-unserved.schema.json"
+      ],
+      "subject": "node.unserved",
+      "matching": "exact"
+    },
+    {
+      "path": "erasure/cases.jsonl",
+      "family": "fixture",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/erasure-cases.schema.json"
+      ],
+      "matching": "exact",
+      "requires": ["node"]
+    },
+    {
+      "path": "erasure/positions.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/erasure-positions.schema.json"
+      ],
+      "subject": "value.positions",
+      "matching": "exact"
+    },
+    {
+      "path": "erasure/unnamed.jsonl",
+      "family": "fixture",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/erasure-unnamed.schema.json"
+      ],
+      "matching": "exact",
+      "requires": ["node"]
+    },
+    {
+      "path": "hub/executor-access.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/executor-access.schema.json"
+      ],
+      "subject": "hub.executor-door",
+      "matching": "exact"
+    },
+    {
+      "path": "hub/http-door.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-access.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-credentials.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-operator.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-work.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-blobs.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-gates.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-run-ids.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-pools.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-duties.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-unserved.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-inputs.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/claim-advice.jsonl",
+      "family": "harness",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/hub-claim-advice.schema.json"
+      ],
+      "subject": "hub.claim-advice",
+      "matching": "exact",
+      "requires": ["hub"]
+    },
+    {
+      "path": "hub/keepalive.jsonl",
+      "family": "harness",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/hub-keepalive.schema.json"
+      ],
+      "subject": "hub.keepalive",
+      "matching": "exact",
+      "requires": ["hub"]
+    },
+    {
+      "path": "hub/http-erasure.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-erasure-bytes.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-erasure-faults.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-authenticate.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-held.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-wire-integers.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/http-wire-bodies.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "hub/operator-access.jsonl",
+      "family": "harness",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/operator-access.schema.json"
+      ],
+      "matching": "exact",
+      "requires": ["node"]
+    },
+    {
+      "path": "names/matches.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/names-matches.schema.json"
+      ],
+      "subject": "name.match",
+      "matching": "exact"
+    },
+    {
+      "path": "names/refused.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/names-grammar.schema.json"
+      ],
+      "subject": "name.judge",
+      "matching": "exact"
+    },
+    {
+      "path": "names/valid.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/names-grammar.schema.json"
+      ],
+      "subject": "name.judge",
+      "matching": "exact"
+    },
+    {
+      "path": "names/words.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/names-words.schema.json"],
+      "subject": "name.word",
+      "matching": "exact"
+    },
+    {
+      "path": "parse/refused.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/parse-refused.schema.json"
+      ],
+      "subject": "event.parse",
+      "matching": "exact"
+    },
+    {
+      "path": "parse/valid.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/parse-valid.schema.json"],
+      "subject": "event.parse",
+      "matching": "exact"
+    },
+    {
+      "path": "transitions/accepted.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/transitions.schema.json"],
+      "subject": "run.transition",
+      "matching": "exact"
+    },
+    {
+      "path": "transitions/refused.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/transitions.schema.json"],
+      "subject": "run.transition",
+      "matching": "exact"
+    },
+    {
+      "path": "transport/endpoints.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/transport-endpoints.schema.json"
+      ],
+      "subject": "transport.endpoint",
+      "matching": "exact"
+    },
+    {
+      "path": "transport/frames.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/transport-frames.schema.json"
+      ],
+      "subject": "transport.frame",
+      "matching": "exact"
+    },
+    {
+      "path": "transport/handshakes.jsonl",
+      "family": "harness",
+      "schemas": ["schemas/row.schema.json", "schemas/handshakes.schema.json"],
+      "matching": "exact",
+      "requires": ["tls"]
+    },
+    {
+      "path": "verdicts/delete-run.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/verdict-remove.schema.json"
+      ],
+      "subject": "node.delete-run",
+      "matching": "exact"
+    },
+    {
+      "path": "verdicts/erase-run.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/verdict-remove.schema.json"
+      ],
+      "subject": "node.erase-run",
+      "matching": "exact"
+    },
+    {
+      "path": "verdicts/erase-unnamed.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/verdict-remove.schema.json"
+      ],
+      "subject": "node.erase-unnamed",
+      "matching": "exact"
+    },
+    {
+      "path": "verdicts/erase-values.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/verdict-remove.schema.json"
+      ],
+      "subject": "node.erase-values",
+      "matching": "exact"
+    },
+    {
+      "path": "verdicts/first-append.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/verdict-first-append.schema.json"
+      ],
+      "subject": "node.first-append",
+      "matching": "exact"
+    },
+    {
+      "path": "verdicts/fork-cut.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/verdict-fork-cut.schema.json"
+      ],
+      "subject": "node.fork-cut",
+      "matching": "exact"
+    },
+    {
+      "path": "reads/report.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/reads-report.schema.json"
+      ],
+      "subject": "run.report",
+      "matching": "exact"
+    },
+    {
+      "path": "reads/settled.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/reads-settled.schema.json"
+      ],
+      "subject": "run.settled",
+      "matching": "exact"
+    },
+    {
+      "path": "reads/fold.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/reads-fold.schema.json"],
+      "subject": "run.fold",
+      "matching": "exact"
+    },
+    {
+      "path": "reads/readers.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/reads-readers.schema.json"
+      ],
+      "subject": "run.reader",
+      "matching": "exact"
+    },
+    {
+      "path": "reads/text-of.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/reads-text-of.schema.json"
+      ],
+      "subject": "run.text-of",
+      "matching": "exact"
+    },
+    {
+      "path": "reads/held.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/reads-held.schema.json"],
+      "subject": "value.held",
+      "matching": "exact"
+    },
+    {
+      "path": "inputs/accept.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/inputs-accept.schema.json"
+      ],
+      "subject": "input.accept",
+      "matching": "exact"
+    },
+    {
+      "path": "inputs/answer.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/inputs-answer.schema.json"
+      ],
+      "subject": "input.answer",
+      "matching": "exact"
+    },
+    {
+      "path": "inputs/cancel.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/inputs-cancel.schema.json"
+      ],
+      "subject": "input.cancel",
+      "matching": "exact"
+    },
+    {
+      "path": "ports/hydrate.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/ports-hydrate.schema.json"
+      ],
+      "subject": "port.hydrate",
+      "matching": "exact"
+    },
+    {
+      "path": "ports/transient.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/ports-transient.schema.json"
+      ],
+      "subject": "port.transient",
+      "matching": "exact"
+    },
+    {
+      "path": "ports/context.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/ports-context.schema.json"
+      ],
+      "subject": "port.context",
+      "matching": "exact"
+    },
+    {
+      "path": "log/append-verdict.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/log-append-verdict.schema.json"
+      ],
+      "subject": "log.append-verdict",
+      "matching": "exact"
+    },
+    {
+      "path": "duties/push-plan.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/duties-push-plan.schema.json"
+      ],
+      "subject": "node.push-plan",
+      "matching": "exact"
+    },
+    {
+      "path": "clock/instants.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/clock-instants.schema.json"
+      ],
+      "subject": "clock.instant",
+      "matching": "exact"
+    },
+    {
+      "path": "names/node-inputs.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/names-node-inputs.schema.json"
+      ],
+      "subject": "node.input",
+      "matching": "exact"
+    },
+    {
+      "path": "integrity/seal.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/integrity-seal.schema.json"
+      ],
+      "subject": "integrity.seal",
+      "matching": "exact"
+    },
+    {
+      "path": "integrity/verify-log.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/integrity-verify-log.schema.json"
+      ],
+      "subject": "integrity.verify-log",
+      "matching": "exact"
+    },
+    {
+      "path": "values/refs.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/values-refs.schema.json"],
+      "subject": "value.ref",
+      "matching": "exact"
+    },
+    {
+      "path": "values/envelope-hashes.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/values-envelope-hashes.schema.json"
+      ],
+      "subject": "port.envelope-hash",
+      "matching": "exact"
+    },
+    {
+      "path": "parse/shapes.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/parse-shapes.schema.json"
+      ],
+      "subject": "shape.parse",
+      "matching": "exact"
+    },
+    {
+      "path": "parse/inputs.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/parse-inputs.schema.json"
+      ],
+      "subject": "input.parse",
+      "matching": "exact"
+    },
+    {
+      "path": "parse/appends.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/parse-appends.schema.json"
+      ],
+      "subject": "log.parse-append",
+      "matching": "exact"
+    },
+    {
+      "path": "reads/read-run.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/reads-read-run.schema.json"
+      ],
+      "subject": "run.read",
+      "matching": "exact"
+    },
+    {
+      "path": "integrity/chain-content.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/integrity-chain-content.schema.json"
+      ],
+      "subject": "integrity.chain-content",
+      "matching": "exact"
+    },
+    {
+      "path": "modules/read.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/modules-read.schema.json"
+      ],
+      "subject": "module.read",
+      "matching": "exact"
+    },
+    {
+      "path": "reads/apply-decision.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/reads-apply-decision.schema.json"
+      ],
+      "subject": "run.apply-decision",
+      "matching": "exact"
+    },
+    {
+      "path": "ports/redact.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/ports-redact.schema.json"
+      ],
+      "subject": "port.redact",
+      "matching": "exact"
+    },
+    {
+      "path": "work/claim-answers.jsonl",
+      "family": "harness",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/claim-answers.schema.json"
+      ],
+      "matching": "exact",
+      "requires": ["worker"]
+    },
+    {
+      "path": "golden/agent-answer-gate.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/agent-tool-call.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/approval-gate.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/cancel-unserved.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/cancelled-in-flight.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/children-order.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/compaction-failed.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/erased-run.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/fork-resealed.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/gate-left-open.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/handoff-resalted-child.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/handoff-resalted.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/in-flight-order.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/isolated-tool-call.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/parent-child.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/pooled-child-run.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/pooled-child.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/recovery.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/signals.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/start-deadline-exceeded.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/start-deadline-outrun.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/timers.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/unresolved-director.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/unserved-after-start.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/workflow-race.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/workflow-retry.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/workflow-route.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "golden/workflow-skip.jsonl",
+      "family": "golden",
+      "schemas": ["schemas/golden.schema.json"]
+    },
+    {
+      "path": "states/agent-answer-gate.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/agent-tool-call.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/approval-gate.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/cancel-unserved.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/cancelled-in-flight.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/children-order.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/compaction-failed.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/erased-run.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/fork-resealed.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/gate-left-open.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/handoff-resalted-child.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/handoff-resalted.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/in-flight-order.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/isolated-tool-call.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/parent-child.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/pooled-child-run.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/pooled-child.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/recovery.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/signals.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/start-deadline-exceeded.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/start-deadline-outrun.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/timers.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/unresolved-director.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/unserved-after-start.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/workflow-race.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/workflow-retry.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/workflow-route.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "states/workflow-skip.jsonl",
+      "family": "states",
+      "schemas": ["schemas/states.schema.json"]
+    },
+    {
+      "path": "conversations/blobs-executor.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/blobs-node.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/blobs-shared.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/lease-clock.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/lease-executor.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/lease-node.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/lease-shared.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/inbox-executor.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/inbox-node.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/inbox-shared.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/crypto.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/access.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/messaging.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/inference.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/tools.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/secrets.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/isolation.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/inbox-waiting.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/inbox-listen.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/lease-listen.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/inbox-clock.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "ports/operations.jsonl",
+      "family": "table",
+      "schemas": ["schemas/operations.schema.json"]
+    },
+    {
+      "path": "match/operators.jsonl",
+      "family": "table",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/match-operators.schema.json"
+      ]
+    },
+    {
+      "path": "scenarios/cancel-drops-refused-appends.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/cancel-keeps-appends.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/cancel-wins.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/changed-hash.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/completion-order.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/decision-waits.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/ended-and-settled.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/ended-waits-for-calls.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/ended-with-calls-in-flight.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/envelope-kept-out.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/envelope-lost.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/fail-unresolved.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/illegal-transition.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/input-after-end.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/input-illegal.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/input-once.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/input-refusal-order.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/input-takes-timer-id.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/intent-id-minted.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/invalid-commands-executor-kind.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/invalid-commands-input-key.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/invalid-commands-input-schema.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/invalid-commands-node-failure-after-start.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/invalid-commands-node-failure.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/invalid-commands-not-a-decision.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/invalid-commands-two-terminals.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/invalid-commands-unknown-kind.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/invalid-commands-unknown-op.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/invalid-commands-unknown-port.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/invalid-output.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/issued-with-the-end.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/merged-user-turns.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/no-log-is-idle.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/outcome-carries-intent.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/payload-numbers-are-doubles.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/port-not-given.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/port-throws.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/recover-after-end.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/recover-converges.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/recover-ended-midway.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/recover-idempotent.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/recover-in-log-order.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/recover-not-idempotent.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/recover-stop-after-end.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/ref-stops-resolving.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/renewal-refused.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/renewal-unanswered.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/resolved-before-decide.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/resolved-under-start-hash.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/resolved-not-after-end.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/resolved-stays.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/bytes-absent.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/halted-not-waiting.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/release-unconfirmed-kept.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/renewal-unconfirmed-kept.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/stopped-mid-append.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/long-call-renewed.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/run-to-its-end.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/second-executor-fenced.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/sidecars-stopped-at-end.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/sidecars-stopped-on-cancel.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/started-at-is-its-event-s.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/started-decided-once.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/stopped.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/throws-on-cancel.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/throws-on-outcome.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/throws-on-started.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/timer-cleared.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/timer-fired-twice.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/timer-firing-after-end.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/tools-list-without-tools.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/unresolved.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/unsigned-causes.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "conversations/log-store-append.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/log-store-delete.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/log-store-fencing.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/log-store-listing.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/log-store-shared.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"]
+    },
+    {
+      "path": "conversations/node-duties.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"]
+    },
+    {
+      "path": "conversations/node-erase-more.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/node-inputs.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"],
+      "matching": "subset"
+    },
+    {
+      "path": "conversations/node-settle.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"]
+    },
+    {
+      "path": "conversations/node-fork.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"]
+    },
+    {
+      "path": "conversations/node-erase.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"]
+    },
+    {
+      "path": "conversations/node-remove.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"]
+    },
+    {
+      "path": "conversations/node-start.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"]
+    },
+    {
+      "path": "conversations/node-fence.jsonl",
+      "family": "stepped",
+      "schemas": ["schemas/stepped-row.schema.json"]
+    },
+    {
+      "path": "agent/decide.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/agent-decide.schema.json"
+      ],
+      "subject": "sdk.agent.decide",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "agent/define.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/agent-define.schema.json"
+      ],
+      "subject": "sdk.agent.define",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "agent/show.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/agent-show.schema.json"],
+      "subject": "sdk.agent.show",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "providers/anthropic/request.jsonl",
+      "family": "adapter",
+      "schemas": ["schemas/row.schema.json", "schemas/transcript.schema.json"],
+      "subject": "inference.anthropic",
+      "matching": "exact"
+    },
+    {
+      "path": "providers/anthropic/stream.jsonl",
+      "family": "adapter",
+      "schemas": ["schemas/row.schema.json", "schemas/transcript.schema.json"],
+      "subject": "inference.anthropic",
+      "matching": "exact"
+    },
+    {
+      "path": "providers/openai/request.jsonl",
+      "family": "adapter",
+      "schemas": ["schemas/row.schema.json", "schemas/transcript.schema.json"],
+      "subject": "inference.openai",
+      "matching": "exact"
+    },
+    {
+      "path": "providers/openai/stream.jsonl",
+      "family": "adapter",
+      "schemas": ["schemas/row.schema.json", "schemas/transcript.schema.json"],
+      "subject": "inference.openai",
+      "matching": "exact"
+    },
+    {
+      "path": "providers/inference/failures.jsonl",
+      "family": "adapter",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/provider-failure.schema.json"
+      ],
+      "subject": "inference.provider-failure",
+      "matching": "exact"
+    },
+    {
+      "path": "providers/openfga/check.jsonl",
+      "family": "adapter",
+      "schemas": ["schemas/row.schema.json", "schemas/transcript.schema.json"],
+      "subject": "access.openfga",
+      "matching": "exact"
+    },
+    {
+      "path": "providers/http-messaging/send.jsonl",
+      "family": "adapter",
+      "schemas": ["schemas/row.schema.json", "schemas/transcript.schema.json"],
+      "subject": "messaging.http.send",
+      "matching": "exact"
+    },
+    {
+      "path": "adapters/access-static.jsonl",
+      "family": "adapter",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/access-decision.schema.json"
+      ],
+      "subject": "access.static",
+      "matching": "exact"
+    },
+    {
+      "path": "adapters/access-grants.jsonl",
+      "family": "adapter",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/access-decision.schema.json"
+      ],
+      "subject": "access.grants",
+      "matching": "exact"
+    },
+    {
+      "path": "adapters/access-cedar.jsonl",
+      "family": "adapter",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/access-decision.schema.json"
+      ],
+      "subject": "access.cedar",
+      "matching": "exact"
+    },
+    {
+      "path": "adapters/kit-sse.jsonl",
+      "family": "adapter",
+      "schemas": ["schemas/row.schema.json", "schemas/kit-helpers.schema.json"],
+      "subject": "kit.sse-data",
+      "matching": "exact"
+    },
+    {
+      "path": "adapters/kit-tool-names.jsonl",
+      "family": "adapter",
+      "schemas": ["schemas/row.schema.json", "schemas/kit-helpers.schema.json"],
+      "subject": "kit.tool-name",
+      "matching": "exact"
+    },
+    {
+      "path": "adapters/kit-retry-after.jsonl",
+      "family": "adapter",
+      "schemas": ["schemas/row.schema.json", "schemas/kit-helpers.schema.json"],
+      "subject": "kit.retry-after",
+      "matching": "exact"
+    },
+    {
+      "path": "adapters/kit-rest.jsonl",
+      "family": "adapter",
+      "schemas": ["schemas/row.schema.json", "schemas/transcript.schema.json"],
+      "subject": "kit.fetch-json",
+      "matching": "exact"
+    },
+    {
+      "path": "adapters/messaging-http-receive.jsonl",
+      "family": "adapter",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/messaging-receive.schema.json"
+      ],
+      "subject": "messaging.http.receive",
+      "matching": "exact"
+    },
+    {
+      "path": "adapters/messaging-mail-receive.jsonl",
+      "family": "adapter",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/messaging-mail-receive.schema.json"
+      ],
+      "subject": "messaging.mail.receive",
+      "matching": "exact"
+    },
+    {
+      "path": "integrity/sha256.jsonl",
+      "family": "adapter",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/integrity-sha256.schema.json"
+      ],
+      "subject": "integrity.sha256",
+      "matching": "exact"
+    },
+    {
+      "path": "workflow/decide/children.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-decide.schema.json"
+      ],
+      "subject": "sdk.workflow.decide",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/decide/flow.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-decide.schema.json"
+      ],
+      "subject": "sdk.workflow.decide",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/decide/loop.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-decide.schema.json"
+      ],
+      "subject": "sdk.workflow.decide",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/decide/map.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-decide.schema.json"
+      ],
+      "subject": "sdk.workflow.decide",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/decide/never.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-decide.schema.json"
+      ],
+      "subject": "sdk.workflow.decide",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/decide/order.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-decide.schema.json"
+      ],
+      "subject": "sdk.workflow.decide",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/decide/reads.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-decide.schema.json"
+      ],
+      "subject": "sdk.workflow.decide",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/decide/skip.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-decide.schema.json"
+      ],
+      "subject": "sdk.workflow.decide",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/decide/steps.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-decide.schema.json"
+      ],
+      "subject": "sdk.workflow.decide",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/decide/time.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-decide.schema.json"
+      ],
+      "subject": "sdk.workflow.decide",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/functions.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-functions.schema.json"
+      ],
+      "subject": "sdk.workflow.function",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/run/children.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-run.schema.json"
+      ],
+      "subject": "sdk.workflow.run",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/run/race.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-run.schema.json"
+      ],
+      "subject": "sdk.workflow.run",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/run/retry.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-run.schema.json"
+      ],
+      "subject": "sdk.workflow.run",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/stored/define.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-load.schema.json"
+      ],
+      "subject": "sdk.workflow.load",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/stored/load.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-load.schema.json"
+      ],
+      "subject": "sdk.workflow.load",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/stored/presence.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-load.schema.json"
+      ],
+      "subject": "sdk.workflow.load",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "workflow/stored/race.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-load.schema.json"
+      ],
+      "subject": "sdk.workflow.load",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "wasm/abi.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/wasm-call.schema.json"],
+      "subject": "sdk.wasm.call",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
+      "path": "wasm/fuel.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/wasm-meter.schema.json"],
+      "subject": "sdk.wasm.meter",
+      "matching": "exact",
+      "requires": ["sdk"],
+      "fixtures": [
+        {
+          "path": "examples/rust/clock/clock.wasm",
+          "sha256": "ed664660c0541c6b4b70216aa13ab4c5a0e08ce80f6949aee62263601bcd9094"
+        },
+        {
+          "path": "examples/rust/orders/orders.wasm",
+          "sha256": "ca19bdc9b07af77bb21fe8391254bed1735d69466a6bf9d65823005fbf00d1c3"
+        },
+        {
+          "path": "examples/rust/runaway/runaway.wasm",
+          "sha256": "0646b06ee8d8f0ceaa9ea32f44e55ed3ea55fc998704a1989affa74da91e6aed"
+        },
+        {
+          "path": "examples/rust/stock/stock.wasm",
+          "sha256": "a9a7d829768f607924548d8c1b21790aa67eee0adf4316798df34dd16f4500f0"
+        },
+        {
+          "path": "examples/rust/support/support.wasm",
+          "sha256": "e5ecda8003cab532d75198fd6ee9c571dff9b782b53a9db6b856fc711daf100b"
+        },
+        {
+          "path": "examples/rust/tagline/tagline.wasm",
+          "sha256": "d44456d27a6eed63968e91eaab798dda0f2b64ee8b809d7457d2dab94e060f46"
+        }
+      ]
+    }
+  ]
+}

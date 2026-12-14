@@ -1,0 +1,14 @@
+[build]
+target = "wasm32-unknown-unknown"
+
+# Function ABI 1: the module imports its memory from the host and
+# nothing else. 1 MiB to start, which the host zeroes and reuses for the next
+# call; 16 MiB at most, since the host refuses a memory with no maximum; a
+# stack that is not most of it.
+[target.wasm32-unknown-unknown]
+rustflags = [
+  "-C", "link-arg=--import-memory",
+  "-C", "link-arg=--initial-memory=1048576",
+  "-C", "link-arg=--max-memory=16777216",
+  "-C", "link-arg=-zstack-size=131072",
+]

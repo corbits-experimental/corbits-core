@@ -1,0 +1,405 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "stepped-row.schema.json",
+  "title": "A stepped row: one conversation with a port, a node or a hub, its steps played by a runner against a testee (stepped/row.ts). Each target's vocabulary is a branch of oneOf: a port's calls are its operations (../../schema/ports/<port>.port.json); a node's calls name a node operation (node.*), a fault wrapper operation (faults.*) or a store operation (log-store.append; node/testee.ts states them); a hub's calls are configure, request, revoke and <store>-<operation> past its door (tests/hub/src/conversations/hub-testee.ts states them)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "rules", "port", "steps"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Unique in its file and never changed once written."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the row shows, for a reader; never compared."
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "row.schema.json#/$defs/citation"
+      }
+    },
+    "requires": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z-]*$"
+      },
+      "description": "Capabilities a testee must offer (clock, faults, held, ...), else the row is skipped."
+    },
+    "port": {
+      "enum": [
+        "log-store",
+        "lease",
+        "inbox",
+        "blobs",
+        "crypto",
+        "inference",
+        "tools",
+        "messaging",
+        "access",
+        "secrets",
+        "isolation",
+        "node",
+        "hub"
+      ],
+      "description": "What the row talks to: a port (../../schema/ports/<port>.port.json describes its operations), a node wired to four stores, or a hub's HTTP API beside its control channel."
+    },
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fresh": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+          },
+          "description": "Names the runner mints a unique value for, each run."
+        },
+        "values": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+          },
+          "description": "Named templates the steps refer to."
+        },
+        "clock": {
+          "type": "string",
+          "description": "The injected clock's start; the row then requires clock."
+        },
+        "keys": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+          },
+          "description": "X25519 key pairs the runner makes."
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "step": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/call"
+        },
+        {
+          "$ref": "#/$defs/await"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cancel"],
+          "properties": {
+            "cancel": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["feed", "bytes"],
+          "properties": {
+            "feed": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+            },
+            "bytes": true,
+            "end": {
+              "const": "close"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["advance"],
+          "properties": {
+            "advance": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["open"],
+          "properties": {
+            "open": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["race", "answers"],
+          "properties": {
+            "race": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/call"
+              }
+            },
+            "answers": true,
+            "saveAs": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["check", "answer"],
+          "properties": {
+            "check": true,
+            "answer": true
+          }
+        }
+      ]
+    },
+    "call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["call"],
+      "not": {
+        "required": ["answer", "refused"]
+      },
+      "properties": {
+        "call": {
+          "type": "string",
+          "pattern": "^(?:[a-z]+(?:-[a-z]+)*\\.)?[a-z]+(?:-[a-z]+)*$"
+        },
+        "on": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+        },
+        "with": true,
+        "bytes": true,
+        "answer": true,
+        "refused": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[a-z]+(?:-[a-z]+)*$"
+            }
+          }
+        },
+        "saveAs": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+        },
+        "pending": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+        },
+        "signal": {
+          "const": "aborted"
+        },
+        "pages": {
+          "enum": ["all", "follow"]
+        },
+        "elapsed": {
+          "$ref": "#/$defs/elapsed"
+        }
+      }
+    },
+    "await": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["await"],
+      "not": {
+        "required": ["answer", "refused"]
+      },
+      "properties": {
+        "await": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+        },
+        "answer": true,
+        "refused": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[a-z]+(?:-[a-z]+)*$"
+            }
+          }
+        },
+        "within": {
+          "type": "number",
+          "minimum": 0
+        },
+        "saveAs": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+        },
+        "elapsed": {
+          "$ref": "#/$defs/elapsed"
+        }
+      }
+    },
+    "elapsed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "node-step": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/node-call"
+        },
+        {
+          "$ref": "#/$defs/await"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cancel"],
+          "properties": {
+            "cancel": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["advance"],
+          "properties": {
+            "advance": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["check", "answer"],
+          "properties": {
+            "check": true,
+            "answer": true
+          }
+        }
+      ]
+    },
+    "node-call": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/call"
+        },
+        {
+          "properties": {
+            "call": {
+              "pattern": "^(node|faults|log-store|lease|inbox|blobs)\\.[a-z]+(?:-[a-z]+)*$"
+            }
+          },
+          "not": {
+            "required": ["pages"]
+          }
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "port": {
+          "enum": [
+            "log-store",
+            "lease",
+            "inbox",
+            "blobs",
+            "crypto",
+            "inference",
+            "tools",
+            "messaging",
+            "access",
+            "secrets",
+            "isolation"
+          ]
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/step",
+            "not": {
+              "required": ["call"],
+              "properties": {
+                "call": {
+                  "pattern": "\\."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "port": {
+          "const": "node"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/node-step"
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "port": {
+          "const": "hub"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/step",
+            "not": {
+              "required": ["call"],
+              "properties": {
+                "call": {
+                  "pattern": "\\."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

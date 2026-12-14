@@ -1,0 +1,118 @@
+---
+title: Lease
+description: Gives a run to one executor at a time, so that two executors never write the same log.
+---
+
+The lease gives a [run](/docs/state) to one executor for a limited time. It keeps two executors from writing one run at once, and it lets a second executor take over when the first stops. The executor calls it, and the hub calls it to start a run and to find runs that were left unfinished.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+|                            | Interchange                                                                                    | Corbits Core                                               |
+| -------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Who gets the work          | The hub allocates an agent to a sidecar (`sidecarAllocation` row in `@intx/db`).               | Any executor claims a run through the lease port.          |
+| How the work is handed out | The hub pushes an `agent.deploy` frame to the sidecar over a WebSocket (`@intx/hub-sessions`). | A worker calls `lease.acquire`, over HTTP through the hub. |
+| What stops a stale writer  | The allocation's `generation` fences the sidecar.                                              | The lease token fences each append to the log store.       |
+
+</Accordion>
+</Accordions>
+
+## Shape
+
+```ts
+interface Lease {
+  acquire(req: AcquireRequest, signal?): Promise<AcquireResult>;
+  renew(req: RenewRequest, signal?): Promise<RenewResult>;
+  release(req: ReleaseRequest, signal?): Promise<void>;
+  abandoned(req: AbandonedRequest, signal?): Promise<RunId[]>;
+}
+type AcquireRequest = { runId; executorId; ttlMs: number };
+type AcquireResult =
+  | { ok: true; leaseToken: LeaseToken; expiresAt: IsoTime }
+  | { ok: false; heldBy: ExecutorId }
+  | { ok: false; retired: true };
+type RenewRequest = { runId; leaseToken; ttlMs };
+type RenewResult = { ok: true; expiresAt } | { ok: false; error: "LeaseLost" };
+type ReleaseRequest = {
+  runId;
+  leaseToken;
+  unfinished?: boolean;
+  retire?: boolean;
+};
+type AbandonedRequest = { limit: number };
+```
+
+```text title="HTTP binding"
+POST /ports/lease/acquire      AcquireRequest   → AcquireResult
+POST /ports/lease/renew        RenewRequest     → RenewResult
+POST /ports/lease/release      ReleaseRequest   → 204
+```
+
+## Principles
+
+**One executor holds a run.** While a lease is held, every other executor that asks for the run is told who holds it. The holder renews the lease while it works and releases it when it stops.
+
+**A lease expires, so work is never stuck.** An executor that crashes cannot release anything. Its lease runs out, and the next executor to ask is given the run.
+
+**Each holder gets a greater token.** A lease alone cannot stop an executor that stalled and does not know its lease ran out. So every `acquire` returns a token greater than the last, and the [log store](/docs/ports/log-store) refuses an append with an older token. The lease hands out tokens, and the log store enforces them.
+
+```mermaid
+sequenceDiagram
+  participant A as executor A
+  participant B as executor B
+  participant L as lease
+  participant S as log store
+  A->>L: acquire(runId, ttlMs)
+  L-->>A: leaseToken "1"
+  A->>S: append(events: [], leaseToken "1")
+  A->>S: append(events, expectedSeq, "1")
+  Note over A: A stalls and its lease expires
+  B->>L: acquire(runId, ttlMs)
+  L-->>B: leaseToken "2"
+  B->>S: append(events: [], leaseToken "2")
+  A->>S: append(events, expectedSeq, "1")
+  S-->>A: LeaseLost
+  A->>L: renew("1")
+  L-->>A: LeaseLost
+```
+
+**Unfinished work can be found.** A lease is abandoned when its holder left work for the next one: it was released with `unfinished`, or it expired without a release. The hub asks the lease for abandoned runs, so it does not have to visit every log.
+
+**A run id is used once.** When a node deletes a run, it retires the run's lease. Every later `acquire` of that id answers `retired`, which is how a node knows the id was used.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Rules for an adapter">
+
+- A held lease excludes every other executor until it expires or is released.
+- Tokens are strictly increasing per run. `compareLeaseTokens(a, b)` puts the shorter token first, then compares code units, so unpadded decimal counters compare numerically.
+- An expired lease hands over with a greater token.
+- Renew after expiry, or with a superseded token, fails with `LeaseLost`.
+- Release is idempotent. A stale release frees nothing.
+- `abandoned` lists the abandoned runs, the longest abandoned first, at most `limit`. A run stays listed until the next `acquire`.
+- After `acquire`, the executor sends a fencing append to the log store. The log store, not the lease, refuses the older token.
+- Only the holder's release retires a lease. A retired lease is never listed as abandoned, and it stays retired for the life of the store, so the store keeps a row for every run it ever leased.
+
+</Accordion>
+</Accordions>
+
+## Failures
+
+`renew` answers `LeaseLost`. An aborted call rejects with an `AbortError`.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Example adapters and conformance">
+
+| Adapter          | Backing                                                | In Interchange                                          |
+| ---------------- | ------------------------------------------------------ | ------------------------------------------------------- |
+| Memory           | a map in this process                                  | none                                                    |
+| Files            | `<dir>/<runId>/lease.json` under an `O_EXCL` lock file | none                                                    |
+| SQLite           | a `leases` table, one IMMEDIATE transaction            | none                                                    |
+| Postgres         | a `leases` table, one conditional upsert               | `@intx/hub-sessions` with the `sidecarAllocation` table |
+| Remote           | a hub's operations, through `createRemotePorts`        | none                                                    |
+| etcd             | a lease, with the revision as token                    | none                                                    |
+| Apache ZooKeeper | an ephemeral node, with the zxid as token              | none                                                    |
+
+15 cases in `leaseCases`: `expiresAt` is an `IsoTime`, mutual exclusion, concurrent acquires, runs independent, handover with a greater token, renew rules, idempotent release, abandoned leases, retired leases, and abort.
+
+</Accordion>
+</Accordions>

@@ -1,0 +1,11 @@
+{
+  "id": "no-log-is-idle",
+  "rule": "a run with no log is idle at head 0: nothing is decided or written and no lease taken",
+  "rules": ["exec.cycle.no-log"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [],
+  "director": { "ref": "d", "hash": "h1", "decisions": [] },
+  "executors": { "a": {} },
+  "steps": [{ "run": "a", "result": { "status": "idle", "head": 0 } }],
+  "expect": { "log": [], "releases": [] }
+}

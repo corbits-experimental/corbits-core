@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "executor-access.schema.json",
+  "title": "hub/executor-access.jsonl: the executor door's verdict on a call",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["credential", "call", "facts"],
+      "properties": {
+        "credential": {
+          "type": "object"
+        },
+        "call": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operation"],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "body": true
+          }
+        },
+        "facts": {
+          "type": "object"
+        },
+        "during": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "credential": {
+              "type": "object"
+            },
+            "facts": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "answer": {
+      "anyOf": [
+        {
+          "const": "accepted"
+        },
+        {
+          "$ref": "row.schema.json#/$defs/refusal"
+        }
+      ]
+    }
+  }
+}

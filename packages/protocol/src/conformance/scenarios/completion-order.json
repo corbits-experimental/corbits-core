@@ -1,0 +1,200 @@
+{
+  "id": "completion-order",
+  "rule": "the intents of one batch are called in their log order once it is appended and settle concurrently: their outcomes are appended in the order the calls settle, each decided in its own batch",
+  "rules": [
+    "scenario.call.held",
+    "exec.decide.per-cause",
+    "exec.dispatch.order"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": { "type": "started" },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "inference",
+            "op": "complete",
+            "input": {
+              "source": { "sourceId": "s" },
+              "turns": [],
+              "tools": []
+            },
+            "intentId": "slow"
+          },
+          {
+            "type": "issue",
+            "port": "tools",
+            "op": "list",
+            "input": {},
+            "intentId": "fast"
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": { "data": { "intentId": "fast" } }
+        },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "checkpoint",
+              "data": { "message": "fast done" }
+            }
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": { "data": { "intentId": "slow" } }
+        },
+        "commands": [{ "type": "complete" }]
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "calls": {
+    "slow": {
+      "answer": {
+        "ok": true,
+        "output": {
+          "turn": {
+            "role": "assistant",
+            "content": [],
+            "at": "2026-01-01T00:00:00.000Z"
+          },
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "thinking": 0
+          },
+          "stopReason": "end"
+        }
+      },
+      "held": true
+    },
+    "fast": {
+      "answer": { "ok": true, "output": { "tools": [] } },
+      "held": true
+    }
+  },
+  "steps": [
+    { "run": "a", "result": { "status": "done", "head": 8 } },
+    { "answer": "fast" },
+    { "answer": "slow" }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "intent.inference.complete",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": {
+          "intentId": "slow",
+          "input": { "source": { "sourceId": "s" }, "turns": [], "tools": [] }
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "intent.tools.list",
+        "actor": { "executorId": "a", "lease": 2 },
+        "data": { "intentId": "fast", "input": {} }
+      },
+      {
+        "seq": 5,
+        "kind": "outcome.tools.list",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 4,
+        "data": {
+          "intentId": "fast",
+          "result": { "ok": true, "output": { "tools": [] } }
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "checkpoint",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 5,
+        "data": { "message": "fast done" }
+      },
+      {
+        "seq": 7,
+        "kind": "outcome.inference.complete",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 3,
+        "data": {
+          "intentId": "slow",
+          "result": {
+            "ok": true,
+            "output": {
+              "turn": {
+                "role": "assistant",
+                "content": [],
+                "at": "2026-01-01T00:00:00.000Z"
+              },
+              "usage": {
+                "input": 1,
+                "output": 1,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "thinking": 0
+              },
+              "stopReason": "end"
+            }
+          }
+        }
+      },
+      {
+        "seq": 8,
+        "kind": "run.completed",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 7,
+        "data": {}
+      }
+    ],
+    "calls": [
+      {
+        "executor": "a",
+        "port": "inference",
+        "op": "complete",
+        "intentId": "slow",
+        "input": { "source": { "sourceId": "s" }, "tools": [], "turns": [] },
+        "aborted": false
+      },
+      {
+        "executor": "a",
+        "port": "tools",
+        "op": "list",
+        "intentId": "fast",
+        "input": {},
+        "aborted": false
+      }
+    ]
+  }
+}

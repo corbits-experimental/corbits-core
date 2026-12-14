@@ -1,0 +1,89 @@
+{
+  "id": "recover-stop-after-end",
+  "rule": "a sidecar's stop in flight in a run that has ended is called again on recovery, and not aborted",
+  "rules": ["ending.sidecars.called", "exec.recover.ended.stop"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": { "executorId": "x", "lease": 2 },
+      "cause": 1,
+      "data": { "directorRef": "d", "directorHash": "h1" }
+    },
+    {
+      "seq": 3,
+      "kind": "intent.isolation.start",
+      "actor": { "executorId": "x", "lease": 2 },
+      "data": { "intentId": "a", "input": { "spec": {} } }
+    },
+    {
+      "seq": 4,
+      "kind": "outcome.isolation.start",
+      "actor": { "executorId": "x", "lease": 2 },
+      "cause": 3,
+      "data": {
+        "intentId": "a",
+        "result": {
+          "ok": true,
+          "output": { "sidecarId": "sc-1", "publicKey": "pk-1" }
+        }
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "run.completed",
+      "actor": { "executorId": "x", "lease": 2 },
+      "cause": 4,
+      "data": {}
+    },
+    {
+      "seq": 6,
+      "kind": "intent.isolation.stop",
+      "actor": { "executorId": "x", "lease": 2 },
+      "data": {
+        "intentId": "stop-f85ebc18b5f21031",
+        "input": { "sidecarId": "sc-1" }
+      }
+    }
+  ],
+  "director": { "ref": "d", "hash": "h1", "decisions": [] },
+  "executors": { "a": {} },
+  "calls": {
+    "stop-f85ebc18b5f21031": { "answer": { "ok": true, "output": {} } }
+  },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 7 } }],
+  "expect": {
+    "log": [
+      {
+        "seq": 7,
+        "kind": "outcome.isolation.stop",
+        "actor": { "executorId": "a", "lease": 3 },
+        "cause": 6,
+        "data": {
+          "intentId": "stop-f85ebc18b5f21031",
+          "result": { "ok": true, "output": {} }
+        }
+      }
+    ],
+    "calls": [
+      {
+        "executor": "a",
+        "port": "isolation",
+        "op": "stop",
+        "intentId": "stop-f85ebc18b5f21031",
+        "input": { "sidecarId": "sc-1" },
+        "aborted": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,107 @@
+---
+title: Messaging
+description: Sends a message out of an agent or a workflow. Received messages reach it through the inbox.
+---
+
+The messaging port sends one message and returns a receipt. The executor calls it when a director asks.
+
+Receiving is not an operation of the port. An adapter's receiver turns each message that arrives into an `input.message` and puts it in the [inbox](/docs/ports/inbox) of the [run](/docs/state) it is for.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+|                         | Interchange                                                                                              | Corbits Core                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| What the port does      | It is a mail client: send, mailboxes, search, flags and `watch` (`MessageTransport`).                    | It has one operation, `send`.                                    |
+| Kinds of message        | Every outgoing message has a type, such as `approval.request` or `payment.required` (`InterchangeType`). | Message kinds are an [extension](/docs/extensions/messaging).    |
+| How an agent reads mail | It watches its `INBOX` (`@intx/harness`).                                                                | An adapter's receiver pushes `input.message` to the run's inbox. |
+
+</Accordion>
+</Accordions>
+
+## Shape
+
+| op               | issued and port input          | output and recorded        | idempotent |
+| ---------------- | ------------------------------ | -------------------------- | ---------- |
+| `messaging.send` | `{ message: OutboundMessage }` | `{ receipt: SendReceipt }` | no         |
+
+```ts
+type Messaging = DrivenPort<"messaging">;
+
+type Attachment = BlobDescriptor & { name: string };
+type SendReceipt = { messageId: string; status: "delivered" | "queued" };
+```
+
+**`OutboundMessage`**:
+
+| field            | type               | meaning                                 |
+| ---------------- | ------------------ | --------------------------------------- |
+| `to`             | string \| string[] | its recipients                          |
+| `cc?`            | string \| string[] | copied recipients                       |
+| `replyTo?`       | string             | where replies go when not to the sender |
+| `subject?`       | string             | its subject                             |
+| `content?`       | string             | its text                                |
+| `payload?`       | object             | structured content                      |
+| `attachments?`   | `Attachment[]`     | attached files                          |
+| `inReplyTo?`     | message id         | the message it answers                  |
+| `references?`    | message id[]       | the thread it belongs to                |
+| `correlationId?` | string             | an id a reply will carry back           |
+
+**`InboundMessage`**, the data of `input.message`:
+
+| field            | type           | meaning                                                |
+| ---------------- | -------------- | ------------------------------------------------------ |
+| `messageId?`     | message id     | the channel's id for it                                |
+| `from?`          | string         | the sender                                             |
+| `to?`            | string[]       | its recipients, where the channel has them             |
+| `cc?`            | string[]       | copied recipients                                      |
+| `replyTo?`       | string         | where replies go when not to the sender                |
+| `subject?`       | string         | its subject                                            |
+| `date?`          | string         | the date the sender gave it, as the channel carried it |
+| `content?`       | string         | its text                                               |
+| `payload?`       | object         | structured content                                     |
+| `attachments?`   | `Attachment[]` | attached files                                         |
+| `inReplyTo?`     | message id     | the message it answers                                 |
+| `references?`    | message id[]   | the thread it belongs to, oldest first                 |
+| `correlationId?` | string         | an id the sender set to tie it to a conversation       |
+
+## Principles
+
+**Sending is a port call, and receiving is an input.** A send is something the director asked for, so it is recorded as an intent and its outcome. A message that arrives was not asked for, so it enters like anything else from outside the run, as an input. The port needs no mailbox, search or watch.
+
+**A message arrives once.** The receiver derives the input's id from the message's id, so a message the channel delivers twice is recorded once.
+
+**A message continues a run and never starts one.**
+
+**One message shape for every channel.** Mail, HTTP and chat adapters all send an `OutboundMessage` and deliver an `InboundMessage`, so a director does not depend on the channel.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Rules for an adapter">
+
+- Message ids (`messageId`, `inReplyTo`, `references`) are bare: no angle brackets or white space. An adapter that frames them removes the framing on the way in and adds it on the way out.
+- An attachment is a [blob descriptor](/docs/ports/blobs#bytes) with a `name`. A receiver puts each attachment's bytes into the run, and `send` reads them from it.
+- The `inputId` of a received message is `message-` plus its `messageId`, or a SHA-256 of the body when it has none.
+- `messaging.send` is not idempotent.
+
+</Accordion>
+</Accordions>
+
+## Failures
+
+`invalid-request`, `rate-limited`, `provider-error`, `aborted`.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Example adapters and conformance">
+
+| Adapter | Backing                                                            | In Interchange                                 |
+| ------- | ------------------------------------------------------------------ | ---------------------------------------------- |
+| Memory  | keeps what it sent in `sent`, for tests                            | `@intx/mail-memory`                            |
+| HTTP    | POSTs JSON to a URL or webhook, `receive(req)` pushes to the inbox | none                                           |
+| Mail    | SMTP send, MIME parse, optional IMAP polling, `receive(rawMime)`   | `@intx/harness`, `@intx/mailbox`, `@intx/mime` |
+| Matrix  | Matrix rooms                                                       | none                                           |
+| XMPP    | XMPP messages                                                      | none                                           |
+
+2 cases in `messagingCases`: `send` returns a receipt with a bare message id, and abort.
+
+</Accordion>
+</Accordions>

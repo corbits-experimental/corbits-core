@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reads-readers.schema.json",
+  "title": "reads/readers.jsonl: one reader over a run's state, its log or its tree; null where the reader answers nothing",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run", "reader"],
+      "properties": {
+        "run": {
+          "$ref": "row.schema.json#/$defs/transitionGiven"
+        },
+        "reader": {
+          "enum": [
+            "answers",
+            "childrenToLookUp",
+            "isTerminal",
+            "lastReply",
+            "openGates",
+            "parentOf",
+            "spawnOrder",
+            "toolResults",
+            "totalUsage",
+            "treeUsage"
+          ]
+        },
+        "tree": {
+          "type": "array",
+          "items": {
+            "$ref": "row.schema.json#/$defs/transitionGiven"
+          }
+        }
+      }
+    },
+    "answer": true
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "inputs-answer.schema.json",
+  "title": "inputs/answer.jsonl: the input.answer for an answer to a gate of a run, answerInput",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gateId", "answer", "inputId"],
+      "properties": {
+        "run": {
+          "$ref": "row.schema.json#/$defs/transitionGiven"
+        },
+        "gateId": {
+          "type": "string"
+        },
+        "answer": true,
+        "inputId": {
+          "type": "string"
+        }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["input"],
+          "properties": {
+            "input": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "$ref": "row.schema.json#/$defs/refusal"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,225 @@
+{
+  "id": "unsigned-causes",
+  "rule": "a director decides on a signed message, signal, answer and cancel without their sigs, which the log keeps",
+  "rules": ["input.handed.no-sigs", "scenario.compare.exact-matcher"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": { "type": "started" },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "gate.opened",
+              "data": { "gateId": "g1", "type": "approval", "request": {} }
+            }
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "$exact": {
+                "inputId": "m1",
+                "message": { "content": "hi" },
+                "principal": "party"
+              }
+            }
+          }
+        },
+        "commands": []
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "$exact": {
+                "inputId": "s1",
+                "signalName": "go",
+                "signalId": "s1",
+                "payload": null,
+                "principal": "party"
+              }
+            }
+          }
+        },
+        "commands": []
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "$exact": {
+                "inputId": "a1",
+                "gateId": "g1",
+                "answer": { "decision": "approved", "principal": "party" }
+              }
+            }
+          }
+        },
+        "commands": []
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "$exact": {
+                "inputId": "c1",
+                "reason": "stop",
+                "origin": "operator"
+              }
+            }
+          }
+        },
+        "commands": []
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "steps": [
+    { "run": "a", "result": { "status": "idle", "head": 3 } },
+    {
+      "push": {
+        "kind": "input.message",
+        "data": {
+          "inputId": "m1",
+          "message": { "content": "hi" },
+          "principal": "party",
+          "sigs": [{ "key": "ed25519-party", "sig": "signed" }]
+        }
+      }
+    },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "s1",
+          "signalName": "go",
+          "signalId": "s1",
+          "payload": null,
+          "principal": "party",
+          "sigs": [{ "key": "ed25519-party", "sig": "signed" }]
+        }
+      }
+    },
+    {
+      "push": {
+        "kind": "input.answer",
+        "data": {
+          "inputId": "a1",
+          "gateId": "g1",
+          "answer": {
+            "decision": "approved",
+            "principal": "party",
+            "sigs": [{ "key": "ed25519-party", "sig": "signed" }]
+          }
+        }
+      }
+    },
+    {
+      "push": {
+        "kind": "input.cancel",
+        "data": {
+          "inputId": "c1",
+          "reason": "stop",
+          "origin": "operator",
+          "sigs": [{ "key": "ed25519-party", "sig": "signed" }]
+        }
+      }
+    },
+    { "run": "a", "result": { "status": "done", "head": 8 } }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "gate.opened",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "gateId": "g1", "type": "approval", "request": {} }
+      },
+      {
+        "seq": 4,
+        "kind": "input.message",
+        "actor": { "executorId": "a", "lease": 3 },
+        "data": {
+          "inputId": "m1",
+          "message": { "content": "hi" },
+          "principal": "party",
+          "sigs": [{ "key": "ed25519-party", "sig": "signed" }]
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "input.signal",
+        "actor": { "executorId": "a", "lease": 3 },
+        "data": {
+          "inputId": "s1",
+          "signalName": "go",
+          "signalId": "s1",
+          "payload": null,
+          "principal": "party",
+          "sigs": [{ "key": "ed25519-party", "sig": "signed" }]
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "input.answer",
+        "actor": { "executorId": "a", "lease": 3 },
+        "data": {
+          "inputId": "a1",
+          "gateId": "g1",
+          "answer": {
+            "decision": "approved",
+            "principal": "party",
+            "sigs": [{ "key": "ed25519-party", "sig": "signed" }]
+          }
+        }
+      },
+      {
+        "seq": 7,
+        "kind": "input.cancel",
+        "actor": { "executorId": "a", "lease": 3 },
+        "data": {
+          "inputId": "c1",
+          "reason": "stop",
+          "origin": "operator",
+          "sigs": [{ "key": "ed25519-party", "sig": "signed" }]
+        }
+      },
+      {
+        "seq": 8,
+        "kind": "run.cancelled",
+        "actor": { "executorId": "a", "lease": 3 },
+        "cause": 7,
+        "data": {}
+      }
+    ]
+  }
+}

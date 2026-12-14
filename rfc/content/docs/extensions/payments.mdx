@@ -1,0 +1,67 @@
+---
+title: Payments
+description: Offerings, payments and wallets as an extension.
+---
+
+An agent that uses a paid tool has to wait until someone pays, and then go on with the receipt. Core already has a way to wait for something from outside: a [gate](/docs/state/gates). A payment is built on it, and Core gains no payment concepts.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Payments in Interchange">
+
+Interchange has offerings, payments and wallets in its core.
+
+| Part     | Shape                                                                    |
+| -------- | ------------------------------------------------------------------------ |
+| Wallet   | `backendType`: `crypto`, `fiat` or `credits`, `currency`, `balance`      |
+| Offering | `agentId`, `name`, `pricing` (`base`, `methods`, `negotiable`, `bounds`) |
+| Messages | `offering.*`, `payment.required`, `payment.receipt`, `payment.verified`  |
+| Gates    | `payment`, `budget`                                                      |
+
+</Accordion>
+</Accordions>
+
+## A payment is an answer gate
+
+A paid tool does not return a result. It returns `pending`, with a request that says what must be paid. The director opens an answer gate, and the [run](/docs/state) waits. A payment service outside the run answers the gate with the receipt, and the receipt becomes the tool's result.
+
+```mermaid
+sequenceDiagram
+  participant M as Model
+  participant T as Paid tool
+  participant X as Run
+  participant P as Payment service (extension)
+  M->>T: call
+  T->>X: pending, request kind payments.required
+  X->>X: gate.opened (answer)
+  P->>X: input.answer, content is the receipt
+  X->>M: receipt as the tool result
+```
+
+The request carries `kind: "payments.required"`, so that whoever shows open gates can tell a payment from other requests.
+
+## A settlement that must be on record
+
+The gate above is for a paid tool that only needs a receipt to continue. A settlement that must be a fact in the log is different: it is an input of the payments [module](/docs/extensions/modules), `input.payments:settled`.
+
+The payment service's own event id is the input's id. The log takes each input id once, so a settlement that the service delivers twice is recorded once.
+
+## Budgets, offerings and wallets
+
+- **A budget** is an [`access`](/docs/ports/access) adapter that answers `ask` when a call would go over a limit. The director then opens an approval gate.
+- **An offering** is data the payment service owns. A tool's `description` may quote it.
+- **A wallet** is data the payment service owns. Core never holds a balance.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Mapping of Interchange payments to Core">
+
+| Interchange                         | On Core                                                             |
+| ----------------------------------- | ------------------------------------------------------------------- |
+| `payment` gate                      | Answer gate with `request.kind = "payments.required"`.              |
+| `payment.receipt`                   | `GateAnswer.content`. It is in the log.                             |
+| A settlement that must be on record | `input.payments:settled`, an input of the payments module.          |
+| `budget` gate                       | An `access` adapter that answers `ask` above a limit.               |
+| Offering                            | Data the payment service owns. A tool's `description` may quote it. |
+| Wallet                              | Data the payment service owns. Core never holds a balance.          |
+
+</Accordion>
+</Accordions>

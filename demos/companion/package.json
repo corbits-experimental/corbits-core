@@ -1,0 +1,26 @@
+{
+  "name": "@corbits-experimental/core-demo-companion",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@corbits-experimental/core": "workspace:*",
+    "@corbits-experimental/core-adapter-access-static": "workspace:*",
+    "@corbits-experimental/core-adapter-blobs-sqlite": "workspace:*",
+    "@corbits-experimental/core-adapter-inbox-sqlite": "workspace:*",
+    "@corbits-experimental/core-adapter-inference-anthropic": "workspace:*",
+    "@corbits-experimental/core-adapter-inference-scripted": "workspace:*",
+    "@corbits-experimental/core-adapter-kit": "workspace:*",
+    "@corbits-experimental/core-adapter-lease-sqlite": "workspace:*",
+    "@corbits-experimental/core-adapter-log-store-sqlite": "workspace:*",
+    "@corbits-experimental/core-client": "workspace:*",
+    "@corbits-experimental/core-executor": "workspace:*",
+    "@corbits-experimental/core-hub": "workspace:*",
+    "@corbits-experimental/core-protocol": "workspace:*",
+    "@corbits-experimental/core-worker": "workspace:*",
+    "arktype": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  }
+}

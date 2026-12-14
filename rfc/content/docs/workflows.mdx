@@ -1,0 +1,302 @@
+---
+title: Workflows and code
+description: A workflow is steps written as data. Code enters it as a function, in TypeScript or as WebAssembly from another language.
+---
+
+An agent works out what to do as it goes: it asks a model, and the model's answer decides the next move. Much work is not like that. Taking an order always means checking it, charging for it, waiting for the payment and sending a receipt, in that order.
+
+A workflow is for work whose steps are known before it starts. It is a [director](/docs/directors), like an agent, but its decisions are laid out in advance as a list of steps.
+
+Those steps are written as data, not as code. Each step says what it does, what it reads and which steps it comes after. Because a workflow is data, Core can check it before it runs, store it as a document, and record in the log which steps ran and which did not.
+
+Some work between steps does need code, such as validating an order or choosing between two paths. That code is a function inside a step. A function is usually TypeScript, and MAY be written in another language and compiled to WebAssembly.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+| Interchange                                                                                                                                             | Corbits Core                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| A workflow is steps written as data (`@intx/workflow`): `step`, `action`, `map`, `gate`, `loop`, `awaitSignal`, `sleep`, `childWorkflow`, `escalation`. | Kept, and each is renamed after what it calls: `run`, `tool`, `call`, `send`, `compute`, `map`, `loop`, `race`, `receive`, `wait`. |
+| No step holds code. A `step` holds an agent.                                                                                                            | `compute` holds a function.                                                                                                        |
+| `gate` chooses between two steps with `when`, `then` and `else`.                                                                                        | Any step takes a `when`. A branch is one `when` on the first step of each arm. `race` takes the first of several steps to end.     |
+| The step where two arms meet still runs.                                                                                                                | Kept. A step that comes after several steps runs when at least one of them completed.                                              |
+| The steps after the arm not taken are completed with a placeholder output, `{ skipped: true, gateId, branch }`.                                         | A step that does not run is recorded as `step.skipped`. It has no output.                                                          |
+| Selectors are `from`, `project`, `merge` and `literal`.                                                                                                 | `project` is removed. `object`, `list`, `firstOf` and `equals` are added. Each has a helper function.                              |
+| A workflow is TypeScript.                                                                                                                               | A workflow MAY also be a JSON document. A function MAY be WebAssembly. Both give the same hash as the TypeScript definition.       |
+
+</Accordion>
+</Accordions>
+
+## The simplest workflow
+
+```ts
+const review = defineWorkflow({
+  id: "review",
+  steps: {
+    draft: run(writer),
+    count: compute((text: string) => text.split(/\s+/).length, {
+      after: ["draft"],
+    }),
+    judge: run(critic, { after: ["count"] }),
+  },
+});
+```
+
+This workflow has three steps. Each is one line: the step's id, then what the step does.
+
+- `draft` runs an agent, `writer`.
+- `count` runs a function that counts words.
+- `judge` runs a second agent, `critic`.
+
+Every step produces an output, and a later step can read it as its input. `after` says which step comes first. `count` comes after `draft`, so it receives the text of the draft, and `judge` comes after `count`. `draft` comes after nothing, so it receives the value the workflow was started with.
+
+The rest of this page builds on these three ideas: a step does one thing, it reads an input, and it comes after other steps.
+
+## What a step can do
+
+There are ten kinds of step. The first workflow used two of them, `run` and `compute`.
+
+| Step      | What it does                                                                                                                            |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `run`     | Starts an agent or another workflow, and waits for it to end.                                                                           |
+| `tool`    | Calls a tool.                                                                                                                           |
+| `compute` | Runs a function on its input.                                                                                                           |
+| `map`     | Runs one step for each item of a list.                                                                                                  |
+| `loop`    | Runs an agent or a workflow again and again, while a function says to go on.                                                            |
+| `race`    | Starts several steps and takes the first to end.                                                                                        |
+| `wait`    | Waits for a time.                                                                                                                       |
+| `send`    | Sends a message, such as an email, through the [messaging port](/docs/ports/messaging).                                                 |
+| `call`    | Asks an extension to do something outside, such as charge a card. The extension offers it through a [module](/docs/extensions/modules). |
+| `receive` | Waits for something an extension reports from outside, such as a payment that settled.                                                  |
+
+## What a step reads
+
+In the first workflow, each step read the whole output of the step before it. Most workflows need more than that: one field of an earlier output, or values from two steps at once.
+
+A step says what it reads with a selector, in its `input`. A selector is a small piece of data that says where a value comes from.
+
+| Selector  | Reads                                                      |
+| --------- | ---------------------------------------------------------- |
+| `from`    | A path: `input.cents` or `steps.charge.output.chargeId`.   |
+| `literal` | A fixed value.                                             |
+| `merge`   | Several objects as one. Later fields replace earlier ones. |
+| `object`  | An object built from named selectors.                      |
+| `list`    | A list built from selectors.                               |
+| `firstOf` | The first of several selectors that has a value.           |
+| `equals`  | Whether two selectors read the same JSON.                  |
+
+For example, `input: from("steps.charge.output.chargeId")` gives a step the `chargeId` field of what the `charge` step produced.
+
+Selectors fetch values and put them together, and nothing more. Arithmetic, a comparison or any other work on a value is a function in a `compute` step. `equals` is the one exception, so that a workflow with no code can still branch on an agent's reply.
+
+Reading also sets the order. A step always comes after the steps it reads, so `after` is needed only to put a step behind one it does not read. Steps that are ready together start in the order of their ids, so the order they are written in changes nothing.
+
+A workflow has an output of its own, which is every step's output by step id. A workflow that wants something else gives an `output` selector.
+
+### Declaring shapes
+
+The shape of a value is which fields it has and of what type. Declaring one is optional, and it lets Core catch a wrong value where it appears.
+
+- A workflow `accepts` a shape. A run started with a value that does not fit fails at once.
+- A step `returns` a shape. An output that does not fit fails the step.
+
+## Which steps run
+
+Not every step runs every time. A small refund is paid at once and a large one goes to a reviewer, so one of those two steps runs and the other does not. A step that does not run is **skipped**.
+
+A step is skipped on purpose with `when`, a selector that reads `true` or `false`. On `false`, the step is skipped.
+
+```ts
+const arm = (name: string) => equals(from("steps.route.output"), literal(name));
+
+const refunds = defineWorkflow({
+  id: "refunds",
+  steps: {
+    route: compute((claim: { amount: number }) =>
+      claim.amount <= 50 ? "pay" : "review",
+    ),
+    pay: tool("refund", { input: from("input"), when: arm("pay") }),
+    review: run(reviewer, { input: from("input"), when: arm("review") }),
+    reply: send("customer@example.com", {
+      input: firstOf(from("steps.pay.output"), from("steps.review.output")),
+    }),
+  },
+});
+```
+
+Here `route` answers `"pay"` or `"review"`. The `pay` and `review` steps each have a `when` that compares that answer with their own name, so exactly one of them runs. The two alternatives are the arms of a branch.
+
+**A skip carries forward.** A step that reads the output of a skipped step has nothing to read, so it is skipped too, and so is the step after it. One `when` on the first step of an arm therefore skips the whole arm.
+
+**Arms meet again with `firstOf`.** `reply` reads whichever of `pay` and `review` produced an output, so it runs whichever arm was taken.
+
+The full rule is this. A step waits until every step it comes after has ended. It is then skipped when one of these holds, and runs otherwise:
+
+1. Something it reads has no value.
+2. A step that it comes after without reading has failed.
+3. None of the steps it comes after completed.
+
+Two things make skipping safe:
+
+- **A skip is recorded.** The log gets a `step.skipped` event with the step that caused it. Every step of a finished workflow has an event, so a reader of the log sees which steps ran, which were skipped, and why.
+- **No step starts with an input that is missing.**
+
+<Callout type="warn" title="A step the workflow needs belongs in its output">
+  A workflow can complete with a step skipped, and then only the log says so. A
+  workflow whose `output` reads a step fails when that step did not run. A
+  workflow SHOULD read every step it needs in its `output`.
+</Callout>
+
+## When a step fails
+
+A step can fail: a tool returns an error, an agent gives up, or a deadline passes. A workflow handles that in three stages.
+
+**First, the step is tried again.** A `run`, `tool`, `call` or `send` step takes a `retry`, which says how many attempts to make and how long to wait between them. Any step but a race can also take `timeoutMs`, a deadline, and an attempt that passes it has failed.
+
+**When the attempts are used up, the step has failed for good,** and the workflow fails with it.
+
+**Unless the step says where its failure goes.** It points to another step of the workflow, in one of two ways, never both:
+
+| Field        | It is    | What happens                                                                               |
+| ------------ | -------- | ------------------------------------------------------------------------------------------ |
+| `onFailure`  | Recovery | The step it points to stands in for the failed one. The workflow goes on and can complete. |
+| `compensate` | Cleanup  | The step it points to runs, and the workflow still fails with the failed step's own error. |
+
+The step that takes over can read the failed step's error, at `steps.<id>.error`. It runs only when a failure is sent to it, and is skipped otherwise.
+
+## A race
+
+Sometimes a workflow has to wait for whichever of several things happens first, such as an editor's approval or a day passing with no answer. That is a `race`. The steps inside it are its racers.
+
+```ts
+answer: race({
+  approved: tool("ask_editor"),
+  expired: wait({ forMs: 86_400_000 }),
+}),
+publish: tool("publish", {
+  input: from("input"),
+  when: equals(from("steps.answer.output.winner"), literal("approved")),
+}),
+```
+
+Here `answer` starts both racers. Its output is `{ winner, output }`, where `winner` is the id of the racer that ended first. `publish` then uses a `when`, as in a branch, to run only if the editor won.
+
+When one racer wins, the others are stopped, and the log records that with the winner's id. A racer that fails for good fails the race.
+
+Because the losers are stopped, a racer has to be a step that can be stopped: a `run`, `tool`, `receive`, `loop` or `wait`. A `call` or a `send` is refused, because neither can be taken back.
+
+<Callout type="warn" title="A tool that lost a race may still have acted">
+  Stopping a tool does not undo what it already did. A race SHOULD hold only
+  tools that ask a person.
+</Callout>
+
+## What is checked before anything runs
+
+A workflow is data, so Core can read all of it before any step runs. `defineWorkflow` refuses a workflow that has a mistake it can prove:
+
+- **A path to a field that does not exist.** A path is checked against the shape declared for the value it reads. The refusal says which step and lists the real fields.
+- **A path to a field that may be absent**, such as an optional one, read outside `firstOf`.
+- **A step that can never run**, such as one that reads both arms of a branch outside `firstOf`.
+- **An `output` that may have no value.**
+- **A step's error read where that step sends its failure nowhere.**
+- **Steps that wait on each other in a cycle.**
+
+The check finds only what the definition proves. A value with no declared shape is not checked, and a path into it that leads nowhere fails the step when it runs.
+
+## Code in a workflow
+
+So far, code has appeared in one place: the function in a `compute` step. This section says what such a function may do, and where code that does more belongs.
+
+The rule is that a function decides and never acts.
+
+| The code                                             | Is                           | Runs                                                  | The log records         |
+| ---------------------------------------------------- | ---------------------------- | ----------------------------------------------------- | ----------------------- |
+| Decides: compares, validates, shapes, chooses an arm | A function                   | Inside the director, on the step's input              | The step's output       |
+| Acts: calls a service, reads the clock or a secret   | A tool or a module operation | Through a [port](/docs/ports), called by the executor | The call and its result |
+
+A function is pure. It is given a value and returns JSON, and it reads no clock, no network and no stored state.
+
+The reason is what happens to its answer. The answer is written to the log once and read from there afterwards, and the function is never run again for it. So when a new version of a workflow is deployed, the runs already under way go on from their recorded answers, and the new code is never asked to reproduce the old ones.
+
+Besides a `compute` step, a function is used wherever a step needs a decision:
+
+- A loop's `while` decides if the loop goes round again, and its `carry` makes the input of the next round.
+- A receive's `where` decides which arriving input the step takes.
+- A whole director's `decide` can be a function too.
+
+### A function in another language
+
+A function does not have to be TypeScript. Any language that compiles to WebAssembly works. The compiled file is a library: `await wasm(bytes)` loads it, and `library.fn(name)` gives one of its functions, which fits every place a TypeScript function fits.
+
+```rust
+#[derive(Deserialize)]
+struct Order { id: String, cents: u64, channels: Vec<String> }
+
+fn validate(order: Order) -> Result<Checked, String> {
+    if order.cents == 0 {
+        return Err(format!("order {} is for nothing", order.id));
+    }
+    // ...
+}
+
+corbits_fn::export!(validate, settles);
+```
+
+```ts
+const rules = await wasm(readFileSync("orders.wasm"));
+
+const order = defineWorkflow({
+  id: "order",
+  steps: {
+    validate: compute(rules.fn("validate"), { returns: Checked }),
+    // ...
+    paid: receive(payments.inputs.settled, {
+      input: from("steps.charge.output.chargeId"),
+      where: rules.fn("settles"),
+      timeoutMs: 86_400_000,
+    }),
+  },
+});
+```
+
+The Rust function `validate` is used in a `compute` step, and `settles` is used as the `where` of a `receive`.
+
+A TypeScript function is trusted to be pure. A WebAssembly function is made to be:
+
+- **It cannot reach outside.** A library imports its memory and nothing else, so it has no clock, network or file. One that imports anything else is refused when it is loaded.
+- **It keeps nothing between calls.** Each call starts with fresh, empty memory.
+- **It takes JSON and returns JSON**, as `{ "ok": value }` or `{ "error": message }`. A crash inside the function, such as a Rust panic, fails the step with the crash's message.
+- **A new build is a new version.** A workflow's version is a hash of its definition, and that hash covers the library's bytes and the function's name. The bytes never enter the log.
+
+Together these rules are the contract between Core and a library, called function ABI 1. A library in any language that follows it loads. The playground ships a Rust crate, `corbits-fn`, that implements it.
+
+A whole director MAY be a WebAssembly function, given to `defineDirector`:
+
+```rust
+fn decide((state, cause): (State, Cause)) -> Result<Vec<Command>, String>
+```
+
+## A workflow stored as JSON
+
+Every workflow so far was written in TypeScript. But a workflow is data, so it can also be a JSON document, which a program can write and a database can store.
+
+A document cannot hold a function or an agent. It refers to each one by id, and the application supplies a registry: the directors, tools, functions and module operations a document is allowed to use. `loadWorkflow(document, registry)` puts the two together.
+
+```json
+{
+  "id": "order",
+  "steps": {
+    "validate": { "compute": "validate" },
+    "charge": { "call": "payments:charge", "after": ["validate"] },
+    "paid": {
+      "receive": "payments:settled",
+      "input": { "from": "steps.charge.output.chargeId" },
+      "where": "settles"
+    }
+  }
+}
+```
+
+- **It is the same workflow.** A document loads to the same director, with the same hash, as the same workflow written with `defineWorkflow`. A document carries no shapes, so this holds for a workflow that declares no `accepts` and no `returns`.
+- **It holds no code**, so a tool, an agent or a tenant can write one.
+- **It is checked before it runs.** A document that refers to something the registry does not hold, or that has an unknown field, is refused before anything starts. The message lists what the registry holds.

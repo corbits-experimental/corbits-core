@@ -1,0 +1,9 @@
+{"id":"ending.once","says":"A run has at most one terminal event (`run.completed`, `run.failed`, `run.cancelled`).","role":"any","level":"must","binds":"protocol"}
+{"id":"ending.kinds","says":"`TERMINAL_KINDS` lists the terminal kinds and `isTerminal(state)` says whether a run has a terminal event.","role":"any","level":"must","binds":"protocol"}
+{"id":"ending.in-flight","says":"A terminal event may be appended while intents are in flight.","role":"director","level":"may","binds":"protocol"}
+{"id":"ending.after","says":"After a terminal event the log takes only the outcomes of those intents, recorded and never decided on, and the stops of the run's sidecars (r[transition.ended-records-only]).","role":"any","level":"must","binds":"protocol"}
+{"id":"ending.sidecars.stopped","says":"The executor ends the batch that holds a terminal event with an `intent.isolation.stop` for each sidecar the run's `isolation` view holds `live` after that event, whatever the director decided.","role":"executor","level":"must","binds":"protocol"}
+{"id":"ending.sidecars.intent-id","says":"Each such stop has `intentId` `stop-<hash>` (`<hash>` the `fnv1a64` of the sidecar id).","role":"executor","level":"must","binds":"protocol"}
+{"id":"ending.sidecars.called","says":"The executor calls the stops although the run has ended, never aborts them for it, and records their outcomes after the terminal event, where nothing decides on them.","why":"A sidecar left running outlives its run, so only a halt (a lost lease, or the executor's own `stop()`) aborts its stop.","role":"executor","level":"must","binds":"protocol"}
+{"id":"ending.sidecars.director-free","says":"A director never has to stop a sidecar to end.","role":"director","level":"must","binds":"protocol"}
+{"id":"ending.sidecars.cancelled","says":"A cancelled run, which may issue nothing, stops its sidecars too.","role":"executor","level":"must","binds":"protocol"}

@@ -1,0 +1,176 @@
+package event
+
+import "encoding/json"
+
+type RunStartedData struct {
+	DirectorRef       string            `json:"directorRef"`
+	Trigger           Trigger           `json:"trigger"`
+	DirectorHash      string            `json:"directorHash,omitzero"`
+	Principal         string            `json:"principal,omitzero"`
+	Sigs              []Proof           `json:"sigs,omitzero"`
+	Labels            map[string]string `json:"labels,omitzero"`
+	Pool              string            `json:"pool,omitzero"`
+	ScheduleToStartMs int64             `json:"scheduleToStartMs,omitzero"`
+}
+
+type DirectorResolvedData struct {
+	DirectorRef  string      `json:"directorRef"`
+	DirectorHash string      `json:"directorHash"`
+	Modules      []ModuleRef `json:"modules,omitzero"`
+}
+
+type RunCompletedData struct {
+	Output *Ref `json:"output,omitzero"`
+}
+
+type RunFailedData struct {
+	Error Failure `json:"error"`
+}
+
+type RunCancelledData struct{}
+
+type CancelPropagatedData struct {
+	StepID string `json:"stepId"`
+	By     string `json:"by,omitzero"`
+}
+
+type StepStartedData struct {
+	StepID  string `json:"stepId"`
+	Attempt int    `json:"attempt"`
+	Input   Ref    `json:"input"`
+}
+
+type StepCompletedData struct {
+	StepID  string `json:"stepId"`
+	Attempt int    `json:"attempt"`
+	Output  Ref    `json:"output"`
+	InputID string `json:"inputId,omitzero"`
+}
+
+type StepFailedData struct {
+	StepID           string  `json:"stepId"`
+	Attempt          int     `json:"attempt"`
+	Error            Failure `json:"error"`
+	RetriesExhausted bool    `json:"retriesExhausted"`
+	RoutedTo         string  `json:"routedTo,omitzero"`
+}
+
+type StepAttemptScheduledData struct {
+	StepID      string `json:"stepId"`
+	NextAttempt int    `json:"nextAttempt"`
+	TimerID     string `json:"timerId"`
+	FireAt      string `json:"fireAt"`
+}
+
+type StepSkippedData struct {
+	StepID string `json:"stepId"`
+	By     string `json:"by,omitzero"`
+}
+
+type TimerSetData struct {
+	TimerID string `json:"timerId"`
+	At      string `json:"at"`
+}
+
+type TimerClearedData struct {
+	TimerID string `json:"timerId"`
+}
+
+type SignalAwaitedData struct {
+	StepID        string  `json:"stepId,omitzero"`
+	SignalName    string  `json:"signalName"`
+	CorrelationID *string `json:"correlationId,omitzero"`
+}
+
+type SignalAbandonedData SignalAwaitedData
+
+type GateOpenedData struct {
+	GateID    string          `json:"gateId"`
+	Type      string          `json:"type"`
+	StepID    string          `json:"stepId,omitzero"`
+	Call      *ToolCall       `json:"call,omitzero"`
+	Request   json.RawMessage `json:"request,omitzero"`
+	Reason    *string         `json:"reason,omitzero"`
+	ExpiresAt string          `json:"expiresAt,omitzero"`
+}
+
+type GateClearedData struct {
+	GateID string `json:"gateId"`
+}
+
+type ChildSpawnedData struct {
+	StepID            string `json:"stepId,omitzero"`
+	ChildRunID        string `json:"childRunId"`
+	DirectorRef       string `json:"directorRef"`
+	Input             Ref    `json:"input"`
+	DirectorHash      string `json:"directorHash,omitzero"`
+	Pool              string `json:"pool,omitzero"`
+	ScheduleToStartMs int64  `json:"scheduleToStartMs,omitzero"`
+}
+
+type ChildCancelRequestedData struct {
+	ChildRunID string `json:"childRunId"`
+}
+
+type TurnAppendedData struct {
+	Turn Turn `json:"turn"`
+}
+
+type TurnCompactedData struct {
+	FromSeq   int64  `json:"fromSeq"`
+	ToSeq     int64  `json:"toSeq"`
+	Summary   []Turn `json:"summary"`
+	Compactor string `json:"compactor"`
+	Reason    string `json:"reason"`
+}
+
+type UsageRecordedData struct {
+	Usage  TokenUsage         `json:"usage"`
+	Source InferenceSourceRef `json:"source"`
+}
+
+type CheckpointData struct {
+	Message string `json:"message"`
+}
+
+// ValuesErasedData is the node's record of an erasure (§3.7): Values names
+// the values erased, and without it every value at or before the event is.
+type ValuesErasedData struct {
+	Values    []ValueRef `json:"values,omitzero"`
+	Principal string     `json:"principal,omitzero"`
+}
+
+// ValueRef names one value of a log by the event's seq and its position,
+// or bytes by their blob, wherever the log lists them (§3.7). The schema
+// holds it to one form or the other; Path is a pointer since "" is a
+// position.
+type ValueRef struct {
+	Seq  int64   `json:"seq,omitzero"`
+	Path *string `json:"path,omitempty"`
+	Blob string  `json:"blob,omitzero"`
+}
+
+func (RunStartedData) Kind() string           { return KindRunStarted }
+func (DirectorResolvedData) Kind() string     { return KindDirectorResolved }
+func (RunCompletedData) Kind() string         { return KindRunCompleted }
+func (RunFailedData) Kind() string            { return KindRunFailed }
+func (RunCancelledData) Kind() string         { return KindRunCancelled }
+func (CancelPropagatedData) Kind() string     { return KindCancelPropagated }
+func (StepStartedData) Kind() string          { return KindStepStarted }
+func (StepCompletedData) Kind() string        { return KindStepCompleted }
+func (StepFailedData) Kind() string           { return KindStepFailed }
+func (StepAttemptScheduledData) Kind() string { return KindStepAttemptScheduled }
+func (StepSkippedData) Kind() string          { return KindStepSkipped }
+func (TimerSetData) Kind() string             { return KindTimerSet }
+func (TimerClearedData) Kind() string         { return KindTimerCleared }
+func (SignalAwaitedData) Kind() string        { return KindSignalAwaited }
+func (SignalAbandonedData) Kind() string      { return KindSignalAbandoned }
+func (GateOpenedData) Kind() string           { return KindGateOpened }
+func (GateClearedData) Kind() string          { return KindGateCleared }
+func (ChildSpawnedData) Kind() string         { return KindChildSpawned }
+func (ChildCancelRequestedData) Kind() string { return KindChildCancelRequested }
+func (TurnAppendedData) Kind() string         { return KindTurnAppended }
+func (TurnCompactedData) Kind() string        { return KindTurnCompacted }
+func (UsageRecordedData) Kind() string        { return KindUsageRecorded }
+func (CheckpointData) Kind() string           { return KindCheckpoint }
+func (ValuesErasedData) Kind() string         { return KindValuesErased }

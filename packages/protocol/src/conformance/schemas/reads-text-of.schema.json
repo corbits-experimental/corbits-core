@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reads-text-of.schema.json",
+  "title": "reads/text-of.jsonl: the words a person reads of a turn, blocks or a result, textOf",
+  "type": "object",
+  "properties": {
+    "given": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array"
+        },
+        {
+          "type": "object"
+        }
+      ]
+    },
+    "answer": {
+      "type": "string"
+    }
+  }
+}

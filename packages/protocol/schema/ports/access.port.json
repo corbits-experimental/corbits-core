@@ -1,0 +1,45 @@
+{
+  "$schema": "../port.schema.json",
+  "format": 1,
+  "port": "access",
+  "role": "adapter",
+  "shapes": "protocol.schema.json",
+  "clock": "none",
+  "absent": "null",
+  "operations": [
+    {
+      "op": "decide",
+      "method": "decide",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": true,
+      "request": {
+        "$ref": "../protocol.schema.json#/$defs/PortOps.access.decide.input"
+      },
+      "answer": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["ok", "output"],
+            "properties": {
+              "ok": { "const": true },
+              "output": {
+                "$ref": "../protocol.schema.json#/$defs/PortOps.access.decide.output"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["ok", "error"],
+            "properties": {
+              "ok": { "const": false },
+              "error": { "$ref": "../protocol.schema.json#/$defs/Failure" }
+            }
+          }
+        ]
+      },
+      "refusals": [],
+      "rules": ["port.suites.driven.access", "port.abort.driven"]
+    }
+  ]
+}

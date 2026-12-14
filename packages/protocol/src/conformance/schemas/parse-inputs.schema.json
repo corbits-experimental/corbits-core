@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "parse-inputs.schema.json",
+  "title": "parse/inputs.jsonl: whether parseNewInput takes a value as a NewInput",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value"],
+      "properties": {
+        "value": true
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "const": "accepted"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["refused"],
+          "properties": {
+            "refused": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code"],
+              "properties": {
+                "code": {
+                  "const": "shape"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

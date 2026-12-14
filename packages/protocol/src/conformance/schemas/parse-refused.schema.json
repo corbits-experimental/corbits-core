@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "parse-refused.schema.json",
+  "title": "parse/refused.jsonl: a value every reader refuses, by the first check that fails",
+  "type": "object",
+  "properties": {
+    "given": true,
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["refused"],
+      "properties": {
+        "refused": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code"],
+          "properties": {
+            "code": {
+              "enum": ["unsupported-format", "unknown-kind", "shape"]
+            }
+          }
+        }
+      }
+    }
+  }
+}

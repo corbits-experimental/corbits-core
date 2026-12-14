@@ -1,0 +1,1 @@
+{"id":"blob.bytes.put-first.http","says":"Over HTTP, `PUT /runs/:id/blobs`, the raw bytes answers 201 `BlobDescriptor`: the bytes put into the run, named by the hub. The client: `start`, `push` and `answer` of a value holding `bytes(..)`.","role":"hub","level":"must","binds":"protocol"}

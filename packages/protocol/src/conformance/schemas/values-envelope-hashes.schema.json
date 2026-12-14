@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "values-envelope-hashes.schema.json",
+  "title": "values/envelope-hashes.jsonl: an envelope's hash, envelopeHash",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["envelope"],
+      "properties": {
+        "envelope": {
+          "type": "string"
+        }
+      }
+    },
+    "answer": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

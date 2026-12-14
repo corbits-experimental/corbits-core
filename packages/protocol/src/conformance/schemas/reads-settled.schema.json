@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reads-settled.schema.json",
+  "title": "reads/settled.jsonl: whether a node's run returns with a report, isSettled",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "enum": ["running", "completed", "failed", "cancelled"]
+        },
+        "waitingOn": {
+          "enum": [
+            "answer",
+            "input",
+            "signal",
+            "child",
+            "timer",
+            "message",
+            "executor"
+          ]
+        }
+      }
+    },
+    "answer": {
+      "type": "boolean"
+    }
+  }
+}

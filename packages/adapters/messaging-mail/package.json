@@ -1,0 +1,28 @@
+{
+  "name": "@corbits-experimental/core-adapter-messaging-mail",
+  "version": "0.47.0",
+  "type": "module",
+  "files": [
+    "src",
+    "README.md",
+    "!src/**/__tests__",
+    "!src/**/*.test.ts"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@corbits-experimental/core-adapter-kit": "workspace:*",
+    "@corbits-experimental/core-protocol": "workspace:*",
+    "imapflow": "catalog:",
+    "nodemailer": "catalog:",
+    "postal-mime": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/nodemailer": "catalog:"
+  }
+}

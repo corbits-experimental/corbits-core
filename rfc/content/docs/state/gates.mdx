@@ -1,0 +1,131 @@
+---
+title: Gates
+description: A point where an agent or a workflow waits for a person or an external trigger.
+---
+
+A gate is a point where a run waits for a person, or for some other external trigger, before a call or step goes on.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+Interchange has several mechanisms for waiting on something outside. Core has one.
+
+|                                          | Interchange                                                                                                       | Corbits Core                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Kinds of gate                            | Seven gate types (`GateType`) and four kinds of parked wait (`ControlParkKind`).                                  | Two: `approval` and `answer`.                                                     |
+| Where an open gate is kept               | In three places: the reactor's memory (`PendingOperation`) and two hub tables (`approval`, `signal_correlation`). | In the run's log, as three events: `gate.opened`, `input.answer`, `gate.cleared`. |
+| A tool that needs an answer from outside | The tool returns a marker with a correlation id, and the reactor waits for a message that matches it.             | The tool returns `ToolResult.pending`, and the director opens an `answer` gate.   |
+| A tool call that needs approval          | An extension (`BeforeToolExtension`) suspends the call.                                                           | The `access` port answers `ask`, and the director opens an `approval` gate.       |
+
+With `ToolResult.pending`, a tool says that its result will come from a person or a service outside the run, such as a reviewer or a payment service.
+
+</Accordion>
+</Accordions>
+
+## Shape
+
+| kind           | data                                                                                                                    |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `gate.opened`  | `{ gateId; type: GateType; stepId?: StepId; call?: ToolCall; request?: unknown; reason?: string; expiresAt?: IsoTime }` |
+| `gate.cleared` | `{ gateId }`                                                                                                            |
+| `input.answer` | `{ inputId; gateId: GateId; answer: GateAnswer }`                                                                       |
+
+```ts
+type GateType = "approval" | "answer";
+
+type ToolResult = {
+  callId: string;
+  content: ResultContent;
+  detail?: unknown;
+  isError?: boolean;
+  error?: { code: string; message: string };
+  pending?: { request?: unknown };
+};
+
+type GateAnswer = {
+  decision?: "approved" | "denied"; // answers an approval gate
+  content?: ResultContent; // answers an answer gate: the call's or step's result
+  reason?: string; // why, in the answerer's words
+  principal?: string; // who answered
+};
+```
+
+## The lifecycle of a gate
+
+A gate's lifecycle has three stages: a gate opens, the run waits on the gate until an answer comes.
+
+### Open
+
+The director opens a gate when a tool call cannot go ahead without someone outside the run. There are two cases, with one type of gate for each.
+
+| Type       | Opens when                                                                              | The answer                      |
+| ---------- | --------------------------------------------------------------------------------------- | ------------------------------- |
+| `approval` | A call needs permission: the [`access`](/docs/ports/access) port answered `ask`.        | `approved` or `denied`          |
+| `answer`   | A call or a step cannot finish alone: the tool returned `pending` in place of a result. | The result of that call or step |
+
+### Wait
+
+While a gate is open, the run does nothing. The gate is an event in the log and nothing else, so waiting uses no process and no memory. A run can wait for weeks, and a node can restart in the meantime.
+
+A gate has no deadline unless the director gives it one, by setting a timer and closing the gate when the timer fires.
+
+### Answer
+
+The answer reaches the run as an input, `input.answer`, and the node records who gave it. The director then closes the gate and goes on: it runs the call or refuses it, or it uses the answer as the result.
+
+An answer for a gate that is not open is refused.
+
+### Out of scope
+
+Core leaves other concerns up to other parts of the application:
+
+- **Who may answer** is the node's rule. Core only records who did, as the caller the node authenticated.
+- **What the person is shown** is up to whoever opened the gate, who puts it in `request`, a field Core never reads. An extension that wants its requests told apart writes `kind: "<extension>.<name>"` there.
+
+## A tool call a person answers
+
+```mermaid
+sequenceDiagram
+  participant I as Inference port
+  participant E as Executor
+  participant P as Director
+  participant T as Tools port
+  participant H as Node
+  E->>I: inference.complete
+  I-->>E: assistant turn with a tool_use block
+  E->>P: decide on the outcome
+  P-->>E: issue tools.run
+  E->>T: run the call
+  T-->>E: ToolResult with pending.request
+  E->>P: decide on the outcome
+  P-->>E: append gate.opened, type answer, request
+  Note over E: run waits, the gate is in the gates view
+  H->>E: input.answer with GateAnswer.content, through the inbox
+  E->>P: decide on the input
+  P-->>E: append gate.cleared and the tool_result turn
+  E->>I: inference.complete with the answer as the call's result
+```
+
+<Accordions type="single" className="my-3">
+<Accordion title="Mapping of Interchange gate types and park kinds to Core concepts">
+
+| Interchange                      | Corbits Core                                                                                                                      |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `approval` gate, `approval` park | `approval` gate                                                                                                                   |
+| `question` gate, `question` park | `answer` gate                                                                                                                     |
+| `payment` gate                   | An `answer` gate opened by a paid tool. See the [payments extension](/docs/extensions/payments).                                  |
+| `budget` gate                    | An `approval` gate. An [`access`](/docs/ports/access) adapter answers `ask` when a call would go over a limit.                    |
+| `credential` gate                | An `answer` gate. A tool that lacks a credential returns `pending`, a person adds the credential, and the answer says it is done. |
+| `child_completion` gate          | `child.spawned`, and the child's end as `input.childEnded`                                                                        |
+| `message_response` gate          | `signal.awaited` and `input.signal`, or `input.message`                                                                           |
+| `input` park                     | `input.message` on an open conversation                                                                                           |
+| `signal-relay` park              | None. A child's gates are listed with its parent's, and the answer goes to the child run.                                         |
+
+</Accordion>
+</Accordions>
+
+<Callout type="warn" title="A secret is never given as an answer">
+  An answer is written to the log, and [secrets are never in the
+  log](/docs/state/log#never-in-the-log). To supply a credential, the person
+  adds it to the node's secret store, and the answer says only that it is there.
+</Callout>

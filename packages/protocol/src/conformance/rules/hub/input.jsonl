@@ -1,0 +1,3 @@
+{"id":"input.cancel-input.signature.http","says":"Over HTTP, `POST /runs/:id/cancel` `{ reason, sigs? }` answers 202 (an `input.cancel`). The client: `cancel(runId, { reason, sigs? })`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"input.accept.refused.ended.http","says":"Over HTTP, `POST /runs/:id/inputs`, `/cancel` answers 409 `run ended`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"input.push.closed.http","says":"Over HTTP, an input that raced the erasure, refused by the run's closed inbox, answers 404 `no such run`.","role":"hub","level":"must","binds":"protocol"}

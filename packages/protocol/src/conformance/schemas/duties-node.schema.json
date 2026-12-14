@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "duties-node.schema.json",
+  "title": "duties/node.jsonl: what a node owes a run, nodeDuties",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run"],
+      "properties": {
+        "run": {
+          "$ref": "row.schema.json#/$defs/transitionGiven"
+        },
+        "runs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "row.schema.json#/$defs/transitionGiven"
+          }
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "push", "ack"],
+      "properties": {
+        "start": {
+          "type": "array"
+        },
+        "push": {
+          "type": "array"
+        },
+        "ack": {
+          "type": "array"
+        }
+      }
+    }
+  }
+}

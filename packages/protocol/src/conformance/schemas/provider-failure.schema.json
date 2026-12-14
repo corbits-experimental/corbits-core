@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "provider-failure.schema.json",
+  "title": "providers/inference/failures.jsonl: how a provider's answer to any well-formed request fails inference.complete",
+  "description": "The request is one user turn under a minted key ({{key}} in a respond stands for it); only the provider's answer differs from row to row.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "respond"],
+      "properties": {
+        "provider": { "enum": ["anthropic", "openai"] },
+        "respond": { "$ref": "transcript.schema.json#/$defs/respond" }
+      }
+    },
+    "answer": { "$ref": "transcript.schema.json#/$defs/failure" }
+  }
+}

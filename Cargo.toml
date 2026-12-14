@@ -1,0 +1,16 @@
+# The Rust tree: corbits-fn, the crate a function in Rust is written with,
+# and the modules the examples load. `bun run wasm` builds them all.
+[workspace]
+resolver = "2"
+members = ["rust/corbits-fn", "examples/rust/*"]
+# The language spikes are their own projects.
+exclude = ["spikes", "codegen"]
+
+# Small modules: a function is loaded whole, and its bytes are what a
+# definition is hashed by.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

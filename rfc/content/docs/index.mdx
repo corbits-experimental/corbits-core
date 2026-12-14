@@ -1,0 +1,22 @@
+---
+title: What is Corbits Core?
+description: For this proposal to make sense we must first understand the end goal
+---
+
+**Corbits Core is a protocol based on Interchange** that describes the modules and interfaces necessary for the creation of complex agentic systems that are auditable, durable, strictly permissioned, isolated, secure and allow for human in the loop workflows.
+
+This proposal extracts the essence of what makes the above possible from Interchange into a protocol with the intention to have a reference implementation in TypeScript built that Corbits products like Builder, Triage and others can use.
+
+## Relation to Interchange
+
+Corbits Core believes that Interchange contains a treasure trove of useful learnings on how to build complex agentic systems and aims to distill those existing learnings into a protocol, while making relatively small modifications in specific places of friction encountered while building products and correcting agentic drift from some stated purposes.
+
+## Why a new codebase?
+
+Agents usually work additively, and we here aim to distill, not dilute.
+
+## Goals
+
+- **Separate protocol from implementation**, with a good test for that being that we will have two implementations of Corbits Core (TypeScript, Go) that can reason about changes at protocol level.
+- **Arrive at the smallest possible useful protocol**. For a good protocol, as for any abstraction, change should be relatively rare. Most adaptation should happen on top of it.
+- **Prove the protocol extensible** by turning everything that doesn't fit the smallest useful protocol into an extension.

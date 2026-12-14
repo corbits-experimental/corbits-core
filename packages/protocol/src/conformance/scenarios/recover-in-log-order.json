@@ -1,0 +1,156 @@
+{
+  "id": "recover-in-log-order",
+  "rule": "recovery takes the intents in flight in log order, one at a time: each re-called or recorded interrupted, appended and decided on before the next",
+  "rules": ["scenario.calls.set", "exec.recover.order", "scenario.step.answer"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": { "executorId": "x", "lease": 2 },
+      "cause": 1,
+      "data": { "directorRef": "d", "directorHash": "h1" }
+    },
+    {
+      "seq": 3,
+      "kind": "intent.access.decide",
+      "actor": { "executorId": "x", "lease": 2 },
+      "data": {
+        "intentId": "i1",
+        "input": { "agent": "p", "action": "a", "resource": "r" }
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "intent.inference.complete",
+      "actor": { "executorId": "x", "lease": 2 },
+      "data": {
+        "intentId": "i2",
+        "input": { "source": { "sourceId": "s" }, "turns": [], "tools": [] }
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "intent.tools.list",
+      "actor": { "executorId": "x", "lease": 2 },
+      "data": { "intentId": "i3", "input": {} }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": { "data": { "intentId": "i1" } }
+        },
+        "state": { "head": 6, "inFlight": [{ "seq": 4 }, { "seq": 5 }] },
+        "commands": []
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": { "data": { "intentId": "i2" } }
+        },
+        "state": { "head": 7, "inFlight": [{ "seq": 5 }] },
+        "commands": []
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": { "data": { "intentId": "i3" } }
+        },
+        "state": { "head": 8, "inFlight": [] },
+        "commands": [{ "type": "complete" }]
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "calls": {
+    "i1": {
+      "answer": { "ok": true, "output": { "decision": "allow" } },
+      "held": true
+    },
+    "i3": { "answer": { "ok": true, "output": { "tools": [] } } }
+  },
+  "steps": [
+    { "run": "a", "result": { "status": "done", "head": 9 } },
+    { "answer": "i1" }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 6,
+        "kind": "outcome.access.decide",
+        "actor": { "executorId": "a", "lease": 3 },
+        "cause": 3,
+        "data": {
+          "intentId": "i1",
+          "result": { "ok": true, "output": { "decision": "allow" } }
+        }
+      },
+      {
+        "seq": 7,
+        "kind": "outcome.inference.complete",
+        "actor": { "executorId": "a", "lease": 3 },
+        "cause": 4,
+        "data": {
+          "intentId": "i2",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": { "$text": [] },
+              "code": "interrupted",
+              "retryable": false
+            }
+          }
+        }
+      },
+      {
+        "seq": 8,
+        "kind": "outcome.tools.list",
+        "actor": { "executorId": "a", "lease": 3 },
+        "cause": 5,
+        "data": {
+          "intentId": "i3",
+          "result": { "ok": true, "output": { "tools": [] } }
+        }
+      },
+      {
+        "seq": 9,
+        "kind": "run.completed",
+        "actor": { "executorId": "a", "lease": 3 },
+        "cause": 8,
+        "data": {}
+      }
+    ],
+    "calls": [
+      {
+        "executor": "a",
+        "port": "access",
+        "op": "decide",
+        "intentId": "i1",
+        "input": { "agent": "p", "action": "a", "resource": "r" },
+        "aborted": false
+      },
+      {
+        "executor": "a",
+        "port": "tools",
+        "op": "list",
+        "intentId": "i3",
+        "input": {},
+        "aborted": false
+      }
+    ]
+  }
+}

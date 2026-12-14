@@ -1,0 +1,9 @@
+{"id":"running-on-executor","name":"a running run's report of `executor` is not settled","rules":["readers.settled","readers.settled.not-executor"],"given":{"status":"running","waitingOn":"executor"},"answer":false}
+{"id":"running-on-child","name":"a running run's report of `child` is not settled","rules":["readers.settled"],"given":{"status":"running","waitingOn":"child"},"answer":false}
+{"id":"running-on-timer","name":"a running run's report of `timer` is not settled","rules":["readers.settled"],"given":{"status":"running","waitingOn":"timer"},"answer":false}
+{"id":"running-on-nothing","name":"a running run's report with no `waitingOn` is not settled","rules":["readers.settled"],"given":{"status":"running"},"answer":false}
+{"id":"running-on-answer","name":"a running run's report of `answer`, which only a caller sends, is settled","rules":["readers.settled"],"given":{"status":"running","waitingOn":"answer"},"answer":true}
+{"id":"running-on-input","name":"a running run's report of `input`, which only a caller sends, is settled","rules":["readers.settled"],"given":{"status":"running","waitingOn":"input"},"answer":true}
+{"id":"running-on-signal","name":"a running run's report of `signal`, which only a caller sends, is settled","rules":["readers.settled"],"given":{"status":"running","waitingOn":"signal"},"answer":true}
+{"id":"running-on-message","name":"a running run's report of `message`, which only a caller sends, is settled","rules":["readers.settled"],"given":{"status":"running","waitingOn":"message"},"answer":true}
+{"id":"not-running","name":"a report of a run that is not running is settled","rules":["readers.settled"],"given":{"status":"completed"},"answer":true}

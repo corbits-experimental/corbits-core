@@ -1,0 +1,9 @@
+{
+  "name": "@corbits-experimental/core-adapter-memory",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@corbits-experimental/core-protocol": "workspace:*"
+  }
+}

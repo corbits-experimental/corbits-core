@@ -1,0 +1,75 @@
+---
+title: Access
+description: Decides whether an agent may take an action on a resource.
+---
+
+The access port answers one question: may this agent take this action on this resource? The answer is `allow`, `deny` or `ask`. The executor calls it when a director asks, which an agent does before every tool call.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+|                      | Interchange                                                                                                | Corbits Core                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Its name             | The package is `@intx/authz`.                                                                              | The port is `access`, after the question it answers.                               |
+| What a request holds | A principal, a tenant, a resource and an action, checked against grants from a `GrantStore` (`authorize`). | An agent, an action, a resource and a context (`access.decide`). It has no tenant. |
+| When no rule matches | `authorize` returns `null`, and the caller decides what that means.                                        | The port denies the request itself.                                                |
+| Who calls it         | The reactor, through a `BeforeToolExtension`, and the hub's API on each HTTP request (`@intx/hub-api`).    | The executor, from an intent. The decision is in the log.                          |
+| Where rules are kept | In the hub's database (`@intx/db`).                                                                        | Where the adapter chooses.                                                         |
+
+</Accordion>
+</Accordions>
+
+## Shape
+
+| op              | issued and port input                                                                    | output and recorded                                                                                  | idempotent |
+| --------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------- |
+| `access.decide` | `{ agent: string; action: string; resource: string; context?: Record<string, unknown> }` | `{ decision: "allow" \| "deny" \| "ask"; matched?: GrantRef[]; reason?: string; request?: unknown }` | yes        |
+
+```ts
+type Access = DrivenPort<"access">;
+
+type GrantRef = { grantId: string };
+```
+
+## Principles
+
+**A request no rule matches is denied.** The port never leaves that decision to its caller, so a missing rule cannot let a call through.
+
+**`ask` hands the decision to a person.** The director opens an `approval` [gate](/docs/state/gates), and the call waits for the answer. The port can return a `reason` and a `request` with its answer, and the director copies both to the gate, so the approver sees why they are asked.
+
+**The decision is in the log.** The executor records the request and the answer, with the rules that decided in `matched`. A reader can see later why a call was allowed.
+
+**A rule can depend on who asks and on who the work is for.** The request's `agent` is who asks. The call's context (`PortContext`) carries the `principal` and the `labels` of the run, which say who started it and how the application tagged it.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Rules for an adapter">
+
+- `decide` is idempotent: a repeat answers the same.
+- A request from `defineAgent` has `agent` `agent:<id>`, `action` `tool:<name>` and `resource` `run:<runId>`.
+- The tool call carries the rules in `matched` to the [tools](/docs/ports/tools) port as `grants`.
+- With `deny`, `defineAgent` gives the `reason` to the model.
+
+</Accordion>
+</Accordions>
+
+## Failures
+
+`unauthorized`, `rate-limited`, `provider-error`, `invalid-request`, `aborted`. The Cedar adapter adds `cedar-error`.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Example adapters and conformance">
+
+| Adapter           | Backing                                                    | In Interchange |
+| ----------------- | ---------------------------------------------------------- | -------------- |
+| Static rules      | ordered rules, first match wins                            | none           |
+| Grants            | most specific rule wins, time-window conditions and expiry | `@intx/authz`  |
+| OpenFGA           | OpenFGA `check`                                            | none           |
+| Cedar             | `@cedar-policy/cedar-wasm`                                 | none           |
+| Open Policy Agent | Rego policies                                              | none           |
+| SpiceDB           | relationship checks                                        | none           |
+| Casbin            | a policy model and rules                                   | none           |
+
+5 cases in `accessCases`: an allowed request is allowed, a denied one denied, an unmatched one denied, `decide` is idempotent, and abort.
+
+</Accordion>
+</Accordions>

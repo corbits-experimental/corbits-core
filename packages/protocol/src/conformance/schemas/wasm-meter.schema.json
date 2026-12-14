@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "wasm-meter.schema.json",
+  "title": "wasm/fuel.jsonl: a library metered under function ABI 1 and called as the host calls it, handed its input's JSON text exactly (or, direct, its export called with no arguments), each call's answer or trap (`trap: <trap_message>`) and the fuel it spent; with shipped, also what the library as shipped answered and the fuel a second metered call spent",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["module", "memory", "calls"],
+      "properties": {
+        "module": { "$ref": "wasm-module.schema.json" },
+        "memory": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["initial", "maximum"],
+          "properties": {
+            "initial": { "type": "integer", "minimum": 0 },
+            "maximum": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "calls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["fn"],
+            "properties": {
+              "fn": { "type": "string" },
+              "input": {
+                "type": "string",
+                "description": "the UTF-8 JSON text the call is handed"
+              },
+              "direct": { "const": true }
+            }
+          }
+        },
+        "shipped": { "const": true }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["valid"],
+      "properties": {
+        "valid": { "type": "boolean" },
+        "calls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["said", "spent"],
+            "properties": {
+              "said": { "type": "string" },
+              "spent": { "type": "integer", "minimum": 0 },
+              "shipped": { "type": "string" },
+              "again": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "refused": {
+          "$ref": "row.schema.json#/$defs/refusal/properties/refused"
+        },
+        "found": { "type": "string" }
+      }
+    }
+  }
+}

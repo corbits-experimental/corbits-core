@@ -1,0 +1,19 @@
+{"id":"erase.delete-run.retires.http","says":"Over HTTP, `DELETE /runs/:id` answers 204: an ended run's, or a logless id's, blobs, inputs and log deleted. The client: `delete(runId)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.run.signature.http","says":"Over HTTP, `POST /runs/:id/erase`, no body answers 204. The client: `erase(runId)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.refused.live.http","says":"Over HTTP, `POST /runs/:id/erase`, `DELETE /runs/:id` answers 409 `run live`. The client: `erase(runId)`, `delete(runId)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.run.values-inline.http","says":"Over HTTP, `POST /runs/:id/erase`, no body answers 409 `values inline`. The client: `erase(runId)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.values.signature.http","says":"Over HTTP, `POST /runs/:id/erase` `{ values: [{ seq, path } \\| { blob }] }` answers 204. The client: `erase(runId, values)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.values.in-use.http","says":"Over HTTP, `POST /runs/:id/erase` `{ values }` answers 409 `value in use`. The client: `erase(runId, values)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.values.refused.http","says":"Over HTTP, `POST /runs/:id/erase` `{ values }` answers 400. The client: `erase(runId, values)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.unnamed.http","says":"Over HTTP, `POST /runs/:id/erase` `{ unnamed: true }` answers 204. The client: `erase(runId, { unnamed: true })`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.unnamed.fence.http","says":"Over HTTP, `POST /runs/:id/erase` `{ unnamed: true }` answers 409 `run busy`. The client: `erase(runId, { unnamed: true })`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.unnamed.no-except.http","says":"Over HTTP, `POST /runs/:id/erase` `{ unnamed: true }` answers 400 `bad request`. The client: `erase(runId, { unnamed: true })`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.delete-run.order.http","says":"Over HTTP, `DELETE /runs/:id` answers 204. The client: `delete(runId)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.delete-run.no-log.http","says":"Over HTTP, `DELETE /runs/:id` answers 404 `no such run`. The client: `delete(runId)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.delete-run.id-once.http","says":"Over HTTP, `POST /runs` answers 410. The client: `start(directorRef, { runId })`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.retired.erase.http","says":"Over HTTP, `POST /runs/:id/erase` answers 404. The client: `erase(runId)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.retired.no-log-left.http","says":"Over HTTP, `DELETE /runs/:id` answers 404. The client: `delete(runId)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.covered.reads-absent.http","says":"Over HTTP, `GET /runs/:id`, its events, stream and views answers . The client: `state(runId)`, `events(runId)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.bytes.read-absent.http","says":"Over HTTP, `GET /runs/:id/blobs/:blob`, an executor's `blobs.get` answers . The client: `bytes(runId).open(descriptor)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.whole.last.http","says":"Over HTTP, an executor's append answers 409 `run erased`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"erase.run.nothing-left.http","says":"Over HTTP, `POST /runs/:id/inputs`, `/cancel` to a run erased whole answers 404 `no such run`.","role":"hub","level":"must","binds":"protocol"}

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workflow-function.schema.json",
+  "title": "A function a stored workflow's row names (a compute, a receive's where, a loop's while or carry), written as data so every language runs the same one",
+  "description": "Called with its arguments (a compute: its input; a where: the input's data and the step's input; a while or carry: { input, output, iteration }). A function that throws fails what called it as the workflow says (a compute: code compute-function).",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fn"],
+      "properties": {
+        "fn": { "const": "const" },
+        "value": {
+          "description": "What it answers, whatever it is given; absent, it answers nothing (no value)."
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fn"],
+      "properties": {
+        "fn": { "const": "echo", "description": "Answers its first argument." }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fn", "message"],
+      "properties": {
+        "fn": {
+          "const": "fail",
+          "description": "Throws an error with this message."
+        },
+        "message": { "type": "string" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fn", "rows"],
+      "properties": {
+        "fn": {
+          "const": "table",
+          "description": "The first row whose args equal the arguments, as JSON with keys in any order and an absent argument as null, answers its returns (nothing when absent) or throws its throws; arguments no row lists throw."
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["args"],
+            "properties": {
+              "args": { "type": "array" },
+              "returns": true,
+              "throws": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

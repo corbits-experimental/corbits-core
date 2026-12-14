@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "inputs-cancel.schema.json",
+  "title": "inputs/cancel.jsonl: the operator's input.cancel for a reason, cancelInput",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason", "inputId"],
+      "properties": {
+        "run": {
+          "$ref": "row.schema.json#/$defs/transitionGiven"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "principal": {
+          "type": "string"
+        },
+        "inputId": {
+          "type": "string"
+        }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["input"],
+          "properties": {
+            "input": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "$ref": "row.schema.json#/$defs/refusal"
+        }
+      ]
+    }
+  }
+}

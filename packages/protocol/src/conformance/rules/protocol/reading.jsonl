@@ -1,0 +1,18 @@
+{"id":"reading.fill","says":"`fillEvents(blobs, runId, events, signal?): Promise<{ events; absent: AbsentValue[] }>` puts back each spilled value whose blob is held, after reading its stored form and checking it hashes to its name.","role":"node","level":"must","binds":"protocol"}
+{"id":"reading.fill.hash","says":"`fillEvents` throws when a blob's stored form does not hash to its name.","role":"node","level":"must","binds":"protocol"}
+{"id":"reading.absent","says":"`fillEvents` lists each value it could not put back, or that a `values.erased` record covers whatever the store holds, `AbsentValue = { seq?; kind; path; blob }`, which stays empty.","role":"node","level":"must","binds":"protocol"}
+{"id":"reading.absent-values","type":"absentValues","role":"node","level":"must","binds":"protocol"}
+{"id":"reading.filled-log","type":["filledLog","LogReader"],"role":"node","level":"must","binds":"protocol"}
+{"id":"reading.record-follows","says":"A record follows what it covers, so a read that stops before the run's head reads the rest of the log for records.","role":"node","level":"must","binds":"protocol"}
+{"id":"reading.refold","says":"A state a process kept folds again from the start when it next reads a record, so a value reads absent in every process of a node from the moment its record is appended.","role":"node","level":"must","binds":"protocol"}
+{"id":"reading.through","says":"A node reads states, views and streams through `filledLog`, and `readRun` lists what is absent.","role":"node","level":"must","binds":"protocol"}
+{"id":"reading.absent.not-folded","says":"Nothing folds an absent value as if it were there.","role":"any","level":"must","binds":"protocol"}
+{"id":"reading.absent.not-driven","says":"An executor refuses to drive a run that has not ended while its state holds a value that is absent.","why":"so a log copied to a store without its blobs waits for them rather than being decided on without them.","role":"executor","level":"must","binds":"protocol"}
+{"id":"reading.held.trigger","says":"A run's state holds the trigger's payload for the run's life.","role":"any","level":"must","binds":"protocol"}
+{"id":"reading.held.turn","says":"A run's state holds a turn's content until a `turn.compacted` covers it.","role":"any","level":"must","binds":"protocol"}
+{"id":"reading.held.intent","says":"A run's state holds an intent's input until its outcome.","role":"any","level":"must","binds":"protocol"}
+{"id":"reading.held.gate","says":"A run's state holds a gate's request until the gate clears.","role":"any","level":"must","binds":"protocol"}
+{"id":"reading.held.step","says":"A run's state holds a workflow's step values until the run ends.","role":"any","level":"must","binds":"protocol"}
+{"id":"reading.held.module","says":"A run's state holds a module's values (a module's reducer may read its slot) until the run ends.","role":"any","level":"must","binds":"protocol"}
+{"id":"reading.held.no-derive","says":"No kernel projection derives anything from inside a payload; it carries a value into the state or drops it.","role":"any","level":"must","binds":"protocol"}
+{"id":"reading.held.values","type":"heldValues","role":"any","level":"must","binds":"protocol"}

@@ -1,0 +1,10 @@
+{
+  "name": "@corbits-experimental/core-adapter-uses-kit",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@corbits-experimental/core-adapter-kit": "workspace:*",
+    "@corbits-experimental/core-protocol": "workspace:*"
+  }
+}

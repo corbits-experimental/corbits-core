@@ -1,0 +1,33 @@
+[package]
+name = "interchange"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "A spike: the Interchange protocol implemented in Rust from its specification"
+
+# The spike is its own project, outside the repository's Rust workspace.
+[workspace]
+
+[dependencies]
+async-trait = "0.1"
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_path_to_error = "0.1"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
+tokio-util = "0.7"
+
+[[bin]]
+name = "worker"
+path = "src/bin/worker.rs"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Every value here is read; marking each getter adds noise, not safety.
+must_use_candidate = "allow"
+return_self_not_must_use = "allow"
+# Each error is its own type, documented where it is declared.
+missing_errors_doc = "allow"
+# A `match` on `Some` and `None` reads as plainly as `if let ... else`.
+single_match_else = "allow"

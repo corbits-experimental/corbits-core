@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "verdict-first-append.schema.json",
+  "title": "verdicts/first-append.jsonl: a start's first append, from the lease's answer and its events",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lease", "fresh"],
+      "properties": {
+        "lease": true,
+        "fresh": {
+          "type": "boolean"
+        },
+        "first": {
+          "anyOf": [
+            {
+              "$ref": "row.schema.json#/$defs/transitionGiven"
+            },
+            {
+              "enum": ["too-large", "blob-not-held"]
+            }
+          ]
+        },
+        "fork": {
+          "const": true
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["answer"],
+      "properties": {
+        "answer": true,
+        "append": {
+          "type": "object"
+        },
+        "release": true
+      }
+    }
+  }
+}

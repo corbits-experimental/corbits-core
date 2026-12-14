@@ -1,0 +1,217 @@
+---
+title: Ports
+description: The eleven interfaces through which Core reaches everything outside itself.
+---
+
+A port is the interface through which Core reaches one thing outside itself, such as a model, a tool or a store. An adapter is one implementation of a port. Core has eleven ports, and an application chooses an adapter for each one it uses.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Differences from Interchange">
+
+| Interchange                                                                                                                            | Corbits Core                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Each module has its own interface in `@intx/types` (`MessageTransport`, `CryptoProvider`, `ToolRunner`, `ContextStore`, `GrantStore`). | Eleven ports with one calling convention.                                                            |
+| Modules call each other. The reactor calls the `ToolRunner`. The harness calls `MessageTransport.watch`.                               | Only the executor and nodes call ports. A port operation takes data and never receives another port. |
+| A module is proved by its own tests.                                                                                                   | An adapter is proved by its port's conformance suite.                                                |
+
+</Accordion>
+</Accordions>
+
+## What each port gives Core
+
+| Core is               | Meaning                                                                                  | Port                                 |
+| --------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------ |
+| Auditable             | Everything an agent does is stored in one log.                                           | [`log store`](/docs/ports/log-store) |
+| Durable               | A run recovers from shutdowns, crashes and interruptions. One executor writes at a time. | [`lease`](/docs/ports/lease)         |
+| Interruptible         | A run takes messages, signals, answers and cancels while it works.                       | [`inbox`](/docs/ports/inbox)         |
+| Model-agnostic        | Any model sits behind one call.                                                          | [`inference`](/docs/ports/inference) |
+| Extensible            | An agent uses any tool, local or remote.                                                 | [`tools`](/docs/ports/tools)         |
+| Strictly permissioned | An agent does only what a policy allows.                                                 | [`access`](/docs/ports/access)       |
+| Secure                | Secrets are encrypted and bound to the sandbox allowed to use them.                      | [`secrets`](/docs/ports/secrets)     |
+| Isolated              | Tools run in a sandbox.                                                                  | [`isolation`](/docs/ports/isolation) |
+| Connected             | An agent sends and receives messages on any channel.                                     | [`messaging`](/docs/ports/messaging) |
+| Signed and sealed     | One format for keys, signatures and sealed envelopes.                                    | [`crypto`](/docs/ports/crypto)       |
+| Erasable              | Large or private content is kept beside the log and can be deleted.                      | [`blobs`](/docs/ports/blobs)         |
+
+## The eleven ports
+
+The ports are in two families, by who calls them and why.
+
+- **Stores** hold a [run](/docs/state)'s data: `logStore`, `lease`, `inbox` and `blobs`. The executor and the hub read and write them directly. `crypto` is grouped with them, because adapters and the hub call it directly too. `blobs` is optional.
+- **Driven ports** act for a director: `inference`, `tools`, `access`, `secrets`, `isolation` and `messaging`. The executor calls one only when a [director](/docs/directors) asks, and the log records each call as an intent and its outcome.
+
+| Port                                 | What it does                                       | Called by                                         | Example adapters                |
+| ------------------------------------ | -------------------------------------------------- | ------------------------------------------------- | ------------------------------- |
+| [`logStore`](/docs/ports/log-store)  | stores each run's event log, fenced by lease token | executor, nodes                                   | memory, jsonl, sqlite, postgres |
+| [`lease`](/docs/ports/lease)         | gives one executor a run at a time                 | executor, nodes                                   | memory, fs, sqlite, postgres    |
+| [`inbox`](/docs/ports/inbox)         | queues inputs for a run until acked                | nodes and receivers push, executor pulls and acks | memory, fs, sqlite, postgres    |
+| [`blobs`](/docs/ports/blobs)         | keeps the large values of each run's events        | executor, nodes                                   | memory, fs, sqlite, postgres    |
+| [`crypto`](/docs/ports/crypto)       | signs, verifies, seals and opens                   | adapters, hub                                     | webcrypto                       |
+| [`inference`](/docs/ports/inference) | answers a conversation with one assistant turn     | executor, from intents                            | anthropic, openai, scripted     |
+| [`tools`](/docs/ports/tools)         | lists and runs tool calls                          | executor, from intents                            | local, posix, lsp, mail, mcp    |
+| [`access`](/docs/ports/access)       | decides allow, deny or ask                         | executor, from intents                            | static, grants, openfga, cedar  |
+| [`secrets`](/docs/ports/secrets)     | resolves a handle and seals its credential         | executor, from intents                            | memory, env, infisical, vault   |
+| [`isolation`](/docs/ports/isolation) | runs sidecars that store credentials and run tools | executor, from intents                            | inprocess, subprocess, docker   |
+| [`messaging`](/docs/ports/messaging) | sends messages, its receiver pushes to the inbox   | executor, from intents                            | memory, http, mail              |
+
+The set is closed. A new port is a change to the protocol.
+
+<Flow
+  direction="LR"
+  height={460}
+  nodes={[
+    { id: "worker", label: "worker", group: "hosts" },
+    { id: "hub", label: "hub", group: "hosts" },
+    { id: "executor", label: "executor", group: "hosts" },
+    { id: "logStore", label: "logStore", group: "stores" },
+    { id: "lease", label: "lease", group: "stores" },
+    { id: "inbox", label: "inbox", group: "stores" },
+    { id: "crypto", label: "crypto", group: "stores" },
+    { id: "blobs", label: "blobs", group: "stores" },
+    { id: "inference", label: "inference", group: "driven" },
+    { id: "tools", label: "tools", group: "driven" },
+    { id: "access", label: "access", group: "driven" },
+    { id: "secrets", label: "secrets", group: "driven" },
+    { id: "isolation", label: "isolation", group: "driven" },
+    { id: "messaging", label: "messaging", group: "driven" },
+  ]}
+  edges={[
+    { from: "worker", to: "hub", label: "/work/claim, /ports/*" },
+    { from: "worker", to: "executor", label: "runs" },
+    { from: "hub", to: "logStore", label: "start, read" },
+    { from: "hub", to: "lease", label: "start" },
+    { from: "hub", to: "inbox", label: "push" },
+    { from: "hub", to: "crypto" },
+    { from: "hub", to: "blobs" },
+    { from: "executor", to: "logStore", label: "append, read" },
+    { from: "executor", to: "lease", label: "acquire, renew" },
+    { from: "executor", to: "inbox", label: "pull, ack" },
+    { from: "executor", to: "blobs" },
+    { from: "executor", to: "inference", label: "intent" },
+    { from: "executor", to: "tools", label: "intent" },
+    { from: "executor", to: "access", label: "intent" },
+    { from: "executor", to: "secrets", label: "intent" },
+    { from: "executor", to: "isolation", label: "intent" },
+    { from: "executor", to: "messaging", label: "intent" },
+    { from: "secrets", to: "crypto", label: "seal" },
+    { from: "messaging", to: "inbox", label: "push" },
+  ]}
+/>
+
+## Principles
+
+**A port takes data and returns data.** It never receives another port, the log, or a way to call back into the executor. That keeps every effect of a run visible in its log, and lets an adapter be replaced without touching anything else.
+
+**A failure is data too.** A driven port does not throw for a failure it expects. It returns the failure, and the executor records it as the outcome of the call, so the director can decide what to do.
+
+**Every call can be cancelled.** Each operation takes an `AbortSignal`.
+
+**Every call says who it is for.** A driven port receives a `PortContext` with the run, the director, who started the run and its labels. A tool handler receives the same context, so a tool can act for the right user or tenant without the model passing that along.
+
+**An adapter is defined by its port's tests.** Each port has a conformance suite, and every adapter of the port must pass it. Two adapters of one port therefore behave the same. The executor is held to the same standard by scenarios, which are files that script a director and the ports and give the log that must result. They are data, so an executor written in another language runs the same ones.
+
+```ts
+type Clock = () => Date;
+
+type DrivenPort<P extends DrivenPortName> = {
+  [O in OpName<P>]: (
+    input: PortInput<P, O>,
+    context: PortContext,
+    signal: AbortSignal,
+  ) => Promise<PortResult<PortOutput<P, O>>>;
+};
+
+interface PortContext {
+  runId: RunId;
+  intentId: IntentId;
+  directorRef: string; // the director the work was started for
+  principal?: string; // who started it
+  labels?: Labels; // what it is for
+  key?: string; // a module operation's idempotency key
+}
+
+type Case<P, F> = { name: string; run(port: P, fixture: F): Promise<void> };
+```
+
+<Accordions type="single" className="my-3">
+<Accordion title="Rules for an adapter">
+
+- An adapter implements one port. It imports only the protocol, never another adapter. A factory MAY compose other ports, as a secrets adapter takes a `Crypto`.
+- Every operation takes an `AbortSignal` last. It is required on driven operations, and optional on the stores and on `crypto`.
+- An aborted driven operation returns the `aborted` failure. The stores and `crypto` reject an aborted call with an `Error` whose name is `"AbortError"`.
+- An adapter that owns resources returns its port intersected with `AsyncDisposable`. No port has a `close()` or `dispose()`.
+- Whatever stamps time takes a `Clock`.
+- `principal` and `labels` in the context come from [`run.started`](/docs/state/events).
+
+</Accordion>
+</Accordions>
+
+## Failures
+
+```ts
+type Failure = {
+  message: string;
+  code?: string;
+  rule?: string;
+  retryable?: boolean;
+  retryAfterMs?: number;
+};
+
+type PortResult<T> = { ok: true; output: T } | { ok: false; error: Failure };
+```
+
+A failure has a message and MAY have a code. `retryable` and `retryAfterMs` tell the director if the call is worth making again, and when. A failure with the code `invalid-transition` also has a `rule`, which is the id of the log rule that was broken.
+
+A tool's own failure is not a `Failure`. It is a `ToolResult` with `isError: true`, because the model should see it.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Failure codes">
+
+`Failure.code` is an open string. These codes are normative, and an adapter MAY add its own. An adapter never produces a code of the executor or of a node.
+
+| code                         | produced by                                                                | meaning                                                                            | retryable                            |
+| ---------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------ |
+| `interrupted`                | executor                                                                   | a non-idempotent intent was in flight at recovery                                  | the caller's call (below)            |
+| `aborted`                    | executor, any driven op                                                    | the call's signal was aborted (cancellation, shutdown)                             | no                                   |
+| `port-error`                 | executor                                                                   | the port threw instead of returning a `Failure`                                    | no                                   |
+| `invalid-output`             | executor                                                                   | the port returned an output that does not match the op's schema                    | no                                   |
+| `invalid-commands`           | executor                                                                   | `decide` returned commands the executor cannot carry out                           | no                                   |
+| `invalid-transition`         | executor                                                                   | an event `decide` asked for fails `validateTransition`                             | no                                   |
+| `director-error`             | executor                                                                   | `decide` threw                                                                     | no                                   |
+| `envelope-lost`              | executor                                                                   | `hydrateInput` found no envelope for the issued hash                               | yes                                  |
+| `director-not-found`         | executor                                                                   | no director resolves the run's `directorRef`                                       | no                                   |
+| `invalid-input`              | executor (`input.refused`)                                                 | a module input its module's shapes refuse                                          | no                                   |
+| `run-ended`                  | node (`acceptInput`); executor (`input.refused`)                           | the run has ended and takes no input                                               | no                                   |
+| `unknown-module`             | node (`acceptInput`); executor (`input.refused`)                           | a module input of a module the run does not declare                                | no                                   |
+| `timer-cleared`              | executor (`input.refused`)                                                 | a timer's firing for a timer that is no longer set in the run                      | no                                   |
+| `unserved-module`            | executor                                                                   | the director carries a module no adapter given serves                              | no                                   |
+| `module-version`             | executor                                                                   | the director carries a module that does not read a version the run declares        | no                                   |
+| `unsupported-format`         | executor; a node; any reader                                               | an event is of a format the reader does not know                                   | no                                   |
+| `unknown-kind`               | any reader (`readRun`)                                                     | an event's kind is neither the kernel's nor of a module the log declares           | no                                   |
+| `chain-broken`               | executor                                                                   | the store refused the run's events as not continuing its chain                     | no                                   |
+| `blobs-absent`               | executor                                                                   | the state of a run that has not ended contains a value missing from its blob store | once the blobs are put               |
+| `no-such-run`                | node (`findRun`, `forkRun`, `eraseRun`, `eraseValues`, `deleteRun`)        | the run named has no log                                                           | no                                   |
+| `run-exists`                 | node (`startRequested`, `forkRun`)                                         | the run id to start already has a log                                              | no                                   |
+| `run-deleted`                | node (`startRequested`, `forkRun`, `eraseRun`, `eraseValues`)              | the run id was used by a run since deleted: a run id is used once                  | no                                   |
+| `run-busy`                   | node (`startRequested`, `forkRun`, `eraseRun`, `eraseValues`, `deleteRun`) | another node holds the lease of the run to start, erase or delete                  | yes                                  |
+| `run-live`                   | node (`eraseRun`, `deleteRun`)                                             | the run to erase or delete has not ended                                           | no                                   |
+| `values-inline`              | node (`eraseRun`)                                                          | an event of the run contains a value that was never moved to the blob store        | no                                   |
+| `run-erased`                 | node (an append)                                                           | the run was erased whole and takes no more events                                  | no                                   |
+| `blob-not-held`              | node (`startRequested`, `pushInput`)                                       | an event names bytes that are not stored for the run at the size it states         | once the bytes are put               |
+| `not-this-executor`          | hub                                                                        | a worker acted under an executor id that is not its credential's                   | no                                   |
+| `schedule-to-start-exceeded` | node                                                                       | no executor took the run before its start deadline                                 | no                                   |
+| `value-in-use`               | node (`eraseValues`)                                                       | the state of the run, which has not ended, still contains a value named            | once the state no longer contains it |
+| `too-large`                  | executor; node (`startRequested`, `pushInput`)                             | an event would be over 262 144 bytes as stored                                     | no                                   |
+| `context-overflow`           | inference                                                                  | the request does not fit the model's context                                       | no                                   |
+| `rate-limited`               | a driven op backed by a remote service                                     | the service asked the caller to slow down                                          | yes, after `retryAfterMs` when given |
+| `provider-error`             | a driven op backed by a remote service                                     | the service failed                                                                 | as the adapter says                  |
+| `invalid-request`            | a driven op backed by a remote service; a node procedure                   | the service, or the node, rejected the request as malformed                        | no                                   |
+| `unauthorized`               | inference, secrets, access, tools                                          | the adapter's own credentials were refused                                         | no                                   |
+| `not-found`                  | tools, secrets, isolation; node (`answerInput`, `forkRun`)                 | the named tool, handle, sidecar, open gate or event does not exist or was stopped  | no                                   |
+| `denied`                     | secrets; an inbox refusing a push                                          | the agent may not use the handle, or the sender may not send the input             | no                                   |
+| `stale-version`              | secrets                                                                    | the credential version is no longer current; resolve again                         | no                                   |
+| `start-failed`               | isolation                                                                  | the sidecar did not start or never reported its key                                | as the adapter says                  |
+| `sidecar-lost`               | isolation                                                                  | the sidecar died; its material and its calls in progress are gone                  | yes, with a new sidecar              |
+
+</Accordion>
+</Accordions>

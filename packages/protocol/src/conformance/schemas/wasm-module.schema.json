@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "wasm-module.schema.json",
+  "title": "A WebAssembly library a wasm row gives: its bytes as hex, or a committed fixture by its path from the repository's root, which the file's manifest entry pins by hash",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hex"],
+      "properties": { "hex": { "$ref": "row.schema.json#/$defs/hex" } }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fixture"],
+      "properties": {
+        "fixture": { "type": "string", "pattern": "^[a-z0-9_./-]+\\.wasm$" }
+      }
+    }
+  ]
+}

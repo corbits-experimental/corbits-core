@@ -1,0 +1,5 @@
+# The committed modules are what this compiler makes of their sources; another
+# version makes other bytes.
+[toolchain]
+channel = "1.91.1"
+targets = ["wasm32-unknown-unknown"]

@@ -1,0 +1,4 @@
+.data/
+body/.pio/
+body/device.env
+body/device.*.env

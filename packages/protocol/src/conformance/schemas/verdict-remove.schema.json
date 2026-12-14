@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "verdict-remove.schema.json",
+  "title": "verdicts/{erase-run,delete-run,erase-values,erase-unnamed}.jsonl: a removal verdict from the facts its driver read",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runId", "lease"],
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "lease": true,
+        "run": {
+          "$ref": "row.schema.json#/$defs/transitionGiven"
+        },
+        "head": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "principal": {
+          "type": "string"
+        },
+        "values": {
+          "type": "array"
+        },
+        "queued": {
+          "type": "array"
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "refused": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code"],
+          "properties": {
+            "code": {
+              "type": "string"
+            }
+          }
+        },
+        "append": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["expectedSeq", "events"],
+          "properties": {
+            "expectedSeq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "events": {
+              "type": "array"
+            },
+            "refused": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code"],
+              "properties": {
+                "code": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "before": {
+          "type": "array",
+          "minItems": 1
+        },
+        "reconcile": {
+          "type": "array",
+          "minItems": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "verdict-fork-cut.schema.json",
+  "title": "verdicts/fork-cut.jsonl: whether a fork may copy the first `through` events of a run, given the sizes the node's blob store holds of the prefix's values",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run", "through"],
+      "properties": {
+        "run": { "$ref": "row.schema.json#/$defs/transitionGiven" },
+        "through": { "type": "integer" },
+        "held": {
+          "type": "array",
+          "items": { "anyOf": [{ "type": "integer" }, { "type": "null" }] }
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "refused": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code"],
+          "properties": { "code": { "type": "string" } }
+        },
+        "copied": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

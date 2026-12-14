@@ -1,0 +1,65 @@
+---
+title: State
+description: Each run of an agent or a workflow has one log, and its state is read from that log.
+---
+
+Separating trust into two boundaries in [Identity and decentralization](identity) allows us to simplify state by assuming that since there is no decentralization attempted within a node, it is ok to consolidate around a single append-only log for state.
+
+Each time an agent or a workflow is started, that is a **run**. It lasts until it completes, fails or is cancelled. For an agent, a run is a conversation, and it can stay open for weeks. For a workflow, a run is one pass from its trigger to its result. Each run has one log.
+
+<LogDiagram />
+
+<Accordions type="single" className="my-3">
+<Accordion title="How state is handled in Interchange">
+
+| Interchange                                                                                                     | Corbits Core                           |
+| --------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| An agent's conversation is commits on a git working branch (`ContextStore` in `@intx/storage-isogit`).          | Every run has one event log.           |
+| A workflow run's events are `events/<seq>.json` blobs on a git ref (`RepoStore` in `@intx/workflow`).           | Workflow steps are events in that log. |
+| Pending approvals sit in the reactor's memory and in hub rows (`approval`, `signal_correlation` in `@intx/db`). | Gates are events in that log.          |
+| The agent process and the hub both write state.                                                                 | Only the lease holder appends.         |
+
+In Interchange, there is no central source of truth by design and a result six different parts of the code write to five copies of state, and three of those also keep state in memory. No copy is the master, so the copies have to be reconciled:
+
+- The hub corrects its rows from the workflow event log each time the runtime host sends it the log (`@intx/hub-sessions`).
+- The runtime host copies an agent's `turns.jsonl` into the step state, and restores it from there after a restart (`conversation-state.ts` in `@intx/workflow-host`).
+- The supervisor sends its waits to the hub again after a reconnect, because the hub may have lost them.
+- A conversation is also stored a third time, as rows in the hub. Nothing rebuilds those rows from `turns.jsonl`, or the reverse.
+
+</Accordion>
+</Accordions>
+
+## Writing to the log
+
+Writing to the log is only done by the executor. It does so by securing a write lease on the lock and running the reducer.
+
+```ts
+reduce(state: RunState, event: Event): RunState
+```
+
+- **It is the only way state changes.** Nothing edits a state. The executor appends an event to the log and applies the reducer to it, and the result is the new state.
+- **It is a pure function.** It has no side effects and is completely deterministic. The same events always give the same state.
+- **Anyone can run it to project a log into state.** A hub, a client or an auditor applies the reducer to a log from its first event and gets the state the executor had. Only the executor that holds the lease can append, so only it moves the state forward.
+
+## State is just a read only projection of the log
+
+Core also establishes the rule that any state that nodes operate on is a projection of events from the log.
+
+| State                           | Interchange                                                                                                                                              | Core                                                             |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Conversation                    | The working branch of the agent's git repository.                                                                                                        | `turn.appended`, `turn.compacted`, the `conversation` view.      |
+| Workflow progress               | The workflow event log, and the `workflow_run` row's status.                                                                                             | `step.*` events, the `steps` view.                               |
+| Pending approvals and questions | The reactor's `pendingOperations` and `activeGates`, the hub's `approval` and `signal_correlation` rows, and `SignalAwaited.parkKind` in a workflow log. | `gate.opened`, `gate.cleared`, `input.answer`, the `gates` view. |
+| Timers                          | `TimerSet` and `TimerFired` in a workflow log, `timeoutAt` on a `PendingOperation` for an agent gate.                                                    | `timer.set`, `timer.cleared`, `input.timer`, the `timers` view.  |
+| Children                        | `ChildSpawned` and `ChildCompleted` in a workflow log, and `workflow_run` rows.                                                                          | `child.*` events, `input.childEnded`, the `children` view.       |
+| Usage                           | `ReactorState.tokenUsage` in session memory, and `inference.usage` stream events.                                                                        | `usage.recorded`, the `usage` view.                              |
+| Audit                           | Tool authorization records under `state/audit/` in the agent's git repository.                                                                           | The log. Each `access.decide` is an intent and an outcome.       |
+
+## Pages
+
+| Page                                                   | Covers                                              |
+| ------------------------------------------------------ | --------------------------------------------------- |
+| [The log](/docs/state/log)                             | Envelope, append rules, reading, refs, versioning.  |
+| [Events](/docs/state/events)                           | The four classes and every kind.                    |
+| [Gates](/docs/state/gates)                             | Waiting for a person.                               |
+| [Lease, replay and fork](/docs/state/lease-and-replay) | Single writer, recovery, replay, fork, projections. |

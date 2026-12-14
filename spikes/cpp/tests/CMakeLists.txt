@@ -1,0 +1,25 @@
+# Desktop tests: plain executables that ctest runs, each given the
+# conformance folder to read the fixtures from.
+add_library(intx_test_support STATIC support/fixtures.cpp)
+target_include_directories(intx_test_support PUBLIC support)
+target_link_libraries(intx_test_support PUBLIC intx_core)
+target_compile_options(intx_test_support PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+function(intx_test name)
+  add_executable(${name} ${ARGN})
+  target_link_libraries(${name} PRIVATE intx_test_support)
+  target_compile_options(${name} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+  add_test(NAME ${name} COMMAND ${name} ${INTX_CONFORMANCE_DIR})
+endfunction()
+
+intx_test(json_test json_test.cpp)
+intx_test(format_test format_test.cpp)
+intx_test(reducer_test reducer_test.cpp)
+intx_test(transition_test transition_test.cpp)
+intx_test(scenario_test scenario_test.cpp)
+intx_test(names_test names_test.cpp)
+intx_test(transport_test transport_test.cpp)
+intx_test(demo_test demo_test.cpp)
+target_link_libraries(demo_test PRIVATE intx_demo)
+intx_test(http_test http_test.cpp)
+target_link_libraries(http_test PRIVATE intx_http)

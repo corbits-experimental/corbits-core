@@ -1,0 +1,126 @@
+{
+  "id": "decision-waits",
+  "rule": "an empty list of commands is legal, and a decision that returns no issue, complete or fail waits for the next cause: the run is idle while nothing is in flight and its inbox is empty",
+  "rules": ["command.waits", "command.empty", "exec.cycle.idle"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      { "cause": { "type": "started" }, "commands": [] },
+      {
+        "cause": {
+          "type": "input",
+          "event": { "data": { "inputId": "msg-1" } }
+        },
+        "commands": [
+          {
+            "type": "append",
+            "event": { "kind": "checkpoint", "data": { "message": "waiting" } }
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": { "data": { "inputId": "msg-2" } }
+        },
+        "commands": [{ "type": "complete" }]
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "steps": [
+    { "run": "a", "result": { "status": "idle", "head": 2 } },
+    { "run": "a", "result": { "status": "idle", "head": 2 } },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "msg-1",
+          "signalName": "n",
+          "signalId": "sig-msg-1",
+          "payload": {}
+        }
+      }
+    },
+    { "run": "a", "result": { "status": "idle", "head": 4 } },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "msg-2",
+          "signalName": "n",
+          "signalId": "sig-msg-2",
+          "payload": {}
+        }
+      }
+    },
+    { "run": "a", "result": { "status": "done", "head": 6 } }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "input.signal",
+        "actor": { "executorId": "a", "lease": 4 },
+        "data": {
+          "inputId": "msg-1",
+          "signalName": "n",
+          "signalId": "sig-msg-1",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "checkpoint",
+        "actor": { "executorId": "a", "lease": 4 },
+        "cause": 3,
+        "data": { "message": "waiting" }
+      },
+      {
+        "seq": 5,
+        "kind": "input.signal",
+        "actor": { "executorId": "a", "lease": 5 },
+        "data": {
+          "inputId": "msg-2",
+          "signalName": "n",
+          "signalId": "sig-msg-2",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "run.completed",
+        "actor": { "executorId": "a", "lease": 5 },
+        "cause": 5,
+        "data": {}
+      }
+    ],
+    "inbox": [],
+    "releases": [
+      { "executor": "a", "unfinished": false },
+      { "executor": "a", "unfinished": false },
+      { "executor": "a", "unfinished": false },
+      { "executor": "a", "unfinished": false }
+    ]
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "id": "payload-numbers-are-doubles",
+  "rule": "a number where the format takes any value is read as an IEEE 754 double: an integer past 2^53 − 1 is written back as the nearest one",
+  "rules": [
+    "event.number.double",
+    "event.number.round-trip",
+    "event.number.exact"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": []
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "in-1"
+            }
+          }
+        },
+        "commands": []
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 2
+      }
+    },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "in-1",
+          "signalName": "n",
+          "signalId": "sig-in-1",
+          "payload": {
+            "big": 9007199254740993,
+            "tenth": 0.1
+          }
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 3
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "input.signal",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "in-1",
+          "signalName": "n",
+          "signalId": "sig-in-1",
+          "payload": {
+            "big": 9007199254740992,
+            "tenth": 0.1
+          }
+        }
+      }
+    ]
+  }
+}

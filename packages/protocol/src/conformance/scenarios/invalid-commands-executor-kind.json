@@ -1,0 +1,58 @@
+{
+  "id": "invalid-commands-executor-kind",
+  "rule": "an append of an event the executor appends itself fails the run invalid-commands, and none of the list's commands is appended",
+  "rules": ["exec.decide.invalid-commands"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": { "type": "started" },
+        "commands": [
+          {
+            "type": "append",
+            "event": { "kind": "checkpoint", "data": { "message": "dropped" } }
+          },
+          { "type": "append", "event": { "kind": "run.completed", "data": {} } }
+        ]
+      }
+    ]
+  },
+  "executors": { "a": {} },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 3 } }],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "run.failed",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": {
+          "error": {
+            "message": { "$text": ["run.completed"] },
+            "code": "invalid-commands"
+          }
+        }
+      }
+    ]
+  }
+}

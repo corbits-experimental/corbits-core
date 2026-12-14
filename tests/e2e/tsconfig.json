@@ -1,0 +1,97 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "types": ["bun"]
+  },
+  "include": ["src"],
+  "references": [
+    {
+      "path": "../../apps/hub"
+    },
+    {
+      "path": "../../apps/worker"
+    },
+    {
+      "path": "../../packages/adapter-kit"
+    },
+    {
+      "path": "../../packages/adapters/access-static"
+    },
+    {
+      "path": "../../packages/adapters/crypto-webcrypto"
+    },
+    {
+      "path": "../../packages/adapters/inbox-fs"
+    },
+    {
+      "path": "../../packages/adapters/inbox-memory"
+    },
+    {
+      "path": "../../packages/adapters/inbox-postgres"
+    },
+    {
+      "path": "../../packages/adapters/inbox-sqlite"
+    },
+    {
+      "path": "../../packages/adapters/inference-scripted"
+    },
+    {
+      "path": "../../packages/adapters/integrity-sha256"
+    },
+    {
+      "path": "../../packages/adapters/isolation-subprocess"
+    },
+    {
+      "path": "../../packages/adapters/lease-fs"
+    },
+    {
+      "path": "../../packages/adapters/lease-memory"
+    },
+    {
+      "path": "../../packages/adapters/lease-postgres"
+    },
+    {
+      "path": "../../packages/adapters/lease-sqlite"
+    },
+    {
+      "path": "../../packages/adapters/log-store-jsonl"
+    },
+    {
+      "path": "../../packages/adapters/log-store-memory"
+    },
+    {
+      "path": "../../packages/adapters/log-store-postgres"
+    },
+    {
+      "path": "../../packages/adapters/log-store-sqlite"
+    },
+    {
+      "path": "../../packages/adapters/secrets-memory"
+    },
+    {
+      "path": "../../packages/adapters/messaging-memory"
+    },
+    {
+      "path": "../../packages/client"
+    },
+    {
+      "path": "../../packages/executor"
+    },
+    {
+      "path": "../../packages/local"
+    },
+    {
+      "path": "../../packages/protocol"
+    },
+    {
+      "path": "../../packages/sdk"
+    },
+    {
+      "path": "../../packages/worker"
+    },
+    {
+      "path": "../hub"
+    }
+  ]
+}

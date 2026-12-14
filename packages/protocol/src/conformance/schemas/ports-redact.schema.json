@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ports-redact.schema.json",
+  "title": "ports/redact.jsonl: what of a port's output the log records, redactOutcome",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["port", "op", "output"],
+      "properties": {
+        "port": {
+          "type": "string"
+        },
+        "op": {
+          "type": "string"
+        },
+        "output": true
+      }
+    },
+    "answer": true
+  }
+}

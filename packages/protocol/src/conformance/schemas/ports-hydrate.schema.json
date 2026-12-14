@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ports-hydrate.schema.json",
+  "title": "ports/hydrate.jsonl: what a port is sent for what an intent issued, given the run's state as of the intent and the envelopes held by hash, hydrateInput",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["port", "op", "issued"],
+      "properties": {
+        "port": {
+          "type": "string"
+        },
+        "op": {
+          "type": "string"
+        },
+        "issued": true,
+        "run": {
+          "$ref": "row.schema.json#/$defs/transitionGiven"
+        },
+        "envelopes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["input"],
+          "properties": {
+            "input": true
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["refused", "retryable"],
+          "properties": {
+            "refused": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code"],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "retryable": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

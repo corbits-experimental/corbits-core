@@ -1,0 +1,76 @@
+---
+title: Signed audit
+description: An optional proof that a log was not changed after it was written.
+---
+
+A [run](/docs/state)'s log already records everything an agent did, so in Core the log is the audit record. Signing it is optional. A node that signs its logs gives a reader a way to prove that a log was not changed after it was written, and which node wrote it.
+
+<Accordions type="single" className="my-3">
+<Accordion title="Signed audit in Interchange">
+
+Interchange signs its audit records in its core.
+
+- Each tool authorization writes an `AuditRecord` under `state/audit/` in the agent's git repository.
+- A signer identity signs the commits.
+
+In Core an authorization is an intent and an outcome in the log, and there is no separate audit record.
+
+</Accordion>
+</Accordions>
+
+## The integrity scheme
+
+A log is unsigned unless a node is given an integrity scheme. The scheme is the one place that knows how a log is hashed and signed. The protocol, the executor, the hub and the log stores are tied to no algorithm.
+
+```ts
+interface IntegrityScheme {
+  readonly id: string; // tags every link it writes, e.g. "sha256"
+  readonly key?: string; // the public key its proofs name, when it signs
+  seal(head, events, signal?): Promise<NewEvent[]>;
+  verify(head, events, signal?): Promise<IntegrityReport>;
+}
+```
+
+`seal` gives each event a link to the event before it and, when the scheme signs, a signature. `verify` checks them. Both are two optional fields of the envelope, `prev` and `proof`, described on [the log page](/docs/state/log).
+
+## Turning it on
+
+The scheme is given to the node:
+
+```ts
+const integrity = createIntegritySha256({ crypto, signingKey });
+
+createHub({ ...options, integrity });
+```
+
+| Part         | What it does with the scheme                                                                  |
+| ------------ | --------------------------------------------------------------------------------------------- |
+| The executor | Sends its events with no link and no proof.                                                   |
+| The node     | Seals every batch it admits, its own and every worker's, and refuses one that arrives sealed. |
+| A reader     | Checks a whole log from the start, with `verifyLog(events, { schemes, trusted? })`.           |
+
+The log stores do not change. `withIntegrity(store, { scheme })` wraps any of them.
+
+## One key per node
+
+A node that signs its log does it with a single key that only the node holds. Every event carries a proof signed by that key that seals the identity of the worker that emitted the event.
+
+A reader that accepts logs from other nodes lists their keys in `trusted`.
+
+## What a signature covers
+
+- **Every scheme covers the same content:** the event without `seq` and `proof`. The format number `v` and the `runId` are covered.
+- **Erasing a value leaves the chain valid.** The scheme signs the event as stored, and a value that was [moved to the blob store](/docs/state/log#large-values) is covered by its reference, not by its content.
+- **A fork has its own chain.** The node seals a [fork](/docs/state/lease-and-replay#fork)'s events again under the new run's id, so an event proven for one run verifies in no other.
+- **A log has one scheme.** A link is tagged with its scheme (`sha256-<hex>`). All writers of one log use the same scheme, and a reader refuses a log written under a scheme it was not given.
+
+<Callout type="warn" title="What a verified log does not prove">
+  A verified log can still have had its end cut off.
+</Callout>
+
+## Example schemes
+
+| Scheme                                  | Link               | Signature         |
+| --------------------------------------- | ------------------ | ----------------- |
+| `sha256`, the adapter in the playground | SHA-256 hash chain | Ed25519, optional |
+| An HMAC chain, about 40 lines           | HMAC with a secret | none              |

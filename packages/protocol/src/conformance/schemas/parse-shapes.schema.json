@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "parse-shapes.schema.json",
+  "title": "parse/shapes.jsonl: whether an exported wire shape, by its name, takes a value, parse(shape, value)",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shape", "value"],
+      "properties": {
+        "shape": {
+          "enum": [
+            "AppendRequest",
+            "Attachment",
+            "CancelRequest",
+            "ClaimRequest",
+            "IsoTime",
+            "Labels",
+            "ListRunsRequest",
+            "NewEvent",
+            "PullRequest",
+            "ReadRequest",
+            "RenewRequest",
+            "RunId",
+            "StartRequest",
+            "ToolResult",
+            "Trigger",
+            "Turn"
+          ]
+        },
+        "value": true
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "const": "accepted"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["refused"],
+          "properties": {
+            "refused": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code"],
+              "properties": {
+                "code": {
+                  "const": "shape"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "resolved-under-start-hash",
+  "rule": "an executor resolves a run's director by the run's ref and the hash its start named; a run whose start named none is resolved with none (every other scenario)",
+  "rules": ["director-version.resolve", "scenario.director.hash"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": { "executorId": "node", "lease": 1 },
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h0",
+        "trigger": { "type": "manual", "payload": {} }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      { "cause": { "type": "started" }, "commands": [{ "type": "complete" }] }
+    ]
+  },
+  "executors": { "a": {} },
+  "steps": [{ "run": "a", "result": { "status": "done", "head": 3 } }],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": { "directorRef": "d", "directorHash": "h1" }
+      },
+      {
+        "seq": 3,
+        "kind": "run.completed",
+        "actor": { "executorId": "a", "lease": 2 },
+        "cause": 1,
+        "data": {}
+      }
+    ],
+    "releases": [{ "executor": "a", "unfinished": false }]
+  }
+}

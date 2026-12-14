@@ -1,0 +1,45 @@
+{
+  "$schema": "../port.schema.json",
+  "format": 1,
+  "port": "inference",
+  "role": "adapter",
+  "shapes": "protocol.schema.json",
+  "clock": "none",
+  "absent": "null",
+  "operations": [
+    {
+      "op": "complete",
+      "method": "complete",
+      "caller": "executor",
+      "carriage": "unary",
+      "idempotent": false,
+      "request": {
+        "$ref": "../protocol.schema.json#/$defs/PortOps.inference.complete.input"
+      },
+      "answer": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["ok", "output"],
+            "properties": {
+              "ok": { "const": true },
+              "output": {
+                "$ref": "../protocol.schema.json#/$defs/PortOps.inference.complete.output"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["ok", "error"],
+            "properties": {
+              "ok": { "const": false },
+              "error": { "$ref": "../protocol.schema.json#/$defs/Failure" }
+            }
+          }
+        ]
+      },
+      "refusals": [],
+      "rules": ["port.suites.driven.inference", "port.abort.driven"]
+    }
+  ]
+}

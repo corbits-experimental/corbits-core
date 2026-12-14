@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "erasure-unnamed.schema.json",
+  "title": "erasure/unnamed.jsonl: an erasure of what nothing names over blobs a test puts (harness: each label is a fixture)",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "required": ["call", "blobs"],
+      "properties": {
+        "call": {
+          "enum": ["erase unnamed", "delete"]
+        },
+        "blobs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "named by the start",
+              "named by a queued input",
+              "a spilled value",
+              "unnamed"
+            ]
+          }
+        }
+      }
+    },
+    "answer": true
+  }
+}
