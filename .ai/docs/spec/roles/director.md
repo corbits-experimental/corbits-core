@@ -1,6 +1,6 @@
 # Role: director
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 A director is the decision function a run executes: given the state and a cause, it answers commands and never touches a port.
 

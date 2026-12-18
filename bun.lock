@@ -155,7 +155,7 @@
     },
     "packages/adapter-kit": {
       "name": "@corbits-experimental/core-adapter-kit",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-protocol": "workspace:*",
         "arktype": "catalog:",
@@ -167,7 +167,7 @@
     },
     "packages/adapters/access-cedar": {
       "name": "@corbits-experimental/core-adapter-access-cedar",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@cedar-policy/cedar-wasm": "catalog:",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -178,7 +178,7 @@
     },
     "packages/adapters/access-grants": {
       "name": "@corbits-experimental/core-adapter-access-grants",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-protocol": "workspace:*",
       },
@@ -188,7 +188,7 @@
     },
     "packages/adapters/access-openfga": {
       "name": "@corbits-experimental/core-adapter-access-openfga",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -199,7 +199,7 @@
     },
     "packages/adapters/access-static": {
       "name": "@corbits-experimental/core-adapter-access-static",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-protocol": "workspace:*",
       },
@@ -209,7 +209,7 @@
     },
     "packages/adapters/blobs-fs": {
       "name": "@corbits-experimental/core-adapter-blobs-fs",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -220,7 +220,7 @@
     },
     "packages/adapters/blobs-postgres": {
       "name": "@corbits-experimental/core-adapter-blobs-postgres",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -232,7 +232,7 @@
     },
     "packages/adapters/blobs-sqlite": {
       "name": "@corbits-experimental/core-adapter-blobs-sqlite",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-protocol": "workspace:*",
       },
@@ -242,7 +242,7 @@
     },
     "packages/adapters/crypto-webcrypto": {
       "name": "@corbits-experimental/core-adapter-crypto-webcrypto",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-protocol": "workspace:*",
       },
@@ -252,7 +252,7 @@
     },
     "packages/adapters/inbox-fs": {
       "name": "@corbits-experimental/core-adapter-inbox-fs",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -263,7 +263,7 @@
     },
     "packages/adapters/inbox-memory": {
       "name": "@corbits-experimental/core-adapter-inbox-memory",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-protocol": "workspace:*",
       },
@@ -273,7 +273,7 @@
     },
     "packages/adapters/inbox-postgres": {
       "name": "@corbits-experimental/core-adapter-inbox-postgres",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -285,7 +285,7 @@
     },
     "packages/adapters/inbox-sqlite": {
       "name": "@corbits-experimental/core-adapter-inbox-sqlite",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -296,7 +296,7 @@
     },
     "packages/adapters/inference-anthropic": {
       "name": "@corbits-experimental/core-adapter-inference-anthropic",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -307,7 +307,7 @@
     },
     "packages/adapters/inference-openai": {
       "name": "@corbits-experimental/core-adapter-inference-openai",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -318,7 +318,7 @@
     },
     "packages/adapters/inference-scripted": {
       "name": "@corbits-experimental/core-adapter-inference-scripted",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -329,7 +329,7 @@
     },
     "packages/adapters/integrity-sha256": {
       "name": "@corbits-experimental/core-adapter-integrity-sha256",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -340,7 +340,7 @@
     },
     "packages/adapters/isolation-docker": {
       "name": "@corbits-experimental/core-adapter-isolation-docker",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -351,7 +351,7 @@
     },
     "packages/adapters/isolation-inprocess": {
       "name": "@corbits-experimental/core-adapter-isolation-inprocess",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -362,7 +362,7 @@
     },
     "packages/adapters/isolation-subprocess": {
       "name": "@corbits-experimental/core-adapter-isolation-subprocess",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -373,7 +373,7 @@
     },
     "packages/adapters/lease-fs": {
       "name": "@corbits-experimental/core-adapter-lease-fs",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -384,7 +384,7 @@
     },
     "packages/adapters/lease-memory": {
       "name": "@corbits-experimental/core-adapter-lease-memory",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -395,7 +395,7 @@
     },
     "packages/adapters/lease-postgres": {
       "name": "@corbits-experimental/core-adapter-lease-postgres",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -407,7 +407,7 @@
     },
     "packages/adapters/lease-sqlite": {
       "name": "@corbits-experimental/core-adapter-lease-sqlite",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -418,7 +418,7 @@
     },
     "packages/adapters/log-store-jsonl": {
       "name": "@corbits-experimental/core-adapter-log-store-jsonl",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -429,7 +429,7 @@
     },
     "packages/adapters/log-store-memory": {
       "name": "@corbits-experimental/core-adapter-log-store-memory",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -440,7 +440,7 @@
     },
     "packages/adapters/log-store-postgres": {
       "name": "@corbits-experimental/core-adapter-log-store-postgres",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -452,7 +452,7 @@
     },
     "packages/adapters/log-store-sqlite": {
       "name": "@corbits-experimental/core-adapter-log-store-sqlite",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -463,7 +463,7 @@
     },
     "packages/adapters/messaging-http": {
       "name": "@corbits-experimental/core-adapter-messaging-http",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -474,7 +474,7 @@
     },
     "packages/adapters/messaging-mail": {
       "name": "@corbits-experimental/core-adapter-messaging-mail",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -489,7 +489,7 @@
     },
     "packages/adapters/messaging-memory": {
       "name": "@corbits-experimental/core-adapter-messaging-memory",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-protocol": "workspace:*",
       },
@@ -499,7 +499,7 @@
     },
     "packages/adapters/secrets-env": {
       "name": "@corbits-experimental/core-adapter-secrets-env",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -510,7 +510,7 @@
     },
     "packages/adapters/secrets-infisical": {
       "name": "@corbits-experimental/core-adapter-secrets-infisical",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -521,7 +521,7 @@
     },
     "packages/adapters/secrets-memory": {
       "name": "@corbits-experimental/core-adapter-secrets-memory",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -532,7 +532,7 @@
     },
     "packages/adapters/secrets-vault": {
       "name": "@corbits-experimental/core-adapter-secrets-vault",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -543,7 +543,7 @@
     },
     "packages/adapters/tools-lsp": {
       "name": "@corbits-experimental/core-adapter-tools-lsp",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -555,7 +555,7 @@
     },
     "packages/adapters/tools-mail": {
       "name": "@corbits-experimental/core-adapter-tools-mail",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -566,7 +566,7 @@
     },
     "packages/adapters/tools-mcp": {
       "name": "@corbits-experimental/core-adapter-tools-mcp",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -577,7 +577,7 @@
     },
     "packages/adapters/tools-posix": {
       "name": "@corbits-experimental/core-adapter-tools-posix",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-kit": "workspace:*",
         "@corbits-experimental/core-protocol": "workspace:*",
@@ -589,7 +589,7 @@
     },
     "packages/client": {
       "name": "@corbits-experimental/core-client",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-protocol": "workspace:*",
       },
@@ -599,7 +599,7 @@
     },
     "packages/executor": {
       "name": "@corbits-experimental/core-executor",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-protocol": "workspace:*",
       },
@@ -609,7 +609,7 @@
     },
     "packages/hub": {
       "name": "@corbits-experimental/core-hub",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-protocol": "workspace:*",
         "hono": "catalog:",
@@ -620,7 +620,7 @@
     },
     "packages/local": {
       "name": "@corbits-experimental/core-local",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-access-static": "workspace:*",
         "@corbits-experimental/core-adapter-crypto-webcrypto": "workspace:*",
@@ -641,7 +641,7 @@
     },
     "packages/protocol": {
       "name": "@corbits-experimental/core-protocol",
-      "version": "0.47.0",
+      "version": "0.47.1",
       "dependencies": {
         "arktype": "catalog:",
       },
@@ -652,7 +652,7 @@
     },
     "packages/sdk": {
       "name": "@corbits-experimental/core",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-protocol": "workspace:*",
       },
@@ -662,7 +662,7 @@
     },
     "packages/worker": {
       "name": "@corbits-experimental/core-worker",
-      "version": "0.0.0",
+      "version": "0.47.1",
       "dependencies": {
         "@corbits-experimental/core-adapter-access-static": "workspace:*",
         "@corbits-experimental/core-adapter-kit": "workspace:*",

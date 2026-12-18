@@ -1,6 +1,6 @@
 # Role: node
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 A node supplies the ports, holds the stores and leases, starts runs, carries out the duties the log asks of the world outside a run, and authenticates its callers.
 

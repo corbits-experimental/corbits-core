@@ -1,6 +1,6 @@
 # Role: messaging
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 A messaging adapter sends messages and delivers those that arrive as inputs.
 

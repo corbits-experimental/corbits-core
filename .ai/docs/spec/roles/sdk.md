@@ -1,6 +1,6 @@
 # Role: sdk
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 The SDK compiles agent and workflow definitions to directors.
 
