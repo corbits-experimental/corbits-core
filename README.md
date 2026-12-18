@@ -1,6 +1,6 @@
 # Corbits Core
 
-Corbits Core provides all the components you need to take any agentic application from prototype to production in any environment. 
+Corbits Core provides all the components you need to take any agentic application from prototype to production in any environment.
 
 ## Current status
 
@@ -15,7 +15,7 @@ Corbits Core is currently an experimental project. As such, the following things
 
 ## What can Core do for you?
 
-The philosophy behind Core is to *make the simple easy, while making the complex possible*, while getting out of your way as much as possible. This means that a simple agent can be written in just a few lines of code.
+The philosophy behind Core is to _make the simple easy, while making the complex possible_, while getting out of your way as much as possible. This means that a simple agent can be written in just a few lines of code.
 
 ### Capabilities
 
@@ -32,21 +32,21 @@ At its full capacity, Core offers you a way to implement the following propertie
 
 Because Core is a protocol first, it achieves some properties that set it apart from other agentic frameworks:
 
-* **Language neutral** - you can mix multiple programming languages and runtimes that all speak the same [protocol](#protocol)
-* **Deterministic replay** - a run is a fold over its log, so any run can be replayed exactly, for debugging or after a crash
-* **Forkable runs** - you can branch a run from any point in its history and try a different path
-* **Testable without infrastructure** - directors are pure functions, so you can test an agent's decisions without mocks, models or a network
-* **Swappable backends** - [ports](#ports) isolate every external dependency, so you can change model providers, stores or policy engines without touching agent code
-* **Verifiable conformance** - any implementation can run [the spec](#protocol-specification-and-conformance-testing) as a black box and show that it behaves like the reference
-* **Same agent, anywhere** - the same director runs in-process locally, on a hub or across workers, and the [C++ spike](spikes/cpp/) is sized for a microcontroller
-* **Safe evolution** - directors are versioned by hash, so long-running agents can upgrade without corrupting runs already in flight
-* **Erasure with integrity** - values can be erased from a run without breaking its log or its audit trail
+- **Language neutral** - you can mix multiple programming languages and runtimes that all speak the same [protocol](#protocol)
+- **Deterministic replay** - a run is a fold over its log, so any run can be replayed exactly, for debugging or after a crash
+- **Forkable runs** - you can branch a run from any point in its history and try a different path
+- **Testable without infrastructure** - directors are pure functions, so you can test an agent's decisions without mocks, models or a network
+- **Swappable backends** - [ports](#ports) isolate every external dependency, so you can change model providers, stores or policy engines without touching agent code
+- **Verifiable conformance** - any implementation can run [the spec](#protocol-specification-and-conformance-testing) as a black box and show that it behaves like the reference
+- **Same agent, anywhere** - the same director runs in-process locally, on a hub or across workers, and the [C++ spike](spikes/cpp/) is sized for a microcontroller
+- **Safe evolution** - directors are versioned by hash, so long-running agents can upgrade without corrupting runs already in flight
+- **Erasure with integrity** - values can be erased from a run without breaking its log or its audit trail
 
 ## Architecture
 
 ### Protocol
-Corbits Core is built around a **protocol-first and [language-neutral](#protocol-specification-and-conformance-testing) approach**. The protocol is **deterministic and replayable**, allowing for an implementation to be built in any programming language.
 
+Corbits Core is built around a **protocol-first and [language-neutral](#protocol-specification-and-conformance-testing) approach**. The protocol is **deterministic and replayable**, allowing for an implementation to be built in any programming language.
 
 It rests on the following ideas:
 
@@ -101,7 +101,7 @@ import { defineTool, runLocal } from "@corbits-experimental/core-local";
 import { createInferenceAnthropic } from "@corbits-experimental/core-adapter-inference-anthropic";
 import { type } from "arktype";
 // your own code that calls a weather forecasting service
-import { getForecast } from "./forecast.ts"; 
+import { getForecast } from "./forecast.ts";
 
 const weather = defineTool({
   name: "weather",
@@ -119,12 +119,14 @@ const agent = defineAgent({
 const result = await runLocal(agent, {
   input: "Do I need an umbrella in Lisbon?",
   ports: {
-    inference: createInferenceAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY! }),
+    inference: createInferenceAnthropic({
+      apiKey: process.env.ANTHROPIC_API_KEY!,
+    }),
   },
 });
 
 // e.g. "Yes, bring one: rain until evening."
-console.log(result.output);                    
+console.log(result.output);
 ```
 
 You can find more examples in the [`examples/`](examples/README.md) folder.
