@@ -1,6 +1,6 @@
 # Role: adapter
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 What every adapter keeps, whichever port it implements.
 

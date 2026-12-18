@@ -1,6 +1,6 @@
 # Role: client
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 A client calls a node from outside: it starts runs, pushes inputs and reads views.
 

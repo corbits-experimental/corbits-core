@@ -1,6 +1,6 @@
 # Role: tools
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 A tools adapter lists tools and runs a call of one.
 

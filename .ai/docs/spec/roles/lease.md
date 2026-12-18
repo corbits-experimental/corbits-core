@@ -1,6 +1,6 @@
 # Role: lease
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 A lease store hands out the exclusive, fenced right to append to a run, as an increasing number.
 

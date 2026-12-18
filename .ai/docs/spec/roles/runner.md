@@ -1,6 +1,6 @@
 # Role: runner
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 A conformance runner reads the corpus and judges an implementation by it.
 

@@ -1,6 +1,6 @@
 # Role: blobs
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 A blob store keeps a run's values too large for its log, named by their hash.
 

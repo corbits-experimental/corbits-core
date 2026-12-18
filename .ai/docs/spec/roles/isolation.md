@@ -1,6 +1,6 @@
 # Role: isolation
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 An isolation adapter runs tool calls inside sidecars and speaks the sidecar wire protocol to them.
 
