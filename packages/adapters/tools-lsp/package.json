@@ -1,6 +1,6 @@
 {
   "name": "@corbits-experimental/core-adapter-tools-lsp",
-  "version": "0.47.0",
+  "version": "0.47.1",
   "type": "module",
   "files": [
     "src",

@@ -257,7 +257,7 @@
     "ServedExecutor": "one credential's claims as a hub heard them: `{ executorId, serves, pools?, scope?, directors?, previous?, claimedAt?, refusals }`.",
     "settleUnserved": "a node's settling of a run whose work waited out its `scheduleToStartMs` with no lease held: under the run's lease it acks the stale inputs, then appends the run's end, cancelled after a queued cancel, else failed `schedule-to-start-exceeded` on a log of `run.started` alone and `unserved-after-start` otherwise, and refuses the rest `run-ended`.",
     "Sigs": "schema and type: 1 to 8 `Proof`s, the signatures that may go wherever a `principal` goes, carried and never read.",
-    "PROTOCOL_VERSION": "this document's version, `\"0.47.0\"`.",
+    "PROTOCOL_VERSION": "this document's version, `\"0.47.1\"`.",
     "PullRequest": "schema and type: what `inbox.pull` takes.",
     "PushDuty": "an input a node must push to a run: `{ runId, input, notBefore?, replaces? }`, `replaces` taking back an earlier push of its id first.",
     "pushInput": "checks a caller's input against the run's state, spills its large payloads or refuses it `too-large`, and pushes it, stamping `principal` when given.",

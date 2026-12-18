@@ -1,6 +1,6 @@
 # Role: inbox
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 An inbox queues the inputs pushed to a run until the executor holding it pulls and acks them.
 

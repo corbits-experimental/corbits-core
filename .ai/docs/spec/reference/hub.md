@@ -1,6 +1,6 @@
 # Reference: hub
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 `@corbits-experimental/core-hub` and `@corbits-experimental/core-client`. These are facts of this TypeScript implementation; no other implementation is bound by them.
 

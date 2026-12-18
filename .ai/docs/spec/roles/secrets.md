@@ -1,6 +1,6 @@
 # Role: secrets
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 A secrets adapter resolves credential handles to material for the adapters that need it.
 

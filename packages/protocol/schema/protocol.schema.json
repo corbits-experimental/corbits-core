@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Interchange protocol 0.47.0",
+  "title": "Interchange protocol 0.47.1",
   "$defs": {
     "Abandoned": {
       "type": "object",

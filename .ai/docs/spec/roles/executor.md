@@ -1,6 +1,6 @@
 # Role: executor
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 An executor drives a director over the ports: it holds a run's lease, appends to its log and calls its ports.
 

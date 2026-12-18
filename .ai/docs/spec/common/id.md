@@ -1,6 +1,6 @@
 # Every role: id
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 ## Contents
 

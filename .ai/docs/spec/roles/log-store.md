@@ -1,6 +1,6 @@
 # Role: log-store
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.47.1.
 
 A log store keeps each run's log: it appends, fences, reads and lists, and never updates or deletes one event.
 
