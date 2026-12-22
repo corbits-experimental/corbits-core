@@ -71,7 +71,7 @@ pub fn golden_states(name: &str) -> Vec<GoldenState> {
 #[derive(Deserialize)]
 pub struct Vector {
     pub name: String,
-    pub rule: Option<String>,
+    pub rules: Vec<String>,
     pub given: Value,
     pub answer: Value,
 }

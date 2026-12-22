@@ -10,17 +10,25 @@ description = "A spike: the Interchange protocol implemented in Rust from its sp
 
 [dependencies]
 async-trait = "0.1"
+# Ed25519, X25519, HKDF and AES-GCM: no cryptography is written here.
+aws-lc-rs = { version = "1", default-features = false, features = ["alloc", "aws-lc-sys"] }
+base64 = "0.22"
 reqwest = { version = "0.12", default-features = false, features = ["json"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_path_to_error = "0.1"
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
+# `test-util` is for the testee: a scenario's time is the runtime's own.
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "test-util", "time"] }
 tokio-util = "0.7"
 
 [[bin]]
 name = "worker"
 path = "src/bin/worker.rs"
+
+[[bin]]
+name = "testee"
+path = "src/bin/testee.rs"
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }

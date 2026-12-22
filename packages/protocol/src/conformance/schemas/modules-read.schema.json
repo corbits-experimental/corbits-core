@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "modules-read.schema.json",
   "title": "modules/read.jsonl: what readRun answers of a log, holding modules named from the conformance registry",
+  "description": "A run is `{ log?, length?, events }`: the first `length` events of the golden log `golden/<log>.jsonl`, then `events`; `modules` names modules of `modules/registry.json` the reader holds. The answer is the kernel's `state`, each held module's state under the name the row gave it, and the module names found `unknown` and `absent`; `{ error }` where the log is refused; `{ threw: true }` where module code threw.",
   "type": "object",
   "properties": {
     "given": {

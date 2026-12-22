@@ -2,7 +2,8 @@ import type { ChildStatus } from "../events/inputs.ts";
 import type { Name, RunId, StepId } from "../ids.ts";
 import type { SourceUsage } from "../shapes/inference.ts";
 import type { Failure } from "../shapes/misc.ts";
-import { shallow, type Reducer, type Writable } from "./projection.ts";
+import type { InboundMessage } from "../shapes/messages.ts";
+import { list, shallow, type Reducer, type Writable } from "./projection.ts";
 
 export interface ChildView {
   readonly childRunId: RunId;
@@ -57,5 +58,28 @@ export const children: Reducer<ChildrenView, Writable<ChildrenView>> = {
         break;
       }
     }
+  },
+};
+
+// The `to` of a message to the run's parent; any other names a child.
+export const TO_PARENT = "parent";
+
+// A message the run sent its parent or a child, as its node owes it until
+// the receiver's log holds an input of its id.
+export interface SentMessage {
+  readonly messageId: string;
+  readonly to: RunId;
+  readonly message: InboundMessage;
+}
+
+export type MessagesView = readonly SentMessage[];
+
+// Every message sent stays listed, in the order sent: only the receiver's
+// log says whether it arrived.
+export const messages: Reducer<MessagesView, SentMessage[]> = {
+  init: () => [],
+  copy: list,
+  step: (cell, event) => {
+    if (event.kind === "message.sent") cell.edit().push(event.data);
   },
 };

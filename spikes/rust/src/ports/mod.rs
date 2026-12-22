@@ -3,10 +3,15 @@
 
 pub mod driven;
 pub mod http;
+pub mod log;
 pub mod memory;
+pub mod node;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
+
+pub use log::parse_append;
+pub use node::{Abandoned, Holder, NodeInbox, NodeLease, NodeLog, RunsPage, Waiting};
 
 use crate::event::{Event, Id, InputId, IsoTime, Name, NewEvent, NewInput};
 
@@ -35,6 +40,7 @@ pub enum AppendError {
     DuplicateEvent,
     ChainBroken,
     RunErased,
+    TooLarge,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -169,6 +175,17 @@ pub struct ReleaseRequest {
     pub lease: u64,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unfinished: bool,
+    /// The run's id is never leased again: a node deletes the run.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub retire: bool,
+}
+
+/// Released again, a run's last lease answers as it did the first time.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ReleaseResult {
+    Released { ok: True },
+    Lost { ok: False, error: LeaseLost },
 }
 
 /// The exclusive, fenced right to append to a run (§4.2).
@@ -176,7 +193,7 @@ pub struct ReleaseRequest {
 pub trait Lease: Send + Sync {
     async fn acquire(&self, req: AcquireRequest) -> PortCall<AcquireResult>;
     async fn renew(&self, req: RenewRequest) -> PortCall<RenewResult>;
-    async fn release(&self, req: ReleaseRequest) -> PortCall<()>;
+    async fn release(&self, req: ReleaseRequest) -> PortCall<ReleaseResult>;
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

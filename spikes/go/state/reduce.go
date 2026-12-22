@@ -1,7 +1,9 @@
 package state
 
 import (
+	"fmt"
 	"slices"
+	"time"
 
 	"intx/event"
 )
@@ -25,6 +27,9 @@ func Fold(from *Run, events []event.Event) *Run {
 // ignored, so any log can be read.
 func (s *Run) Apply(e event.Event) {
 	s.Head = e.Seq
+	if s.Usage.Resting && fromOutside(e) {
+		s.Usage.CycleTurns = 0
+	}
 	switch d := e.Data.(type) {
 	case event.IntentData:
 		s.IntentIDs[d.IntentID] = true
@@ -62,9 +67,9 @@ func (s *Run) applyDecision(e event.Event) {
 		s.end(Cancelled, e.At)
 	case event.TurnAppendedData:
 		s.Conversation = append(s.Conversation, Entry{Seq: e.Seq, Turn: d.Turn})
-		if d.Turn.Role == "assistant" {
-			s.Usage.AssistantTurns++
-		}
+		s.countTurn(d.Turn)
+	case event.MessageSentData:
+		s.Messages = append(s.Messages, d)
 	case event.TurnCompactedData:
 		s.compact(d)
 	case event.UsageRecordedData:
@@ -104,6 +109,28 @@ func (s *Run) applyDecision(e event.Event) {
 	default:
 		s.applyStep(e.Data)
 	}
+}
+
+// countTurn: an assistant turn that asks for no tool leaves the run resting.
+func (s *Run) countTurn(turn event.Turn) {
+	assistant := turn.Role == "assistant"
+	if assistant {
+		s.Usage.AssistantTurns++
+		s.Usage.CycleTurns++
+	}
+	s.Usage.Resting = assistant && !slices.ContainsFunc(turn.Content, func(b event.Block) bool { return b.Type() == "tool_call" })
+}
+
+// fromOutside says whether an event brings something the run did not itself
+// start: a message from outside its tree, a signal or a module's input.
+func fromOutside(e event.Event) bool {
+	switch d := e.Data.(type) {
+	case event.InputMessageData:
+		return d.FromRun() == ""
+	case event.InputSignalData, event.ModuleInputData:
+		return true
+	}
+	return false
 }
 
 func (s *Run) start(e event.Event, d event.RunStartedData) {
@@ -186,13 +213,7 @@ func (s *Run) compact(d event.TurnCompactedData) {
 
 func (s *Run) recordUsage(d event.UsageRecordedData) {
 	s.Usage.Last = &d
-	for i, row := range s.Usage.BySource {
-		if row.SourceID == d.Source.SourceID && sameOptional(row.Model, d.Source.Model) {
-			s.Usage.BySource[i].Usage = row.Usage.Add(d.Usage)
-			return
-		}
-	}
-	s.Usage.BySource = append(s.Usage.BySource, event.SourceUsage{
+	s.Usage.BySource = addUsage(s.Usage.BySource, event.SourceUsage{
 		SourceID: d.Source.SourceID, Model: d.Source.Model, Usage: d.Usage,
 	})
 }
@@ -280,4 +301,16 @@ func sameOptional(a, b *string) bool {
 		return a == b
 	}
 	return *a == *b
+}
+
+// With is the state after a decision its director means to append, for a
+// director that reads what it has decided so far. The event stands in for
+// the one the executor will write, whose id and time it cannot know.
+func (s *Run) With(d event.Data) *Run {
+	next, seq := s.Clone(), s.Head+1
+	next.Apply(event.Event{
+		V: event.Format, RunID: s.Status.RunID, Seq: seq, ID: fmt.Sprintf("draft-%d", seq), At: event.FormatTime(time.Unix(0, 0)),
+		Actor: event.Actor{ExecutorID: "director", Lease: 1}, Kind: d.Kind(), Data: d,
+	})
+	return next
 }

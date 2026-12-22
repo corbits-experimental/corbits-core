@@ -20,13 +20,13 @@ const world = {
 const kinds = (log: readonly { kind: string }[]): string[] =>
   log.map((e) => e.kind);
 
-test("the testee says hello with the one subject it holds, and answers no other [scenario.row]", async () => {
+test("the testee says hello with the two subjects it holds, and answers no other [scenario.row]", async () => {
   expect(await answer({ id: 1, op: "hello" })).toEqual({
     id: 1,
     ok: {
       format: 1,
       implementation: "typescript-reference",
-      subjects: ["executor.scenario"],
+      subjects: ["executor.scenario", "runner.scenario"],
     },
   });
   expect(

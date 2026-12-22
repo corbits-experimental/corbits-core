@@ -1,4 +1,5 @@
 import type {
+  Blobs,
   Executor,
   ExecutorFactory,
   Inbox,
@@ -13,9 +14,11 @@ import {
 } from "../scenario-rows.ts";
 import { executorScenarios, type Scenario } from "../scenarios.ts";
 import type { ExecutorFixture, Stores } from "./executor-support.ts";
+import { inFormats, scenarioBlobs } from "./scenario-blobs.ts";
 import { Faults } from "./scenario-faults.ts";
 import {
   ackChecked,
+  adaptersOf,
   checkStart,
   entryOf,
   eventOf,
@@ -25,6 +28,7 @@ import {
   RUN_ID,
   scriptedDirector,
 } from "./scenario-log.ts";
+import { ordered } from "./scenario-order.ts";
 import { json, World, type CallRecord } from "./scenario-world.ts";
 import { live, type Case } from "./support.ts";
 
@@ -47,12 +51,16 @@ class Stage {
   readonly runs: Promise<unknown>[] = [];
   private readonly latest = new Map<string, Promise<unknown>>();
 
+  readonly blobs: Blobs | undefined;
+
   constructor(
     private readonly scenario: ScenarioWorld,
     private readonly make: ExecutorFactory,
     readonly stores: Stores,
+    private readonly bound?: number,
   ) {
     this.world = new World(scenario.calls);
+    this.blobs = scenario.blobs && scenarioBlobs(scenario.blobs);
     const { ledger, problems } = this.world;
     this.logStore = this.world.tracked(ledgered(stores.logStore, ledger));
     this.inbox = this.world.tracked(ackChecked(stores.inbox, ledger));
@@ -70,7 +78,9 @@ class Stage {
       const req = { runId: RUN_ID, expectedSeq: entry.seq - 1, lease };
       const appended = await this.logStore.append({ ...req, events }, live());
       if (!appended.ok) {
-        throw new Error(`start seq ${String(entry.seq)}: ${appended.error}`);
+        throw new Error(
+          `start seq ${String(entry.seq)}: ${appended.error} [scenario.start.refused]`,
+        );
       }
     });
     this.world.ledger.starting = false;
@@ -86,11 +96,17 @@ class Stage {
     let minted = 0;
     const made = this.make({
       executorId: name,
-      ports: { ...world.ports(name, spec.ports), ...this.served() },
+      ports: {
+        ...world.ports(name, spec.ports),
+        ...adaptersOf(world, name, spec.adapters),
+        ...this.served(),
+      },
       directors: (ref, hash) => {
         world.ledger.resolving(name, hash);
         const resolves = spec.resolves !== false && ref === own.ref;
-        return Promise.resolve(resolves ? own : undefined);
+        const kept = hash !== undefined && spec.previous?.includes(hash);
+        const held = kept === true ? this.director.of(hash) : own;
+        return Promise.resolve(resolves ? held : undefined);
       },
       ...(spec.failUnresolved === true ? { failUnresolved: () => true } : {}),
       clock,
@@ -106,11 +122,18 @@ class Stage {
 
   // The stores and lease every executor is given, as the faults leave them.
   private served(): Pick<Stores, "logStore" | "lease" | "inbox"> {
-    const { faults, logStore, lease, inbox } = this;
+    const { faults, lease, blobs, world } = this;
+    const logStore = inFormats(this.logStore, this.scenario.log);
+    const held = blobs === undefined ? {} : { blobs: world.tracked(blobs) };
+    const seen = ordered(
+      { logStore, lease, inbox: this.inbox, ...held },
+      world.order,
+    );
     return {
-      logStore: faults.wrap(logStore, "logStore"),
-      lease: faults.wrap(lease, "lease"),
-      inbox: faults.wrap(inbox, "inbox"),
+      ...seen,
+      logStore: faults.wrap(seen.logStore, "logStore"),
+      lease: faults.wrap(seen.lease, "lease"),
+      inbox: faults.wrap(seen.inbox, "inbox"),
     };
   }
 
@@ -125,12 +148,13 @@ class Stage {
       this.runs.push(running);
       this.latest.set(step.run, running);
     } else if ("await" in step) {
-      await returns(this.latest.get(step.await));
+      await returns(this.latest.get(step.await), this.bound);
     } else if ("push" in step) {
       this.world.ledger.push(step.push);
       const input = { runId: RUN_ID, input: step.push };
       const pushed = await this.inbox.push(input, live());
-      if (!pushed.ok) this.world.problems.push("a push was refused");
+      if (!pushed.ok)
+        this.world.problems.push("a push was refused [scenario.step.push]");
     } else if ("answer" in step) {
       this.world.answer(step.answer);
     } else if ("expire" in step) {
@@ -140,7 +164,7 @@ class Stage {
     } else if ("wait" in step) {
       await Bun.sleep(step.wait);
     } else {
-      await returns(this.executor(step.stop).stop());
+      await returns(this.executor(step.stop).stop(), this.bound);
     }
   }
 
@@ -148,11 +172,14 @@ class Stage {
     const { world, director, stores, scenario } = this;
     const problems = [...world.problems];
     if (director.left() > 0) {
-      problems.push(`${String(director.left())} decisions never asked for`);
+      problems.push(
+        `${String(director.left())} decisions never asked for [scenario.decision.never-taken]`,
+      );
     }
     const events = await stores.logStore.read({ runId: RUN_ID }, live());
     const seqOf = new Map(events.map((e) => [e.id, e.seq]));
-    if (seqOf.size !== events.length) problems.push("an event id repeats");
+    if (seqOf.size !== events.length)
+      problems.push("an event id repeats [scenario.compare.envelope]");
     const log = events
       .slice(scenario.log.length)
       .map((e) => entryOf(e, seqOf, scenario.clock, problems));
@@ -160,8 +187,9 @@ class Stage {
     const pull = { runId: RUN_ID, max: 1_000 };
     const queued = await stores.inbox.pull(pull, live());
     const inbox = queued.map((input) => input.data.inputId);
-    const { releases } = world;
-    return { results, log, calls: this.calls(), releases, inbox, problems };
+    const { releases, order } = world;
+    const calls = this.calls();
+    return { results, log, calls, releases, inbox, order, problems };
   }
 
   // Every call as a record, in the log order of its intent: the order the
@@ -179,13 +207,15 @@ class Stage {
 
 // What the executor does in the scenario's world, step by step, each
 // followed by its rest; every executor is stopped once the steps are done.
+// An awaited run or stop is given up after `bound` milliseconds.
 export async function observeScenario(
   scenario: ScenarioWorld,
   make: ExecutorFactory,
   fixture: ExecutorFixture,
+  bound?: number,
 ): Promise<ScenarioAnswer> {
   checkStart(scenario);
-  const stage = new Stage(scenario, make, await fixture.stores());
+  const stage = new Stage(scenario, make, await fixture.stores(), bound);
   await stage.begin();
   try {
     await inTurn(scenario.steps, async (step) => {

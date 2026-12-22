@@ -1,9 +1,7 @@
-// The checks that cite a rule, found where they are kept: conformance rows
-// and scenarios (language-neutral data), the port suites' cases and the
-// titles of bun tests (TypeScript), and the guide's links to a rule, which
-// the lock holds like a check so a changed rule makes its paragraph stale. TypeScript is parsed, not matched by
-// pattern, so a comment, a skipped or `todo` test, or a string that only
-// looks like a title cites nothing. Nothing here runs a check.
+// The checks that cite a rule, found where they are kept: rows and scenarios
+// (language-neutral data), the port suites' cases and bun tests' titles
+// (TypeScript, parsed, so a comment or a skipped test cites nothing), and the
+// guide's links, so a changed rule makes its paragraph stale. None is run.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -269,6 +267,19 @@ function notRows(root: string, conformance: string): Set<string> {
   );
 }
 
+// A file read whole shows the rules its manifest entry lists, as one row.
+function fileChecks(root: string, conformance: string): Check[] {
+  const at = join(conformance, "manifest.json");
+  if (!existsSync(join(root, at))) return [];
+  type File = { path: string; rules?: string[] };
+  const { files = [] } = json(root, at) as { files?: File[] };
+  return files.flatMap(({ path, rules }) =>
+    rules === undefined
+      ? []
+      : [made("row", `${conformance}/${path}`, path, "", { rules })],
+  );
+}
+
 export function collectChecks(root: string): Check[] {
   const conformance = "packages/*/src/conformance";
   const skipped = notRows(root, "packages/protocol/src/conformance");
@@ -277,6 +288,7 @@ export function collectChecks(root: string): Check[] {
       (f) => !skipped.has(f) && !/\/schemas\/|\/manifest\.json$/u.test(f),
     );
   return [
+    ...fileChecks(root, "packages/protocol/src/conformance"),
     ...data("**/*.jsonl").flatMap((f) => rowChecks(root, f)),
     ...data("**/*.json").map((f) => scenarioCheck(root, f)),
     ...scan(root, `${conformance}/cases/**/*.ts`).flatMap((f) =>

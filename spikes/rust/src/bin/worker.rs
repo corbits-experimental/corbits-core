@@ -72,7 +72,7 @@ async fn main() -> ExitCode {
     options.driven = DrivenPorts::default()
         .with("inference", Arc::new(ScriptedModel))
         .with("tools", Arc::new(EchoTools));
-    options.directors = Directors::new(vec![agent.clone()]);
+    options.directors = Arc::new(Directors::new(vec![agent.clone()]));
     let executor = Executor::new(options);
     loop {
         let claimed = match ports.claim(&claim).await {

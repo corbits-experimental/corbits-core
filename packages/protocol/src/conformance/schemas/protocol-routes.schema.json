@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "protocol-routes.schema.json",
+  "title": "protocol/routes.jsonl: the path an executor's operation is called at over HTTP",
+  "description": "The answer is the path.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation"],
+      "properties": {
+        "operation": {
+          "type": "string"
+        }
+      }
+    },
+    "answer": {
+      "type": "string"
+    }
+  }
+}

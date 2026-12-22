@@ -143,8 +143,9 @@ func (c *Client) Renew(ctx context.Context, req port.RenewRequest) (port.RenewRe
 	return out, c.post(ctx, "/ports/lease/renew", req, &out)
 }
 
-func (c *Client) Release(ctx context.Context, req port.ReleaseRequest) error {
-	return c.post(ctx, "/ports/lease/release", req, nil)
+func (c *Client) Release(ctx context.Context, req port.ReleaseRequest) (port.ReleaseResult, error) {
+	var out port.ReleaseResult
+	return out, c.post(ctx, "/ports/lease/release", req, &out)
 }
 
 func (c *Client) Pull(ctx context.Context, req port.PullRequest) ([]port.NewInput, error) {
@@ -154,9 +155,7 @@ func (c *Client) Pull(ctx context.Context, req port.PullRequest) ([]port.NewInpu
 	}
 	inputs := make([]port.NewInput, len(raws))
 	for i, raw := range raws {
-		if err := c.codec.CheckValue("NewInput", raw); err != nil {
-			return nil, err
-		}
+		// The executor checks each: one that is no input it records refused.
 		if err := json.Unmarshal(raw, &inputs[i]); err != nil {
 			return nil, err
 		}

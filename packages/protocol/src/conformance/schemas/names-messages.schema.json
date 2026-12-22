@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "names-messages.schema.json",
+  "title": "names/messages.jsonl: the sentence a refused name is refused with, the implementation's own words",
+  "description": "The answer is the sentence itself. A row says only what it must hold and what it must not (a secret the name quotes).",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grammar", "value"],
+      "properties": {
+        "grammar": {
+          "enum": ["name", "pattern", "word pattern"]
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "answer": true
+  }
+}

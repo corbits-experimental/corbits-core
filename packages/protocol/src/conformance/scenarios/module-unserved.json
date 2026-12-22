@@ -1,0 +1,59 @@
+{
+  "id": "module-unserved",
+  "rule": "a director that carries a module no adapter is given for is refused unserved-module, nothing written and no lease taken",
+  "rules": [
+    "exec.resolve.unserved-module",
+    "exec.resolve.unserved-module.message",
+    "exec.order.no-acquire",
+    "failure.codes"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [],
+    "modules": ["payments"]
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "refused",
+        "head": 1,
+        "refusal": {
+          "code": "unserved-module",
+          "message": "director \"d\" uses payments@1, and no \"payments\" adapter was given"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "log": [],
+    "releases": [],
+    "order": {
+      "$not": {
+        "$contains": "acquire"
+      }
+    }
+  }
+}

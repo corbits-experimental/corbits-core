@@ -1,5 +1,5 @@
 import { type } from "arktype";
-import { GateId, Name, RunId, StepId, TimerId } from "../ids.ts";
+import { GateId, Name, StepId, TimerId } from "../ids.ts";
 import { Turn } from "../shapes/content.ts";
 import {
   InferenceSourceRef,
@@ -15,7 +15,7 @@ import {
   objectOnly,
   safeInteger,
 } from "../shapes/misc.ts";
-import { ValueRef } from "../shapes/value-ref.ts";
+import { NODE_DECISIONS } from "./node-decisions.ts";
 import { Sigs } from "../integrity/proof.ts";
 import type { Envelope } from "./envelope.ts";
 import { ModuleRef } from "../modules/names.ts";
@@ -135,21 +135,6 @@ export const DECISIONS = {
   // A deadline is a `timer.set` the director decides on when it fires, so a
   // gate only ever clears because it was resolved, and says no more.
   "gate.cleared": type({ "+": "reject", gateId: GateId }),
-  // `directorHash`: the version of the child's director the parent's
-  // carries, which the node starts the child under; `pool`, the pool it
-  // starts in, never the parent's by default; `scheduleToStartMs`, the bound
-  // its `run.started` carries.
-  "child.spawned": type({
-    "+": "reject",
-    "stepId?": StepId,
-    childRunId: RunId,
-    directorRef: Name,
-    "directorHash?": "string > 0",
-    "pool?": Name,
-    "scheduleToStartMs?": safeInteger(1),
-    input: ref,
-  }),
-  "child.cancelRequested": type({ "+": "reject", childRunId: RunId }),
   "turn.appended": type({ "+": "reject", turn: Turn }),
   "turn.compacted": type({
     "+": "reject",
@@ -169,16 +154,7 @@ export const DECISIONS = {
   // and fires it by pushing input.timer.
   "timer.set": type({ "+": "reject", timerId: TimerId, at: IsoTime }),
   "timer.cleared": type({ "+": "reject", timerId: TimerId }),
-  // The record of an erasure, appended by the node, never an executor, and
-  // before any content goes: `values` names the values
-  // erased, by position or, for bytes, by blob, and without it every value
-  // at or before this event is.
-  // `principal` is who ordered it, as the node authenticated them.
-  "values.erased": type({
-    "+": "reject",
-    "values?": ValueRef.array().atLeastLength(1),
-    "principal?": PrincipalId,
-  }),
+  ...NODE_DECISIONS,
 } as const;
 
 // The decisions the node appends, which name no cause: a run's start and

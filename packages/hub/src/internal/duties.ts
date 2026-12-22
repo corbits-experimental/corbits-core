@@ -35,6 +35,7 @@ export function serve(
 const DUTY_KINDS: ReadonlySet<EventKind> = new Set<EventKind>([
   "child.spawned",
   "child.cancelRequested",
+  "message.sent",
   "timer.set",
   ...TERMINAL_KINDS,
 ]);

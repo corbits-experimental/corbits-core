@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "party-check-answer.schema.json",
+  "title": "party/check-answer.jsonl: whether a gate's answer is its principal's, to the gate the event `gate` opened, at the node `me`",
+  "description": "The answer is `{ ok: true }` or `{ ok: false, why }`.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["answer", "gate", "me"],
+      "properties": {
+        "answer": {
+          "type": "object"
+        },
+        "gate": {
+          "type": "string"
+        },
+        "me": {
+          "type": "string",
+          "pattern": "^party-sha256-[0-9a-f]{64}$"
+        }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ok"],
+          "properties": {
+            "ok": {
+              "const": true
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ok", "why"],
+          "properties": {
+            "ok": {
+              "const": false
+            },
+            "why": true
+          }
+        }
+      ]
+    }
+  }
+}

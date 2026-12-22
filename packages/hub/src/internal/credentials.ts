@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import {
+  isBearerToken,
   Labels,
   nameRefusal,
   parse,
@@ -61,8 +62,12 @@ function digestsOf(at: string, secret: Partial<Secret>): string[] {
     throw new Error(`${at} needs a token or a sha256, and only one`);
   }
   if (token !== undefined) {
-    if (typeof token === "string" && token !== "") return [digestOf(token)];
-    throw new TypeError(`${at}'s token must be a string that is not empty`);
+    if (typeof token === "string" && isBearerToken(token)) {
+      return [digestOf(token)];
+    }
+    throw new TypeError(
+      `${at}'s token must be a bearer token: letters, digits and -._~+/, then any =, and at least one before them`,
+    );
   }
   const digests: unknown[] =
     typeof sha256 === "string" ? [sha256] : [...(sha256 ?? [])];

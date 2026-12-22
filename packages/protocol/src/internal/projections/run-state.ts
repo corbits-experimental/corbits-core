@@ -55,7 +55,11 @@ function fold(events: readonly Event[], from: RunState = init()): RunState {
     head = event.seq;
     // Only input events carry an `inputId`; a refusal's names an input the
     // run did not take, so it spends no id.
-    if ("inputId" in event.data && event.kind !== "input.refused") {
+    if (
+      "inputId" in event.data &&
+      event.data.inputId !== undefined &&
+      event.kind !== "input.refused"
+    ) {
       inputIds = inputIds.with(event.data.inputId);
     }
     if (event.kind.startsWith("intent.") && "intentId" in event.data) {

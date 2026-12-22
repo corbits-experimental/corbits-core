@@ -1,6 +1,6 @@
 # Every role: integrity
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -43,37 +43,11 @@ Example `parse/valid.jsonl#an-event-with-no-prev-and-no-proof`:
 
 ## integrity.scheme
 
-<a id="integrity.scheme.interface"></a>
-**integrity.scheme.interface** · MUST · unchecked — Everything integrity depends on is behind one interface, `IntegrityScheme`:
-
-```ts
-interface IntegrityScheme {
-  readonly id: string; // the tag on every prev it writes
-  readonly key?: string; // the key its proofs name, when it signs
-  seal(
-    head: NewEvent | undefined,
-    events: readonly NewEvent[],
-    signal?,
-  ): Promise<NewEvent[]>;
-  verify(
-    head: NewEvent | undefined,
-    events: readonly NewEvent[],
-    signal?,
-  ): Promise<IntegrityReport>;
-}
-type IntegrityReport =
-  | { ok: true; signers: (string | undefined)[] }
-  | { ok: false; index: number; reason: string };
-type Proof = { key: string; sig: string };
-```
-
-Why: so nothing in the protocol, the executor or a node knows an algorithm.
-
 <a id="integrity.scheme.seal-prev"></a>
 **integrity.scheme.seal-prev** · MUST · rows — `seal` gives each of `events`, appended after `head` (undefined for a run's first append), its `prev`, the scheme's link to the event before it.
 
 <a id="integrity.scheme.seal-proof"></a>
-**integrity.scheme.seal-proof** · MUST · ts — When the scheme signs, `seal` gives each of `events` its `proof`: `key` names the key that vouches for the event, the node's ([integrity.key.one](../roles/node.md#integrity.key.one)), and `sig` is what the scheme needs to show it, which Core never reads.
+**integrity.scheme.seal-proof** · MUST · rows — When the scheme signs, `seal` gives each of `events` its `proof`: `key` names the key that vouches for the event, the node's ([integrity.key.one](../roles/node.md#integrity.key.one)), and `sig` is what the scheme needs to show it, which Core never reads.
 
 Why: `sig` is what the scheme needs to show the proof holds, which Core never reads; the key is the node's ([integrity.key.one](../roles/node.md#integrity.key.one)).
 
@@ -84,7 +58,7 @@ Why: `sig` is what the scheme needs to show the proof holds, which Core never re
 **integrity.scheme.verify** · MUST · rows — `verify` says whether `events` continue from `head`: every `prev`, and every `proof` one carries, with the key whose proof holds on each.
 
 <a id="integrity.scheme.per-event"></a>
-**integrity.scheme.per-event** · MUST · ts — Every event is signed, not a batch.
+**integrity.scheme.per-event** · MUST · rows — Every event is signed, not a batch.
 
 Why: so a verifier needs no notion of where a batch ended.
 
@@ -94,22 +68,31 @@ Why: so a verifier needs no notion of where a batch ended.
 **integrity.tag.prev** · MUST · rows — A `prev` is tagged with its scheme's `id`, `<id>-<value>` (`sha256-<hex>`).
 
 <a id="integrity.tag.key"></a>
-**integrity.tag.key** · MUST · ts — A proof's `key` is tagged with its algorithm (`ed25519-<base64>`).
+**integrity.tag.key** · MUST · rows — A proof's `key` is tagged with its algorithm (`ed25519-<base64>`).
 
 ## integrity.proof
 
 <a id="integrity.proof.own-schema"></a>
-**integrity.proof.own-schema** · MUST · types
+**integrity.proof.own-schema** · MUST · rows
 
 Type: [`Proof`](../../EXPORTS.md)
+
+Example `parse/wire-shapes.jsonl#proof-whole`:
+
+```json
+{
+  "given": { "shape": "Proof", "value": { "key": "k", "sig": "s" } },
+  "answer": "accepted"
+}
+```
 
 Why: it serves anything a key vouches for: an event here, and an input or a message outside the log (`examples/11-integrity/02-signed-inputs.ts`).
 
 <a id="integrity.proof.says"></a>
-**integrity.proof.says** · MUST · unchecked — A proof whose `key` is a node's says: this node's door admitted this event, after the prefix its chain names, from the credential `actor.executorId` names, holding the lease `actor.lease` names.
+**integrity.proof.says** · MUST · unobservable — A proof whose `key` is a node's says: this node's door admitted this event, after the prefix its chain names, from the credential `actor.executorId` names, holding the lease `actor.lease` names.
 
 <a id="integrity.proof.says-not"></a>
-**integrity.proof.says-not** · MUST · unchecked — A proof says nothing a door does not check: that the director decided well, or that an executor ran the code it claims to.
+**integrity.proof.says-not** · MUST · unobservable — A proof says nothing a door does not check: that the director decided well, or that an executor ran the code it claims to.
 
 ## integrity.covers
 
@@ -117,7 +100,7 @@ Why: it serves anything a key vouches for: an event here, and an input or a mess
 **integrity.covers.content** · MUST · rows — `chainContent(event)` is what every scheme covers: the event but `seq` and `proof`.
 
 <a id="integrity.covers.format"></a>
-**integrity.covers.format** · MUST · ts — An event's format `v` is covered.
+**integrity.covers.format** · MUST · rows — An event's format `v` is covered.
 
 Why: so no one changes what a reader takes the event for.
 
@@ -125,7 +108,7 @@ Why: so no one changes what a reader takes the event for.
 **integrity.covers.run-id** · MUST · rows — An event's `runId` is covered, so a chain says in which run each event was written: a prefix of one run's log replayed under another run id does not verify.
 
 <a id="integrity.covers.seq"></a>
-**integrity.covers.seq** · MUST · ts — `seq` is the store's, and the writer seals before it appends.
+**integrity.covers.seq** · MUST · rows — `seq` is the store's, and the writer seals before it appends.
 
 <a id="integrity.covers.order"></a>
 **integrity.covers.order** · MUST · rows — The chain fixes the order in place of `seq`, since a log verified from seq 1 starts at the scheme's fixed first link and each event names the one before it.
@@ -133,27 +116,22 @@ Why: so no one changes what a reader takes the event for.
 Why: a log verified from seq 1 starts at the scheme's fixed first link and each event names the one before it, so the chain fixes the order in place of `seq`.
 
 <a id="integrity.covers.proof"></a>
-**integrity.covers.proof** · MUST · ts — `proof` signs the rest of its event, all but `seq` and `proof`.
+**integrity.covers.proof** · MUST · rows — `proof` signs the rest of its event, all but `seq` and `proof`.
 
 <a id="integrity.covers.sigs"></a>
-**integrity.covers.sigs** · MUST · ts — `sigs` is data like any other, so the chain covers it; no scheme reads it.
+**integrity.covers.sigs** · MUST · rows — `sigs` is data like any other, so the chain covers it; no scheme reads it.
 
 ## integrity.seals
 
 <a id="integrity.seals.bare"></a>
-**integrity.seals.bare** · MUST · ts — A writer, an executor in a worker or the node's own code, sends its events bare: no `prev`, no `proof`.
+**integrity.seals.bare** · MUST · rows — A writer, an executor in a worker or the node's own code, sends its events bare: no `prev`, no `proof`.
 
 ## integrity.key
 
 <a id="integrity.key.worker-none"></a>
-**integrity.key.worker-none** · MUST · ts — A worker or an executor is given no scheme and no key.
+**integrity.key.worker-none** · MUST · unobservable — A worker or an executor is given no scheme and no key.
 
 ## integrity.verify
-
-<a id="integrity.verify.signature"></a>
-**integrity.verify.signature** · MUST · types
-
-Type: [`verifyLog`](../../EXPORTS.md), [`VerifyLogOptions`](../../EXPORTS.md), [`LogVerdict`](../../EXPORTS.md)
 
 <a id="integrity.verify.scheme"></a>
 **integrity.verify.scheme** · MUST · rows — `verifyLog` checks a whole log from seq 1 with the scheme its first `prev` names among `schemes`.
@@ -174,7 +152,7 @@ Example `integrity/verify-log.jsonl#an-empty-log`:
 ```
 
 <a id="integrity.verify.as-stored"></a>
-**integrity.verify.as-stored** · MUST · ts — A chain covers events as stored, so `verifyLog` refuses an event that holds a value its `blobs` names (`it holds a value its blobs name: verify a log as stored, then fill it`).
+**integrity.verify.as-stored** · MUST · rows — A chain covers events as stored, so `verifyLog` refuses an event that holds a value its `blobs` names (`it holds a value its blobs name: verify a log as stored, then fill it`).
 
 Why: a chain covers events as stored.
 
@@ -190,6 +168,6 @@ Why: a chain covers events as stored.
 **integrity.limits.truncation** · MUST · rows — Dropping events from the end of a log leaves a shorter valid chain, signed or not.
 
 <a id="integrity.limits.compaction"></a>
-**integrity.limits.compaction** · MUST · ts — Compaction rewrites no event, so it leaves the chain as it is; anything that rewrote events would break it.
+**integrity.limits.compaction** · MUST · unobservable — Compaction rewrites no event, so it leaves the chain as it is; anything that rewrote events would break it.
 
 Why: compaction rewrites no event; anything that rewrote one would break the chain.

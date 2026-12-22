@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "modules-registry.schema.json",
+  "title": "modules/registry.json: the modules rows and scenarios name, since a module's reducer is code and a row is data",
+  "description": "Each module by the name a row gives it: its own name, version, the older versions it reads, its shapes, and how it folds. A module's state is code, so `state` names one of three any language can write. `default`: an object with a list under the name of each event, input and op, empty at first, to which each event of the module adds its `data.data`, each input its `data.data` and each outcome its `data.result`, in log order. `versions`: a list, empty at first, to which each event of the module adds the version it was written under. `traps`: starting the state and folding onto it both fail with `module code ran`, to show who runs module code.",
+  "type": "object",
+  "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["name", "version", "events", "ops", "inputs", "state"],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "reads": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "events": {
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "#/$defs/shape"
+        }
+      },
+      "ops": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["input", "output", "idempotent"],
+          "properties": {
+            "input": {
+              "$ref": "#/$defs/shape"
+            },
+            "output": {
+              "$ref": "#/$defs/shape"
+            },
+            "idempotent": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "inputs": {
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "#/$defs/shape"
+        }
+      },
+      "state": {
+        "enum": ["default", "versions", "traps"]
+      }
+    }
+  },
+  "$defs": {
+    "shape": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["$schema", "type", "properties", "required"],
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "type": {
+          "const": "object"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "enum": ["string", "number"]
+              }
+            }
+          }
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

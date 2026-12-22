@@ -4,17 +4,24 @@
   "rules": [
     "scenario.decision",
     "scenario.decision.throws",
-    "exec.decide.throws"
+    "exec.decide.throws",
+    "failure.codes"
   ],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {
       "seq": 1,
       "kind": "run.started",
-      "actor": { "executorId": "node", "lease": 1 },
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
       "data": {
         "directorRef": "d",
-        "trigger": { "type": "manual", "payload": {} }
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
       }
     }
   ],
@@ -22,28 +29,54 @@
     "ref": "d",
     "hash": "h1",
     "decisions": [
-      { "cause": { "type": "started" }, "throws": "decide blew up" }
+      {
+        "cause": {
+          "type": "started"
+        },
+        "throws": "decide blew up"
+      }
     ]
   },
-  "executors": { "a": {} },
-  "steps": [{ "run": "a", "result": { "status": "done", "head": 3 } }],
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 3
+      }
+    }
+  ],
   "expect": {
     "log": [
       {
         "seq": 2,
         "kind": "director.resolved",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 1,
-        "data": { "directorRef": "d", "directorHash": "h1" }
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
       },
       {
         "seq": 3,
         "kind": "run.failed",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 1,
         "data": {
           "error": {
-            "message": { "$text": ["d", "started", "decide blew up"] },
+            "message": {
+              "$text": ["d", "started", "decide blew up"]
+            },
             "code": "director-error"
           }
         }

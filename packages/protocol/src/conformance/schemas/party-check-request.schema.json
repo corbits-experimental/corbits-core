@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "party-check-request.schema.json",
+  "title": "party/check-request.jsonl: whether a start is a valid request from its principal to the reader `me`, at the time `at`",
+  "description": "A refusal's `why` is the implementation's words, matched only where a rule says what it names.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "me", "at"],
+      "properties": {
+        "start": {
+          "type": "object",
+          "required": ["directorRef"],
+          "additionalProperties": false,
+          "properties": {
+            "principal": {
+              "type": "string"
+            },
+            "directorRef": {
+              "type": "string"
+            },
+            "directorHash": {
+              "type": "string"
+            },
+            "labels": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "sigs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["key", "sig"],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "sig": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "me": {
+          "type": "string",
+          "pattern": "^party-sha256-[0-9a-f]{64}$"
+        },
+        "at": {
+          "type": "string"
+        }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ok"],
+          "properties": {
+            "ok": {
+              "const": true
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ok", "why"],
+          "properties": {
+            "ok": {
+              "const": false
+            },
+            "why": true
+          }
+        }
+      ]
+    }
+  }
+}

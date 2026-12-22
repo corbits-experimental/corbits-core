@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "executor-access.schema.json",
   "title": "hub/executor-access.jsonl: the executor door's verdict on a call",
+  "description": "`credential` is the executor's, `call` the operation and its body, `facts` what the hub knows of the run (its start, head and live lease). `during` is what changed while an admitted call waited: the call is judged first on `facts` and, if admitted, again on `during`. The answer is `accepted` or the refusal's code.",
   "type": "object",
   "properties": {
     "given": {

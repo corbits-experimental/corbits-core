@@ -1,5 +1,5 @@
 // Package name holds the protocol's one grammar for what a person types
-//: a name, a pattern of names, and an access word
+// : a name, a pattern of names, and an access word
 // and its patterns, with the reason each is refused and the matchers.
 package name
 
@@ -52,11 +52,15 @@ type Refusal struct {
 
 func (r *Refusal) Error() string { return r.Message }
 
+// userInfo is the user name and password of a URL or an address, which no
+// message repeats: a caller may have put a credential there.
+var userInfo = regexp.MustCompile(`(^|//)[^/]*@`)
+
 func refused(grammar, value string, reason Reason) *Refusal {
 	var quoted bytes.Buffer
 	enc := json.NewEncoder(&quoted)
 	enc.SetEscapeHTML(false)
-	_ = enc.Encode(value)
+	_ = enc.Encode(userInfo.ReplaceAllString(value, "$1...@"))
 	return &Refusal{Reason: reason, Message: strings.TrimSpace(quoted.String()) + " is not a " + grammar + ": " + says[reason]}
 }
 
@@ -114,6 +118,10 @@ func patternReason(v string) Reason {
 	}
 	return nameReason(under)
 }
+
+// IsID says whether v is a run, step or sidecar id: 1 to 128 of a-z, A-Z,
+// 0-9, _ and -.
+func IsID(v string) bool { return idPattern.MatchString(v) }
 
 // IsName says whether v is a name.
 func IsName(v string) bool { return nameReason(v) == "" }

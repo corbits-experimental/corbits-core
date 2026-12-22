@@ -1,11 +1,10 @@
 # Every role: readers
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
 - [readers.text-of](#readerstext-of)
-- [readers.agent-output](#readersagent-output)
 - [readers.last-reply](#readerslast-reply)
 - [readers.tool-results](#readerstool-results)
 - [readers.tool-result-view](#readerstool-result-view)
@@ -22,9 +21,15 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 ## readers.text-of
 
 <a id="readers.text-of"></a>
-**readers.text-of** · MUST · types
+**readers.text-of** · MUST · rows
 
 Type: [`textOf`](../../EXPORTS.md)
+
+Example `reads/text-of.jsonl#`:
+
+```json
+{}
+```
 
 <a id="readers.text-of.blocks"></a>
 **readers.text-of.blocks** · MUST · rows — `textOf` joins the text, refusal and safety blocks by new lines (thinking and calls left out).
@@ -56,11 +61,6 @@ Example `reads/text-of.jsonl#a-string`:
 ```json
 { "given": "plain", "answer": "plain" }
 ```
-
-## readers.agent-output
-
-<a id="readers.agent-output"></a>
-**readers.agent-output** · MUST · ts — An agent's output is `textOf` its last reply.
 
 ## readers.last-reply
 
@@ -145,7 +145,7 @@ Why: their presence proves nothing: a reader that checks them reads the `input.a
 ## readers.answered-gate
 
 <a id="readers.answered-gate"></a>
-**readers.answered-gate** · MUST · types
+**readers.answered-gate** · MUST · rows
 
 Type: [`AnsweredGate`](../../EXPORTS.md)
 
@@ -165,14 +165,26 @@ Type: [`AnsweredGate`](../../EXPORTS.md)
 ## readers.report
 
 <a id="readers.report"></a>
-**readers.report** · MUST · types
+**readers.report** · MUST · rows
 
 Type: [`runReport`](../../EXPORTS.md)
 
+Example `reads/report.jsonl#`:
+
+```json
+{}
+```
+
 <a id="readers.report.shape"></a>
-**readers.report.shape** · MUST · types
+**readers.report.shape** · MUST · rows
 
 Type: [`RunReport`](../../EXPORTS.md)
+
+Example `reads/report.jsonl#`:
+
+```json
+{}
+```
 
 <a id="readers.report.output"></a>
 **readers.report.output** · MUST · rows — `output` is the status view's output read from its ref (`undefined` unless the run completed).
@@ -284,7 +296,7 @@ Why: a run just answered is not read as still waiting on the answer.
 ## readers.director-address
 
 <a id="readers.director-address"></a>
-**readers.director-address** · MUST · types
+**readers.director-address** · MUST · rows
 
 Type: [`DirectorAddress`](../../EXPORTS.md)
 
@@ -314,6 +326,3 @@ Example `reads/settled.jsonl#running-on-executor`:
 ```json
 { "given": { "status": "running", "waitingOn": "executor" }, "answer": false }
 ```
-
-<a id="readers.settled.run-stops"></a>
-**readers.settled.run-stops** · MUST · ts — `@corbits-experimental/core-local`'s `runtime.run` and the client's `run` both stop on `isSettled`.

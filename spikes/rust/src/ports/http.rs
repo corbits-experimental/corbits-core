@@ -8,7 +8,8 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     AckRequest, AcquireRequest, AcquireResult, AppendRequest, AppendResult, Inbox, Lease, LogStore,
-    PortCall, PortError, PullRequest, ReadRequest, ReleaseRequest, RenewRequest, RenewResult,
+    PortCall, PortError, PullRequest, ReadRequest, ReleaseRequest, ReleaseResult, RenewRequest,
+    RenewResult,
 };
 use crate::director::Director;
 use crate::event::{Event, Id, Name, NewInput};
@@ -198,8 +199,8 @@ impl Lease for HttpPorts {
         self.call("/ports/lease/renew", &req).await
     }
 
-    async fn release(&self, req: ReleaseRequest) -> PortCall<()> {
-        self.call_empty("/ports/lease/release", &req).await
+    async fn release(&self, req: ReleaseRequest) -> PortCall<ReleaseResult> {
+        self.call("/ports/lease/release", &req).await
     }
 }
 

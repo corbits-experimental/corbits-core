@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "transport-tokens.schema.json",
+  "title": "transport/tokens.jsonl: whether a string may be sent and taken as a bearer token",
+  "description": "`given` is the token itself. The answer is a boolean.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "string"
+    },
+    "answer": {
+      "type": "boolean"
+    }
+  }
+}

@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "hub-claim-advice.schema.json",
   "title": "hub/claim-advice.jsonl: what a hub's claims decide from the time they are asked at (holds and served), pure over the offers and claims heard and now, in milliseconds",
+  "description": "`fn` names the question. `isHeld`: is a run offered at `offeredAt` still held back? `offered`: the holds after `runIds` are offered now, `at` being those before, by run id. `holdEndsInMs`: how long until the first of the holds `at` ends, null for none. `servesRun`: would one of the claims `heard` serve `run`, the hub having started at `since`?",
   "type": "object",
   "properties": {
     "given": {

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "modules-schemas.schema.json",
+  "title": "modules/schemas.jsonl: a module's shapes as data, for a reader in another language",
+  "description": "`module` names a module of `modules/registry.json`. The answer is its name, version, the versions it reads and the JSON Schema of each event, op and input.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["module"],
+      "properties": {
+        "module": {
+          "type": "string"
+        }
+      }
+    },
+    "answer": {
+      "type": "object"
+    }
+  }
+}

@@ -19,7 +19,7 @@ corpus=../packages/protocol/src/conformance
 # Each run prints its summary, or its whole report when a row fails.
 for how in "--testee" "--builtin"; do
   if [ "$how" = "--testee" ]; then
-    set -- --testee "bun ../packages/protocol/scripts/rows-testee.ts --also 'bun ../tests/adapters/src/testee.ts' --also 'bun ../packages/sdk/scripts/rows-testee.ts'" \
+    set -- --testee "bun ../packages/protocol/scripts/rows-testee.ts --also 'bun ../tests/adapters/src/testee.ts' --also 'bun ../packages/sdk/scripts/rows-testee.ts' --also 'bun ../examples/16-two-parties/01-a-party-request.testee.ts' --also 'bun ../tests/executor/src/scenario-testee.ts'" \
       --executor "bun ../tests/executor/src/scenario-testee.ts"
   else
     set -- --builtin

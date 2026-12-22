@@ -36,7 +36,7 @@ import {
 } from "./spec-workspace.ts";
 
 afterAll(() => {
-  for (const root of made) rmSync(root, { recursive: true });
+  for (const root of made) rmSync(root, { recursive: true, force: true });
 });
 
 test("the repository's pages and lock are fresh and pass the gate", () => {
@@ -131,7 +131,7 @@ test("5: moving a cited test changes neither the lock nor a page", () => {
   expect(run(root, "check")).toMatchObject({ ok: true, said: "" });
 });
 
-test("6: a page edited by hand, or one no rule prints on, fails the check", () => {
+test("7: a page edited by hand, or one no rule prints on, fails the check", () => {
   const root = confirmed([record()]);
   appendFileSync(join(root, PAGE), "\nA demo answers twice.\n");
   expect(run(root, "check").said).toContain(

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "values-too-large.schema.json",
+  "title": "values/too-large.jsonl: whether an event is over the size one may be as stored",
+  "description": "`pad` makes the string at the pointer `pad.path` `pad.chars` characters long, so a row need not hold them. `over` is the size above which a node's values leave the log (absent, it has no blob store), and `room` the bytes kept for what is added later. The answer is `fits` or `{ tooLarge }`, a sentence.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event"],
+      "properties": {
+        "event": {
+          "type": "object"
+        },
+        "pad": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "chars"],
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "chars": {
+              "type": "integer"
+            }
+          }
+        },
+        "over": {
+          "type": "integer"
+        },
+        "room": {
+          "type": "integer"
+        }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "const": "fits"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tooLarge"],
+          "properties": {
+            "tooLarge": true
+          }
+        }
+      ]
+    }
+  }
+}

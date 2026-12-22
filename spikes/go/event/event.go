@@ -118,3 +118,6 @@ func strictDecode(b []byte, v any) error {
 
 // FormatTime writes t as an IsoTime: UTC, to the millisecond (§2.1).
 func FormatTime(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.000Z") }
+
+// ParseTime reads an IsoTime.
+func ParseTime(s string) (time.Time, error) { return time.Parse(time.RFC3339Nano, s) }

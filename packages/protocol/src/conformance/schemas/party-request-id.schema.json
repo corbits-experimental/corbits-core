@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "party-request-id.schema.json",
+  "title": "party/request-id.jsonl: the id of the request a start carries",
+  "description": "`given` is the start's fields. The answer is the run id the request must be started under.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "required": ["directorRef"],
+      "additionalProperties": false,
+      "properties": {
+        "principal": {
+          "type": "string"
+        },
+        "directorRef": {
+          "type": "string"
+        },
+        "directorHash": {
+          "type": "string"
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "sigs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "sig"],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "sig": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "answer": {
+      "type": "string",
+      "pattern": "^req-[0-9a-f]{40}$"
+    }
+  }
+}

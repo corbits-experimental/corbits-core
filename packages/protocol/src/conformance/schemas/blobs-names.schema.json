@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "blobs-names.schema.json",
   "title": "blobs/names.jsonl: a blob's name and size from its salt and content",
+  "description": "`salt` is hex and `content` hex; the name is over the salt's bytes then the content's, and `size` counts the content alone.",
   "type": "object",
   "properties": {
     "given": {

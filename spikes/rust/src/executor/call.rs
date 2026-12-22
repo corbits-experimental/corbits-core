@@ -1,182 +1,251 @@
-//! Calling a driven port for an intent (§4.4): the input hydrated from the
-//! run's state as of the intent and the envelopes the executor holds, and
-//! the answer read, and redacted, as its outcome records it.
+//! Calling a port for an intent (§4.4): the input hydrated from the run's
+//! state and the envelopes the executor holds, and the answer as its
+//! outcome records it.
 
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
 
-use crate::event::port::ToolsListOutput;
-use crate::event::shapes::{ContentBlock, Role, Turn};
-use crate::event::{Call, Failure, Issued, Op, PortResult, Recorded};
-use crate::ports::driven::{DrivenPorts, InferenceInput, PortContext};
+use super::batch::{Draft, Rejection};
+use super::ExecutorOptions;
+use crate::event::{Call, Event, Failure, Intent, Issued, Op, Payload, PortResult};
+use crate::hydrate::{hydrate, redact};
+use crate::modules::{Module, Shape};
+use crate::ports::driven::{Bytes, DrivenPort, ModuleAdapter, PortContext};
 use crate::ports::PortError;
 use crate::state::RunState;
 
-/// What a port is sent for an intent, or the failure that answers the
-/// intent without a call.
-pub(super) type Prepared = Result<(Op, Value), Failure>;
+type Envelopes = Arc<Mutex<HashMap<String, String>>>;
 
-/// `hydrateInput`, against `state` folded through the intent.
-pub(super) fn prepare(
-    state: &RunState,
-    call: &Call,
-    envelopes: &HashMap<String, String>,
-) -> Prepared {
-    let issued = match call {
-        Call::Kernel(issued) => issued,
-        Call::Module { module, .. } => return Err(unserved(module)),
-    };
-    let input = match issued {
-        Issued::InferenceComplete(issued) => {
-            let held = usize::try_from(issued.conversation.unwrap_or(0)).unwrap_or(usize::MAX);
-            let history = (state.conversation.iter())
-                .take(held)
-                .map(|entry| entry.turn.clone());
-            let turns = history
-                .chain(issued.turns.iter().flatten().cloned())
-                .collect();
-            let input = InferenceInput {
-                source: issued.source.clone(),
-                turns: merge_user_turns(turns),
-                tools: issued.tools.clone(),
-                options: issued.options.clone(),
-            };
-            serde_json::to_value(input).expect("a protocol shape is always JSON")
-        }
-        Issued::IsolationDeliver(deliver) => {
-            let Some(envelope) = envelopes.get(&deliver.envelope_hash) else {
-                return Err(Failure {
-                    retryable: Some(true),
-                    ..Failure::new(
-                        "envelope-lost",
-                        format!(
-                            "envelope {} is not held here: the process that sealed it is gone; seal again",
-                            deliver.envelope_hash
-                        ),
-                    )
-                });
-            };
-            json!({ "sidecarId": deliver.sidecar_id, "envelope": envelope, "name": deliver.name })
-        }
-        issued => issued.to_json(),
-    };
-    Ok((issued.op(), input))
+/// What an intent comes to: a call to make, or an answer without one.
+pub(super) enum Made {
+    Answered(PortResult<Value>),
+    Kernel {
+        port: Arc<dyn DrivenPort>,
+        op: Op,
+        input: Value,
+        envelopes: Envelopes,
+    },
+    Module {
+        adapter: Arc<dyn ModuleAdapter>,
+        op: String,
+        input: Value,
+        output: Shape,
+    },
 }
 
-/// Consecutive user turns are sent as one, its `tool_result` blocks first.
-fn merge_user_turns(turns: Vec<Turn>) -> Vec<Turn> {
-    let mut merged: Vec<Turn> = Vec::with_capacity(turns.len());
-    for turn in turns {
-        match merged.last_mut() {
-            Some(last) if last.role == Role::User && turn.role == Role::User => {
-                last.content.extend(turn.content);
-                last.content
-                    .sort_by_key(|block| !matches!(block, ContentBlock::ToolResult { .. }));
+/// What calls are made with.
+pub(super) struct Callers<'a> {
+    pub options: &'a ExecutorOptions,
+    pub envelopes: &'a Envelopes,
+    pub modules: &'a [Arc<dyn Module>],
+}
+
+/// What an `intent.*` event asks.
+pub(super) fn asked(intent: &Event) -> &Intent {
+    match &intent.payload {
+        Payload::Intent(asked) => asked,
+        _ => unreachable!("only an intent is called"),
+    }
+}
+
+impl Callers<'_> {
+    /// The call of an intent and its context, against any state folded
+    /// through it.
+    pub fn make(&self, intent: &Event, state: &RunState) -> (Made, PortContext) {
+        let Intent { intent_id, call } = asked(intent);
+        let mut context = PortContext::of(state, intent_id.clone())
+            .expect("a run that issued an intent has started");
+        // Each call's own, so what one hands is never another's.
+        context.bytes = Bytes::of(self.options.blobs.clone(), &context.run_id);
+        let made = match call {
+            Call::Kernel(issued) => self.kernel(issued, state),
+            Call::Module {
+                module,
+                op,
+                key,
+                input,
+            } => {
+                let own = || format!("{}/{intent_id}", context.run_id);
+                context.key = Some(key.as_ref().map_or_else(own, ToString::to_string));
+                self.module(module, op, input)
             }
-            _ => merged.push(turn),
+        };
+        (made, context)
+    }
+
+    fn kernel(&self, issued: &Issued, state: &RunState) -> Made {
+        let op = issued.op();
+        let hydrated = {
+            let envelopes = self.envelopes.lock().expect("never poisoned");
+            hydrate(state, issued, &envelopes)
+        };
+        let input = match hydrated {
+            Ok(input) => input,
+            Err(failure) => return Made::Answered(PortResult::Err(failure)),
+        };
+        match self.options.driven.get(op.port()) {
+            Some(port) => Made::Kernel {
+                port,
+                op,
+                input,
+                envelopes: self.envelopes.clone(),
+            },
+            None if op == Op::ToolsList => Made::Answered(PortResult::Ok(json!({ "tools": [] }))),
+            None => Made::Answered(unserved(op.port())),
         }
     }
-    merged
-}
 
-/// A port's answer as its outcome records it, and the envelope a seal
-/// answered, which is kept beside the log and never in it.
-pub(super) struct Answered {
-    pub result: PortResult<Recorded>,
-    pub envelope: Option<(String, String)>,
-}
+    fn module(&self, name: &str, op: &str, input: &Value) -> Made {
+        let module = self.modules.iter().find(|held| held.spec().name == name);
+        let declared = module.and_then(|held| held.spec().ops.get(op));
+        let adapter = self.options.modules.get(name).filter(|a| a.serves(op));
+        match (adapter, declared) {
+            (Some(adapter), Some(declared)) => Made::Module {
+                adapter: adapter.clone(),
+                op: op.into(),
+                input: input.clone(),
+                output: declared.output.clone(),
+            },
+            _ => Made::Answered(unserved(&format!("{name}:{op}"))),
+        }
+    }
 
-impl From<Failure> for Answered {
-    fn from(failure: Failure) -> Self {
-        Self {
-            result: PortResult::Err(failure),
-            envelope: None,
+    /// Whether recovery may make the call again.
+    pub fn idempotent(&self, call: &Call) -> bool {
+        match call {
+            Call::Kernel(issued) => issued.op().idempotent(),
+            Call::Module { module, op, .. } => {
+                let held = self.modules.iter().find(|held| held.spec().name == *module);
+                let op = held.and_then(|held| held.spec().ops.get(op));
+                op.is_some_and(|op| op.idempotent)
+            }
         }
     }
 }
 
-/// Calls the port `prepared` names, or answers without it: `tools.list`
-/// with no tools when no tools port was given, a port not given
-/// `port-error`.
+fn unserved(port: &str) -> PortResult<Value> {
+    PortResult::Err(Failure::new("port-error", format!("no adapter for {port}")))
+}
+
+/// Makes a call and reads its answer as the intent's outcome. An answer is
+/// waited for even once `signal` is cancelled: the port says whether the
+/// effect landed. Whoever halts drops this instead of waiting.
 pub(super) async fn call(
-    ports: &DrivenPorts,
-    prepared: Prepared,
+    intent: Event,
+    made: Made,
     context: PortContext,
     signal: CancellationToken,
-) -> Answered {
-    let (op, input) = match prepared {
-        Ok(prepared) => prepared,
-        Err(failure) => return failure.into(),
-    };
-    let Some(port) = ports.get(op.port()) else {
-        if op == Op::ToolsList {
-            let none = Recorded::ToolsList(ToolsListOutput { tools: Vec::new() });
-            return Answered {
-                result: PortResult::Ok(none),
-                envelope: None,
-            };
-        }
-        return unserved(op.port()).into();
-    };
-    // The port is asked first, so one that honours its signal answers
-    // `aborted` itself.
-    let answer = tokio::select! {
-        biased;
-        answer = port.call(op, input, context, signal.clone()) => answer,
-        () = signal.cancelled() => return aborted().into(),
-    };
-    match answer {
-        Err(PortError(message)) => Failure::new("port-error", message).into(),
-        Ok(PortResult::Err(failure)) => failure.into(),
-        Ok(PortResult::Ok(output)) => record(op, output),
+) -> Draft {
+    if let Made::Answered(result) = made {
+        return outcome(&intent, &result);
     }
-}
-
-/// `redactOutcome` and `transientOf`, then the output read as its op's.
-fn record(op: Op, mut output: Value) -> Answered {
-    let envelope = match (op, &mut output) {
-        (Op::SecretsSeal, Value::Object(fields)) => {
-            let envelope = fields.remove("envelope");
-            let hash = fields.get("envelopeHash");
-            match (envelope, hash) {
-                (Some(Value::String(envelope)), Some(Value::String(hash))) => {
-                    Some((hash.clone(), envelope))
-                }
-                _ => None,
-            }
+    if signal.is_cancelled() {
+        return aborted(&intent);
+    }
+    let bytes = context.bytes.clone();
+    let answered = match made {
+        Made::Answered(_) => unreachable!("answered above"),
+        Made::Kernel {
+            port,
+            op,
+            input,
+            envelopes,
+        } => {
+            let answered = port.call(op, input, context, signal.clone()).await;
+            answered.map(|result| result.map(|output| keep(op, output, &envelopes)))
         }
-        _ => None,
+        Made::Module {
+            adapter,
+            op,
+            input,
+            output: shape,
+        } => {
+            let answered = adapter.call(&op, input, context, signal.clone()).await;
+            answered.map(|result| checked(&intent, &shape, result))
+        }
     };
-    match Recorded::from_json(op, output) {
-        Ok(recorded) => Answered {
-            result: PortResult::Ok(recorded),
-            envelope,
+    let result = match answered {
+        Ok(PortResult::Ok(output)) => match bytes.put_handed(output) {
+            Ok(output) => PortResult::Ok(output),
+            Err(failure) => PortResult::Err(failure),
         },
-        Err(issues) => Failure::new(
-            "invalid-output",
-            format!("{op} answered an output the protocol cannot record: {issues}"),
-        )
-        .into(),
-    }
+        Ok(failed) => failed,
+        Err(PortError(message)) => {
+            let code = if signal.is_cancelled() {
+                "aborted"
+            } else {
+                "port-error"
+            };
+            PortResult::Err(Failure::new(code, message))
+        }
+    };
+    outcome(&intent, &result)
 }
 
-fn unserved(port: &str) -> Failure {
-    Failure::new("port-error", format!("no {port} port was given"))
+/// The output as the log records it. A sealed envelope is kept beside the
+/// log and never in it, until it is delivered.
+fn keep(op: Op, output: Value, envelopes: &Envelopes) -> Value {
+    let (output, sealed) = redact(op.name(), output);
+    let mut envelopes = envelopes.lock().expect("never poisoned");
+    if let Some((hash, envelope)) = sealed {
+        envelopes.insert(hash, envelope);
+    }
+    if op == Op::IsolationDeliver {
+        if let Some(hash) = output["envelopeHash"].as_str() {
+            envelopes.remove(hash);
+        }
+    }
+    output
+}
+
+fn checked(intent: &Event, shape: &Shape, result: PortResult<Value>) -> PortResult<Value> {
+    let PortResult::Ok(output) = result else {
+        return result;
+    };
+    let issues = shape.issues(&output);
+    if issues.is_empty() {
+        return PortResult::Ok(output);
+    }
+    PortResult::Err(unrecordable_output(intent, &issues.join("; ")))
+}
+
+fn outcome(intent: &Event, result: &PortResult<Value>) -> Draft {
+    let Intent { intent_id, call } = asked(intent);
+    let data = json!({ "intentId": intent_id, "result": result });
+    Draft::new(format!("outcome.{}", call.name()), data).caused_by(&intent.id)
+}
+
+fn unrecordable_output(intent: &Event, issues: &str) -> Failure {
+    let op = asked(intent).call.name();
+    Failure::new(
+        "invalid-output",
+        format!("{op} answered an output the protocol cannot record: {issues}"),
+    )
+}
+
+/// The outcome recorded in place of one the log cannot take.
+pub(super) fn unrecordable(intent: &Event, why: &Rejection) -> Draft {
+    let failure = match why {
+        Rejection::TooLarge(message) => Failure::new("too-large", message.clone()),
+        other => unrecordable_output(intent, &other.message().replace("data.result.output.", "")),
+    };
+    outcome(intent, &PortResult::Err(failure))
 }
 
 /// What recovery records for a call that may have landed (§3.5).
-pub(super) fn interrupted(op: &str) -> Failure {
-    Failure {
+pub(super) fn interrupted(intent: &Event) -> Draft {
+    let kind = intent.payload.kind();
+    let message = format!("{kind} was in flight when its executor stopped");
+    let failure = Failure {
         retryable: Some(false),
-        ..Failure::new(
-            "interrupted",
-            format!("intent.{op} was in flight when its executor stopped"),
-        )
-    }
+        ..Failure::new("interrupted", message)
+    };
+    outcome(intent, &PortResult::Err(failure))
 }
 
-pub(super) fn aborted() -> Failure {
-    Failure::new("aborted", "aborted")
+pub(super) fn aborted(intent: &Event) -> Draft {
+    outcome(intent, &PortResult::Err(Failure::new("aborted", "aborted")))
 }

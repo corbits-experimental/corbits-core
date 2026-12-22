@@ -1,0 +1,13 @@
+{"id":"log-store-append","name":"`log-store.append` is called at `/ports/log-store/append`","rules":["wire.http.call"],"given":{"operation":"log-store.append"},"answer":"/ports/log-store/append"}
+{"id":"log-store-read","name":"`log-store.read` is called at `/ports/log-store/read`","rules":["wire.http.call"],"given":{"operation":"log-store.read"},"answer":"/ports/log-store/read"}
+{"id":"log-store-head","name":"`log-store.head` is called at `/ports/log-store/head`","rules":["wire.http.call"],"given":{"operation":"log-store.head"},"answer":"/ports/log-store/head"}
+{"id":"lease-acquire","name":"`lease.acquire` is called at `/ports/lease/acquire`","rules":["wire.http.call"],"given":{"operation":"lease.acquire"},"answer":"/ports/lease/acquire"}
+{"id":"lease-renew","name":"`lease.renew` is called at `/ports/lease/renew`","rules":["wire.http.call"],"given":{"operation":"lease.renew"},"answer":"/ports/lease/renew"}
+{"id":"lease-release","name":"`lease.release` is called at `/ports/lease/release`","rules":["wire.http.call"],"given":{"operation":"lease.release"},"answer":"/ports/lease/release"}
+{"id":"inbox-pull","name":"`inbox.pull` is called at `/ports/inbox/pull`","rules":["wire.http.call"],"given":{"operation":"inbox.pull"},"answer":"/ports/inbox/pull"}
+{"id":"inbox-ack","name":"`inbox.ack` is called at `/ports/inbox/ack`","rules":["wire.http.call"],"given":{"operation":"inbox.ack"},"answer":"/ports/inbox/ack"}
+{"id":"blobs-put","name":"`blobs.put` is called at `/ports/blobs/put`","rules":["wire.http.call"],"given":{"operation":"blobs.put"},"answer":"/ports/blobs/put"}
+{"id":"blobs-get","name":"`blobs.get` is called at `/ports/blobs/get`","rules":["wire.http.call"],"given":{"operation":"blobs.get"},"answer":"/ports/blobs/get"}
+{"id":"blobs-stat","name":"`blobs.stat` is called at `/ports/blobs/stat`","rules":["wire.http.call"],"given":{"operation":"blobs.stat"},"answer":"/ports/blobs/stat"}
+{"id":"work-identity","name":"`work.identity` is called at `/work/identity`","rules":["wire.http.call"],"given":{"operation":"work.identity"},"answer":"/work/identity"}
+{"id":"work-claim","name":"`work.claim` is called at `/work/claim`","rules":["wire.http.call"],"given":{"operation":"work.claim"},"answer":"/work/claim"}

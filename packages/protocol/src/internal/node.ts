@@ -14,7 +14,8 @@ import type { RunState } from "./projections/run-state.ts";
 import { RunClosedError } from "./run-closed.ts";
 import { isTerminal } from "./terminal.ts";
 import {
-  handOffEnd,
+  handOffInput,
+  messagesBetween,
   pushPlan,
   takenBack,
   timedDuties,
@@ -74,6 +75,8 @@ function childDuties(
       `child run ${childRunId} of ${parentRunId} exists under another parent or director`,
     );
   }
+  // Before the end, so a parent hears first what its child said.
+  if (!ended) duties.push.push(...messagesBetween(parent, childRunId, state));
   if (isTerminal(state)) {
     const end = childEnded(childRunId, endOf(state));
     if (!ended && !parent.inputIds.has(end.data.inputId)) {
@@ -162,7 +165,7 @@ async function handedOff(
   signal: AbortSignal | undefined,
 ): Promise<PushDuty["input"] | undefined> {
   try {
-    return await handOffEnd(node.ports.blobs, duty.runId, duty.input, signal);
+    return await handOffInput(node.ports.blobs, duty.runId, duty.input, signal);
   } catch (error) {
     if (error instanceof RunClosedError) return undefined;
     throw error;
@@ -191,6 +194,18 @@ async function push(
     ...(notBefore === undefined ? {} : { notBefore }),
   };
   await inbox.push(req, signal);
+}
+
+// One after another, so a run reads the messages another sent it in the
+// order sent, and a child's before its end.
+async function pushAll(
+  node: DutyNode,
+  due: readonly PushDuty[],
+  signal: AbortSignal | undefined,
+): Promise<void> {
+  let last = Promise.resolve();
+  for (const duty of due) last = last.then(() => push(node, duty, signal));
+  await last;
 }
 
 // Carries out what `run`'s state owes (`nodeDuties`), and then what each run
@@ -229,7 +244,7 @@ export async function serveDuties(
         now,
       );
     }),
-    ...due.map((duty) => push(node, duty, signal)),
+    pushAll(node, due, signal),
     ...duties.ack.map(({ runId, inputId }) =>
       node.ports.inbox.ack({ runId, inputIds: [inputId] }, signal),
     ),

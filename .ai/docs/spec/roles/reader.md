@@ -1,6 +1,6 @@
 # Role: reader
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 A reader reads a run's log, in any language, and folds its views.
 
@@ -27,7 +27,7 @@ A reader reads a run's log, in any language, and folds its views.
 ### reader.read
 
 <a id="reader.read"></a>
-**reader.read** · MUST · unchecked — A reader in another language reads a log in these steps.
+**reader.read** · MUST · rows — A reader in another language reads a log in these steps.
 
 1. Read `v` of each event first.
 
@@ -88,10 +88,16 @@ A reader reads a run's log, in any language, and folds its views.
    }
    ```
 
-2. Check each event against the JSON Schema of its format (`schema/protocol.schema.json`, the variant of its `kind`), its patterns [kind.schema.patterns](../common/kind.md#kind.schema.patterns), its lengths [kind.schema.code-points](../common/kind.md#kind.schema.code-points) and its integers [event.integer.read](../common/event.md#event.integer.read).
+2. Check each event against the JSON Schema of its format (`schema/protocol.schema.json`, the variant of its `kind`), its patterns [kind.schema.patterns](../reference/protocol.md#kind.schema.patterns), its lengths [kind.schema.code-points](../common/kind.md#kind.schema.code-points) and its integers [event.integer.read](../common/event.md#event.integer.read).
 
    <a id="reader.schema"></a>
-   **reader.schema** · MUST · ts — Check each event against the JSON Schema of its format (`schema/protocol.schema.json`, the variant of its `kind`), its patterns [kind.schema.patterns](../common/kind.md#kind.schema.patterns), its lengths [kind.schema.code-points](../common/kind.md#kind.schema.code-points) and its integers [event.integer.read](../common/event.md#event.integer.read).
+   **reader.schema** · MUST · rows — Check each event against the JSON Schema of its format (`schema/protocol.schema.json`, the variant of its `kind`), its patterns [kind.schema.patterns](../reference/protocol.md#kind.schema.patterns), its lengths [kind.schema.code-points](../common/kind.md#kind.schema.code-points) and its integers [event.integer.read](../common/event.md#event.integer.read).
+
+   Example `parse/refused.jsonl#`:
+
+   ```json
+   {}
+   ```
 
    <a id="reader.unknown.refused"></a>
    **reader.unknown.refused** · MUST · rows — Refuse an unknown kind or an unknown key; do not ignore either.
@@ -147,32 +153,32 @@ A reader reads a run's log, in any language, and folds its views.
    ```
 
    <a id="reader.blobs.absent"></a>
-   **reader.blobs.absent** · MUST · ts — A blob that is not there is an absent value: report it with its seq and path.
+   **reader.blobs.absent** · MUST · rows — A blob that is not there is an absent value: report it with its seq and path.
 
    <a id="reader.blobs.absent-module"></a>
-   **reader.blobs.absent-module** · MUST · ts — Fold nothing of a module whose event lacks a blob.
+   **reader.blobs.absent-module** · MUST · rows — Fold nothing of a module whose event lacks a blob.
 
 ## port
 
 <a id="port.blobs.get.trusted"></a>
-**port.blobs.get.trusted** · MUST · unchecked — A content or ranged read is trusted to the store and its transport (`conformance/blobs/ranges.jsonl`).
+**port.blobs.get.trusted** · MUST · unobservable — A content or ranged read is trusted to the store and its transport (`conformance/blobs/ranges.jsonl`).
 
 ## wire
 
 <a id="wire.http.range"></a>
-**wire.http.range** · MUST · ts — A reader with little room reads a blob by range: the range it asks for is its window, and each range passes the door as any call does.
+**wire.http.range** · MUST · rows — A reader with little room reads a blob by range: the range it asks for is its window, and each range passes the door as any call does.
 
 Why: a reader with little room takes a blob a window at a time.
 
 ## erase
 
 <a id="erase.reader"></a>
-**erase.reader** · MUST · unchecked — A reader cannot tell an erased value from a lost one, but the log says which were erased, when and by whom.
+**erase.reader** · MUST · unobservable — A reader cannot tell an erased value from a lost one, but the log says which were erased, when and by whom.
 
 ## format
 
 <a id="format.cumulative"></a>
-**format.cumulative** · MUST · unchecked — A format is cumulative: a reader of format N reads every event of a lower format as that format defined it.
+**format.cumulative** · MUST · unobservable — A format is cumulative: a reader of format N reads every event of a lower format as that format defined it.
 
 <a id="format.unknown.refused"></a>
 **format.unknown.refused** · MUST · rows — A reader that meets a `v` it does not know refuses the log there, with one refusal, the Failure `{ code: "unsupported-format", message: "seq <n>: format <v>, and this reader reads up to <N>" }`.
@@ -216,51 +222,51 @@ Example `reads/read-run.jsonl#a-log-of-a-newer-format`:
 **integrity.tag.reader** · MUST · rows — A reader picks the scheme a log needs before it checks anything, and refuses a log chained under a scheme it does not know rather than check it with the wrong one.
 
 <a id="integrity.key.trusted"></a>
-**integrity.key.trusted** · MUST · ts — `trusted`, on `verifyLog`, lists node keys, never a process's: the node's current key and, across a rotation, the earlier ones.
+**integrity.key.trusted** · MUST · rows — `trusted`, on `verifyLog`, lists node keys, never a process's: the node's current key and, across a rotation, the earlier ones.
 
 <a id="integrity.key.reader"></a>
-**integrity.key.reader** · MUST · ts — A reader who holds a node's key and an exported log can say that node admitted every event and that none was changed; how the reader came to hold the key is settled outside the log.
+**integrity.key.reader** · MUST · unobservable — A reader who holds a node's key and an exported log can say that node admitted every event and that none was changed; how the reader came to hold the key is settled outside the log.
 
 <a id="integrity.limits.head"></a>
-**integrity.limits.head** · MUST · unchecked — A reader who must know a log is whole holds its head's link from elsewhere.
+**integrity.limits.head** · MUST · unobservable — A reader who must know a log is whole holds its head's link from elsewhere.
 
 ## party
 
 <a id="party.name-shown"></a>
-**party.name-shown** · MUST · unchecked — A reader keeps a table of the names it shows: a name to show comes from that table, never from the wire.
+**party.name-shown** · MUST · unobservable — A reader keeps a table of the names it shows: a name to show comes from that table, never from the wire.
 
 <a id="party.reader.algorithm"></a>
-**party.reader.algorithm** · MUST · ts — Each key's algorithm is one the reader knows, else it names the one it does not.
+**party.reader.algorithm** · MUST · rows — Each key's algorithm is one the reader knows, else it names the one it does not.
 
 <a id="party.reader.principal"></a>
-**party.reader.principal** · MUST · ts — The party id of the keys that signed is `principal`.
+**party.reader.principal** · MUST · rows — The party id of the keys that signed is `principal`.
 
 <a id="party.reader.to"></a>
-**party.reader.to** · MUST · ts — `id.to` is the reader's own party id.
+**party.reader.to** · MUST · rows — `id.to` is the reader's own party id.
 
 <a id="party.reader.until"></a>
-**party.reader.until** · MUST · ts — `id.until` parses as a time and is not before the event's `at`.
+**party.reader.until** · MUST · rows — `id.until` parses as a time and is not before the event's `at`.
 
 <a id="party.reader.signatures"></a>
-**party.reader.signatures** · MUST · ts — Every signature holds.
+**party.reader.signatures** · MUST · rows — Every signature holds.
 
 <a id="party.reader.child"></a>
-**party.reader.child** · MUST · ts — A child carries no `sigs` ([run.sigs.kernel.child](../common/run.md#run.sigs.kernel.child)): check its root.
+**party.reader.child** · MUST · rows — A child carries no `sigs` ([run.sigs.kernel.child](../common/run.md#run.sigs.kernel.child)): check its root.
 
 <a id="party.reader.one-request"></a>
-**party.reader.one-request** · MUST · unchecked — One statement is one request whatever run carries it, so a reader counts request ids, not runs.
+**party.reader.one-request** · MUST · rows — One statement is one request whatever run carries it, so a reader counts request ids, not runs.
 
 Why: a fork's copy carries the same `sigs`.
 
 <a id="party.limits.retired-rows"></a>
-**party.limits.retired-rows** · MUST · unchecked — A reader keeps the rows of retired ids.
+**party.limits.retired-rows** · MUST · unobservable — A reader keeps the rows of retired ids.
 
 Why: old logs were signed under them.
 
 ## run
 
 <a id="run.sigs.reader"></a>
-**run.sigs.reader** · MUST · unchecked — A reader checks `sigs` with its own function, over a statement it knows, and fails closed: it refuses a signature by a key whose algorithm it does not know, naming the algorithm, rather than skip it.
+**run.sigs.reader** · MUST · rows — A reader checks `sigs` with its own function, over a statement it knows, and fails closed: it refuses a signature by a key whose algorithm it does not know, naming the algorithm, rather than skip it.
 
 ## value
 

@@ -109,3 +109,6 @@ export {
   type Testee,
   type TesteeAnswer,
 } from "./rows.ts";
+
+export { scenarioMisses, worldOf } from "./scenario-rows.ts";
+export { MODULES } from "./subjects-modules.ts";

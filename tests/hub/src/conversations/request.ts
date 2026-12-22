@@ -1,7 +1,7 @@
 // One HTTP request of a hub conversation (the `request` call of port
 // `hub`), made and answered as the stepped runner judges calls: a success
 // as `{status, body}`, a problem as a refusal by its code. A raw request
-// (`raw: true`) answers every status as `{status, body, text, code?}`, so a
+// (`raw: true`) answers every status as `{status, headers, body, text, code?}`, so a
 // row can look at what the answer's text holds or lacks.
 
 import { failureOf, type Problem } from "@corbits-experimental/core-protocol";
@@ -20,6 +20,8 @@ export interface HubRequest {
   readonly headers?: Readonly<Record<string, string>>;
   readonly body?: Json;
   readonly raw?: true;
+  // The row's bytes sent chunked, stating no size.
+  readonly chunked?: true;
   // Which hub process answers, of those `configure` opened (default 1).
   readonly via?: number;
 }
@@ -52,7 +54,7 @@ export function codeOf(status: number, problem: Problem): string {
   return node ?? HUB_WORDS[`${String(status)} ${problem.error}`] ?? "unpaired";
 }
 
-const pathOf = (path: HubRequest["path"]): string =>
+export const pathOf = (path: HubRequest["path"]): string =>
   typeof path === "string"
     ? path
     : path
@@ -66,10 +68,28 @@ const minted = (name: string): string => `${name}-token-0123456789abcdef`;
 export const tokenOf = (config: HubConfig, name: string): string =>
   config.credentials[name]?.token ?? minted(name);
 
-function headersOf(
+// The headers of an answer a row may look at, those the binding fixes.
+const SHOWN = [
+  "content-type",
+  "content-length",
+  "cache-control",
+  "x-content-type-options",
+  "corbits-blob-size",
+] as const;
+
+export function shownHeaders(headers: Headers): Record<string, string> {
+  return Object.fromEntries(
+    SHOWN.flatMap((name) => {
+      const value = headers.get(name);
+      return value === null ? [] : [[name, value]];
+    }),
+  );
+}
+
+export function headersOf(
   config: HubConfig,
   req: HubRequest,
-  bytes: Uint8Array | undefined,
+  bytes?: Uint8Array,
 ): Record<string, string> {
   const headers: Record<string, string> = { ...req.headers };
   const as = req.as === undefined ? "operator" : req.as;
@@ -104,13 +124,15 @@ export async function request(
 ): Promise<Outcome> {
   const body =
     bytes ?? (req.body === undefined ? undefined : JSON.stringify(req.body));
+  const sent = req.chunked && body ? new Blob([body]).stream() : body;
   const base = hub.bases[(req.via ?? 1) - 1] ?? hub.base;
   const response = await hub.fetch(`${base}${pathOf(req.path)}`, {
     method: req.method,
     headers: headersOf(config, req, bytes),
     signal,
-    ...(body === undefined ? {} : { body }),
-  });
+    ...(body === undefined ? {} : { body: sent }),
+    ...(req.chunked ? { duplex: "half" } : {}),
+  } as RequestInit);
   const text = await response.text();
   const { status } = response;
   const answer = parsed(text);
@@ -118,7 +140,13 @@ export async function request(
   const code = problem === undefined ? undefined : codeOf(status, problem);
   if (req.raw) {
     return {
-      answer: { status, body: answer, text, ...(code ? { code } : {}) },
+      answer: {
+        status,
+        headers: shownHeaders(response.headers),
+        body: answer,
+        text,
+        ...(code ? { code } : {}),
+      },
     };
   }
   if (code !== undefined) return { refused: [code] };

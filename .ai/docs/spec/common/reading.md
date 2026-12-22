@@ -1,6 +1,6 @@
 # Every role: reading
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -10,7 +10,7 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 ## reading.absent
 
 <a id="reading.absent.not-folded"></a>
-**reading.absent.not-folded** · MUST · ts — Nothing folds an absent value as if it were there.
+**reading.absent.not-folded** · MUST · rows — Nothing folds an absent value as if it were there.
 
 ## reading.held
 
@@ -111,9 +111,15 @@ Example `reads/held.jsonl#step-values-through-4`:
 **reading.held.module** · MUST · rows — A run's state holds a module's values (a module's reducer may read its slot) until the run ends.
 
 <a id="reading.held.no-derive"></a>
-**reading.held.no-derive** · MUST · ts — No kernel projection derives anything from inside a payload; it carries a value into the state or drops it.
+**reading.held.no-derive** · MUST · rows — No kernel projection derives anything from inside a payload; it carries a value into the state or drops it.
 
 <a id="reading.held.values"></a>
-**reading.held.values** · MUST · types
+**reading.held.values** · MUST · rows
 
 Type: [`heldValues`](../../EXPORTS.md)
+
+Example `reads/held.jsonl#`:
+
+```json
+{}
+```

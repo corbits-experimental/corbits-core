@@ -9,6 +9,7 @@ import {
 import { PORT_OP_SCHEMAS } from "../../internal/events/port-ops.ts";
 import type { ScenarioCall } from "../scenarios.ts";
 import { isRecord, keys, same } from "./assert.ts";
+import { withPending } from "./scenario-blobs.ts";
 import { worldLease, type WorldLease } from "./scenario-lease.ts";
 import { Ledger } from "./scenario-ledger.ts";
 
@@ -90,6 +91,7 @@ export class World {
   busy = 0;
   readonly calls: CallRecord[] = [];
   readonly releases: { executor: string; unfinished: boolean }[] = [];
+  readonly order: string[] = [];
   readonly problems: string[] = [];
   readonly ledger = new Ledger(this.problems);
   private readonly scripts = new Map<string, ScenarioCall[]>();
@@ -165,10 +167,14 @@ export class World {
       (c) => c.intentId === intentId && !c.done && !c.auto && c.deliver,
     );
     if (call?.deliver) call.deliver();
-    else this.problems.push(`no held call of ${intentId} to answer`);
+    else
+      this.problems.push(
+        `no held call of ${intentId} to answer [scenario.step.answer]`,
+      );
   }
 
-  private call(
+  // One op of a port, driven or a module's, as `executor` calls it.
+  call(
     executor: string,
     port: string,
     op: string,
@@ -183,7 +189,9 @@ export class World {
       const { intentId } = context;
       const script = this.scripts.get(intentId)?.shift();
       const made = `${executor} called ${port}.${op} for ${intentId}`;
-      if (script === undefined) this.problems.push(`${made}, unscripted`);
+      if (script === undefined) {
+        this.problems.push(`${made}, unscripted [scenario.call.unscripted]`);
+      }
       this.ledger.calling(executor, intentId, made);
       const auto = script !== undefined && !("hang" in script) && !held(script);
       const record: CallRecord = {
@@ -198,6 +206,7 @@ export class World {
         auto,
       };
       this.calls.push(record);
+      this.order.push(`call ${intentId}`);
       this.activity += 1;
       return this.answered(record, script, signal, reader);
     };
@@ -214,6 +223,7 @@ export class World {
       const finish = (settle: () => void): void => {
         if (record.done) return;
         record.done = true;
+        if (!record.aborted) this.order.push(`answer ${record.intentId}`);
         this.activity += 1;
         settle();
       };
@@ -221,6 +231,7 @@ export class World {
       const abort = (): void => {
         if (record.done) return;
         record.aborted = true;
+        this.order.push(`abort ${record.intentId}`);
         if (!(script !== undefined && "answer" in script && script.deaf)) {
           finish(() => resolve(ABORTED));
         }
@@ -231,7 +242,7 @@ export class World {
       const answer = (): void => {
         finish(() => {
           if ("throws" in script) reject(new Error(script.throws));
-          else resolve(json(script.answer) as PortResult<unknown>);
+          else resolve(withPending(json(script.answer)) as PortResult<unknown>);
         });
       };
       const reads = "reads" in script ? script.reads : undefined;

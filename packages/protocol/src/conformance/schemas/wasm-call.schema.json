@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "wasm-call.schema.json",
   "title": "wasm/abi.jsonl: a library loaded under function ABI 1 and its functions called in turn, each with its arguments (one reaches the function as itself, several as a list, none as null): the functions it offers and each call's value, error or refusal, or the library's refusal",
+  "description": "Each call answers `{ ok }`, `{ error }` where the function answered one, or the refusal's code with what the library `said`.",
   "type": "object",
   "properties": {
     "given": {

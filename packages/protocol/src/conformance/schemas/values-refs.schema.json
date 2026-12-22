@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "values-refs.schema.json",
   "title": "values/refs.jsonl: what readRef reads of a ref and what refValue answers for it",
+  "description": "`read` is what the ref says, absent where it is not inline, `unread` whether that is so, and `value` what a reader shows for it: the ref itself when unread, nothing when there is no ref.",
   "type": "object",
   "properties": {
     "given": {

@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "transitions.schema.json",
   "title": "transitions/*.jsonl: a golden prefix and events, every one accepted but the last; the state after it, or its refusal",
+  "description": "A run is `{ log?, length?, events }`: the first `length` events of the golden log `golden/<log>.jsonl`, then `events`; every event but the last must be accepted. The answer is the whole state after the last, or its refusal's code.",
   "type": "object",
   "properties": {
     "given": {

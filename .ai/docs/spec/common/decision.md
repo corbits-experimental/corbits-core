@@ -1,6 +1,6 @@
 # Every role: decision
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -20,6 +20,7 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 | `gate.cleared`          | `{ gateId }`                                                                                                                                 |
 | `child.spawned`         | `{ stepId?; childRunId: RunId; directorRef: Name; input: { ref: string }; directorHash?: string; pool?: Name; scheduleToStartMs?: integer }` |
 | `child.cancelRequested` | `{ childRunId }`                                                                                                                             |
+| `message.sent`          | `{ messageId: InputId; to: "parent" \| RunId; message: InboundMessage }`                                                                     |
 
 Example `parse/valid.jsonl#a-gate-cleared`:
 

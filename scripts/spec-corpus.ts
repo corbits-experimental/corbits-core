@@ -42,6 +42,7 @@ export interface Roles {
 export interface ManifestFile {
   path: string;
   family: string;
+  schemas: string[];
   subject?: string;
   requires?: string[];
 }
@@ -84,6 +85,7 @@ function textsOf(rules: readonly Rule[]): { where: string; text: string }[] {
       rule.says,
       rule.why,
       rule.unchecked,
+      rule.unobservable,
       ...(rule.table?.rows.flat() ?? []),
     ];
     for (const step of rule.steps ?? []) {
@@ -145,17 +147,31 @@ export const checksOf = (corpus: Corpus, id: string): Check[] =>
   corpus.joined.checksOf.get(id) ?? [];
 
 // What a rule is checked by, best first: language-neutral data, the type
-// that states it, TypeScript alone, or nothing.
-export type Grade = "rows" | "types" | "ts" | "unchecked";
+// that states it, TypeScript alone, or nothing; or that nothing can check it.
+export type Grade = "rows" | "types" | "ts" | "unchecked" | "unobservable";
 
 export function gradeOf(corpus: Corpus, rule: Rule): Grade {
   const checks = checksOf(corpus, rule.id);
   if (checks.some((c) => c.kind === "row" || c.kind === "scenario"))
     return "rows";
+  if (rule.unobservable !== undefined) return "unobservable";
   if (rule.type !== undefined) return "types";
   if (checks.some((c) => c.kind === "suite" || c.kind === "test")) return "ts";
   return "unchecked";
 }
+
+// The rules every implementation must keep that a check could show.
+export const observable = (rule: Rule): boolean =>
+  rule.binds === "protocol" &&
+  rule.level === "must" &&
+  rule.unobservable === undefined;
+
+// Those no data row shows yet: what spec/owed.txt lists.
+export const owedOf = (corpus: Corpus): string[] =>
+  corpus.rules
+    .filter((rule) => observable(rule) && gradeOf(corpus, rule) !== "rows")
+    .map((rule) => rule.id)
+    .toSorted();
 
 // The rows citing `cite` (an id, or `id#key`), data files in manifest
 // order first.

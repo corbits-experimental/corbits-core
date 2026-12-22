@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "modules-commands.schema.json",
+  "title": "modules/commands.jsonl: why a list of commands is refused of a director carrying the modules named, or `accepted`",
+  "description": "`modules` names modules of `modules/registry.json`. The refusal is `{ why }`, a sentence, never compared unless a row says so.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commands"],
+      "properties": {
+        "commands": {
+          "type": "array"
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "const": "accepted"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["why"],
+          "properties": {
+            "why": true
+          }
+        }
+      ]
+    }
+  }
+}

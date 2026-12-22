@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "reads-read-run.schema.json",
   "title": "reads/read-run.jsonl: what readRun refuses of a log as written, before it folds it",
+  "description": "The events are as stored and unchecked. The answer is `read`, or `{ error }`: here the message is compared too, as a person acts on it.",
   "type": "object",
   "properties": {
     "given": {

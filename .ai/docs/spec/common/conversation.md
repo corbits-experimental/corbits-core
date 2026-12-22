@@ -1,6 +1,6 @@
 # Every role: conversation
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -50,4 +50,4 @@ Example `parse/valid.jsonl#a-turn-appended`:
 **conversation.compacted** · MUST · rows — `turn.compacted` replaces, in the `conversation` view only, every `turn.appended` whose `seq` is in `[fromSeq, toSeq]` with `summary`.
 
 <a id="conversation.compacted.stays"></a>
-**conversation.compacted.stays** · MUST · unchecked — The replaced events stay in the log.
+**conversation.compacted.stays** · MUST · unobservable — The replaced events stay in the log.

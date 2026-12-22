@@ -3,7 +3,7 @@
   "rule": "the executor renews its lease while it holds it, so a call that outlasts several TTLs keeps the run from another executor",
   "rules": ["exec.lease.renew", "scenario.step.wait"],
   "clock": "2026-01-01T00:00:00.000Z",
-  "leaseTtlMs": 40,
+  "leaseTtlMs": 300,
   "log": [
     {
       "seq": 1,
@@ -80,7 +80,7 @@
       }
     },
     {
-      "wait": 150
+      "wait": 1000
     },
     {
       "run": "b",

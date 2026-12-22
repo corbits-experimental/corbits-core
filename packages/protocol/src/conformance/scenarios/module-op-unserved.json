@@ -1,0 +1,60 @@
+{
+  "id": "module-op-unserved",
+  "rule": "a module whose adapter lacks one of its ops is refused unserved-module, nothing written and no lease taken",
+  "rules": ["exec.resolve.unserved-module", "exec.order.no-acquire"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [],
+    "modules": ["payments"]
+  },
+  "executors": {
+    "a": {
+      "adapters": {
+        "payments": []
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "refused",
+        "head": 1,
+        "refusal": {
+          "code": "unserved-module",
+          "message": {
+            "$text": ["payments@1", "charge"]
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "log": [],
+    "releases": [],
+    "order": {
+      "$not": {
+        "$contains": "acquire"
+      }
+    }
+  }
+}

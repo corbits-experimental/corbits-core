@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "workflow-decide.schema.json",
   "title": "workflow/decide/*.jsonl: what a stored workflow decides on a log and a cause",
+  "description": "The log's events lack the envelope, which is filled in: ids count `e1`, `e2` and so on, and times start at `clock`. The answer is `commands`, in order, or the code the workflow is refused with.",
   "type": "object",
   "properties": {
     "given": {

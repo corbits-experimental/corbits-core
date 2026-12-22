@@ -56,7 +56,20 @@
         },
         "decisions": {
           "type": "array"
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
+      }
+    },
+    "blobs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^(?:[0-9a-f]{2})*$"
       }
     },
     "executors": {
@@ -84,6 +97,9 @@
         },
         "releases": {
           "type": "array"
+        },
+        "order": {
+          "description": "A pattern over what the executors did at their ports, in order."
         }
       }
     }

@@ -1,6 +1,6 @@
 # Every role: input
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -53,10 +53,43 @@ Example `parse/valid.jsonl#a-input-signal`:
 ## input.message
 
 <a id="input.message.no-kinds"></a>
-**input.message.no-kinds** · MUST · unchecked — Core has no kinds of message: `InboundMessage` has no field for one and none for what the node found of its sender.
+**input.message.no-kinds** · MUST · rows — Core has no kinds of message: `InboundMessage` has no field for one and none for what the node found of its sender.
+
+Example `parse/wire-shapes.jsonl#inbound-message-whole`:
+
+```json
+{
+  "given": {
+    "shape": "InboundMessage",
+    "value": {
+      "from": "a@x",
+      "to": ["b@x"],
+      "cc": ["c@x"],
+      "subject": "s",
+      "content": "hi",
+      "payload": { "a": 1 },
+      "attachments": [
+        {
+          "name": "f",
+          "blob": "sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "mediaType": "image/png",
+          "size": 3
+        }
+      ],
+      "messageId": "m@x",
+      "inReplyTo": "n@x",
+      "references": ["n@x"],
+      "replyTo": "d@x",
+      "correlationId": "c",
+      "date": "d"
+    }
+  },
+  "answer": "accepted"
+}
+```
 
 <a id="input.message.from-claimed"></a>
-**input.message.from-claimed** · MUST · unchecked — A message's `from` is what the sender claims, never evidence of who sent it.
+**input.message.from-claimed** · MUST · unobservable — A message's `from` is what the sender claims, never evidence of who sent it.
 
 ## input.core-checks-neither
 
@@ -92,9 +125,6 @@ Example `parse/refused.jsonl#an-empty-inputid-on-a-kernel-input`:
 ```
 
 Why: an empty one would be a key every source could collide on.
-
-<a id="input.id.send-mints"></a>
-**input.id.send-mints** · MUST · ts — A chat `send` (a local runtime's or the client's) is the message's source and mints its id once per call.
 
 <a id="input.id.node-own"></a>
 **input.id.node-own** · MUST · rows — Ids are partitioned ([transition.input-id-partition](transition.md#transition.input-id-partition)), and an id beginning `_` is the node's own: the ids it mints for the inputs only it pushes, `_timer-<timerId>` for a timer, `_child-<hash>` for a child's end, and `_cancel` for a parent's cancel.

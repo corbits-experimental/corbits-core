@@ -1,4 +1,5 @@
 import { type } from "arktype";
+import { RunId } from "../ids.ts";
 import { BlobDescriptor } from "../ports/blobs.ts";
 import { Fields, matching, objectOnly } from "./misc.ts";
 
@@ -44,11 +45,14 @@ export const OutboundMessage = type({
 });
 export type OutboundMessage = typeof OutboundMessage.infer;
 
+// `fromRunId` is the run that sent it, for a message a run's parent or
+// child sent with `message.sent`: the node writes it, and no caller may.
 export const InboundMessage = objectOnly(
   type({
     "+": "reject",
     "messageId?": MessageId,
     "from?": "string",
+    "fromRunId?": RunId,
     "to?": "string[]",
     "cc?": "string[]",
     "replyTo?": "string",

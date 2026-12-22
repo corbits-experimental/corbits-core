@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "parse-issues.schema.json",
+  "title": "parse/issues.jsonl: why a value is no event: each issue a sentence naming the path it refuses, what it must be and what it was",
+  "description": "`given` is the value itself. The answer is a list of sentences, empty for an event. Their wording is free; a row compares the path, written as keys joined by `.` with a list item as `[0]` (`data.answer.content[0].source`), and the words for what was wanted and what was found.",
+  "type": "object",
+  "properties": {
+    "given": true,
+    "answer": true
+  }
+}

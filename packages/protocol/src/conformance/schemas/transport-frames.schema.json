@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "transport-frames.schema.json",
   "title": "transport/frames.jsonl: a WebSocket frame as hex, read, or refused malformed",
+  "description": "The answer is the frame with its `body` or `bytes` as hex. Encoding that answer must give `hex` again, as each frame has one encoding.",
   "type": "object",
   "properties": {
     "given": {

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "stepped-row.schema.json",
-  "title": "A stepped row: one conversation with a port, a node or a hub, its steps played by a runner against a testee (stepped/row.ts). Each target's vocabulary is a branch of oneOf: a port's calls are its operations (../../schema/ports/<port>.port.json); a node's calls name a node operation (node.*), a fault wrapper operation (faults.*) or a store operation (log-store.append; node/testee.ts states them); a hub's calls are configure, request, revoke and <store>-<operation> past its door (tests/hub/src/conversations/hub-testee.ts states them)",
+  "title": "A stepped row: one conversation with a port, a node or a hub, its steps played by a runner against a testee (stepped/row.ts). Each target's calls are a branch of oneOf: a port's are its operations (../../schema/ports/<port>.port.json), and .ai/docs/spec/CONVERSATIONS.md states every other target's",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "name", "rules", "port", "steps"],
@@ -47,9 +47,14 @@
         "secrets",
         "isolation",
         "node",
-        "hub"
+        "hub",
+        "sidecar",
+        "sidecar-adapter",
+        "client",
+        "module",
+        "runtime"
       ],
-      "description": "What the row talks to: a port (../../schema/ports/<port>.port.json describes its operations), a node wired to four stores, or a hub's HTTP API beside its control channel."
+      "description": "What the row talks to: a port (../../schema/ports/<port>.port.json describes its operations), a node wired to four stores, a hub's HTTP API beside its control channel, a sidecar program the row plays the adapter of (`sidecar`), an isolation adapter it plays the sidecar of (`sidecar-adapter`), an executor's client it plays the hub of (`client`), a module's adapter (`module`), or a node of one process (`runtime`)."
     },
     "given": {
       "type": "object",
@@ -384,7 +389,14 @@
     {
       "properties": {
         "port": {
-          "const": "hub"
+          "enum": [
+            "hub",
+            "sidecar",
+            "sidecar-adapter",
+            "client",
+            "module",
+            "runtime"
+          ]
         },
         "steps": {
           "items": {

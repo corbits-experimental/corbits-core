@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "transport-head-and-bytes.schema.json",
+  "title": "transport/head-and-bytes.jsonl: a head and the bytes after it as one HTTP body, and the two read apart again from chunks of `chunk` bytes, all as hex",
+  "description": "The answer is the one `body`, and the `head` and `rest` read back from it.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["head", "bytes", "chunk"],
+      "properties": {
+        "head": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "string"
+        },
+        "chunk": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["body", "head", "rest"],
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "head": {
+          "type": "string"
+        },
+        "rest": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

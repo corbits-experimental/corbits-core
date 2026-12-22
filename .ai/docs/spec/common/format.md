@@ -1,6 +1,6 @@
 # Every role: format
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -20,40 +20,58 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 
 ## format.protocol-version
 
-<a id="format.protocol-version.semver"></a>
-**format.protocol-version.semver** · MUST · unchecked — `PROTOCOL_VERSION` is semver.
-
-<a id="format.protocol-version.names"></a>
-**format.protocol-version.names** · MUST · unchecked — `PROTOCOL_VERSION` names this document and the API of `@corbits-experimental/core-protocol`: ports, wire shapes, projections, helpers.
-
-<a id="format.protocol-version.bumps"></a>
-**format.protocol-version.bumps** · MUST · unchecked — Adding a port op, a projection or a helper is a minor bump; changing a port signature or a wire shape is a major one; before 1.0.0 a minor bump stands in for a major one.
-
 <a id="format.protocol-version.not-logged"></a>
-**format.protocol-version.not-logged** · MUST · unchecked — `PROTOCOL_VERSION` is not recorded in a log.
-
-<a id="format.protocol-version.dependency"></a>
-**format.protocol-version.dependency** · MUST · ts — A layered package lists `@corbits-experimental/core-protocol` under `dependencies`.
+**format.protocol-version.not-logged** · MUST · unobservable — `PROTOCOL_VERSION` is not recorded in a log.
 
 ## format.number
 
 <a id="format.number"></a>
-**format.number** · MUST · types — `FORMAT` is a positive integer, 1 in this document.
+**format.number** · MUST · rows — `FORMAT` is a positive integer, 1 in this document.
 
 Type: [`FORMAT`](../../EXPORTS.md)
+
+Example `protocol/constants.jsonl#format-1`:
+
+```json
+{
+  "given": {},
+  "answer": {
+    "format": 1,
+    "maxDepth": 64,
+    "maxEventBytes": 262144,
+    "maxBlobBytes": 67108864,
+    "spillOverBytes": 16384,
+    "viewNames": [
+      "status",
+      "steps",
+      "conversation",
+      "inFlight",
+      "gates",
+      "signals",
+      "timers",
+      "children",
+      "messages",
+      "usage",
+      "isolation",
+      "tools"
+    ],
+    "headLength": "corbits-head-length"
+  }
+}
+```
 
 ## format.names
 
 <a id="format.names"></a>
-**format.names** · MUST · unchecked — `FORMAT` names everything a log is made of: the envelope's fields, the kernel's kinds and the keys of each payload, the kind grammar and the module wrappers, and what a chain covers.
+**format.names** · MUST · unobservable — `FORMAT` names everything a log is made of: the envelope's fields, the kernel's kinds and the keys of each payload, the kind grammar and the module wrappers, and what a chain covers.
 
 ## format.v
 
 <a id="format.v.writer"></a>
-**format.v.writer** · MUST · ts — The writer of an event sets `v` to the format it writes: `startRun`, the executor, `applyDecision` and `forkRun`.
+**format.v.writer** · MUST · rows — The writer of an event sets `v` to the format it writes: `startRun`, the executor, `applyDecision` and `forkRun`.
 
 <a id="format.v.never-decreases"></a>
-**format.v.never-decreases** · MUST · unchecked — Along a log `v` never decreases.
+**format.v.never-decreases** · MUST · unobservable — Along a log `v` never decreases.
 
 ## format.closed
 
@@ -145,15 +163,12 @@ Example `parse/valid.jsonl#trigger-payload-holds-anything`:
 ```
 
 <a id="format.open.own-data"></a>
-**format.open.own-data** · MUST · unchecked — A slot holds a product's or a module's own data; the kernel never reads into one.
-
-<a id="format.open.module-shapes"></a>
-**format.open.module-shapes** · MUST · ts — A module's own shapes say for themselves what they take.
+**format.open.own-data** · MUST · rows — A slot holds a product's or a module's own data; the kernel never reads into one.
 
 ## format.carried
 
 <a id="format.carried"></a>
-**format.carried** · MUST · unchecked — `principal`, `labels`, `pool` and `sigs` are keys of the format whose values the kernel never reads; a node reads `pool` to choose who runs a run ([run.pool.offered](../roles/node.md#run.pool.offered)).
+**format.carried** · MUST · rows — `principal`, `labels`, `pool` and `sigs` are keys of the format whose values the kernel never reads; a node reads `pool` to choose who runs a run ([run.pool.offered](../roles/node.md#run.pool.offered)).
 
 <a id="format.carried.typed"></a>
 **format.carried.typed** · MUST · rows — `principal`, `labels`, `pool` and `sigs` are not slots: each is typed and closed.
@@ -212,12 +227,12 @@ Example `parse/refused.jsonl#sigs-on-run-completed-where-no-principal-goes`:
 ## format.changes
 
 <a id="format.changes"></a>
-**format.changes** · MUST · unchecked — Anything a reader must know to compute the kernel's state or check a chain changes `FORMAT`: an envelope field, a kernel kind, a key of a kernel payload, the meaning of any of them, the grammar, what the chain covers.
+**format.changes** · MUST · unobservable — Anything a reader must know to compute the kernel's state or check a chain changes `FORMAT`: an envelope field, a kernel kind, a key of a kernel payload, the meaning of any of them, the grammar, what the chain covers.
 
 ## format.module-changes-none
 
 <a id="format.module-changes-none"></a>
-**format.module-changes-none** · MUST · unchecked — Anything a reader need not know to compute the kernel's state or check a chain is a module and changes no format.
+**format.module-changes-none** · MUST · unobservable — Anything a reader need not know to compute the kernel's state or check a chain is a module and changes no format.
 
 ## format.unknown
 
@@ -276,23 +291,20 @@ Example `reads/read-run.jsonl#a-log-of-a-newer-format`:
 }
 ```
 
-<a id="format.unknown.thrown"></a>
-**format.unknown.thrown** · MUST · ts — A fold (`runState`, `moduleFold`, `readState`, `runStates`) and `followEvents` throw the `unsupported-format` refusal as `UnsupportedFormat`, whose `failure` it is.
-
 ## format.negotiated
 
 <a id="format.negotiated"></a>
-**format.negotiated** · MUST · unchecked — No version but the format is negotiated between a hub and its workers, which may be of different releases.
+**format.negotiated** · MUST · unobservable — No version but the format is negotiated between a hub and its workers, which may be of different releases.
 
 ## format.frozen
 
 <a id="format.frozen"></a>
-**format.frozen** · MUST · unchecked — 1.0.0 freezes format 1.
+**format.frozen** · MUST · unobservable — 1.0.0 freezes format 1.
 
 ## format.unfrozen
 
 <a id="format.unfrozen"></a>
-**format.unfrozen** · MUST · unchecked — Before 1.0.0 format 1 is closed but not frozen: a minor bump may change it, and logs written before it do not carry over.
+**format.unfrozen** · MUST · unobservable — Before 1.0.0 format 1 is closed but not frozen: a minor bump may change it, and logs written before it do not carry over.
 
 | release | what it did                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -326,3 +338,4 @@ Example `reads/read-run.jsonl#a-log-of-a-newer-format`:
 | 0.45.0  | added `close` to the inbox and blob ports and the failure code `run-closed`: `eraseRun` closes both stores before it records, and `deleteRun` closes them after its retire, so an input or bytes that race either are refused rather than kept; a push no longer reads the run again. `lease.release` answers `ReleaseResult`, `LeaseLost` for a stale lease, and `deleteRun` stops `run-busy` on it. |
 | 0.46.0  | added `cycleTurns` and `resting` to the usage view: the assistant turns since the run's first answered inference or an outside input that found it resting on a reply, and whether it rests on one.                                                                                                                                                                                                   |
 | 0.47.0  | added `parentRunId` to `PortContext`: the run that started a child run, absent for a run no parent started, so a start an operator asks for is refused a `parent` trigger; `DELETE /runs/:id` settles the run it names, as the erase route does.                                                                                                                                                      |
+| 0.48.0  | added the decision `message.sent`, the view `messages` it folds to, and `fromRunId` on `InboundMessage`: a run speaks to its parent and its live children.                                                                                                                                                                                                                                            |

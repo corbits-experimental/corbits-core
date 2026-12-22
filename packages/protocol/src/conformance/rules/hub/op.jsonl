@@ -10,4 +10,4 @@
 {"id":"op.bytes.refused.stated-over.http","says":"Over HTTP, `PUT /runs/:id/blobs`, its `Content-Length` over `maxBlobBytes`, before a byte is read answers 413.","role":"hub","level":"must","binds":"protocol"}
 {"id":"op.bytes.refused.counted-over.http","says":"Over HTTP, `PUT /runs/:id/blobs` sent chunked, once the bytes pass `maxBlobBytes` answers 413.","role":"hub","level":"must","binds":"protocol"}
 {"id":"op.bytes.refused.no-such-blob.http","says":"Over HTTP, `GET /runs/:id/blobs/:blob`, a blob the run does not hold answers 404 `no such blob`.","role":"hub","level":"must","binds":"protocol"}
-{"id":"op.operator.client-security.http","says":"Over HTTP,  answers . The client: `createHubClient({ endpoint, insecure?, ca?, pin? })`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"op.operator.client-security.http","says":"Over HTTP,  answers . The client: `createHubClient({ endpoint, insecure?, ca?, pin? })`.","role":"hub","level":"must","binds":"reference"}

@@ -5,17 +5,24 @@
     "scenario.compare.lists",
     "scenario.compare.exact",
     "exec.decide.invalid-transition",
-    "exec.decide.failure-batch"
+    "exec.decide.failure-batch",
+    "exec.append.valid"
   ],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {
       "seq": 1,
       "kind": "run.started",
-      "actor": { "executorId": "node", "lease": 1 },
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
       "data": {
         "directorRef": "d",
-        "trigger": { "type": "manual", "payload": {} }
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
       }
     }
   ],
@@ -24,11 +31,18 @@
     "hash": "h1",
     "decisions": [
       {
-        "cause": { "type": "started" },
+        "cause": {
+          "type": "started"
+        },
         "commands": [
           {
             "type": "append",
-            "event": { "kind": "checkpoint", "data": { "message": "dropped" } }
+            "event": {
+              "kind": "checkpoint",
+              "data": {
+                "message": "dropped"
+              }
+            }
           },
           {
             "type": "append",
@@ -37,7 +51,9 @@
               "data": {
                 "stepId": "s1",
                 "attempt": 1,
-                "output": { "ref": "text:o" }
+                "output": {
+                  "ref": "text:o"
+                }
               }
             }
           }
@@ -45,21 +61,40 @@
       }
     ]
   },
-  "executors": { "a": {} },
-  "steps": [{ "run": "a", "result": { "status": "done", "head": 3 } }],
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 3
+      }
+    }
+  ],
   "expect": {
     "log": [
       {
         "seq": 2,
         "kind": "director.resolved",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 1,
-        "data": { "directorRef": "d", "directorHash": "h1" }
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
       },
       {
         "seq": 3,
         "kind": "run.failed",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 1,
         "data": {
           "error": {

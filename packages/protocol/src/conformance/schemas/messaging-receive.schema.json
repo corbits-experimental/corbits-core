@@ -16,12 +16,18 @@
         },
         "inbox": {
           "oneOf": [
-            { "const": "unavailable" },
+            {
+              "const": "unavailable"
+            },
             {
               "type": "object",
               "additionalProperties": false,
               "required": ["refused"],
-              "properties": { "refused": { "type": "string" } }
+              "properties": {
+                "refused": {
+                  "type": "string"
+                }
+              }
             }
           ]
         },
@@ -31,7 +37,13 @@
         },
         "routes": {
           "type": "object",
-          "additionalProperties": { "type": "string" }
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "sender": {
+          "type": "string",
+          "description": "Whom the application in front of receive authenticates the sender as; nobody when absent."
         }
       }
     },
@@ -40,10 +52,18 @@
       "additionalProperties": false,
       "required": ["status", "pushed", "held"],
       "properties": {
-        "status": { "type": "integer" },
-        "error": { "type": "string" },
-        "pushed": { "type": "array" },
-        "held": { "type": "array" }
+        "status": {
+          "type": "integer"
+        },
+        "error": {
+          "type": "string"
+        },
+        "pushed": {
+          "type": "array"
+        },
+        "held": {
+          "type": "array"
+        }
       }
     }
   }

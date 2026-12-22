@@ -1,19 +1,16 @@
 # Every role: id
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
 - [id.principal](#idprincipal)
 - [id.charset](#idcharset)
 - [id.unique](#idunique)
-- [id.types](#idtypes)
 - [id.scope](#idscope)
 - [id.executor-id](#idexecutor-id)
 - [id.mint](#idmint)
-- [id.type](#idtype)
 - [id.schema](#idschema)
-- [id.is-id](#idis-id)
 
 ## id.principal
 
@@ -47,22 +44,7 @@ Example `parse/refused.jsonl#an-id-holding-a-space`:
 ## id.unique
 
 <a id="id.unique.minter"></a>
-**id.unique.minter** · MUST · unchecked — Uniqueness is the responsibility of whoever mints the ids.
-
-## id.types
-
-<a id="id.types"></a>
-**id.types** · MUST · unchecked — Each id type is exported as a schema and a type of the same name.
-
-| Type                                      | Minted by                    | Meaning                                     |
-| ----------------------------------------- | ---------------------------- | ------------------------------------------- |
-| `RunId`                                   | the node that starts the run | one run                                     |
-| `EventId`                                 | the executor (or the node)   | one event                                   |
-| `IntentId`                                | the executor or the director | one intent; its outcome carries the same id |
-| `ExecutorId`                              | the node's operator          | the actor on every event; a name            |
-| `StepId`, `TimerId`, `SignalId`, `GateId` | the director or the executor | scoped to a run                             |
-| `SidecarId`                               | the isolation adapter        | one sidecar                                 |
-| `CredentialHandle`                        | the deployer                 | a secret by reference; never its value      |
+**id.unique.minter** · MUST · unobservable — Uniqueness is the responsibility of whoever mints the ids.
 
 ## id.scope
 
@@ -104,11 +86,6 @@ Example `parse/valid.jsonl#an-executor-name-of-100-characters-holding-and-an-eve
 <a id="id.mint.lease-seq"></a>
 **id.mint.lease-seq** · MAY · rows — A writer with no random source may use `<lease>-<seq>`.
 
-## id.type
-
-<a id="id.type.string"></a>
-**id.type.string** · MUST · unchecked — An id type is `string`, named for the reader.
-
 ## id.schema
 
 <a id="id.schema.edges"></a>
@@ -132,10 +109,3 @@ Example `parse/refused.jsonl#an-id-holding-a-space`:
   "answer": { "refused": { "code": "shape" } }
 }
 ```
-
-## id.is-id
-
-<a id="id.is-id"></a>
-**id.is-id** · MUST · types
-
-Type: [`isId`](../../EXPORTS.md)

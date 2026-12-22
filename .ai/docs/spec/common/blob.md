@@ -1,6 +1,6 @@
 # Every role: blob
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -56,38 +56,104 @@ Example `blobs/names.jsonl#an-empty-content-is-named-by-its-salt-alone-and-its-s
 ## blob.bytes
 
 <a id="blob.bytes.never-in-event"></a>
-**blob.bytes.never-in-event** · MUST · unchecked — Media and attachments never ride in an event, in any codec.
+**blob.bytes.never-in-event** · MUST · unobservable — Media and attachments never ride in an event, in any codec.
 
 <a id="blob.bytes.descriptor"></a>
-**blob.bytes.descriptor** · MUST · types — At each position that holds media (an image, audio, video or document block's `source` of kind `"blob"`, a message's attachment) the value is a `BlobDescriptor`, naming bytes in the run's blobs.
+**blob.bytes.descriptor** · MUST · rows — At each position that holds media (an image, audio, video or document block's `source` of kind `"blob"`, a message's attachment) the value is a `BlobDescriptor`, naming bytes in the run's blobs.
 
 Type: [`BlobDescriptor`](../../EXPORTS.md)
+
+Example `parse/wire-shapes.jsonl#blob-descriptor-whole`:
+
+```json
+{
+  "given": {
+    "shape": "BlobDescriptor",
+    "value": {
+      "blob": "sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mediaType": "image/png",
+      "size": 3
+    }
+  },
+  "answer": "accepted"
+}
+```
 
 <a id="blob.bytes.descriptor.fields"></a>
-**blob.bytes.descriptor.fields** · MUST · types — `mediaType` is a media type, `type/subtype`, and `size` the content's length.
+**blob.bytes.descriptor.fields** · MUST · rows — `mediaType` is a media type, `type/subtype`, and `size` the content's length.
 
 Type: [`BlobDescriptor`](../../EXPORTS.md)
 
+Example `parse/wire-shapes.jsonl#blob-descriptor-whole`:
+
+```json
+{
+  "given": {
+    "shape": "BlobDescriptor",
+    "value": {
+      "blob": "sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "mediaType": "image/png",
+      "size": 3
+    }
+  },
+  "answer": "accepted"
+}
+```
+
 <a id="blob.bytes.put-first"></a>
-**blob.bytes.put-first** · MUST · ts — The node, the client or the runtime that takes the value puts the bytes into the run first (`withBytes(value, putInto(blobs, runId))`) and writes the descriptor the node answered, its size the bytes the node counted.
+**blob.bytes.put-first** · MUST · rows — The node, the client or the runtime that takes the value puts the bytes into the run first (`withBytes(value, putInto(blobs, runId))`) and writes the descriptor the node answered, its size the bytes the node counted.
 
 <a id="blob.bytes.never-filled"></a>
-**blob.bytes.never-filled** · MUST · ts — The descriptor stays where it is: it is never filled back.
+**blob.bytes.never-filled** · MUST · rows — The descriptor stays where it is: it is never filled back.
 
 ## blob.entry
 
 <a id="blob.entry"></a>
-**blob.entry** · MUST · types — A spilled event lists each value it holds elsewhere in `blobs`, `BlobEntry = { path; blob; size; mediaType? }`: `path` is the position, `blob` the name, `size` the value's JCS bytes.
+**blob.entry** · MUST · rows — A spilled event lists each value it holds elsewhere in `blobs`, `BlobEntry = { path; blob; size; mediaType? }`: `path` is the position, `blob` the name, `size` the value's JCS bytes.
 
 Type: [`BlobEntry`](../../EXPORTS.md)
+
+Example `parse/wire-shapes.jsonl#blob-entry-whole`:
+
+```json
+{
+  "given": {
+    "shape": "BlobEntry",
+    "value": {
+      "path": "/data/payload",
+      "blob": "sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size": 9,
+      "mediaType": "image/png"
+    }
+  },
+  "answer": "accepted"
+}
+```
 
 <a id="blob.entry.bytes"></a>
-**blob.entry.bytes** · MUST · types
+**blob.entry.bytes** · MUST · rows
 
 Type: [`BlobEntry`](../../EXPORTS.md)
+
+Example `parse/wire-shapes.jsonl#blob-entry-whole`:
+
+```json
+{
+  "given": {
+    "shape": "BlobEntry",
+    "value": {
+      "path": "/data/payload",
+      "blob": "sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size": 9,
+      "mediaType": "image/png"
+    }
+  },
+  "answer": "accepted"
+}
+```
 
 <a id="blob.entry.empty"></a>
 **blob.entry.empty** · MUST · rows — At a spilled value's `path` the event holds the empty value of the value's JSON type (`""`, `[]` or `{}`).
 
 <a id="blob.entry.chain"></a>
-**blob.entry.chain** · MUST · ts — The chain covers the event as stored, the reference and not the value, so deleting a blob changes no event.
+**blob.entry.chain** · MUST · rows — The chain covers the event as stored, the reference and not the value, so deleting a blob changes no event.

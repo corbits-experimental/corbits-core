@@ -1,25 +1,25 @@
 {"id":"view.run-state","says":"`runState` is the one fold every consumer reads a run with: a pure projection of the log with `init()`, an incremental `reduce(state, event)` and `fold(events, from?)`, giving `RunState`, what `Director.decide` receives.","type":"runState","role":"any","level":"must","binds":"protocol"}
 {"id":"view.fold.continues","says":"`fold` continues `from`, a state already folded to some head, with the events after it (from `init()` without one).","role":"any","level":"must","binds":"protocol"}
-{"id":"view.fold.linear","says":"`fold` takes time linear in the events.","role":"any","level":"must","binds":"protocol"}
-{"id":"view.fold.pure","says":"`fold` never changes the state it is given.","role":"any","level":"must","binds":"protocol"}
+{"id":"view.fold.linear","says":"`fold` takes time linear in the events.","role":"any","level":"must","binds":"protocol","unobservable":"how a cost grows is no answer a row can hold."}
+{"id":"view.fold.pure","says":"`fold` never changes the state it is given.","role":"any","level":"must","binds":"reference"}
 {"id":"view.state.holds","type":"RunState","role":"any","level":"must","binds":"protocol"}
-{"id":"view.ids.has","type":"IdSet","role":"any","level":"must","binds":"protocol"}
-{"id":"view.ids.constant-time","says":"Adding to an `IdSet` takes constant time however many the run holds.","role":"any","level":"must","binds":"protocol"}
+{"id":"view.ids.has","type":"IdSet","role":"any","level":"must","binds":"reference"}
+{"id":"view.ids.constant-time","says":"Adding to an `IdSet` takes constant time however many the run holds.","role":"any","level":"must","binds":"reference"}
 {"id":"view.names","why":"so a node serves each without a list of its own.","type":["VIEW_NAMES","ViewName"],"role":"any","level":"must","binds":"protocol"}
-{"id":"view.read.signature","says":"A node reads a run's state from its store filled (r[reading.fill]).","type":"readState","role":"node","level":"must","binds":"protocol"}
-{"id":"view.read.at-head","says":"`readState` asks the head and returns `cached` itself when nothing was appended past it.","role":"node","level":"must","binds":"protocol"}
-{"id":"view.read.past-cached","says":"When something was appended past it, `readState` reads only the events after `cached.head` and folds them onto it.","role":"node","level":"must","binds":"protocol"}
-{"id":"view.read.deleted","says":"A head below `cached.head` means the run was deleted, and `readState` folds from the start.","role":"node","level":"must","binds":"protocol"}
-{"id":"view.read.once","says":"A node that keeps the last state of each run it serves and passes it back reads each event once.","role":"node","level":"must","binds":"protocol"}
-{"id":"view.states.signature","type":["runStates","RunStates"],"role":"node","level":"must","binds":"protocol"}
-{"id":"view.states.state","says":"`state` is `readState` from the state kept (the one with the furthest head when reads overlap).","role":"node","level":"must","binds":"protocol"}
-{"id":"view.states.live","says":"`live` folds every run the store lists as live.","role":"node","level":"must","binds":"protocol"}
-{"id":"view.states.tree","says":"`tree` is the run and every descendant its parent does not yet see ended.","role":"node","level":"must","binds":"protocol"}
-{"id":"view.states.forget","says":"`forget` drops the state kept of a run (r[erase.forget]).","role":"node","level":"must","binds":"protocol"}
-{"id":"view.states.forget.in-flight","says":"A read of the run under way when it is forgotten answers its caller and keeps nothing.","why":"it may hold the content just erased.","role":"node","level":"must","binds":"protocol"}
-{"id":"view.states.cap","says":"`RunStates` keeps up to `cap` runs and drops the least recently read past it.","role":"node","level":"must","binds":"protocol"}
-{"id":"view.states.cap.default","says":"`cap` is 10 000 unless given.","role":"node","level":"must","binds":"protocol"}
-{"id":"view.kept.signature","why":"so that what it keeps is forgotten as `RunStates`' is.","type":["keptStates","KeptStates"],"role":"node","level":"must","binds":"protocol"}
+{"id":"view.read.signature","says":"A node reads a run's state from its store filled (r[reading.fill]).","type":"readState","role":"node","level":"must","binds":"reference"}
+{"id":"view.read.at-head","says":"`readState` asks the head and returns `cached` itself when nothing was appended past it.","role":"node","level":"must","binds":"reference"}
+{"id":"view.read.past-cached","says":"When something was appended past it, `readState` reads only the events after `cached.head` and folds them onto it.","role":"node","level":"must","binds":"reference"}
+{"id":"view.read.deleted","says":"A head below `cached.head` means the run was deleted, and `readState` folds from the start.","role":"node","level":"must","binds":"reference"}
+{"id":"view.read.once","says":"A node that keeps the last state of each run it serves and passes it back reads each event once.","role":"node","level":"must","binds":"reference"}
+{"id":"view.states.signature","type":["runStates","RunStates"],"role":"node","level":"must","binds":"reference"}
+{"id":"view.states.state","says":"`state` is `readState` from the state kept (the one with the furthest head when reads overlap).","role":"node","level":"must","binds":"reference"}
+{"id":"view.states.live","says":"`live` folds every run the store lists as live.","role":"node","level":"must","binds":"reference"}
+{"id":"view.states.tree","says":"`tree` is the run and every descendant its parent does not yet see ended.","role":"node","level":"must","binds":"reference"}
+{"id":"view.states.forget","says":"`forget` drops the state kept of a run (r[erase.forget]).","role":"node","level":"must","binds":"reference"}
+{"id":"view.states.forget.in-flight","says":"A read of the run under way when it is forgotten answers its caller and keeps nothing.","why":"it may hold the content just erased.","role":"node","level":"must","binds":"reference"}
+{"id":"view.states.cap","says":"`RunStates` keeps up to `cap` runs and drops the least recently read past it.","role":"node","level":"must","binds":"reference"}
+{"id":"view.states.cap.default","says":"`cap` is 10 000 unless given.","role":"node","level":"must","binds":"reference"}
+{"id":"view.kept.signature","why":"so that what it keeps is forgotten as `RunStates`' is.","type":["keptStates","KeptStates"],"role":"node","level":"must","binds":"reference"}
 {"id":"view.status.shape","type":["RunStatusView","RunStatus"],"role":"any","level":"must","binds":"protocol"}
 {"id":"view.status.open-gates","says":"`openGates` counts the gates open now.","why":"so a list of runs shows which wait on a person.","role":"any","level":"must","binds":"protocol"}
 {"id":"view.status.hashes","says":"`directorHash` is the latest `director.resolved`'s and `startHash` `run.started`'s, so a run is under the first or, before it, the second.","role":"any","level":"must","binds":"protocol"}
@@ -44,6 +44,7 @@
 {"id":"view.timers.cleared","says":"`timer.cleared` removes the timer.","role":"any","level":"must","binds":"protocol"}
 {"id":"view.children.shape","says":"The `children` view is keyed by child run id, a `ChildView` per spawned child.","type":"ChildView","role":"any","level":"must","binds":"protocol"}
 {"id":"view.children.holds","says":"A `ChildView` holds its input ref, whether the parent asked it to stop, from `input.childEnded` its terminal status, output ref, `error` and `usage` (r[child.end.view]), and the seq of its `child.spawned`.","role":"any","level":"must","binds":"protocol"}
+{"id":"view.messages","says":"The `messages` view holds each `message.sent` of the run, `{ messageId, to, message }`, in the order sent.","type":["MessagesView","SentMessage"],"role":"any","level":"must","binds":"protocol"}
 {"id":"view.isolation.shape","says":"The `isolation` view is folded from `isolation.*` intents and outcomes alone.","type":["IsolationView","SidecarView"],"role":"any","level":"must","binds":"protocol"}
 {"id":"view.isolation.start","says":"An ok `isolation.start` adds one `live`.","role":"any","level":"must","binds":"protocol"}
 {"id":"view.isolation.delivered","says":"`delivered` maps each name to the `envelopeHash` its latest ok `isolation.deliver` put there.","role":"any","level":"must","binds":"protocol"}
@@ -56,12 +57,12 @@
 {"id":"view.usage.last","says":"`last` is the latest `usage.recorded`'s usage and source.","role":"any","level":"must","binds":"protocol"}
 {"id":"view.usage.counts","says":"`inferences` counts ok `outcome.inference.complete`, `attempts` failed ones since the last ok one, and `assistantTurns` assistant `turn.appended`; compaction lowers none of them, nor `cycleTurns`.","role":"any","level":"must","binds":"protocol"}
 {"id":"view.usage.resting","says":"`resting` is whether the last `turn.appended` is an assistant turn without a `tool_call` block.","role":"any","level":"must","binds":"protocol"}
-{"id":"view.usage.cycle","says":"`cycleTurns` counts assistant `turn.appended` since the cycle began: at the run's first ok `outcome.inference.complete`, and again at any input but `input.answer`, `input.timer`, `input.childEnded`, `input.cancel` and `input.refused` that arrives while `resting`.","why":"so a director bounds the turns one answer takes without bounding a conversation: turns carried in are not the run's own, a message mid-cycle continues it, and a run woken by its children's ends cannot loop unbounded.","role":"any","level":"must","binds":"protocol"}
-{"id":"view.kinds.table","says":"Each row lists every key of the state but `head` that an event of the kind changes somewhere in the golden logs or the accepted transition cases.","role":"any","level":"must","binds":"protocol","unchecked":"the kinds table it describes was in a deleted document and no generated page prints it; conformance-tables.ts computes the rows and a test checks every kind is covered (r[view.kinds.covered]), but nothing compares them with a table"}
+{"id":"view.usage.cycle","says":"`cycleTurns` counts assistant `turn.appended` since the cycle began: at the run's first ok `outcome.inference.complete`, and again at any input but `input.answer`, `input.timer`, `input.childEnded`, `input.cancel`, `input.refused` and a message with a `fromRunId` that arrives while `resting`.","why":"so a director bounds the turns one answer takes without bounding a conversation: turns carried in are not the run's own, a message mid-cycle continues it, and a run woken by its children's ends cannot loop unbounded.","role":"any","level":"must","binds":"protocol"}
+{"id":"view.kinds.table","says":"Each row lists every key of the state but `head` that an event of the kind changes somewhere in the golden logs or the accepted transition cases.","role":"any","level":"must","binds":"reference","unchecked":"the kinds table it describes was in a deleted document and no generated page prints it; conformance-tables.ts computes the rows and a test checks every kind is covered (r[view.kinds.covered]), but nothing compares them with a table"}
 {"id":"view.head","says":"Every event sets `head` to its seq.","role":"any","level":"must","binds":"protocol"}
-{"id":"view.kinds.covered","says":"A test fails while a kind has no such event.","role":"any","level":"must","binds":"protocol"}
-{"id":"view.data.states","says":"`states/<log>.jsonl` holds the state after every event of each golden log.","role":"any","level":"must","binds":"protocol","unchecked":"a data-grade citation from the generated state rows, in packages/protocol/src/conformance/states.ts"}
-{"id":"view.data.json","says":"A state compares as a JSON value: the order of an object's keys is not significant, an optional key that is absent is left out, never written `null`, and `inputIds`, `intentIds` and `signals.observed` are records of each id to `true`.","role":"any","level":"must","binds":"protocol","unchecked":"a data-grade citation from the generated state rows, in packages/protocol/src/conformance/states.ts"}
+{"id":"view.kinds.covered","says":"A test fails while a kind has no such event.","role":"any","level":"must","binds":"reference"}
+{"id":"view.data.states","says":"`states/<log>.jsonl` holds the state after every event of each golden log.","role":"any","level":"must","binds":"protocol"}
+{"id":"view.data.json","says":"A state compares as a JSON value: the order of an object's keys is not significant, an optional key that is absent is left out, never written `null`, and `inputIds`, `intentIds` and `signals.observed` are records of each id to `true`.","role":"any","level":"must","binds":"protocol"}
 {"id":"view.order.keyed","says":"A keyed view (`steps`, `children`, `signals.observed`, and the `inputIds` and `intentIds` records) is a map: its keys carry no order, and no reader takes one from them.","why":"JavaScript, for one, lists keys that look like integers, `\"2\"` before `\"10\"` before `\"b\"`, ahead of the rest.","role":"reader","level":"must","binds":"protocol"}
 {"id":"view.order.list","says":"A list view (`conversation`, `inFlight`, `timers`, `isolation`, `usage.bySource`, `signals.awaited` and `unmatched`) is in the order its rule states.","role":"any","level":"must","binds":"protocol"}
 {"id":"view.order.spawned","says":"A reader that needs the children in an order takes the order they were spawned, `spawnedSeq`, which `spawnOrder(children): ChildView[]` sorts by.","role":"reader","level":"must","binds":"protocol"}

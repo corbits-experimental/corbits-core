@@ -7,7 +7,8 @@
     "scenario.rest.own-timers",
     "scenario.executor.lease-ttl",
     "exec.lost",
-    "exec.halt"
+    "exec.halt",
+    "exec.order.after-loss"
   ],
   "clock": "2026-01-01T00:00:00.000Z",
   "leaseTtlMs": 40,
@@ -15,10 +16,16 @@
     {
       "seq": 1,
       "kind": "run.started",
-      "actor": { "executorId": "node", "lease": 1 },
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
       "data": {
         "directorRef": "d",
-        "trigger": { "type": "manual", "payload": {} }
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
       }
     }
   ],
@@ -27,7 +34,9 @@
     "hash": "h1",
     "decisions": [
       {
-        "cause": { "type": "started" },
+        "cause": {
+          "type": "started"
+        },
         "commands": [
           {
             "type": "issue",
@@ -40,27 +49,55 @@
       }
     ]
   },
-  "executors": { "a": {} },
-  "calls": { "i1": { "hang": true } },
+  "executors": {
+    "a": {}
+  },
+  "calls": {
+    "i1": {
+      "hang": true
+    }
+  },
   "steps": [
-    { "run": "a", "result": { "status": "lost", "head": 3 } },
-    { "expire": true },
-    { "await": "a" }
+    {
+      "run": "a",
+      "result": {
+        "status": "lost",
+        "head": 3
+      }
+    },
+    {
+      "expire": true
+    },
+    {
+      "await": "a"
+    }
   ],
   "expect": {
     "log": [
       {
         "seq": 2,
         "kind": "director.resolved",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 1,
-        "data": { "directorRef": "d", "directorHash": "h1" }
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
       },
       {
         "seq": 3,
         "kind": "intent.tools.list",
-        "actor": { "executorId": "a", "lease": 2 },
-        "data": { "intentId": "i1", "input": {} }
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "data": {
+          "intentId": "i1",
+          "input": {}
+        }
       }
     ],
     "calls": [

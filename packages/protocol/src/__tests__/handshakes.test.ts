@@ -1,10 +1,14 @@
-import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import type {
-  CertificateGiven,
-  HandshakeGiven,
-} from "../conformance/fixtures.ts";
+import { describe, expect, test } from "bun:test";
+import { connect } from "node:tls";
+import type { HandshakeGiven } from "../conformance/fixtures.ts";
+import {
+  authority,
+  certificate,
+  oldPeer,
+  openssl,
+  pinOf,
+  type Pem,
+} from "./tls-peers.ts";
 import { readVectors } from "../conformance/vectors.ts";
 import { jsonCodec } from "../internal/codec/json.ts";
 import { decodeFrame, encodeFrame } from "../internal/transport/frames.ts";
@@ -13,110 +17,6 @@ import type { ClientTransport } from "../internal/transport/transport.ts";
 import { createClientTransportWebSocket } from "../internal/transport/websocket.ts";
 
 const CANARY = "canary-credential-7f3a";
-
-// transport/handshakes.jsonl: certificates made with openssl, so the rows
-// run where it is installed.
-const openssl = Bun.which("openssl");
-const dir = mkdtempSync(`${tmpdir()}/transport-`);
-afterAll(() => {
-  rmSync(dir, { recursive: true, force: true });
-});
-
-function run(...args: string[]): void {
-  const done = Bun.spawnSync(["openssl", ...args], { cwd: dir });
-  if (done.exitCode !== 0) throw new Error(done.stderr.toString());
-}
-
-interface Pem {
-  readonly cert: string;
-  readonly key: string;
-}
-
-function authority(name: string): Pem {
-  run(
-    "ecparam",
-    "-name",
-    "prime256v1",
-    "-genkey",
-    "-noout",
-    "-out",
-    `${name}.key`,
-  );
-  run(
-    "req",
-    "-x509",
-    "-new",
-    "-key",
-    `${name}.key`,
-    "-out",
-    `${name}.pem`,
-    "-days",
-    "1",
-    "-subj",
-    `/CN=${name}`,
-    "-addext",
-    "basicConstraints=critical,CA:TRUE",
-    "-addext",
-    "keyUsage=critical,keyCertSign",
-  );
-  return {
-    cert: readFileSync(`${dir}/${name}.pem`, "utf8"),
-    key: readFileSync(`${dir}/${name}.key`, "utf8"),
-  };
-}
-
-function leaf(name: string, by: string, host: string): Pem {
-  run(
-    "ecparam",
-    "-name",
-    "prime256v1",
-    "-genkey",
-    "-noout",
-    "-out",
-    `${name}.key`,
-  );
-  run(
-    "req",
-    "-new",
-    "-key",
-    `${name}.key`,
-    "-out",
-    `${name}.csr`,
-    "-subj",
-    `/CN=${host}`,
-  );
-  writeFileSync(`${dir}/${name}.ext`, `subjectAltName=DNS:${host}\n`);
-  run(
-    "x509",
-    "-req",
-    "-in",
-    `${name}.csr`,
-    "-CA",
-    `${by}.pem`,
-    "-CAkey",
-    `${by}.key`,
-    "-CAcreateserial",
-    "-out",
-    `${name}.pem`,
-    "-days",
-    "1",
-    "-extfile",
-    `${name}.ext`,
-  );
-  return {
-    cert: readFileSync(`${dir}/${name}.pem`, "utf8"),
-    key: readFileSync(`${dir}/${name}.key`, "utf8"),
-  };
-}
-
-async function pinOf({ cert }: Pem): Promise<string> {
-  const { createHash, X509Certificate } = await import("node:crypto");
-  const spki = new X509Certificate(cert).publicKey.export({
-    type: "spki",
-    format: "der",
-  });
-  return `sha256/${createHash("sha256").update(spki).digest("base64")}`;
-}
 
 // A TLS peer that records each credential it is presented: an
 // Authorization header over HTTPS, a call frame's token over WSS.
@@ -161,15 +61,6 @@ function peer(
       },
     },
   });
-}
-
-// The certificates the rows name, each minted once, by issuer and host.
-const minted = new Map<string, Pem>();
-function certificate({ issuer, host }: CertificateGiven): Pem {
-  const name = `${issuer}-${host}`;
-  const held = minted.get(name) ?? leaf(name, issuer, host);
-  minted.set(name, held);
-  return held;
 }
 
 function client(
@@ -239,8 +130,19 @@ async function reconnected(ca: Pem, given: HandshakeGiven, then: Pem) {
   return verdict(seen);
 }
 
+async function outdated(ca: Pem, given: HandshakeGiven) {
+  const seen: string[] = [];
+  const { server, port } = await oldPeer(certificate(given.peer), seen);
+  const pin = await pinOf(certificate(given.pin));
+  await using transport = client(ca, given.scheme, port, pin);
+  expect(await call(transport)).toBe(false);
+  server.close();
+  return verdict(seen);
+}
+
 // Whether the peer the row describes is presented the canary.
 async function handshake(ca: Pem, given: HandshakeGiven) {
+  if (given.peerTls) return outdated(ca, given);
   if (given.redirect) return redirected(ca, given, certificate(given.redirect));
   if (given.then) return reconnected(ca, given, certificate(given.then));
   const seen: string[] = [];
@@ -261,6 +163,25 @@ describe.if(openssl !== null)("transport/handshakes.jsonl", () => {
   const rows = readVectors<HandshakeGiven, "sent" | "withheld">(
     "transport/handshakes.jsonl",
   );
+  // Without this the rows above would pass over a peer that answers nobody.
+  test("the TLS 1.1 peer answers a client that takes TLS 1.1", async () => {
+    const tls = certificate({ issuer: "ca", host: "localhost" });
+    const { server, port } = await oldPeer(tls, []);
+    const socket = connect({
+      port,
+      host: "localhost",
+      ca: ca.cert,
+      minVersion: "TLSv1",
+      maxVersion: "TLSv1.1",
+    });
+    await new Promise<void>((resolve, reject) => {
+      socket.once("secureConnect", resolve);
+      socket.once("error", reject);
+    });
+    expect(socket.getProtocol()).toBe("TLSv1.1");
+    socket.destroy();
+    server.close();
+  });
   for (const { name, given, answer } of rows) {
     test(name, async () => {
       // A plain word: the matching rule's exact match is equality.

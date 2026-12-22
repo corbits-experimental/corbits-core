@@ -1,4 +1,9 @@
-import { children, type ChildrenView } from "./children.ts";
+import {
+  children,
+  messages,
+  type ChildrenView,
+  type MessagesView,
+} from "./children.ts";
 import {
   conversation,
   tools,
@@ -23,6 +28,7 @@ export interface Views {
   readonly signals: SignalsView;
   readonly timers: TimersView;
   readonly children: ChildrenView;
+  readonly messages: MessagesView;
   readonly usage: UsageView;
   readonly isolation: IsolationView;
   readonly tools: ToolsView;
@@ -38,6 +44,7 @@ export const VIEWS = {
   signals,
   timers,
   children,
+  messages,
   usage,
   isolation,
   tools,

@@ -1,2 +1,2 @@
-{"id":"a-seal-output","name":"a seal's output is remembered by its hash","rules":["port.ops.transient-of"],"given":{"port":"secrets","op":"seal","output":{"envelope":"sealed","envelopeHash":"abc"}},"answer":{"envelopes":[["abc","sealed"]]}}
+{"id":"a-seal-output","name":"a seal's output is remembered by its hash","rules":["port.ops.transient-of","port.ops.four-shapes"],"given":{"port":"secrets","op":"seal","output":{"envelope":"sealed","envelopeHash":"abc"}},"answer":{"envelopes":[["abc","sealed"]]}}
 {"id":"another-output","name":"of any other output nothing is kept","rules":["port.ops.transient-of"],"given":{"port":"isolation","op":"start","output":{}},"answer":{}}

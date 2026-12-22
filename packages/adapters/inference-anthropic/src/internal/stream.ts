@@ -21,6 +21,7 @@ import {
 import { toolNames } from "./request.ts";
 
 type Json = Record<string, unknown>;
+type CitationBlock = Extract<ContentBlock, { type: "citation" }>;
 type Slot =
   | { type: "text"; text: string }
   | { type: "thinking"; thinking: string; signature?: string }
@@ -79,6 +80,12 @@ const DELTAS = new Set([
   "input_json_delta",
 ]);
 
+const SERVER_BLOCKS = new Set([
+  "server_tool_use",
+  "web_search_tool_result",
+  "web_fetch_tool_result",
+]);
+
 export class MessageStream implements ProviderStream {
   // Anthropic reports no separate thinking count; it is inside `output`.
   private readonly usage: TokenUsage = {
@@ -91,6 +98,9 @@ export class MessageStream implements ProviderStream {
   private stopped = false;
   private stopReason: StopReason = "end";
   private readonly slots = new Map<number, Slot>();
+  // Server-tool blocks still stream deltas, which must not fail the turn.
+  private readonly ignored = new Set<number>();
+  private readonly citations = new Map<string, CitationBlock>();
   private model: string;
   private readonly emit: (delta: InferenceDelta) => void;
 
@@ -114,18 +124,11 @@ export class MessageStream implements ProviderStream {
         this.readUsage(asObject(message["usage"]));
         break;
       }
-      case "content_block_start": {
-        const slot = toSlot(asObject(event["content_block"]));
-        if (slot !== undefined) this.slots.set(index, slot);
-        // A call opens as soon as its id and name are known, so a display
-        // can name the tool before its arguments arrive, or when it has none.
-        if (slot?.type === "tool_call") {
-          const { id, name } = slot;
-          this.emit({ type: "tool_call", id, name, argumentsJson: "" });
-        }
+      case "content_block_start":
+        this.start(index, asObject(event["content_block"]));
         break;
-      }
       case "content_block_delta":
+        if (this.ignored.has(index)) break;
         this.delta(this.slots.get(index), asObject(event["delta"]));
         break;
       case "message_delta": {
@@ -147,6 +150,19 @@ export class MessageStream implements ProviderStream {
     return !this.stopped;
   }
 
+  private start(index: number, block: Json): void {
+    const slot = toSlot(block);
+    if (slot !== undefined) this.slots.set(index, slot);
+    else if (SERVER_BLOCKS.has(asString(block["type"])))
+      this.ignored.add(index);
+    // A call opens as soon as its id and name are known, so a display
+    // can name the tool before its arguments arrive, or when it has none.
+    if (slot?.type === "tool_call") {
+      const { id, name } = slot;
+      this.emit({ type: "tool_call", id, name, argumentsJson: "" });
+    }
+  }
+
   output(): PortOutput<"inference", "complete"> | undefined {
     if (!this.stopped) return undefined;
     const { usage, stopReason } = this;
@@ -163,6 +179,7 @@ export class MessageStream implements ProviderStream {
         content.push({ type: "tool_call", id, name, arguments: args });
       } else if (slot.type !== "text" || slot.text !== "") content.push(slot);
     }
+    content.push(...this.citations.values());
     const { model } = this;
     return { role: "assistant", content, model, at: new Date().toISOString() };
   }
@@ -174,6 +191,17 @@ export class MessageStream implements ProviderStream {
       const value = usage[wire];
       if (typeof value === "number") this.usage[field] = value;
     }
+  }
+
+  // Only web citations carry a url; one passage cited twice is kept once.
+  private cite(citation: Json): void {
+    const uri = asString(citation["url"]);
+    if (uri === "") return;
+    const title = asString(citation["title"]);
+    const citedText = asString(citation["cited_text"]) || title || uri;
+    const source = title === "" ? { uri } : { uri, title };
+    const key = JSON.stringify([uri, citedText]);
+    this.citations.set(key, { type: "citation", citedText, source });
   }
 
   private delta(slot: Slot | undefined, delta: Json): void {
@@ -197,9 +225,11 @@ export class MessageStream implements ProviderStream {
         const { id, name } = slot;
         this.emit({ type: "tool_call", id, name, argumentsJson: fragment });
       }
+    } else if (kind === "citations_delta" && slot?.type === "text") {
+      this.cite(asObject(delta["citation"]));
     } else if (DELTAS.has(kind)) {
       throw mismatch(`${kind} for a block of another type`);
     }
-    // citations_delta and delta types newer than this adapter are not kept.
+    // Delta types newer than this adapter are not kept.
   }
 }

@@ -1,0 +1,80 @@
+{
+  "id": "fence-refused",
+  "rule": "an executor whose fence the store refuses returns lost, having written nothing, called nothing and released nothing",
+  "rules": ["exec.fence.lost", "exec.order.after-loss"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h1"
+      }
+    },
+    {
+      "seq": 3,
+      "kind": "intent.tools.list",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "data": {
+        "intentId": "i1",
+        "input": {}
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": []
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "fault": {
+        "logStore.append": {
+          "result": {
+            "ok": false,
+            "error": "LeaseLost"
+          }
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "lost",
+        "head": 3
+      }
+    }
+  ],
+  "expect": {
+    "log": [],
+    "calls": [],
+    "releases": []
+  }
+}

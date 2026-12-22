@@ -11,7 +11,7 @@ import {
   RUN_CLOSED,
   type RemoteBytes,
 } from "./call.ts";
-import { parseEndpoint } from "./endpoint.ts";
+import { checkedToken, parseEndpoint } from "./endpoint.ts";
 import { createClientTransportHttp } from "./http.ts";
 import type {
   ClientTransport,
@@ -90,7 +90,8 @@ export function createRemotePorts(options: RemotePortsOptions): RemotePorts {
   const owned = options.transport === undefined;
   const transport = options.transport ?? transportFor(options);
   const codec = options.codec ?? jsonCodec;
-  const remote = caller(transport, options.token, codec);
+  const token = checkedToken(options.token);
+  const remote = caller(transport, token, codec);
   const typed =
     <Req, Res>(operation: ExecutorOperation) =>
     (req: Req, signal?: AbortSignal): Promise<Res> =>
@@ -107,7 +108,7 @@ export function createRemotePorts(options: RemotePortsOptions): RemotePorts {
       release: typed("lease.release"),
     },
     inbox: { pull: typed("inbox.pull"), ack: typed("inbox.ack") },
-    blobs: remoteBlobs(bytesCaller(transport, options.token, codec)),
+    blobs: remoteBlobs(bytesCaller(transport, token, codec)),
     work: {
       identity: (signal) =>
         remote("work.identity", {}, signal) as Promise<ExecutorIdentity>,

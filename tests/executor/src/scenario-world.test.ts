@@ -125,12 +125,12 @@ test.each([
   [
     "`at` is not `clock`",
     { at: "2030-01-01T00:00:00.000Z" },
-    /^scenario invalid-output: seq 2: at 2030-01-01T00:00:00.000Z, not the clock's$/u,
+    /^scenario invalid-output: seq 2: at 2030-01-01T00:00:00.000Z, not the clock's \[scenario\.compare\.envelope\]$/u,
   ],
   [
     "`causationId` names no event of the log",
     { causationId: "ghost" },
-    /^scenario invalid-output: seq 2: causationId ghost names no event; log\/0\/cause differs: /u,
+    /^scenario invalid-output: seq 2: causationId ghost names no event \[scenario\.compare\.envelope\]; log\/0\/cause differs: /u,
   ],
 ])(
   "runScenario fails a scenario whose appended event is as expected but for this: %s [scenario.compare.envelope]",

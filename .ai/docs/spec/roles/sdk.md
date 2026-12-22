@@ -1,13 +1,12 @@
 # Role: sdk
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 The SDK compiles agent and workflow definitions to directors.
 
 ## Contents
 
 - [failure](#failure)
-- [port](#port)
 - [decision](#decision)
 - [module](#module)
 - [view](#view)
@@ -19,11 +18,6 @@ The SDK compiles agent and workflow definitions to directors.
 <a id="failure.interrupted.sdk"></a>
 **failure.interrupted.sdk** · MUST · rows — The SDK re-issues an interrupted inference within its retry budget.
 
-## port
-
-<a id="port.module.adapter.typed"></a>
-**port.module.adapter.typed** · MUST · unchecked — A module's `adapter({ ... })` types each function from the module's shapes and returns a `ModuleAdapter<name>`, branded with the module's name.
-
 ## decision
 
 <a id="decision.child-hash.sdk"></a>
@@ -32,7 +26,7 @@ The SDK compiles agent and workflow definitions to directors.
 ## module
 
 <a id="module.key.workflow-step"></a>
-**module.key.workflow-step** · MUST · ts — A workflow step's key names its run, `<runId>/call-<stepId>`, the same on every attempt.
+**module.key.workflow-step** · MUST · rows — A workflow step's key names its run, `<runId>/call-<stepId>`, the same on every attempt.
 
 ## view
 
@@ -1529,7 +1523,13 @@ Example `workflow/stored/define.jsonl#scheduletostartms-a-positive-integer-on-ru
 ```
 
 <a id="sdk.stored.schema"></a>
-**sdk.stored.schema** · MUST · ts — `workflow-stored.schema.json` states a stored workflow's structure: every document a loader accepts fits it, and none it refuses as `not-a-workflow`, `field` or `kind` does.
+**sdk.stored.schema** · MUST · rows — `workflow-stored.schema.json` states a stored workflow's structure: every document a loader accepts fits it, and none it refuses as `not-a-workflow`, `field` or `kind` does.
+
+Example `workflow/stored/define.jsonl#`:
+
+```json
+{}
+```
 
 <a id="sdk.stored.function-stubs"></a>
 **sdk.stored.function-stubs** · MUST · rows — A row names a stored workflow's functions as stubs, `const`, `echo`, `fail` and `table`, and every implementation runs a stub as `workflow-function.schema.json` says.

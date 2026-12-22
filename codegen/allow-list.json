@@ -23,9 +23,10 @@
         "prev null"
       ],
       "`maxProperties` is not checked": ["18 labels"],
-      "`maximum` is not checked, so an integer past 2^53 - 1 is read": [
-        "seq 2^53",
-        "attempt 2^53"
+      "`maximum` is not checked": [
+        "a Failure's retryAfterMs of 86400001, a millisecond over a day",
+        "an attempt at 2^53, beyond the safe-integer range",
+        "seq at 2^53, beyond the safe-integer range"
       ],
       "JSON Schema bounds no depth, so a value nested past 64 is read": [
         "an event nesting 65 arrays and objects deep"
@@ -40,7 +41,21 @@
         "an input.message whose /data/sigs is 0 items",
         "an input.signal whose /data/sigs is 0 items",
         "a run.started whose /data/sigs is 0 items",
-        "a values.erased naming no value"
+        "a values.erased naming no value",
+        "a a module input with an empty `sigs` is refused",
+        "a a gate answer with an empty `sigs` is refused",
+        "a input message with an empty `sigs` is refused",
+        "a input cancel with an empty `sigs` is refused",
+        "a input signal with an empty `sigs` is refused",
+        "a run started with an empty `sigs` is refused"
+      ],
+      "`maxItems` is not checked": [
+        "a a module input with 9 signatures is refused",
+        "a a gate answer with 9 signatures is refused",
+        "a input message with 9 signatures is refused",
+        "a input cancel with 9 signatures is refused",
+        "a input signal with 9 signatures is refused",
+        "a run started with 9 signatures is refused"
       ]
     },
     "refused": {
@@ -75,7 +90,31 @@
         "causationId on a kernel input",
         "causationId on a module intent",
         "causationId on a module input",
-        "a values.erased with a cause"
+        "a values.erased with a cause",
+        "a module's input holding a key beside `inputId`, `principal`, `sigs` and `data`",
+        "a a module input whose signature holds a key beyond `key` and `sig` is refused",
+        "an `intent.isolation.deliver` holding the envelope beside its hash is refused",
+        "a a gate answer whose signature holds a key beyond `key` and `sig` is refused",
+        "a input message whose signature holds a key beyond `key` and `sig` is refused",
+        "a input cancel whose signature holds a key beyond `key` and `sig` is refused",
+        "a input signal whose signature holds a key beyond `key` and `sig` is refused",
+        "a run started whose signature holds a key beyond `key` and `sig` is refused",
+        "a module's intent holding a key beside `intentId`, `key` and `input`",
+        "a module's outcome holding a key beside `intentId` and `result`",
+        "`sigs` on `child.spawned`, where no `principal` goes",
+        "`sigs` on `run.completed`, where no `principal` goes",
+        "a `sigs` entry holding a key beyond `key` and `sig`",
+        "a module event's wrapper is closed but for its slot",
+        "a module's intent naming a `causationId` is refused",
+        "an envelope holding a key the format does not name",
+        "a module's input naming a `causationId` is refused",
+        "a trigger holding a key the format does not name",
+        "a module's decision holding a key beside `data`",
+        "an actor holding a key the format does not name",
+        "`run.started` naming a `causationId` is refused",
+        "an intent naming a `causationId` is refused",
+        "an input naming a `causationId` is refused",
+        "an unknown key in proof"
       ],
       "an inner union is read as any value": [
         "an outcome result with both output and error",
@@ -96,7 +135,10 @@
         "an intent.inference.complete whose /data/input/turns/2/content/2/source/size is 0.5",
         "an input.answer whose /data/answer/content/1/source/blob is \"\"",
         "an input.answer whose /data/answer/content/1/source/mediaType is \"\"",
-        "an input.answer whose /data/answer/content/1/source/size is 0.5"
+        "an input.answer whose /data/answer/content/1/source/size is 0.5",
+        "a fraction at `data.turn.content.0.content.1.source.size` of a `turn.appended` is refused",
+        "a fraction at `data.answer.content.1.source.size` of a `input.answer` is refused",
+        "an `outcome.secrets.seal` holding the envelope is refused"
       ],
       "`null` reads as absent where a key may only be absent": [
         "causationId null on a decision",
@@ -110,8 +152,9 @@
         "an empty label value",
         "a label value of 257 code points",
         "a label name of 65 characters",
-        "a label name holding a space",
-        "18 labels"
+        "18 labels",
+        "a label name holding a space: a name is letters, digits, ., _ or -",
+        "a label whose value is a number"
       ],
       "JSON Schema bounds no depth, so a value nested past 64 is read": [
         "an event nesting 65 arrays and objects deep"
@@ -121,7 +164,21 @@
         "an input.cancel whose /data/sigs is 0 items",
         "an input.message whose /data/sigs is 0 items",
         "an input.signal whose /data/sigs is 0 items",
-        "a run.started whose /data/sigs is 0 items"
+        "a run.started whose /data/sigs is 0 items",
+        "a a module input with an empty `sigs` is refused",
+        "a a gate answer with an empty `sigs` is refused",
+        "a input message with an empty `sigs` is refused",
+        "a input cancel with an empty `sigs` is refused",
+        "a input signal with an empty `sigs` is refused",
+        "a run started with an empty `sigs` is refused"
+      ],
+      "`maxItems` is not checked": [
+        "a a module input with 9 signatures is refused",
+        "a a gate answer with 9 signatures is refused",
+        "a input message with 9 signatures is refused",
+        "a input cancel with 9 signatures is refused",
+        "a input signal with 9 signatures is refused",
+        "a run started with 9 signatures is refused"
       ]
     },
     "refused": {

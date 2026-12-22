@@ -5,7 +5,7 @@
 use std::fmt;
 
 use crate::event::decision::{
-    Decision, SignalWait, StepAttemptScheduled, StepBy, StepStarted, ValueRef,
+    Decision, MessageSent, SignalWait, StepAttemptScheduled, StepBy, StepStarted, ValueRef,
 };
 use crate::event::kind::awaits_input;
 use crate::event::{Answer, Call, Class, Event, Failure, Input, Intent, Issued, Outcome, Payload};
@@ -61,6 +61,7 @@ rules! {
     ResolvedNamesDirector = "resolved-names-director" => "director",
     ResolvedChangesHash = "resolved-changes-hash" => "director",
     DecisionCaused = "decision-caused" => "causation",
+    KnownKind = "known-kind" => "unknown-kind",
     ModuleDeclared = "module-declared" => "undeclared-module",
     ErasedBefore = "erased-before" => "erasure",
     IntentIdUnused = "intent-id-unused" => "duplicate-intent",
@@ -100,6 +101,8 @@ rules! {
     ChildKnown = "child-known" => "unknown-child",
     ChildEndsOnce = "child-ends-once" => "child-ended",
     CompactionBehind = "compaction-behind" => "compaction",
+    MessageReceiver = "message-receiver" => "message-receiver",
+    MessageIdFree = "message-id-free" => "message-id",
 }
 
 /// Why an event may not follow a state: the rule it breaks, and how.
@@ -192,14 +195,10 @@ pub fn validate_transition(state: &RunState, event: &Event) -> Verdict {
         Payload::Input(input) => input_taken(state, input)?,
         Payload::ModuleInput(input) => {
             input_id_unused(state, &input.input_id)?;
-            let prefix = format!("{}:", input.module);
-            let partitioned =
-                input.input_id.len() > prefix.len() && input.input_id.starts_with(&prefix);
-            ensure!(
-                partitioned,
-                InputIdPartition,
-                "{kind} must have an input id that begins {prefix}"
-            );
+            let problem = input_id_problem(&kind, Some(input.module.as_str()), &input.input_id);
+            if let Some(problem) = problem {
+                refuse!(InputIdPartition, "{problem}");
+            }
         }
         Payload::Decision(_) | Payload::ModuleDecision(_) => {}
     }
@@ -398,28 +397,35 @@ fn input_id_unused(state: &RunState, input_id: &str) -> Verdict {
     Ok(())
 }
 
-/// Input ids are partitioned (§3.6): a kernel input's holds no colon, and
-/// only a timer's begins `_timer-`.
+/// Input ids are partitioned (§3.6), so no input can spend an id another
+/// input owns: a module's are `<module>:<id>`, a kernel input's hold no
+/// colon, and only a timer's begins `_timer-`.
+pub fn input_id_problem(kind: &str, module: Option<&str>, input_id: &str) -> Option<String> {
+    if let Some(module) = module {
+        let id = input_id.strip_prefix(module);
+        let id = id.and_then(|rest| rest.strip_prefix(':'));
+        return id
+            .is_none_or(str::is_empty)
+            .then(|| format!("{kind} must have an input id that begins {module}:"));
+    }
+    if input_id.contains(':') {
+        return Some(format!(
+            "{kind} has input id {input_id}: a colon belongs to a module's ids"
+        ));
+    }
+    (kind != "input.timer" && input_id.starts_with("_timer-"))
+        .then(|| format!("{kind} has input id {input_id}, which belongs to a timer"))
+}
+
 fn input_taken(state: &RunState, input: &Input) -> Verdict {
     if let Input::Refused(_) = input {
         return Ok(());
     }
     let (kind, input_id) = (input.kind(), input.input_id());
     input_id_unused(state, input_id)?;
-    ensure!(
-        !input_id.contains(':'),
-        InputIdPartition,
-        "{kind} has input id {input_id}: a colon belongs to a module's ids"
-    );
-    let timer = match input {
-        Input::Timer(timer) => Some(timer),
-        _ => None,
-    };
-    ensure!(
-        timer.is_some() || !input_id.starts_with("_timer-"),
-        InputIdPartition,
-        "{kind} has input id {input_id}, which belongs to a timer"
-    );
+    if let Some(problem) = input_id_problem(kind, None, input_id) {
+        refuse!(InputIdPartition, "{problem}");
+    }
     if let Input::Signal(signal) = input {
         ensure!(
             !awaits_input(&signal.signal_name),
@@ -428,7 +434,7 @@ fn input_taken(state: &RunState, input: &Input) -> Verdict {
             signal.signal_name
         );
     }
-    if let Some(timer) = timer {
+    if let Input::Timer(timer) = input {
         let owned = timer_input_id(&timer.timer_id);
         ensure!(
             **input_id == owned,
@@ -557,6 +563,7 @@ fn decision_follows(state: &RunState, event: &Event, decision: &Decision) -> Ver
             );
             Ok(())
         }
+        Decision::MessageSent(sent) => message_follows(state, sent),
         Decision::RunStarted(_)
         | Decision::DirectorResolved(_)
         | Decision::RunCompleted(_)
@@ -567,6 +574,34 @@ fn decision_follows(state: &RunState, event: &Event, decision: &Decision) -> Ver
         | Decision::Checkpoint(_)
         | Decision::ValuesErased(_) => Ok(()),
     }
+}
+
+/// A message goes to the run's parent, when it has one, or to a child that
+/// has not ended, under an id of its own that no input of its receiver's
+/// node or modules could hold.
+fn message_follows(state: &RunState, sent: &MessageSent) -> Verdict {
+    let (to, id) = (&sent.to, &sent.message_id);
+    let reaches = if **to == *"parent" {
+        state.parent_run_id().is_some()
+    } else {
+        (state.children.get(to)).is_some_and(|child| child.status.is_none())
+    };
+    ensure!(
+        reaches,
+        MessageReceiver,
+        "message.sent to {to}, which is no parent of the run and no child still running"
+    );
+    ensure!(
+        !state.messages.iter().any(|m| m.message_id == *id),
+        MessageIdFree,
+        "message {id} is already sent"
+    );
+    ensure!(
+        !id.starts_with('_') && !id.contains(':'),
+        MessageIdFree,
+        "message id {id}: an id beginning _ or holding a colon is another's"
+    );
+    Ok(())
 }
 
 /// A step the log does not hold starts at attempt 1; a retry re-enters

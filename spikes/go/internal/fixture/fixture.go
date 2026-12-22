@@ -164,7 +164,7 @@ func States(name string) ([]State, error) { return decodeLines[State]("states/" 
 // function is given, and what it answers, or {"refused":{"code":...}}.
 type Vector struct {
 	Name   string          `json:"name"`
-	Rule   string          `json:"rule"`
+	Rules  []string        `json:"rules"`
 	Given  json.RawMessage `json:"given"`
 	Answer json.RawMessage `json:"answer"`
 }

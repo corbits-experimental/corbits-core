@@ -9,14 +9,17 @@ import (
 	"intx/schema"
 )
 
-// asJSON is v as a JSON value: maps, slices, strings, json.Numbers, bools
-// and nil, each number as written.
-func asJSON(v any) (any, error) {
+// mustJSON is v, which is always JSON, as a JSON value: maps, slices,
+// strings, json.Numbers, bools and nil, each number as written.
+func mustJSON(v any) any {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return nil, err
+	if err == nil {
+		v, err = schema.Decode(b)
 	}
-	return schema.Decode(b)
+	if err != nil {
+		panic(err)
+	}
+	return v
 }
 
 // matches says whether actual is expected: with partial, every key
@@ -105,4 +108,49 @@ func show(v any, present bool) string {
 	}
 	b, _ := json.Marshal(v)
 	return string(b)
+}
+
+// Expected is what a scenario's file says its executors do.
+type Expected struct {
+	Rule  string `json:"rule"`
+	Steps []struct {
+		Run    string          `json:"run"`
+		Result json.RawMessage `json:"result"`
+	} `json:"steps"`
+	Expect struct {
+		Log      json.RawMessage `json:"log"`
+		Releases json.RawMessage `json:"releases"`
+		Inbox    json.RawMessage `json:"inbox"`
+	} `json:"expect"`
+}
+
+// Misses names every way what was seen differs from what is expected.
+func (e Expected) Misses(seen *Seen) []string {
+	results := []json.RawMessage{}
+	for _, step := range e.Steps {
+		if step.Run != "" {
+			results = append(results, step.Result)
+		}
+	}
+	misses := append([]string{}, seen.Problems...)
+	for _, part := range []struct {
+		what         string
+		actual, want any
+		given        bool
+	}{
+		{"run", seen.Results, results, true},
+		{"event", seen.Log, e.Expect.Log, true},
+		{"release", seen.Releases, e.Expect.Releases, e.Expect.Releases != nil},
+		{"queued input", seen.Inbox, e.Expect.Inbox, e.Expect.Inbox != nil},
+	} {
+		if !part.given {
+			continue
+		}
+		actual, _ := mustJSON(part.actual).([]any)
+		want, _ := mustJSON(part.want).([]any)
+		if miss := first(part.what, actual, want); miss != "" {
+			misses = append(misses, miss)
+		}
+	}
+	return misses
 }

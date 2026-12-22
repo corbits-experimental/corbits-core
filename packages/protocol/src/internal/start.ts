@@ -1,5 +1,5 @@
 import { handOffStart } from "./blobs/bytes.ts";
-import { spillOne, type SpillOptions } from "./blobs/spill.ts";
+import { spillOne, takingBack, type SpillOptions } from "./blobs/spill.ts";
 import { randomId, systemClock } from "./ambient.ts";
 import type { Clock } from "./clock.ts";
 import type { DecisionData } from "./events/decisions.ts";
@@ -130,7 +130,7 @@ export function appendFirst(
 // copies of the bytes its input names from its parent, under names of its
 // own. What it owes is the node's duty after it (`serveDuties`).
 // The executor that first holds the run resolves the director.
-export function startRun(
+export async function startRun(
   node: StartNode,
   duty: StartDuty,
   signal?: AbortSignal,
@@ -140,13 +140,20 @@ export function startRun(
   const id = (node.ids ?? randomId)();
   const { runId, ...data } = duty;
   const given = { kind: "run.started", data };
+  const { blobs } = node.ports;
+  const puts = blobs && takingBack(blobs, runId);
+  const ports = { ...node.ports, ...(puts ? { blobs: puts.blobs } : {}) };
+  const spilling = { ...node, ports };
   const first: FirstEvents = async (lease) => {
-    const draft = await handOffStart(node.ports.blobs, runId, given, signal);
-    const spilled = await spillOne(node, runId, draft, undefined, signal);
+    const draft = await handOffStart(ports.blobs, runId, given, signal);
+    const spilled = await spillOne(spilling, runId, draft, undefined, signal);
     if ("code" in spilled) return spilled.code;
     return [
       { v: FORMAT, runId, id, at, actor: { executorId, lease }, ...spilled },
     ] as NewEvent[];
   };
-  return appendFirst(node, runId, first, true, signal);
+  const result = await appendFirst(node, runId, first, true, signal);
+  // A start that is refused keeps nothing for the run.
+  if (result !== "started") await puts?.unput();
+  return result;
 }

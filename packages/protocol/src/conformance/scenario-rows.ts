@@ -31,6 +31,7 @@ export interface ScenarioWorld {
   readonly leaseTtlMs?: number;
   readonly log: Scenario["log"];
   readonly director: Scenario["director"];
+  readonly blobs?: Scenario["blobs"];
   readonly executors: Scenario["executors"];
   readonly calls?: Scenario["calls"];
   readonly steps: readonly WorldStep[];
@@ -39,7 +40,7 @@ export interface ScenarioWorld {
 // What a testee answers: each run's result in step order, the events
 // appended after the starting log, every driven call in the log order of
 // its intent (the order calls start is the executor's), every release, the
-// ids still queued, and the problems its world recorded (a breach of an
+// ids still queued, what they did at their ports in order, and the problems its world recorded (a breach of an
 // ordering, an unscripted call or decision).
 export interface ScenarioAnswer {
   readonly results: readonly unknown[];
@@ -47,11 +48,13 @@ export interface ScenarioAnswer {
   readonly calls: readonly Required<ScenarioCallRecord>[];
   readonly releases: readonly { executor: string; unfinished: boolean }[];
   readonly inbox: readonly string[];
+  readonly order: readonly string[];
   readonly problems: readonly string[];
 }
 
 export function worldOf(scenario: Scenario): ScenarioWorld {
-  const { clock, leaseTtlMs, log, director, executors, calls } = scenario;
+  const { clock, leaseTtlMs, log, director, blobs, executors, calls } =
+    scenario;
   const steps = scenario.steps.map((step) =>
     "run" in step ? { run: step.run } : step,
   );
@@ -60,6 +63,7 @@ export function worldOf(scenario: Scenario): ScenarioWorld {
     ...(leaseTtlMs === undefined ? {} : { leaseTtlMs }),
     log,
     director,
+    ...(blobs === undefined ? {} : { blobs }),
     executors,
     ...(calls === undefined ? {} : { calls }),
     steps,
@@ -89,6 +93,7 @@ function expected(
   }
   if (expect.releases) parts.push(["releases", expect.releases, "exact"]);
   if (expect.inbox) parts.push(["inbox", expect.inbox, "exact"]);
+  if (expect.order) parts.push(["order", expect.order, "exact"]);
   return parts;
 }
 

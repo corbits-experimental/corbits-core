@@ -12,6 +12,7 @@ import { instantMs } from "../internal/clock.ts";
 import { pushPlan } from "../internal/duty.ts";
 import type { ChildEnd } from "../internal/events/inputs.ts";
 import { stubIntegrity } from "./cases/integrity-stub.ts";
+import { door } from "./subjects-door.ts";
 
 // The reference's answer to each pure subject over the log and the node's
 // own inputs: a store's append verdict, a log's chain
@@ -108,6 +109,7 @@ export const LOG_SUBJECTS: Readonly<Record<string, Subject>> = {
   "log.append-verdict": append,
   "integrity.seal": seal,
   "integrity.verify-log": verify,
+  "integrity.door": door,
   "node.push-plan": (given: { owed: readonly PushDuty[]; now?: number }) =>
     pushPlan(given.owed, given.now),
   "clock.instant": (given: { iso: string }) => instantMs(given.iso),

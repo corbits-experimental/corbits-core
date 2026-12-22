@@ -1,6 +1,6 @@
 # Every role: gate
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -20,7 +20,7 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 ## gate.request
 
 <a id="gate.request"></a>
-**gate.request** · MUST · unchecked — A gate's `request` is what the person answering sees, any JSON value, shaped by whatever opened the gate and never read by the protocol.
+**gate.request** · MUST · unobservable — A gate's `request` is what the person answering sees, any JSON value, shaped by whatever opened the gate and never read by the protocol.
 
 ## gate.reason-expires
 
@@ -30,7 +30,7 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 ## gate.answered-by
 
 <a id="gate.answered-by"></a>
-**gate.answered-by** · MUST · unchecked — A gate is answered by the input `input.answer`, carrying the `gateId` and a `GateAnswer`:
+**gate.answered-by** · MUST · rows — A gate is answered by the input `input.answer`, carrying the `gateId` and a `GateAnswer`:
 
 ```ts
 type GateAnswer = {
@@ -42,12 +42,36 @@ type GateAnswer = {
 };
 ```
 
+Example `parse/wire-shapes.jsonl#gate-answer-whole`:
+
+```json
+{
+  "given": {
+    "shape": "GateAnswer",
+    "value": {
+      "decision": "approved",
+      "content": "r",
+      "reason": "w",
+      "principal": "p",
+      "sigs": [{ "key": "ed25519-k", "sig": "s" }]
+    }
+  },
+  "answer": "accepted"
+}
+```
+
 ## gate.result-content
 
 <a id="gate.result-content"></a>
-**gate.result-content** · MUST · types — The blocks are those a `tool_result` block holds: text, image, audio, video, document.
+**gate.result-content** · MUST · rows — The blocks are those a `tool_result` block holds: text, image, audio, video, document.
 
 Type: [`ResultContent`](../../EXPORTS.md)
+
+Example `parse/wire-shapes.jsonl#result-content-least`:
+
+```json
+{ "given": { "shape": "ResultContent", "value": "hi" }, "answer": "accepted" }
+```
 
 Why: an attachment in an answer reaches the model as a media block, not as text.
 
@@ -59,6 +83,6 @@ Why: an attachment in an answer reaches the model as a media block, not as text.
 ## gate.ref
 
 <a id="gate.ref"></a>
-**gate.ref** · MUST · types
+**gate.ref** · MUST · rows
 
 Type: [`GateRef`](../../EXPORTS.md)

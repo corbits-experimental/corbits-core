@@ -27,12 +27,16 @@ export type WorldNode = StartNode & {
 };
 
 // What a row may set of the node before it acts: where large values go,
-// how long the node's start leases last, and the event ids it mints, in
-// order (a random one once they run out).
+// how long the node's start leases last, the event ids it mints, in order
+// (a random one once they run out), and the time its own clock stands at,
+// when it is not the stores', and
+// `blobs: false` for a node with no blob store.
 export interface NodeSettings {
   readonly spill?: { readonly over: number };
   readonly leaseTtlMs?: number;
   readonly ids?: readonly string[];
+  readonly now?: string;
+  readonly blobs?: false;
 }
 
 function minter(ids: readonly string[] | undefined): () => string {
@@ -67,10 +71,18 @@ export async function openWorld(wire: Wire, clock?: Clock): Promise<World> {
     inbox: wrapper.wrap("inbox", stores.inbox),
     blobs: wrapper.wrap("blobs", stores.blobs),
   };
-  const nodeOf = ({ ids, ...settings }: NodeSettings): WorldNode => ({
-    ports,
+  const nodeOf = ({
+    ids,
+    now,
+    blobs,
+    ...settings
+  }: NodeSettings): WorldNode => ({
+    ports:
+      blobs === false
+        ? ({ ...ports, blobs: undefined } as unknown as WorldNode["ports"])
+        : ports,
     executorId: NODE_ID,
-    clock: clock ?? systemClock,
+    clock: now === undefined ? (clock ?? systemClock) : () => new Date(now),
     ids: minter(ids),
     states: runStates(filledLog(ports.logStore, ports.blobs)),
     ...settings,

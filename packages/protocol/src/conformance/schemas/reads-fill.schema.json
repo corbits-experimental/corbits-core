@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "reads-fill.schema.json",
+  "title": "reads/fill.jsonl: stored events filled from the blobs held, each its stored form, a 16 byte salt then the value's JSON, as hex by its name",
+  "description": "`blobs` holds each blob's stored form, hex by name. The answer is the filled `events` and the values found `absent`, or `{ threw: true }` where a blob does not hash to its name.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["events", "blobs"],
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "blobs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "answer": {
+      "type": "object"
+    }
+  }
+}

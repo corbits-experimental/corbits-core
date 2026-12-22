@@ -73,6 +73,7 @@ type blockHead struct {
 	Name      string          `json:"name"`
 	Arguments json.RawMessage `json:"arguments"`
 	CallID    string          `json:"callId"`
+	Block     string          `json:"blockReason"`
 }
 
 func (b Block) head() blockHead {
@@ -92,6 +93,8 @@ func (b Block) Text() string {
 		return h.Text
 	case "refusal":
 		return h.Reason
+	case "safety_rating":
+		return h.Block
 	}
 	return ""
 }
@@ -132,7 +135,21 @@ func TextOf(blocks []Block) string {
 			parts = append(parts, t)
 		}
 	}
-	return strings.Join(parts, "\n")
+	return strings.TrimSpace(strings.Join(parts, "\n"))
+}
+
+// ContentText is the text of a tool's content: a string, blocks, or any
+// other value as its JSON.
+func ContentText(raw json.RawMessage) string {
+	var text string
+	if json.Unmarshal(raw, &text) == nil {
+		return text
+	}
+	var blocks []Block
+	if json.Unmarshal(raw, &blocks) == nil {
+		return TextOf(blocks)
+	}
+	return string(raw)
 }
 
 // ToolCall is a call of tool Name; Arguments is an open slot.
@@ -209,4 +226,28 @@ type BlobEntry struct {
 	Blob      string `json:"blob"`
 	Size      int64  `json:"size"`
 	MediaType string `json:"mediaType,omitzero"`
+}
+
+// Value is what a ref holds: the text of a text: ref, the JSON of a json:
+// ref; ok is false for a ref that is neither, or not the JSON it says.
+func (r Ref) Value() (value json.RawMessage, ok bool) {
+	if text, found := strings.CutPrefix(r.Ref, "text:"); found {
+		b, _ := json.Marshal(text)
+		return b, true
+	}
+	raw, found := strings.CutPrefix(r.Ref, "json:")
+	if !found || !json.Valid([]byte(raw)) {
+		return nil, false
+	}
+	return json.RawMessage(raw), true
+}
+
+// Shown is what a reader is shown for a ref: its value, or for a ref that
+// has none the ref itself.
+func (r Ref) Shown() json.RawMessage {
+	if value, ok := r.Value(); ok {
+		return value
+	}
+	b, _ := json.Marshal(r.Ref)
+	return b
 }

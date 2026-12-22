@@ -29,6 +29,13 @@
         "required": ["name"],
         "properties": { "name": { "type": "string", "minLength": 1 } }
       }
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "enum": ["payments"],
+        "description": "`payments`: an idempotent op `charge`, {amount: number} to {chargeId: string}, and an input `receipt`, {chargeId: string}."
+      }
     }
   }
 }

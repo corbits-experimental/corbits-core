@@ -112,6 +112,17 @@ type ChildCancelRequestedData struct {
 	ChildRunID string `json:"childRunId"`
 }
 
+// MessageSentData is a message to the run's parent or to a live child of
+// it: To is "parent" or the child's run id.
+type MessageSentData struct {
+	MessageID string          `json:"messageId"`
+	To        string          `json:"to"`
+	Message   json.RawMessage `json:"message"`
+}
+
+// ToParent is the To of a message a child sends its parent.
+const ToParent = "parent"
+
 type TurnAppendedData struct {
 	Turn Turn `json:"turn"`
 }
@@ -169,8 +180,26 @@ func (GateOpenedData) Kind() string           { return KindGateOpened }
 func (GateClearedData) Kind() string          { return KindGateCleared }
 func (ChildSpawnedData) Kind() string         { return KindChildSpawned }
 func (ChildCancelRequestedData) Kind() string { return KindChildCancelRequested }
+func (MessageSentData) Kind() string          { return KindMessageSent }
 func (TurnAppendedData) Kind() string         { return KindTurnAppended }
 func (TurnCompactedData) Kind() string        { return KindTurnCompacted }
 func (UsageRecordedData) Kind() string        { return KindUsageRecorded }
 func (CheckpointData) Kind() string           { return KindCheckpoint }
 func (ValuesErasedData) Kind() string         { return KindValuesErased }
+
+// Position is a value's place: the event at Seq, and the path in its data.
+type Position struct {
+	Seq  int64  `json:"seq"`
+	Path string `json:"path"`
+}
+
+// Position is the place a ref names; ok is false for one that names bytes.
+func (r ValueRef) Position() (at Position, ok bool) {
+	if r.Path == nil {
+		return Position{}, false
+	}
+	return Position{r.Seq, *r.Path}, true
+}
+
+// Ref names the value at a position.
+func (p Position) Ref() ValueRef { return ValueRef{Seq: p.Seq, Path: &p.Path} }

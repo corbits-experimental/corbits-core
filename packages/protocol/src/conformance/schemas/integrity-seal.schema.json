@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "integrity-seal.schema.json",
   "title": "integrity/seal.jsonl: events as a writer seals them after a head, under the conformance scheme fnv1a64",
+  "description": "`head` is the stored event before the first of `events`, absent for a run's first append. The answer is `events` sealed, in order.",
   "type": "object",
   "properties": {
     "given": {

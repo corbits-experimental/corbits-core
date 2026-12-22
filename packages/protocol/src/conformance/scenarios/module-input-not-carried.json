@@ -1,0 +1,99 @@
+{
+  "id": "module-input-not-carried",
+  "rule": "a director that carries no module is never given a module's input: it is recorded refused, unknown-module",
+  "rules": ["director.cause.module.none", "failure.codes"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": []
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 2
+      }
+    },
+    {
+      "push": {
+        "kind": "input.payments:receipt",
+        "data": {
+          "inputId": "payments:r1",
+          "data": {
+            "chargeId": "ch"
+          }
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 3
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "input.refused",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "payments:r1",
+          "kind": "input.payments:receipt",
+          "code": "unknown-module",
+          "message": {
+            "$text": []
+          }
+        }
+      }
+    ],
+    "inbox": []
+  }
+}

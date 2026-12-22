@@ -1,0 +1,111 @@
+{
+  "id": "module-command-misshapen",
+  "rule": "a module's command that does not fit its module's shape fails the run invalid-commands, and nothing of the list is appended",
+  "rules": ["exec.module.command", "module.checked.command", "failure.codes"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "checkpoint",
+              "data": {
+                "message": "m"
+              }
+            }
+          },
+          {
+            "type": "module",
+            "kind": "intent.payments:charge",
+            "data": {
+              "amount": "5"
+            },
+            "intentId": "c1"
+          }
+        ]
+      }
+    ],
+    "modules": ["payments"]
+  },
+  "executors": {
+    "a": {
+      "adapters": {
+        "payments": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 3
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1",
+          "modules": [
+            {
+              "name": "payments",
+              "version": 1
+            }
+          ]
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "run.failed",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "error": {
+            "code": "invalid-commands",
+            "message": {
+              "$text": ["intent.payments:charge", "amount"]
+            }
+          }
+        }
+      }
+    ],
+    "calls": []
+  }
+}

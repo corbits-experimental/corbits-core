@@ -1,12 +1,15 @@
 // The gate: joins the rules to the checks that cite them and judges the
 // hard rules. No count is ratcheted and nothing here writes a baseline.
 //   1. every cited id names a live rule (unknown or retired fails);
-//   2. every `must` rule has a check, a `type` or `unchecked`;
+//   2. every `must` rule has a check, a `type`, `unchecked` or `unobservable`,
+//      and no row shows an `unobservable` one;
 //   3. every data row cites a rule;
 //   4. a row citing a refusing case refuses with its code;
 //   5. a rule whose statement changed, or a citation not confirmed, fails
 //      until `spec confirm` (spec-lock.ts);
-//   6. (spec.ts) a generated page equals what the generator prints.
+//   6. a rule no row shows is listed in spec/owed.txt, which only shrinks
+//      (spec-owed.ts);
+//   7. (spec.ts) a generated page equals what the generator prints.
 // A rule's former ids (`was`) still resolve to it.
 
 import type { Check } from "./spec-scan.ts";
@@ -173,7 +176,13 @@ function unbacked(rules: readonly Rule[], joined: Joined): string[] {
   return rules.flatMap((rule) => {
     const backing = joined.checksOf.get(rule.id) ?? [];
     const checked = backing.some((check) => check.kind !== "guide");
-    return rule.level === "must" && !checked && !rule.type && !rule.unchecked
+    if (rule.unobservable && backing.some((check) => isData(check))) {
+      return [
+        `${rule.file}: r[${rule.id}] is unobservable, and a row shows it`,
+      ];
+    }
+    const said = rule.type ?? rule.unchecked ?? rule.unobservable;
+    return rule.level === "must" && !checked && !said
       ? [`${rule.file}: r[${rule.id}] has no check, no type and no unchecked`]
       : [];
   });

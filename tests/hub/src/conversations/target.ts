@@ -24,16 +24,25 @@ import { createLeaseMemory } from "@corbits-experimental/core-adapter-lease-memo
 import { createLogStoreMemory } from "@corbits-experimental/core-adapter-log-store-memory";
 import {
   createHub,
+  createServerTransportWebSocket,
   type Authenticate,
   type ExecutorToken,
-  type HubPorts,
+  type Hub,
   type OperatorToken,
 } from "@corbits-experimental/core-hub";
 import {
   createBlobsMemory,
-  type Blobs,
-  type Ports,
+  type IntegrityScheme,
+  type ServerTransport,
 } from "@corbits-experimental/core-protocol";
+import { schemeOf } from "./integrity.ts";
+import {
+  STORES,
+  watched,
+  type HubFaults,
+  type StoreCall,
+  type Stores,
+} from "./faults.ts";
 
 // A credential as a row states it, with the token the runner minted for it.
 export interface Credential {
@@ -49,21 +58,17 @@ export interface Credential {
   readonly by?: "token" | "sha256" | "authenticate";
 }
 
-// How the hub's blob store misbehaves, by the call: `ignored` keeps what
-// it is told to delete or close, as a store keeps a dead writer's bytes,
-// `fails-once` fails the first such call, as a node stops part way.
-type BlobFault = "ignored" | "fails-once";
-export interface HubFaults {
-  readonly "blobs.delete"?: BlobFault;
-  readonly "blobs.close"?: BlobFault;
-}
-
 export interface HubConfig {
   readonly clock: string;
   readonly credentials: Readonly<Record<string, Credential>>;
   readonly spill?: { readonly over?: number };
   readonly maxBlobBytes?: number;
   readonly faults?: HubFaults;
+  // Whether the hub seals its logs, linking each event to the one before,
+  // and proves them with a key of its own.
+  readonly integrity?: "links" | "signs";
+  // The most bytes of puts one WebSocket may have unread.
+  readonly maxUnreadBytes?: number;
   // Hub processes over the same stores, each at its own base (default 1).
   readonly processes?: number;
 }
@@ -72,10 +77,14 @@ export interface OpenHub {
   // The first process's base, and every process's, in order.
   readonly base: string;
   readonly bases: readonly string[];
+  // Where the first process serves its WebSocket, when it listens at all.
+  readonly websocket?: string;
   fetch(url: string, init: RequestInit): Promise<Response>;
   advance(ms: number): void;
   port(op: string, input: unknown): Promise<unknown>;
   revoke(name: string): void;
+  // What the hub asked of its stores since this was last read, in order.
+  storeCalls(): StoreCall[];
   close(): Promise<void>;
 }
 
@@ -85,15 +94,6 @@ export const sha256Of = (token: string): string =>
   `sha256-${createHash("sha256").update(token).digest("hex")}`;
 
 type Store = Record<string, (input: unknown, signal: AbortSignal) => unknown>;
-
-type Stores = HubPorts & Pick<Ports, "blobs">;
-
-const STORES: Readonly<Record<string, keyof Stores>> = {
-  "log-store": "logStore",
-  lease: "lease",
-  inbox: "inbox",
-  blobs: "blobs",
-};
 
 function secretOf(credential: Credential) {
   if (credential.sha256 !== undefined) return { sha256: credential.sha256 };
@@ -131,32 +131,12 @@ function authenticateOf(
   };
 }
 
-function faulty(
-  raw: Blobs,
-  method: "delete" | "close",
-  fault: BlobFault | undefined,
-): Blobs {
-  if (fault === "ignored") return { ...raw, [method]: () => Promise.resolve() };
-  if (fault !== "fails-once") return raw;
-  let failed = false;
-  const fails: Blobs["delete"] & Blobs["close"] = (req, signal) => {
-    if (failed) return raw[method](req, signal);
-    failed = true;
-    return Promise.reject(new Error("the store stopped"));
-  };
-  return { ...raw, [method]: fails };
-}
-
-function storesOf(clock: () => Date, faults: HubFaults = {}): Stores {
+function storesOf(clock: () => Date): Stores {
   return {
     logStore: createLogStoreMemory(),
     lease: createLeaseMemory({ clock }),
     inbox: createInboxMemory({ clock }),
-    blobs: faulty(
-      faulty(createBlobsMemory(), "delete", faults["blobs.delete"]),
-      "close",
-      faults["blobs.close"],
-    ),
+    blobs: createBlobsMemory(),
   };
 }
 
@@ -173,53 +153,116 @@ function storeCall(ports: Stores, op: string, input: unknown): unknown {
 // The TypeScript hub on memory stores, answering through its own `fetch`
 // (`base` names no socket) or, `socket`, behind a localhost port.
 export function typescriptHub(socket: boolean): HubTarget {
-  return (config) => Promise.resolve(opened(config, socket));
+  return async (config) => {
+    const { integrity } = config;
+    return opened(config, socket, integrity && (await schemeOf(integrity)));
+  };
 }
 
-function opened(config: HubConfig, socket: boolean): OpenHub {
-  let now = Date.parse(config.clock);
-  const clock = (): Date => new Date(now);
-  const ports = storesOf(clock, config.faults);
-  const named = config.credentials;
-  const revoked = new Set<string>();
-  const all = Object.values(named);
-  const hubs = Array.from({ length: config.processes ?? 1 }, () =>
+interface Wiring {
+  readonly config: HubConfig;
+  readonly clock: () => Date;
+  readonly stores: Stores;
+  readonly revoked: ReadonlySet<string>;
+  readonly integrity: IntegrityScheme | undefined;
+  // The WebSocket the first process listens on, if any does.
+  readonly listening: ServerTransport | undefined;
+}
+
+// The hub processes of `config`, all over the one set of stores.
+function hubsOf(wiring: Wiring): Hub[] {
+  const { config, clock, stores, revoked, integrity, listening } = wiring;
+  const { spill, maxBlobBytes } = config;
+  const all = Object.values(config.credentials);
+  return Array.from({ length: config.processes ?? 1 }, (_, i) =>
     createHub({
-      ports,
+      ports: stores,
       tokens: tokensOf(all),
       authenticate: authenticateOf(all, revoked),
       clock,
-      ...(config.spill ? { spill: config.spill } : {}),
-      ...(config.maxBlobBytes ? { maxBlobBytes: config.maxBlobBytes } : {}),
+      // Told to nobody: a row reads what the hub answers.
+      onError: () => {},
+      ...(listening && i === 0 ? { transports: [listening] } : {}),
+      ...(integrity ? { integrity } : {}),
+      ...(spill ? { spill } : {}),
+      ...(maxBlobBytes ? { maxBlobBytes } : {}),
     }),
   );
-  const servers = socket
-    ? hubs.map((hub) => Bun.serve({ port: 0, fetch: (req) => hub.fetch(req) }))
-    : undefined;
-  const bases =
-    servers?.map((server) => server.url.origin) ??
-    hubs.map((_, i) =>
-      i === 0 ? "https://hub.test" : `https://hub-${i + 1}.test`,
+}
+
+interface Served {
+  readonly bases: readonly string[];
+  fetch(url: string, init: RequestInit): Promise<Response>;
+  stop(): Promise<unknown>;
+}
+
+// The hubs answering, each behind a localhost port or in process, where a
+// URL goes to the hub whose base it starts with.
+function served(hubs: readonly Hub[], socket: boolean): Served {
+  if (socket) {
+    const servers = hubs.map((hub) =>
+      Bun.serve({ port: 0, fetch: (req) => hub.fetch(req) }),
     );
-  // In process, a URL goes to the hub whose base it starts with.
-  const local = (url: string): (typeof hubs)[number] =>
-    hubs[bases.findIndex((base) => url.startsWith(base))] ?? hubs[0]!;
+    return {
+      bases: servers.map((server) => server.url.origin),
+      fetch: (url, init) => fetch(url, init),
+      stop: () => Promise.all(servers.map((server) => server.stop(true))),
+    };
+  }
+  const bases = hubs.map((_, i) =>
+    i === 0 ? "https://hub.test" : `https://hub-${String(i + 1)}.test`,
+  );
+  return {
+    bases,
+    fetch: (url, init) => {
+      const at = bases.findIndex((base) => url.startsWith(base));
+      return (hubs[at] ?? hubs[0]!).fetch(new Request(url, init));
+    },
+    stop: () => Promise.resolve(),
+  };
+}
+
+function opened(
+  config: HubConfig,
+  socket: boolean,
+  integrity: IntegrityScheme | undefined,
+): OpenHub {
+  let now = Date.parse(config.clock);
+  const clock = (): Date => new Date(now);
+  const ports = storesOf(clock);
+  let calls: StoreCall[] = [];
+  const stores = watched(ports, config.faults ?? {}, (call) => {
+    calls.push(call);
+  });
+  const revoked = new Set<string>();
+  const { maxUnreadBytes } = config;
+  const listening = socket
+    ? createServerTransportWebSocket(maxUnreadBytes ? { maxUnreadBytes } : {})
+    : undefined;
+  const wiring = { config, clock, stores, revoked, integrity, listening };
+  const hubs = hubsOf(wiring);
+  const { bases, fetch: ask, stop } = served(hubs, socket);
   return {
     base: bases[0] ?? "",
     bases,
-    fetch: (url, init) =>
-      servers ? fetch(url, init) : local(url).fetch(new Request(url, init)),
+    ...(listening ? { websocket: listening.endpoint } : {}),
+    fetch: ask,
     advance: (ms) => {
       now += ms;
     },
     port: (op, input) =>
       Promise.resolve().then(() => storeCall(ports, op, input)),
     revoke: (name) => {
-      const id = named[name]?.id;
+      const id = config.credentials[name]?.id;
       if (id !== undefined) revoked.add(id);
     },
+    storeCalls: () => {
+      const made = calls;
+      calls = [];
+      return made;
+    },
     close: async () => {
-      await Promise.all((servers ?? []).map((server) => server.stop(true)));
+      await stop();
       await Promise.all(hubs.map((hub) => hub[Symbol.asyncDispose]()));
     },
   };

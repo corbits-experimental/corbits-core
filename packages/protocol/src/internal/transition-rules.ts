@@ -255,6 +255,16 @@ export const TRANSITION_RULES = {
     "`input.childEnded`",
     "the child has no status in the `children` view",
   ),
+  "message-receiver": rule(
+    "message-receiver",
+    "`message.sent`",
+    "`to` is `parent` and the run's trigger names one, or a child the `children` view holds that has no status",
+  ),
+  "message-id-free": rule(
+    "message-id",
+    "`message.sent`",
+    "`messageId` is no earlier message's, does not begin `_` and holds no colon",
+  ),
   "compaction-behind": rule(
     "compaction",
     "`turn.compacted`",

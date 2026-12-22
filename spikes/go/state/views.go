@@ -13,20 +13,21 @@ import (
 // Run is a run's state: one view per name of §6, plus head and the ids the
 // run has used. Its JSON is the state as expected.json and the hub write it.
 type Run struct {
-	Head         int64                  `json:"head"`
-	InputIDs     IDSet                  `json:"inputIds"`
-	IntentIDs    IDSet                  `json:"intentIds"`
-	Status       Status                 `json:"status"`
-	Steps        map[string]Step        `json:"steps"`
-	Conversation []Entry                `json:"conversation"`
-	InFlight     []event.Event          `json:"inFlight"`
-	Gates        []Gate                 `json:"gates"`
-	Signals      Signals                `json:"signals"`
-	Timers       []Timer                `json:"timers"`
-	Children     map[string]Child       `json:"children"`
-	Usage        Usage                  `json:"usage"`
-	Isolation    []Sidecar              `json:"isolation"`
-	Tools        []event.ToolDefinition `json:"tools"` // nil, written null, before a listing
+	Head         int64                   `json:"head"`
+	InputIDs     IDSet                   `json:"inputIds"`
+	IntentIDs    IDSet                   `json:"intentIds"`
+	Status       Status                  `json:"status"`
+	Steps        map[string]Step         `json:"steps"`
+	Conversation []Entry                 `json:"conversation"`
+	InFlight     []event.Event           `json:"inFlight"`
+	Gates        []Gate                  `json:"gates"`
+	Signals      Signals                 `json:"signals"`
+	Timers       []Timer                 `json:"timers"`
+	Children     map[string]Child        `json:"children"`
+	Messages     []event.MessageSentData `json:"messages"`
+	Usage        Usage                   `json:"usage"`
+	Isolation    []Sidecar               `json:"isolation"`
+	Tools        []event.ToolDefinition  `json:"tools"` // nil, written null, before a listing
 }
 
 // IDSet is a set of ids, written as a record of true.
@@ -166,6 +167,11 @@ type Usage struct {
 	Inferences     int                      `json:"inferences"`
 	Attempts       int                      `json:"attempts"`
 	AssistantTurns int                      `json:"assistantTurns"`
+	// CycleTurns counts the assistant turns since the run last rested and
+	// something from outside its tree arrived; Resting is whether the last
+	// turn was a reply that asks for no tool.
+	CycleTurns int  `json:"cycleTurns"`
+	Resting    bool `json:"resting"`
 }
 
 // Sidecar is a SidecarView.
@@ -196,6 +202,7 @@ func New() *Run {
 		Signals:      Signals{Awaited: []event.SignalAwaitedData{}, Unmatched: []Unmatched{}, Observed: IDSet{}},
 		Timers:       []Timer{},
 		Children:     map[string]Child{},
+		Messages:     []event.MessageSentData{},
 		Usage:        Usage{BySource: []event.SourceUsage{}},
 		Isolation:    []Sidecar{},
 	}
@@ -219,6 +226,7 @@ func (s *Run) Clone() *Run {
 	}
 	c.Timers = slices.Clone(s.Timers)
 	c.Children = maps.Clone(s.Children)
+	c.Messages = slices.Clone(s.Messages)
 	c.Usage.BySource = slices.Clone(s.Usage.BySource)
 	c.Isolation = slices.Clone(s.Isolation)
 	for i := range c.Isolation {
@@ -279,4 +287,10 @@ func (s *Run) LiveSidecars() []string {
 		}
 	}
 	return ids
+}
+
+// ViewNames are the names of the state's views, in the order it writes them.
+var ViewNames = []string{
+	"status", "steps", "conversation", "inFlight", "gates", "signals",
+	"timers", "children", "messages", "usage", "isolation", "tools",
 }

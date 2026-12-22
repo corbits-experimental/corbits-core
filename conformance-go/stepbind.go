@@ -170,6 +170,17 @@ func (s *scope) apply(name string, operand any) (any, error) {
 			return nil, fmt.Errorf("$repeat takes a text and a count")
 		}
 		return strings.Repeat(jsString(list[0]), int(toNumber(list[1]))), nil
+	case "$join":
+		value, err := s.resolve(operand)
+		if err != nil {
+			return nil, err
+		}
+		parts, _ := value.([]any)
+		joined := ""
+		for _, part := range parts {
+			joined += jsString(part)
+		}
+		return joined, nil
 	case "$at":
 		at := time.UnixMilli(int64(s.now() + toNumber(operand))).UTC()
 		return at.Format("2006-01-02T15:04:05.000Z"), nil

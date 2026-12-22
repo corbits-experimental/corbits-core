@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"intx/event"
+	"intx/module"
 	"intx/state"
 )
 
@@ -107,9 +108,37 @@ func (Issue) command()    {}
 func (Complete) command() {}
 func (Fail) command()     {}
 
-// checkCommands says why a list of commands cannot be carried out, or nil
-// (§5.1, checkCommands).
-func checkCommands(cmds []Command) error {
+// Module is a command of a module the director carries: an event of its
+// own to append, or with an intent kind a call of its op, under Key when it
+// is not the one the executor derives.
+type Module struct {
+	Kind          string
+	Data          json.RawMessage
+	IntentID, Key string
+}
+
+func (Module) command() {}
+
+// Carrier is a director that carries modules.
+type Carrier interface{ Modules() []*module.Module }
+
+// ModuleReader is a director that decides on the state of its modules as
+// well as the run's; DecideWith is then called in Decide's place.
+type ModuleReader interface {
+	DecideWith(s *module.States, cause Cause) ([]Command, error)
+}
+
+// modulesOf are the modules a director carries.
+func modulesOf(d Director) []*module.Module {
+	if c, ok := d.(Carrier); ok {
+		return c.Modules()
+	}
+	return nil
+}
+
+// CheckCommands says why a list of commands cannot be carried out by a
+// director that carries modules, or is nil (§5.1, checkCommands).
+func CheckCommands(cmds []Command, modules []*module.Module) error {
 	ends := 0
 	for _, c := range cmds {
 		switch c := c.(type) {
@@ -118,7 +147,7 @@ func checkCommands(cmds []Command) error {
 		case Fail:
 			ends++
 			// The node alone fails a run no executor served (§3.1).
-			if c.Error.Code == "schedule-to-start-exceeded" || c.Error.Code == "unserved-after-start" {
+			if event.UnservedCode(c.Error.Code) {
 				return invalidCommands("fail with code %s, which the node gives", c.Error.Code)
 			}
 		case Issue:
@@ -128,6 +157,10 @@ func checkCommands(cmds []Command) error {
 		case Append:
 			if err := checkAppend(c); err != nil {
 				return err
+			}
+		case Module:
+			if why := module.CheckCommand(modules, c.Kind, c.Data); why != "" {
+				return invalidCommands("%s", why)
 			}
 		case nil:
 			return invalidCommands("a nil command")
@@ -150,6 +183,8 @@ func checkAppend(a Append) error {
 		return invalidCommands("append of %s, which is not a kernel decision", kind)
 	case kind == event.KindDirectorResolved || event.Terminal(kind):
 		return invalidCommands("append of %s, which the executor appends itself", kind)
+	case kind == event.KindValuesErased:
+		return invalidCommands("append of %s, which the node appends", kind)
 	}
 	return nil
 }

@@ -6,6 +6,7 @@ import { GateAnswer } from "../shapes/gate.ts";
 import { SourceUsage } from "../shapes/inference.ts";
 import { InboundMessage } from "../shapes/messages.ts";
 import { Failure, PrincipalId } from "../shapes/misc.ts";
+import { INPUT_ID } from "./input-id.ts";
 import type { Envelope } from "./envelope.ts";
 
 // How a child ended, as its node reports it to its parent in
@@ -21,10 +22,6 @@ export const ChildEnd = type({
 export type ChildEnd = typeof ChildEnd.infer;
 export type ChildStatus = ChildEnd["status"];
 
-// `inputId` is minted by whoever pushed the input and is the executor's dedup
-// key, so a redelivered input is appended once. It is never empty, which
-// would be one key every source could collide on.
-export const INPUT_ID = "string > 0";
 // `principal` is who sent a message or a signal, or who cancelled, as
 // `GateAnswer.principal` is who answered: the node sets it from the caller
 // it authenticated. `sigs` beside it, as an answer's, is what that principal

@@ -35,7 +35,7 @@ var hubCodes = map[string]string{
 	"413 too large": "too-large", "409 run live": "run-live",
 	"409 value in use": "value-in-use", "409 values inline": "values-inline",
 	"409 run erased": "run-erased", "409 blob not held": "blob-not-held",
-	"409 run closed": "run-closed",
+	"409 run closed":   "run-closed",
 	"401 unauthorized": "unauthorized", "403 forbidden": "forbidden",
 	"403 not-this-executor": "not-this-executor", "404 no such blob": "no-such-blob",
 	"404 no such view": "no-such-view", "404 unknown operation": "unknown-operation",
@@ -137,6 +137,8 @@ func (h *hubTarget) call(ctx context.Context, op string, with any, body []byte) 
 		return h.request(ctx, asked, body)
 	case "revoke":
 		ok, err = h.ask(map[string]any{"op": "revoke", "name": plain(asked.at("name"))})
+	case "store-calls":
+		ok, err = h.ask(map[string]any{"op": "store-calls"})
 	default:
 		request := map[string]any{"op": "store", "call": op, "with": plain(with)}
 		if body != nil {
@@ -222,6 +224,10 @@ func (h *hubTarget) send(ctx context.Context, asked *object, body []byte) (*http
 	var reader io.Reader
 	if body != nil {
 		reader = bytes.NewReader(body)
+		if asked.at("chunked") == true {
+			// A reader of no known length is sent chunked, stating no size.
+			reader = io.MultiReader(reader)
+		}
 	}
 	base := h.bases[0]
 	if via, ok := asked.at("via").(float64); ok && via >= 1 && int(via) <= len(h.bases) {
@@ -262,9 +268,21 @@ func problemCode(status int, parsed any) string {
 	return "unpaired"
 }
 
+// shownHeaders are the headers of an answer a row may look at, those the
+// binding fixes.
+func shownHeaders(h http.Header) *object {
+	shown := newObject()
+	for _, name := range []string{"content-type", "content-length", "cache-control", "x-content-type-options", "corbits-blob-size"} {
+		if value := h.Get(name); value != "" {
+			shown.set(name, value)
+		}
+	}
+	return shown
+}
+
 // request makes one HTTP request and answers it as hub-testee.ts does: a
 // success as {status, body}, a problem refused by its code, and every
-// status as {status, body, text, code?} when the request is raw.
+// status as {status, headers, body, text, code?} when the request is raw.
 func (h *hubTarget) request(ctx context.Context, asked *object, body []byte) outcome {
 	res, err := h.send(ctx, asked, body)
 	if err != nil {
@@ -284,7 +302,7 @@ func (h *hubTarget) request(ctx context.Context, asked *object, body []byte) out
 	status := res.StatusCode
 	code := problemCode(status, parsed)
 	if asked.at("raw") == true {
-		answer := obj("status", float64(status), "body", parsed, "text", string(raw))
+		answer := obj("status", float64(status), "headers", shownHeaders(res.Header), "body", parsed, "text", string(raw))
 		if code != "" {
 			answer.set("code", code)
 		}

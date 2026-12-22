@@ -1,35 +1,13 @@
-// Package node holds what a node does that an executor does not: starting
-// a run by appending its run.started (§3.1).
 package node
 
 import (
 	"context"
-	"time"
 
 	"intx/event"
+	"intx/payload"
 	"intx/port"
+	"intx/state"
 )
-
-// LogStore and Lease are what starting a run needs of those ports.
-type LogStore interface {
-	Append(ctx context.Context, req port.AppendRequest) (port.AppendResult, error)
-	Head(ctx context.Context, req port.HeadRequest) (int64, error)
-}
-
-type Lease interface {
-	Acquire(ctx context.Context, req port.AcquireRequest) (port.AcquireResult, error)
-	Release(ctx context.Context, req port.ReleaseRequest) error
-}
-
-// Node is the node as starting a run sees it.
-type Node struct {
-	LogStore   LogStore
-	Lease      Lease
-	ExecutorID string
-	Clock      func() time.Time
-	IDs        func() string
-	LeaseTTL   time.Duration
-}
 
 // Duty is a run to start, written as run.started's data.
 type Duty = event.RunStartedData
@@ -42,51 +20,87 @@ const (
 	Exists  StartResult = "exists"
 	Deleted StartResult = "deleted"
 	Busy    StartResult = "busy"
+	// TooLarge and BlobNotHeld refuse a first event over the most bytes one
+	// may be, and one naming bytes nobody put into the run.
+	TooLarge    StartResult = "too-large"
+	BlobNotHeld StartResult = "blob-not-held"
 )
 
 // Start appends run.started alone at seq 1 under the run's lease, and
 // releases the lease unfinished whenever the run has a log, so its first
-// executor finds it.
+// executor finds it. What it put into the run's blobs it takes back unless
+// it started the run.
 func (n Node) Start(ctx context.Context, runID string, duty Duty) (StartResult, error) {
-	ttl := n.LeaseTTL
-	if ttl == 0 {
-		ttl = 5 * time.Second
+	at, id := event.FormatTime(n.Clock()), n.IDs()
+	blobs := n.Stores.Blobs
+	var puts *takingBack
+	if blobs != nil {
+		puts = &takingBack{Blobs: blobs}
+		blobs = puts
 	}
-	acquired, err := n.Lease.Acquire(ctx, port.AcquireRequest{RunID: runID, ExecutorID: n.ExecutorID, TTLMs: ttl.Milliseconds()})
-	switch {
-	case err != nil:
-		return "", err
-	case acquired.Retired:
-		return Deleted, nil
-	case !acquired.OK:
-		return Busy, nil
+	first := func(ctx context.Context, lease int64, _ bool) (*First, error) {
+		draft := payload.Of(event.Event{Kind: event.KindRunStarted, Data: duty})
+		draft = payload.Event{"kind": draft["kind"], "data": draft["data"]}
+		draft, err := handOffStart(ctx, blobs, runID, duty, draft)
+		if err != nil {
+			return nil, err
+		}
+		spilled, refused, err := n.spill(ctx, blobs, runID, draft, 0)
+		if err != nil {
+			return nil, err
+		}
+		if refused != nil {
+			return &First{Refused: StartResult(refused.Code)}, nil
+		}
+		events, err := payload.Parsed([]payload.Event{spilled})
+		if err != nil {
+			return nil, err
+		}
+		e := &events[0]
+		e.V, e.RunID, e.ID, e.At = event.Format, runID, id, at
+		e.Actor = event.Actor{ExecutorID: n.ExecutorID, Lease: lease}
+		return &First{Events: events}, nil
 	}
-	result, err := n.appendStarted(ctx, runID, duty, acquired.Lease)
-	release := port.ReleaseRequest{RunID: runID, Lease: acquired.Lease, Unfinished: result == Started || result == Exists}
-	if rerr := n.Lease.Release(context.WithoutCancel(ctx), release); err == nil {
-		err = rerr
+	result, err := n.appendFirst(ctx, runID, first, false)
+	if puts != nil && result != Started {
+		if back := puts.unput(ctx, runID); err == nil {
+			err = back
+		}
 	}
 	return result, err
 }
 
-func (n Node) appendStarted(ctx context.Context, runID string, duty Duty, lease int64) (StartResult, error) {
-	head, err := n.LogStore.Head(ctx, port.HeadRequest{RunID: runID})
-	if err != nil || head > 0 {
-		return Exists, err
+// handOffStart gives a child its own copy of the bytes its start names,
+// which its parent holds.
+func handOffStart(ctx context.Context, blobs port.Blobs, runID string, duty Duty, draft payload.Event) (payload.Event, error) {
+	link, ok := state.ParentOf(&duty.Trigger)
+	if !ok {
+		return draft, nil
 	}
-	zero := int64(0)
-	e := event.Event{
-		V: event.Format, RunID: runID, ID: n.IDs(), At: event.FormatTime(n.Clock()),
-		Actor: event.Actor{ExecutorID: n.ExecutorID, Lease: lease}, Kind: event.KindRunStarted, Data: duty,
+	return payload.HandOff(ctx, blobs, link.ParentRunID, runID, draft)
+}
+
+// appendFirst appends the first events of a run, which first makes under
+// the run's lease, told whether the run has no log yet.
+func (n Node) appendFirst(
+	ctx context.Context, runID string, first func(ctx context.Context, lease int64, fresh bool) (*First, error), fork bool,
+) (StartResult, error) {
+	judge := func(ctx context.Context, lease LeaseAnswer) (Verdict[StartResult], error) {
+		facts := FirstFacts{Lease: lease}
+		if lease.Held == 0 {
+			return StartFirst(facts, fork), nil
+		}
+		head, err := n.Stores.LogStore.Head(ctx, port.HeadRequest{RunID: runID})
+		if err != nil {
+			return Verdict[StartResult]{}, err
+		}
+		if facts.Fresh = head == 0; facts.Fresh || fork {
+			if facts.First, err = first(ctx, lease.Held, facts.Fresh); err != nil {
+				return Verdict[StartResult]{}, err
+			}
+		}
+		return StartFirst(facts, fork), nil
 	}
-	res, err := n.LogStore.Append(ctx, port.AppendRequest{RunID: runID, ExpectedSeq: &zero, Lease: lease, Events: []event.Event{e}})
-	switch {
-	case err != nil:
-		return "", err
-	case res.OK:
-		return Started, nil
-	case res.Error == port.SequenceConflict:
-		return Exists, nil
-	}
-	return Busy, nil
+	failed := func(*event.Failure) StartResult { return Busy }
+	return task[StartResult]{runID: runID, ttl: n.ttl(), judge: judge, failed: failed}.run(ctx, n)
 }

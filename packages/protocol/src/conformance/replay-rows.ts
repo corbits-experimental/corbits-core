@@ -1,4 +1,4 @@
-import { readManifest, valuesOf } from "./manifest.ts";
+import { readManifest, valuesOf, type ManifestFile } from "./manifest.ts";
 import { match } from "./match.ts";
 import type { ReportLine } from "./report.ts";
 import type { Testee } from "./rows.ts";
@@ -8,16 +8,10 @@ import type { Testee } from "./rows.ts";
 // `run.replay`, answering for each event its seq, whether it is a legal
 // transition from the log before it, and the state after it as JSON; the
 // answer must be `states/<log>.jsonl` exactly, each event legal and each
-// state's `head` its event's seq.
+// state's `head` its event's seq. The rules it shows are the file's own, in
+// the manifest.
 
 export const REPLAY_SUBJECT = "run.replay";
-
-const RULES = [
-  "fixture.logs",
-  "view.data.states",
-  "view.head",
-  "view.data.json",
-];
 
 interface StateLine {
   readonly seq: number;
@@ -36,12 +30,15 @@ export function replayExpected(states: readonly StateLine[]): unknown[] {
 // The testee answers each call by its id, so every log is asked at once.
 export function runReplayRows(testee: Testee): Promise<ReportLine[]> {
   const files = readManifest().files.filter((f) => f.family === "states");
-  return Promise.all(files.map((file) => replayLine(testee, file.path)));
+  return Promise.all(files.map((file) => replayLine(testee, file)));
 }
 
-async function replayLine(testee: Testee, path: string): Promise<ReportLine> {
+async function replayLine(
+  testee: Testee,
+  { path, rules = [] }: ManifestFile,
+): Promise<ReportLine> {
   const name = path.replaceAll(/^states\/|\.jsonl$/gu, "");
-  const line = { row: `states/${name}`, rules: RULES };
+  const line = { row: `states/${name}`, rules };
   const events = valuesOf(`golden/${name}.jsonl`);
   const want = replayExpected(valuesOf(path) as StateLine[]);
   const got = await testee(REPLAY_SUBJECT, { events });

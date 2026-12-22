@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "blobs-sizes.schema.json",
   "title": "blobs/sizes.jsonl: a value's JCS, its UTF-8 size and whether it spills, from its raw JSON text",
+  "description": "`raw` is JSON text and not a value, since parsing it into a row would lose how a number was written. The answer is its JCS text, that text's UTF-8 length and whether a value of that size leaves the log.",
   "type": "object",
   "properties": {
     "given": {

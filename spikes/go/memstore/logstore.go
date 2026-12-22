@@ -1,84 +1,88 @@
-// Package memstore holds in-memory adapters of the log store, lease and
-// inbox ports, for tests and a single-process node.
+// Package memstore holds in-memory adapters of the log store, lease, inbox
+// and blobs ports, for tests and a single-process node.
 package memstore
 
 import (
 	"context"
+	"fmt"
+	"maps"
+	"slices"
+	"strconv"
 	"sync"
 
 	"intx/event"
+	"intx/jsonv"
+	"intx/payload"
 	"intx/port"
 )
 
 // LogStore keeps each run's events in memory.
 type LogStore struct {
-	mu   sync.Mutex
-	runs map[string]*runLog
+	mu      sync.Mutex
+	runs    map[string]*runLog
+	appends int
 }
 
 type runLog struct {
 	events []event.Event
 	lease  int64 // the greatest lease accepted
 	seqOf  map[string]int64
+	// last numbers the store's append that wrote this run's newest events.
+	last   int
+	labels map[string]string
+	ended  bool
 }
 
 // NewLogStore is a store holding no run.
 func NewLogStore() *LogStore { return &LogStore{runs: map[string]*runLog{}} }
 
-func (s *LogStore) run(id string) *runLog {
-	r, ok := s.runs[id]
-	if !ok {
-		r = &runLog{seqOf: map[string]int64{}}
-		s.runs[id] = r
+// events are a run's, none for a run the store does not know.
+func (s *LogStore) events(runID string) []event.Event {
+	if r, ok := s.runs[runID]; ok {
+		return r.events
 	}
-	return r
+	return nil
 }
 
-// Append answers with the precedence of §2.2: a retry already in place,
-// then LeaseLost, then the fencing append, then SequenceConflict, then
-// DuplicateEvent.
+// Append answers as port.JudgeAppend does, and writes what it says to.
 func (s *LogStore) Append(ctx context.Context, req port.AppendRequest) (port.AppendResult, error) {
 	if err := ctx.Err(); err != nil {
 		return port.AppendResult{}, err
 	}
+	for i, e := range req.Events {
+		if large := payload.TooLarge(payload.Of(e), nil, 0); large != "" {
+			return port.AppendResult{}, fmt.Errorf("malformed append: events[%d]: %s", i, large)
+		}
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	r := s.run(req.RunID)
+	r, known := s.runs[req.RunID]
+	if !known {
+		r = &runLog{seqOf: map[string]int64{}}
+	}
 	head := int64(len(r.events))
-	if len(req.Events) > 0 && req.ExpectedSeq != nil && r.inPlace(req.Events, *req.ExpectedSeq) {
-		return port.AppendResult{OK: true, Head: head}, nil
+	result, write := port.JudgeAppend(port.AppendState{Placed: r.seqOf, Head: head, Current: r.lease}, req)
+	if !write {
+		return result, nil
 	}
-	if req.Lease < r.lease {
-		return port.AppendResult{Error: port.LeaseLost}, nil
-	}
+	s.runs[req.RunID] = r
 	r.lease = req.Lease
 	if len(req.Events) == 0 {
 		return port.AppendResult{OK: true, Head: head}, nil
 	}
-	if req.ExpectedSeq == nil || *req.ExpectedSeq != head {
-		return port.AppendResult{Error: port.SequenceConflict}, nil
-	}
-	for _, e := range req.Events {
-		if _, dup := r.seqOf[e.ID]; dup {
-			return port.AppendResult{Error: port.DuplicateEvent}, nil
-		}
-	}
+	s.appends++
+	r.last = s.appends
 	for _, e := range req.Events {
 		head++
 		e.Seq = head
 		r.seqOf[e.ID] = head
 		r.events = append(r.events, e)
-	}
-	return port.AppendResult{OK: true, Head: head}, nil
-}
-
-func (r *runLog) inPlace(events []event.Event, expected int64) bool {
-	for i, e := range events {
-		if seq, ok := r.seqOf[e.ID]; !ok || seq != expected+int64(i)+1 {
-			return false
+		r.ended = r.ended || event.Terminal(e.Kind)
+		if d, ok := e.Data.(event.RunStartedData); ok && head == 1 {
+			r.labels = d.Labels
 		}
 	}
-	return true
+	return port.AppendResult{OK: true, Head: head}, nil
 }
 
 // Read returns events in seq order from FromSeq (1 unless given).
@@ -88,19 +92,27 @@ func (s *LogStore) Read(ctx context.Context, req port.ReadRequest) ([]event.Even
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	r, ok := s.runs[req.RunID]
-	if !ok {
-		return []event.Event{}, nil
+	events := s.events(req.RunID)
+	out := events[min(max(req.FromSeq, 1)-1, int64(len(events))):]
+	if req.Limit != nil && len(out) > *req.Limit {
+		out = out[:*req.Limit]
 	}
-	from := max(req.FromSeq, 1) - 1
-	if from >= int64(len(r.events)) {
-		return []event.Event{}, nil
+	return append([]event.Event{}, within(out, req.MaxBytes, payload.Of)...), nil
+}
+
+// within is as many of items as take at most maxBytes of JSON, though
+// always the first; all of them for no maxBytes.
+func within[T any](items []T, maxBytes int, shown func(T) payload.Event) []T {
+	if maxBytes == 0 {
+		return items
 	}
-	out := r.events[from:]
-	if req.Limit > 0 && len(out) > req.Limit {
-		out = out[:req.Limit]
+	total := 0
+	for i, item := range items {
+		if total += jsonv.Size(shown(item)); total > maxBytes && i > 0 {
+			return items[:i]
+		}
 	}
-	return append([]event.Event(nil), out...), nil
+	return items
 }
 
 // Head is the run's last seq, 0 for an unknown run.
@@ -110,8 +122,61 @@ func (s *LogStore) Head(ctx context.Context, req port.HeadRequest) (int64, error
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if r, ok := s.runs[req.RunID]; ok {
-		return int64(len(r.events)), nil
+	return int64(len(s.events(req.RunID))), nil
+}
+
+// ListRuns pages through the runs in the order of their last append. A
+// cursor is the number of that append for the last run it answered.
+func (s *LogStore) ListRuns(ctx context.Context, req port.ListRunsRequest) (port.ListRunsResult, error) {
+	page := port.ListRunsResult{RunIDs: []string{}}
+	from := 0
+	if req.Cursor != nil {
+		n, err := strconv.Atoi(*req.Cursor)
+		if err != nil {
+			return page, fmt.Errorf("cursor %q is not one this store answered", *req.Cursor)
+		}
+		from = n
 	}
-	return 0, nil
+	if err := ctx.Err(); err != nil {
+		return page, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ids := slices.SortedFunc(maps.Keys(s.runs), func(a, b string) int { return s.runs[a].last - s.runs[b].last })
+	if req.Newest {
+		slices.Reverse(ids)
+	}
+	for _, id := range ids {
+		r := s.runs[id]
+		passed := req.Cursor != nil && (r.last == from || (r.last < from) != req.Newest)
+		if passed || len(r.events) == 0 || (req.Live && r.ended) || !hasLabels(r.labels, req.Labels) {
+			continue
+		}
+		if req.Limit != nil && len(page.RunIDs) >= *req.Limit {
+			break
+		}
+		page.RunIDs = append(page.RunIDs, id)
+		page.Cursor = strconv.Itoa(r.last)
+	}
+	return page, nil
+}
+
+func hasLabels(labels, wanted map[string]string) bool {
+	for name, value := range wanted {
+		if held, ok := labels[name]; !ok || held != value {
+			return false
+		}
+	}
+	return true
+}
+
+// Delete forgets a run, its lease numbers too.
+func (s *LogStore) Delete(ctx context.Context, req port.HeadRequest) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.runs, req.RunID)
+	return nil
 }

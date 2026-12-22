@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "duties-unserved.schema.json",
   "title": "duties/unserved.jsonl: what a node settling a run appends and acks, unservedVerdict",
+  "description": "A run is `{ log?, length?, events }`: the first `length` events of the golden log `golden/<log>.jsonl`, then `events`; `seen` is what the node saw of it: `held` whether an executor holds its lease, `abandoned` and `waiting` how long its work and its inputs have waited, in milliseconds, and `inputs` those queued. In the answer each appended event is shown by its kind, the `inputId` it records and its failure `code`, since an end's message is the node's own sentence.",
   "type": "object",
   "properties": {
     "given": {

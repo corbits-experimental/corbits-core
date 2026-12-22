@@ -1,2 +1,2 @@
 {"id":"readers.report.unserved.http","says":"Over HTTP, `GET /runs/:id` answers . The client: `state(runId)`.","role":"hub","level":"must","binds":"protocol"}
-{"id":"readers.settled.run-stops.http","says":"Over HTTP, `GET /runs/:id`, its stream answers . The client: `run(runId, { signal? })`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"readers.settled.run-stops.http","says":"Over HTTP, `GET /runs/:id`, its stream answers . The client: `run(runId, { signal? })`.","role":"hub","level":"must","binds":"reference"}

@@ -7,6 +7,7 @@ import type {
 import {
   SPILL_OVER_BYTES,
   spillEvents,
+  takingBack,
   tooLarge,
   type SpillOptions,
 } from "./spill.ts";
@@ -51,10 +52,8 @@ export function withSpill(
 }
 
 // An append whose values are spilled first. Blobs it put that no stored
-// event names, its append refused or a put failing part way, are deleted:
-// a refused append is an everyday product of a sequence conflict, and its
-// retry spills anew under new names. An append that threw may have been
-// written, so what it put is kept.
+// event names, its append refused or a put failing part way, are deleted.
+// An append that threw may have been written, so what it put is kept.
 async function spilledAppend(
   store: LogStore,
   blobs: Blobs,
@@ -62,19 +61,7 @@ async function spilledAppend(
   spill: SpillOptions,
   signal?: AbortSignal,
 ): Promise<AppendResult> {
-  const put: string[] = [];
-  const putting: Blobs = {
-    ...blobs,
-    put: async (r, s) => {
-      const answer = await blobs.put(r, s);
-      put.push(answer.blob);
-      return answer;
-    },
-  };
-  const unput = (): Promise<void> =>
-    put.length === 0
-      ? Promise.resolve()
-      : blobs.delete({ runId: req.runId, ids: put });
+  const { blobs: putting, unput } = takingBack(blobs, req.runId);
   let events;
   try {
     events = await spillEvents(putting, req.runId, req.events, spill, signal);

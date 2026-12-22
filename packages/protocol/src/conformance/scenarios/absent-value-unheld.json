@@ -1,0 +1,156 @@
+{
+  "id": "absent-value-unheld",
+  "rule": "an absent value the run's state no longer holds, a finished call's result, is read as absent and the run is driven on",
+  "rules": ["exec.cycle.absent.unheld"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h1"
+      }
+    },
+    {
+      "seq": 3,
+      "kind": "intent.tools.run",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "data": {
+        "intentId": "i1",
+        "input": {
+          "call": {
+            "id": "c",
+            "name": "t",
+            "arguments": {}
+          },
+          "grants": []
+        }
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "outcome.tools.run",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 3,
+      "data": {
+        "intentId": "i1",
+        "result": {
+          "ok": true,
+          "output": {
+            "result": {
+              "callId": "c",
+              "content": ""
+            }
+          }
+        }
+      },
+      "blobs": [
+        {
+          "path": "/result/output/result/content",
+          "blob": "sha256-5b8efa3bce8bafc645ae46c1e1281c7aae1c8cb9c67cffa0ff0d22878e027ddc",
+          "size": 5
+        }
+      ]
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "s1"
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ]
+  },
+  "blobs": {},
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "s1",
+          "signalName": "n",
+          "signalId": "s1",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 6
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 5,
+        "kind": "input.signal",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "s1",
+          "signalName": "n",
+          "signalId": "s1",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 5,
+        "data": {}
+      }
+    ]
+  }
+}

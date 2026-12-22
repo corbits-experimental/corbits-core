@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "parse-kinds.schema.json",
+  "title": "parse/kinds.jsonl: the class an event's kind is of, its prefix naming every class but a decision",
+  "description": "The answer's `type` is `kernel`, `module` or `unknown`; `class` is what a known kind is, and a module's kind also gives `module` and `name`.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string"
+        }
+      }
+    },
+    "answer": {
+      "type": "object"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Every role: director-version
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -13,7 +13,7 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 ## director-version.hash
 
 <a id="director-version.hash"></a>
-**director-version.hash** · MUST · ts — A director's `hash` names its definition; the log records it on every `director.resolved`.
+**director-version.hash** · MUST · rows — A director's `hash` names its definition; the log records it on every `director.resolved`.
 
 ## director-version.under
 
@@ -23,7 +23,22 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 ## director-version.directors
 
 <a id="director-version.directors.one-hash"></a>
-**director-version.directors.one-hash** · MUST · ts — Two hashes of one ref among `directors` throw.
+**director-version.directors.one-hash** · MUST · rows — Two hashes of one ref among `directors` throw.
+
+Example `directors/registry.jsonl#two-hashes-of-one-ref`:
+
+```json
+{
+  "given": {
+    "directors": [
+      { "ref": "p", "hash": "p1" },
+      { "ref": "p", "hash": "p2" }
+    ],
+    "asks": []
+  },
+  "answer": { "threw": true }
+}
+```
 
 ## director-version.previous
 

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "protocol-operations.schema.json",
+  "title": "protocol/operations.jsonl: every operation of a store and of work: who calls it, and how it is carried",
+  "description": "`given` is empty. `caller` is who calls the operation and `kind` how it is carried.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {}
+    },
+    "answer": {
+      "type": "object"
+    }
+  }
+}

@@ -34,9 +34,9 @@ type Node struct {
 }
 
 func NewNode(codec *event.Codec) *Node {
-	nd := &Node{Codec: codec, Log: memstore.NewLogStore(), Inbox: memstore.NewInbox(),
+	nd := &Node{Codec: codec, Log: memstore.NewLogStore(),
 		now: time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)}
-	nd.Lease = memstore.NewLease(nd.Clock)
+	nd.Lease, nd.Inbox = memstore.NewLease(nd.Clock), memstore.NewInbox(nd.Clock)
 	return nd
 }
 
@@ -77,7 +77,7 @@ func (nd *Node) Start(ctx context.Context, runID, ref, text string) error {
 	if err != nil {
 		return err
 	}
-	n := node.Node{LogStore: nd.Log, Lease: nd.Lease, ExecutorID: "node", Clock: nd.Clock, IDs: nd.ID}
+	n := node.Node{Stores: port.Stores{LogStore: nd.Log, Lease: nd.Lease, Inbox: nd.Inbox}, ExecutorID: "node", Clock: nd.Clock, IDs: nd.ID}
 	res, err := n.Start(ctx, runID, node.Duty{DirectorRef: ref, Trigger: event.Trigger{Type: "message", Payload: payload}})
 	if err == nil && res != node.Started {
 		err = fmt.Errorf("start %s: %s", runID, res)

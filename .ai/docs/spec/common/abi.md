@@ -1,6 +1,6 @@
 # Every role: abi
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -139,7 +139,7 @@ Example `wasm/fuel.jsonl#region-charges`:
 ```
 
 <a id="abi.fuel.fixed"></a>
-**abi.fuel.fixed** · MUST · unchecked — The budget is ABI 1's: no library, definition or node sets it, and a different budget is a new ABI number.
+**abi.fuel.fixed** · MUST · unobservable — The budget is ABI 1's: no library, definition or node sets it, and a different budget is a new ABI number.
 
 <a id="abi.fuel.more"></a>
 **abi.fuel.more** · MAY · unchecked — A function that needs more does less in one call (a `map` step calls it once per item, each call with its own budget), or the work belongs in a tool, which runs outside the decision and spends no fuel.

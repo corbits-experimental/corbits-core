@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "codec-decode.schema.json",
   "title": "codec/json.jsonl and codec/cbor.jsonl: bytes as hex, decoded as JCS reads it, or the codec's fault",
+  "description": "The answer is `{ jcs }`, the decoded value written as JCS, or the fault's code.",
   "type": "object",
   "properties": {
     "given": {

@@ -19,7 +19,10 @@ pub use kind::Class;
 pub use port::{Issued, Op, PortResult, Recorded};
 pub use shapes::Failure;
 pub use text::{Id, InputId, IsoTime, Name};
-pub use wire::{parse_event, parse_new_event, parse_new_input, ParseError};
+pub(crate) use wire::writes_back;
+pub use wire::{
+    event_issues, parse_event, parse_new_event, parse_new_input, ParseError, MAX_DEPTH,
+};
 
 use serde_json::Value;
 use shapes::{BlobEntry, Proof, Sigs};
@@ -210,6 +213,11 @@ impl NewInput {
 
     pub fn input_id(&self) -> &InputId {
         &self.input_id
+    }
+
+    /// The input as the inbox holds it, its `blobs` among it.
+    pub fn as_value(&self) -> &Value {
+        &self.value
     }
 
     pub fn data(&self) -> &Value {

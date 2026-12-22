@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Serialize, Serializer};
 use serde_json::Value;
 
-use crate::event::decision::{GateOpened, SignalWait};
+use crate::event::decision::{GateOpened, MessageSent, SignalWait};
 use crate::event::input::{CancelOrigin, ChildStatus};
 use crate::event::shapes::{
     Failure, InferenceSourceRef, ModuleRef, Ref, SourceUsage, TokenUsage, ToolDefinition, Trigger,
@@ -34,7 +34,7 @@ impl Serialize for IdSet {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum RunStatus {
     #[default]
@@ -270,6 +270,11 @@ pub struct UsageView {
     pub inferences: u64,
     pub attempts: u64,
     pub assistant_turns: u64,
+    /// The assistant turns since something from outside last reached the
+    /// run at rest.
+    pub cycle_turns: u64,
+    /// Whether the last turn is an assistant's that calls no tool.
+    pub resting: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -289,6 +294,36 @@ pub struct SidecarView {
     pub status: SidecarStatus,
 }
 
+/// The views of a run's state, in the order readers list them.
+pub const VIEW_NAMES: [&str; 12] = [
+    "status",
+    "steps",
+    "conversation",
+    "inFlight",
+    "gates",
+    "signals",
+    "timers",
+    "children",
+    "messages",
+    "usage",
+    "isolation",
+    "tools",
+];
+
+/// A module's state in a run, and why it holds none of the run's events
+/// when it does not.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ModuleState {
+    pub state: Value,
+    /// The version the run declared that the module does not read.
+    pub unread: Option<u64>,
+    /// A value of one of its events is absent.
+    pub absent: bool,
+}
+
+/// Each module's state, by the module's name.
+pub type ModuleStates = BTreeMap<String, ModuleState>;
+
 /// A run's state: one view per name, the head, and the ids it has used.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -304,9 +339,14 @@ pub struct RunState {
     pub signals: SignalsView,
     pub timers: Vec<TimerView>,
     pub children: BTreeMap<Id, ChildView>,
+    pub messages: Vec<MessageSent>,
     pub usage: UsageView,
     pub isolation: Vec<SidecarView>,
     pub tools: Option<Vec<ToolDefinition>>,
+    /// What a reader's modules hold of the run, beside the kernel's views
+    /// and no part of them on the wire (§3.8).
+    #[serde(skip)]
+    pub modules: ModuleStates,
 }
 
 impl RunState {
@@ -315,6 +355,11 @@ impl RunState {
             self.status.status,
             RunStatus::Completed | RunStatus::Failed | RunStatus::Cancelled
         )
+    }
+
+    /// The run that spawned this one, as its trigger names it.
+    pub fn parent_run_id(&self) -> Option<&str> {
+        crate::child::parent_of(self).map(|link| link.parent_run_id)
     }
 
     pub fn timer(&self, timer_id: &str) -> Option<&TimerView> {

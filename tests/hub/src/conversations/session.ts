@@ -3,13 +3,8 @@
 // and the control channel another language's runner speaks (control.ts)
 // both drive it.
 
-import type {
-  Credential,
-  HubConfig,
-  HubFaults,
-  HubTarget,
-  OpenHub,
-} from "./target.ts";
+import type { Credential, HubConfig, HubTarget, OpenHub } from "./target.ts";
+import type { HubFaults, StoreCall } from "./faults.ts";
 
 type Named = Omit<Credential, "token"> & { readonly token?: string };
 
@@ -29,6 +24,8 @@ export interface Configure {
   readonly maxBlobBytes?: number;
   readonly faults?: HubFaults;
   readonly processes?: number;
+  readonly integrity?: "links" | "signs";
+  readonly maxUnreadBytes?: number;
 }
 
 function configOf(clock: string, given: Configure = {}): HubConfig {
@@ -40,6 +37,7 @@ function configOf(clock: string, given: Configure = {}): HubConfig {
     ]),
   );
   const { spill, maxBlobBytes, faults, processes } = given;
+  const { integrity, maxUnreadBytes } = given;
   return {
     clock,
     credentials,
@@ -47,6 +45,8 @@ function configOf(clock: string, given: Configure = {}): HubConfig {
     ...(maxBlobBytes ? { maxBlobBytes } : {}),
     ...(faults ? { faults } : {}),
     ...(processes ? { processes } : {}),
+    ...(integrity ? { integrity } : {}),
+    ...(maxUnreadBytes ? { maxUnreadBytes } : {}),
   };
 }
 
@@ -96,6 +96,17 @@ export class HubSession {
   advance(ms: number): void {
     this.now += ms;
     this.open.advance(ms);
+  }
+
+  // The token of the credential `name`, as every one is minted unless given.
+  tokenOf(name: string): string {
+    const minted = `${name}-token-0123456789abcdef`;
+    return this.config.credentials[name]?.token ?? minted;
+  }
+
+  // What the hub asked of its stores since this was last read.
+  storeCalls(): StoreCall[] {
+    return this.open.storeCalls();
   }
 
   revoke(name: string): void {

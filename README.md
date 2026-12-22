@@ -7,9 +7,9 @@ Corbits Core provides all the components you need to take any agentic applicatio
 Corbits Core is currently an experimental project. As such, the following things will keep improving:
 
 - README.md prose outside of this one is still generated
-- Language neutral spec conformance test coverage is still too low ([read more here](#protocol-specification-and-conformance-testing))
+- Every observable protocol rule is now checked by language-neutral data. The TypeScript implementation passes all of it; the Go and Rust spikes pass every row in their scope, which leaves out the hub, the SDK and the outside-service adapters ([read more here](#protocol-specification-and-conformance-testing))
 - Though the main goals and outcomes of the experiment have been achieved, the code still needs review, cleanup and further strengthening
-- Spikes (the C++, Go and Rust implementations of the protocol) are partial in nature and need lots of love
+- Spikes (the C++, Go and Rust implementations of the protocol) are partial in nature and need lots of love; the C++ one is outdated (protocol 0.44.0)
 - Examples, though minimalistic, are still not fully curated and edited
 - Documentation does not exist outside the human written [proposal documentation](#proposal-documentation)
 
@@ -150,7 +150,7 @@ You can find more examples in the [`examples/`](examples/README.md) folder.
 ├── spikes/            ← spikes for implementations of the protocol in various programming languages
 │   ├── go/            ← the protocol in Go, written from the spec
 │   ├── rust/          ← the protocol in Rust, written from the spec
-│   └── cpp/           ← the protocol in C++20, sized for a microcontroller
+│   └── cpp/           ← the protocol in C++20, sized for a microcontroller (outdated: 0.44.0)
 ├── examples/
 └── tests/             ← boundary, replay, hub and end-to-end tests
 ```
@@ -191,7 +191,7 @@ Explicit linking between rules and tests allows maintainers to reason about prot
 
 If you look around the repository you'll notice that this is still work in progress.
 
-As of the time of writing this README, of the protocol's 2,126 MUST rules, 63.1% are checked by the language-neutral spec, 25.0% only by TypeScript tests, and 11.9% are still not covered. See [CONFORMANCE.md](.ai/docs/spec/CONFORMANCE.md) for the current per-role breakdown.
+As of the time of writing this README, all 1,615 of the protocol's observable MUST rules are checked by the language-neutral spec. Rules no finite test can observe, and rules that only describe this TypeScript implementation, are recorded as such and not counted. See [CONFORMANCE.md](.ai/docs/spec/CONFORMANCE.md) for the per-role breakdown.
 
 ## Running examples
 

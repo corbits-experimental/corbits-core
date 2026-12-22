@@ -95,12 +95,25 @@ export interface NameRefusal {
 
 type Grammar = "name" | "pattern" | "word" | "word pattern";
 
+// `value` without a URL's user information, since a value put where a name
+// belongs may be an address with its password, and the message goes to logs.
+// A word's own `@` names a pool, so a word is read so only when it is a URL.
+function shown(grammar: Grammar, value: string): string {
+  const word = grammar === "word" || grammar === "word pattern";
+  if (word && !value.includes("://")) return value;
+  const parts = value.split("@");
+  const host = parts.pop() ?? "";
+  const kept = parts.map((part) => part.slice(0, part.lastIndexOf("/") + 1));
+  return [...kept.map((part) => `${part}…`), host].join("@");
+}
+
 function refused(
   grammar: Grammar,
   value: string,
   reason: NameReason,
 ): NameRefusal {
-  const message = `${JSON.stringify(value)} is not a ${grammar}: ${REASONS[reason]}`;
+  const quoted = JSON.stringify(shown(grammar, value));
+  const message = `${quoted} is not a ${grammar}: ${REASONS[reason]}`;
   return { reason, message };
 }
 

@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "parse-refused.schema.json",
   "title": "parse/refused.jsonl: a value every reader refuses, by the first check that fails",
+  "description": "`given` is the value itself. The code is that of the first check to fail: the format, then the kind, then the kind's shape.",
   "type": "object",
   "properties": {
     "given": true,

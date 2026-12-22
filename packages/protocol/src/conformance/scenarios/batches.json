@@ -1,0 +1,247 @@
+{
+  "id": "batches",
+  "rule": "each cause is appended in one batch with what is decided on it, its decisions naming it; the batch that decides on run.started, which stands alone, begins with director.resolved",
+  "rules": [
+    "log.append.cause-batch",
+    "log.append.cause-batch.director-resolved",
+    "log.append.cause-batch.started-alone",
+    "event.causation.cause",
+    "exec.order.fence-first",
+    "exec.order.call-open",
+    "exec.order.release-last"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "checkpoint",
+              "data": {
+                "message": "1"
+              }
+            }
+          },
+          {
+            "type": "issue",
+            "port": "tools",
+            "op": "list",
+            "input": {},
+            "intentId": "i1"
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": {
+            "data": {
+              "intentId": "i1"
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "checkpoint",
+              "data": {
+                "message": "2"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "s1"
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "calls": {
+    "i1": {
+      "answer": {
+        "ok": true,
+        "output": {
+          "tools": []
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 6
+      }
+    },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "s1",
+          "signalName": "n",
+          "signalId": "s1",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 8
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "checkpoint",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "message": "1"
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "intent.tools.list",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "data": {
+          "intentId": "i1",
+          "input": {}
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "outcome.tools.list",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 4,
+        "data": {
+          "intentId": "i1",
+          "result": {
+            "ok": true,
+            "output": {
+              "tools": []
+            }
+          }
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "checkpoint",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 5,
+        "data": {
+          "message": "2"
+        }
+      },
+      {
+        "seq": 7,
+        "kind": "input.signal",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "s1",
+          "signalName": "n",
+          "signalId": "s1",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 8,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 7,
+        "data": {}
+      }
+    ],
+    "order": {
+      "$subsequence": [
+        "acquire",
+        "fence",
+        "log 2-4",
+        "call i1",
+        "answer i1",
+        "log 5-6",
+        "release",
+        "acquire",
+        "fence",
+        "log 7-8",
+        "ack s1",
+        "release"
+      ]
+    }
+  }
+}

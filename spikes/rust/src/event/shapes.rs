@@ -126,6 +126,7 @@ pub struct Trigger {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct ModuleRef {
     pub name: ModuleName,
+    #[serde(deserialize_with = "version")]
     pub version: u64,
 }
 
@@ -178,17 +179,21 @@ pub enum ResultBlock {
         signature: Option<String>,
     },
     Image {
+        #[serde(deserialize_with = "source")]
         source: MediaSource,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         signature: Option<String>,
     },
     Audio {
+        #[serde(deserialize_with = "source")]
         source: MediaSource,
     },
     Video {
+        #[serde(deserialize_with = "source")]
         source: MediaSource,
     },
     Document {
+        #[serde(deserialize_with = "source")]
         source: MediaSource,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         title: Option<String>,
@@ -217,17 +222,21 @@ pub enum ContentBlock {
         reason: NonEmpty,
     },
     Image {
+        #[serde(deserialize_with = "source")]
         source: MediaSource,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         signature: Option<String>,
     },
     Audio {
+        #[serde(deserialize_with = "source")]
         source: MediaSource,
     },
     Video {
+        #[serde(deserialize_with = "source")]
         source: MediaSource,
     },
     Document {
+        #[serde(deserialize_with = "source")]
         source: MediaSource,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         title: Option<String>,
@@ -348,12 +357,44 @@ pub enum CodeStatus {
 }
 
 /// What a call results in: a string, result blocks, or a JSON object.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum ResultContent {
     Text(String),
     Blocks(Vec<ResultBlock>),
     Structured(Object),
+}
+
+/// Read by what it is, so a block that is wrong is named by its place.
+impl<'de> Deserialize<'de> for ResultContent {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        match Value::deserialize(deserializer)? {
+            Value::String(text) => Ok(Self::Text(text)),
+            Value::Object(fields) => Ok(Self::Structured(fields)),
+            Value::Array(items) => {
+                let read = |(i, item)| {
+                    serde_json::from_value(item)
+                        .map_err(|error| super::issues::within(&format!("[{i}]"), error))
+                };
+                let blocks: Result<_, _> = items.into_iter().enumerate().map(read).collect();
+                Ok(Self::Blocks(blocks?))
+            }
+            _ => Err(serde::de::Error::custom(
+                "must be a string, an array of blocks or an object",
+            )),
+        }
+    }
+}
+
+/// A module's version: an integer of at least 1.
+fn version<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u64, D::Error> {
+    std::num::NonZeroU64::deserialize(deserializer).map(std::num::NonZeroU64::get)
+}
+
+/// A block's source, its error naming it: a block is read by its `type`,
+/// which loses the path.
+fn source<'de, D: Deserializer<'de>>(deserializer: D) -> Result<MediaSource, D::Error> {
+    MediaSource::deserialize(deserializer).map_err(|error| super::issues::within(".source", error))
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -541,6 +582,9 @@ pub struct InboundMessage {
     pub message_id: Option<MessageId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from: Option<String>,
+    /// The run that sent the message, set by the node alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_run_id: Option<Id>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

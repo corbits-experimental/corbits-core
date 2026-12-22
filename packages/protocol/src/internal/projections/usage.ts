@@ -3,6 +3,7 @@ import type {
   SourceUsage,
   TokenUsage,
 } from "../shapes/inference.ts";
+import type { Event } from "../events/schema.ts";
 import type { Reducer, Writable } from "./projection.ts";
 
 // `bySource` sums `usage.recorded` per source and model, in the order each
@@ -112,7 +113,7 @@ export const usage: Reducer<UsageView, UsageDraft> = {
         break;
       }
       default:
-        if (cell.view.resting && OUTSIDE.test(event.kind)) {
+        if (cell.view.resting && fromOutside(event)) {
           cell.edit().cycleTurns = 0;
         }
     }
@@ -123,5 +124,13 @@ export const usage: Reducer<UsageView, UsageDraft> = {
 // child ends and cancels that answer what the run itself holds or started
 // or that end it, and a refusal, which the run did not take. A child's end
 // stays in the cycle, or a run that starts children without waiting and is
-// woken by their ends would spend a fresh budget each time.
+// woken by their ends would spend a fresh budget each time;
+// so does a message from its tree, or two runs could answer each other for
+// ever.
 const OUTSIDE = /^input\.(?!answer$|timer$|childEnded$|cancel$|refused$)/u;
+
+const fromOutside = (event: Event): boolean =>
+  OUTSIDE.test(event.kind) &&
+  !(
+    event.kind === "input.message" && event.data.message.fromRunId !== undefined
+  );

@@ -71,6 +71,9 @@ export interface Rule {
   // Ids the rule had before, which still resolve to it.
   was?: string[];
   unchecked?: string;
+  // Why no finite check, in any language, can show the rule: an absence, a
+  // statement about people, a cost. It is owed no row and counts in no share.
+  unobservable?: string;
   // Where the record is kept; not written in it.
   dir: string;
   file: string;
@@ -148,6 +151,7 @@ const FIELDS: Record<string, Judge> = {
   binds: (v) => v === "protocol" || v === "reference",
   was: listOf((v) => text(v) && ID.test(String(v))),
   unchecked: text,
+  unobservable: text,
 };
 const REQUIRED = ["id", "role", "level", "binds"];
 
@@ -174,6 +178,9 @@ function faultsOf(held: Record<string, unknown>, name: string): string[] {
   // A test's title or a row's name is never the statement.
   if (!held.says && !held.type && !held.cases) {
     faults.push(`r[${id}] states nothing: no says, type or cases`);
+  }
+  if (held.unchecked && held.unobservable) {
+    faults.push(`r[${id}] is unchecked or unobservable, never both`);
   }
   return faults;
 }

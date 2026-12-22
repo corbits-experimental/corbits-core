@@ -6,11 +6,12 @@
 // by a process that answers the same.
 //
 //   → {"id":1,"op":"hello"}
-//   ← {"id":1,"ok":{"format":1,"implementation":"typescript-reference","subjects":["executor.scenario"]}}
+//   ← {"id":1,"ok":{"format":1,"implementation":"typescript-reference","subjects":["executor.scenario","runner.scenario"]}}
 //   → {"id":2,"op":"call","subject":"executor.scenario","given":<ScenarioWorld>}
 //   ← {"id":2,"answer":<ScenarioAnswer>} | {"id":2,"unsupported":"why"}
 //
-// Each world runs on fresh memory stores.
+// It answers `runner.scenario` too, the runner given a scripted executor
+// (runner-subject.ts). Each world runs on fresh memory stores.
 // Usage: bun tests/executor/src/scenario-testee.ts [--variant]
 
 import { createExecutor } from "@corbits-experimental/core-executor";
@@ -20,9 +21,11 @@ import {
   type ScenarioWorld,
 } from "@corbits-experimental/core-protocol/conformance";
 import { memory } from "./harness.ts";
+import { runnerAnswer, type RunnerGiven } from "./runner-subject.ts";
 import { legalVariant } from "./variant.ts";
 
 const SUBJECT = "executor.scenario";
+const RUNNER = "runner.scenario";
 
 export interface Request {
   readonly id: number;
@@ -40,9 +43,15 @@ const implementation = variant
 export async function answer(request: Request): Promise<object> {
   const { id, op, subject, given } = request;
   if (op === "hello") {
-    return { id, ok: { format: 1, implementation, subjects: [SUBJECT] } };
+    return {
+      id,
+      ok: { format: 1, implementation, subjects: [SUBJECT, RUNNER] },
+    };
   }
   if (op !== "call") return { id, unsupported: `no op ${op}` };
+  if (subject === RUNNER) {
+    return { id, answer: await runnerAnswer(given as RunnerGiven) };
+  }
   if (subject !== SUBJECT)
     return { id, unsupported: `no subject ${String(subject)}` };
   const world = given as ScenarioWorld;

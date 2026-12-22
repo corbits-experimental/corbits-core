@@ -1,0 +1,82 @@
+{
+  "id": "module-version-refused",
+  "rule": "a module that does not read the version the run declares is refused module-version, naming both and what to write, nothing written and no lease taken",
+  "rules": [
+    "module-version.refused",
+    "module-version.refused.message",
+    "exec.order.no-acquire",
+    "failure.codes"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h1",
+        "modules": [
+          {
+            "name": "ledger",
+            "version": 1
+          }
+        ]
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [],
+    "modules": ["ledger-v2"]
+  },
+  "executors": {
+    "a": {
+      "adapters": {
+        "ledger-v2": []
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "refused",
+        "head": 2,
+        "refusal": {
+          "code": "module-version",
+          "message": "director \"d\" carries ledger@2, which reads 2, and the run was written under ledger@1; add reads: [1] to ledger"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "log": [],
+    "releases": [],
+    "order": {
+      "$not": {
+        "$contains": "acquire"
+      }
+    }
+  }
+}

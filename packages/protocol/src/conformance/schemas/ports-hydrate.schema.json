@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ports-hydrate.schema.json",
   "title": "ports/hydrate.jsonl: what a port is sent for what an intent issued, given the run's state as of the intent and the envelopes held by hash, hydrateInput",
+  "description": "`issued` is the input as the intent recorded it, `envelopes` those the executor holds, by hash. A run is `{ log?, length?, events }`: the first `length` events of the golden log `golden/<log>.jsonl`, then `events`; it ends at the intent. The answer is `{ input }`, or the failure's code and whether it is `retryable`.",
   "type": "object",
   "properties": {
     "given": {

@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "reads-settled.schema.json",
   "title": "reads/settled.jsonl: whether a node's run returns with a report, isSettled",
+  "description": "The answer is a boolean.",
   "type": "object",
   "properties": {
     "given": {

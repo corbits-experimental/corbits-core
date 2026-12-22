@@ -1,6 +1,6 @@
 # Role: runner
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 A conformance runner reads the corpus and judges an implementation by it.
 
@@ -13,57 +13,79 @@ A conformance runner reads the corpus and judges an implementation by it.
 ## fixture
 
 <a id="fixture.files"></a>
-**fixture.files** · MUST · ts — The golden logs, their states and the pure-function vectors are files under `packages/protocol/src/conformance/`, JSON Lines: one JSON value per line, UTF-8, numbers as written.
+**fixture.files** · MUST · unobservable — The golden logs, their states and the pure-function vectors are files under `packages/protocol/src/conformance/`, JSON Lines: one JSON value per line, UTF-8, numbers as written.
 
 <a id="fixture.event-whole"></a>
-**fixture.event-whole** · MUST · unchecked — An event in the fixture files is a whole event as a log holds it.
+**fixture.event-whole** · MUST · rows — An event in the fixture files is a whole event as a log holds it.
 
 <a id="fixture.logs"></a>
-**fixture.logs** · MUST · ts — An implementation checks each line of a golden log and of its states:
+**fixture.logs** · MUST · rows — An implementation checks each line of a golden log and of its states:
 
 | file                 | a line             | what an implementation checks                                   |
 | -------------------- | ------------------ | --------------------------------------------------------------- |
 | `golden/<log>.jsonl` | an event, in order | each parses and is a legal transition from the events before it |
 | `states/<log>.jsonl` | `{ seq, state }`   | its fold of `golden/<log>.jsonl` through `seq` equals `state`   |
 
-<a id="fixture.golden.blob-one-run"></a>
-**fixture.golden.blob-one-run** · MUST · ts — Across the golden logs no blob name appears in two runs (`blob-name-one-run`, [blob.one-run](node.md#blob.one-run)).
+<a id="fixture.scheme"></a>
+**fixture.scheme** · MUST · rows — The conformance scheme is `fnv1a64`: an event's link is `fnv1a64-` and the FNV-1a 64-bit hash, 16 lowercase hex digits, of its `chainContent` as UTF-8 JSON, every object's keys in code unit order.
 
-<a id="fixture.golden.erased-run"></a>
-**fixture.golden.erased-run** · MUST · ts — `erased-run` ends in the node's `values.erased`.
+Why: It proves nothing against anyone who means to forge a log.
 
-<a id="fixture.golden.handoff"></a>
-**fixture.golden.handoff** · MUST · ts — `handoff-resalted` and `handoff-resalted-child` are a parent and its child, each naming its own copy of what passed between them.
+<a id="fixture.scheme.genesis"></a>
+**fixture.scheme.genesis** · MUST · rows — Under the conformance scheme a run's first `prev` is `fnv1a64-0000000000000000`.
 
-<a id="fixture.golden.fork"></a>
-**fixture.golden.fork** · MUST · ts — `fork-resealed` is a fork whose copied `run.started` keeps its id and time and names its own copy of the blob.
+<a id="fixture.scheme.unsigned"></a>
+**fixture.scheme.unsigned** · MUST · rows — The conformance scheme signs nothing: its `seal` drops a `proof` it is given, and its `verify` refuses an event that carries one.
 
-<a id="fixture.golden.sealed"></a>
-**fixture.golden.sealed** · MUST · rows — `erased-run`, `handoff-resalted`, `handoff-resalted-child` and `fork-resealed` are sealed by the conformance stub scheme (`stubIntegrity`) and verify.
+<a id="fixture.modules"></a>
+**fixture.modules** · MUST · rows — A row or a scenario that names a module means the one `modules/registry.json` gives that name: its version, its shapes as JSON Schema, and its reducer as one of three named states, `default`, `versions` and `traps`, which `schemas/modules-registry.schema.json` describes.
 
-<a id="fixture.golden.replayed"></a>
-**fixture.golden.replayed** · MUST · rows — `handoff-resalted` replayed under the fork's run id does not verify.
+Example `modules/schemas.jsonl#the-versions-it-reads`:
 
-Why: a chain covers `runId` ([integrity.covers.run-id](../common/integrity.md#integrity.covers.run-id)).
+```json
+{
+  "given": { "module": "ledger-versions" },
+  "answer": {
+    "name": "ledger",
+    "version": 2,
+    "reads": [1],
+    "events": {
+      "charged": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "cents": { "type": "number" },
+          "chargeId": { "type": "string" }
+        },
+        "required": { "$set": ["cents", "chargeId"] }
+      }
+    },
+    "ops": {},
+    "inputs": {}
+  }
+}
+```
+
+Why: A module's reducer is code, and a row is data.
 
 <a id="fixture.vector"></a>
-**fixture.vector** · MUST · types
+**fixture.vector** · MUST · unobservable
 
 Type: [`Vector`](../../EXPORTS.md)
 
 <a id="fixture.vector.judged"></a>
-**fixture.vector.judged** · MUST · unchecked — Called with `given`, the function answers `answer`, compared as JSON values, or refuses with `code`.
+**fixture.vector.judged** · MUST · unobservable — Called with `given`, the function answers `answer`, compared as JSON values, or refuses with `code`.
 
 <a id="fixture.vector.rule"></a>
-**fixture.vector.rule** · MUST · unchecked — `rule` names what the row pins.
+**fixture.vector.rule** · MUST · unobservable — `rule` names what the row pins.
 
 <a id="fixture.vector.no-message"></a>
-**fixture.vector.no-message** · MUST · ts — No row carries a message.
+**fixture.vector.no-message** · MUST · unobservable — No row carries a message.
 
 Why: the code is protocol, the sentence each implementation's own.
 
 <a id="fixture.vector.files"></a>
-**fixture.vector.files** · MUST · unchecked — Each vector file has its function, its `given` and its `answer`:
+**fixture.vector.files** · MUST · unobservable — Each vector file has its function, its `given` and its `answer`:
 
 | file                         | function                                                            | given                                                                                                                                                                                                | answer                                                                                                                                                       |
 | ---------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -97,7 +119,7 @@ Why: the code is protocol, the sentence each implementation's own.
 | `codec/cbor-encoded.jsonl`   | `cborCodec.encode`, a node's one profile                            | a value of the model                                                                                                                                                                                 | `{ hex }`, exactly the bytes encoded                                                                                                                         |
 
 <a id="fixture.parse.rule"></a>
-**fixture.parse.rule** · MUST · unchecked — A parse row's `rule` is the id of the rule it pins, or, where it pins no one rule, a label:
+**fixture.parse.rule** · MUST · unobservable — A parse row's `rule` is the id of the rule it pins, or, where it pins no one rule, a label:
 
 | `rule`      | what the row pins                                                                                  |
 | ----------- | -------------------------------------------------------------------------------------------------- |
@@ -142,56 +164,26 @@ Example `parse/refused.jsonl#a-run-started-whose-actor-executorid-is`:
 ```
 
 <a id="fixture.read.lines"></a>
-**fixture.read.lines** · MUST · unchecked — A Rust or Go implementation reads each file line by line, a row into a JSON value first.
+**fixture.read.lines** · MUST · unobservable — A Rust or Go implementation reads each file line by line, a row into a JSON value first.
 
 <a id="fixture.read.transition-prefix"></a>
-**fixture.read.transition-prefix** · MUST · ts — For a transition row an implementation folds the prefix through its own validator first.
+**fixture.read.transition-prefix** · MUST · unobservable — For a transition row an implementation folds the prefix through its own validator first.
 
 <a id="fixture.read.rule-branch"></a>
-**fixture.read.rule-branch** · MUST · ts — The rule id says which branch a mismatch is in.
-
-<a id="fixture.schema.id-ref"></a>
-**fixture.schema.id-ref** · MUST · ts — Each id type's def (`RunId`, `EventId`, and the rest) is a `$ref` to the def `Id`.
-
-<a id="fixture.schema.one-member"></a>
-**fixture.schema.one-member** · MUST · ts — No event is a member of both unions of `Event` or of `NewEvent`.
-
-<a id="fixture.schema.kernel"></a>
-**fixture.schema.kernel** · MUST · ts — `<union>.kernel` has a member per kernel kind, each with a constant `kind`.
-
-Why: so a generator makes an enum tagged by `kind`.
-
-<a id="fixture.schema.module"></a>
-**fixture.schema.module** · MUST · ts — `<union>.module` has the four module wrappers, each told apart by its kind's `pattern` beside `not: { pattern }`.
-
-<a id="fixture.schema.integer-const"></a>
-**fixture.schema.integer-const** · MUST · ts — Every integer constant says `type: "integer"`.
-
-Why: so `v` is no float.
-
-<a id="fixture.schema.type-names"></a>
-**fixture.schema.type-names** · MUST · ts — A def's name, its dots dropped and each part capitalized, is a type name no other def has: `Data.run.started` is `DataRunStarted`.
+**fixture.read.rule-branch** · MUST · unobservable — The rule id says which branch a mismatch is in.
 
 ## scenario
 
-<a id="scenario.files"></a>
-**scenario.files** · MUST · types — What an executor does is pinned by scenarios, one JSON file per rule in `packages/protocol/src/conformance/scenarios/`, named for its `id`, and exported as `executorScenarios`.
-
-Type: [`executorScenarios`](../../EXPORTS.md)
-
 <a id="scenario.no-wall-time"></a>
-**scenario.no-wall-time** · MUST · unchecked — Nothing in a scenario moves by wall time: the world moves only when the executor rests.
+**scenario.no-wall-time** · MUST · unobservable — Nothing in a scenario moves by wall time: the world moves only when the executor rests.
 
 Why: so the log it expects is exact.
 
 <a id="scenario.runner.own"></a>
 **scenario.runner.own** · MAY · unchecked — An implementation in another language writes its own runner from this section alone.
 
-<a id="scenario.listed"></a>
-**scenario.listed** · MUST · unchecked — `bun run spec show` lists the scenarios citing a rule.
-
 <a id="scenario.fields"></a>
-**scenario.fields** · MUST · unchecked — A `Scenario` holds:
+**scenario.fields** · MUST · rows — A `Scenario` holds:
 
 | field              | what it holds                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -200,20 +192,22 @@ Why: so the log it expects is exact.
 | `clock`            | an `IsoTime`: every executor's clock answers it, always                                                                                                                                                                                                                                                                                                                           |
 | `leaseTtlMs?`      | the `leaseTtlMs` each executor is given; 60000 when absent                                                                                                                                                                                                                                                                                                                        |
 | `log`              | the events the run starts with, as entries ([scenario.entry](#scenario.entry)), appended before any step. Empty: a run with no log                                                                                                                                                                                                                                                |
-| `director`         | `{ ref, hash, decisions }`: one director, its `decisions` taken one per `decide` call, in order, whichever executor calls                                                                                                                                                                                                                                                         |
-| `executors`        | name to `{ resolves?, hash?, failUnresolved?, ports? }`: the executors the steps name ([scenario.executor.made](#scenario.executor.made))                                                                                                                                                                                                                                         |
+| `director`         | `{ ref, hash, decisions, modules? }`: one director, its `decisions` taken one per `decide` call, in order, whichever executor calls, carrying the `modules` named as `modules/schemas.jsonl` names them                                                                                                                                                                           |
+| `blobs?`           | the run's blobs: the hex of each stored form, its salt first, by name. Absent: no executor is given a blob store                                                                                                                                                                                                                                                                  |
+| `executors`        | name to `{ resolves?, hash?, failUnresolved?, ports?, adapters?, previous? }`: the executors the steps name ([scenario.executor.made](#scenario.executor.made))                                                                                                                                                                                                                   |
 | `calls?`           | intent id to how each call of it is answered ([scenario.call.answer](#scenario.call.answer)), or a list, the n-th call answered by the n-th                                                                                                                                                                                                                                       |
 | `steps`            | what happens, in order ([scenario.step.run](#scenario.step.run))                                                                                                                                                                                                                                                                                                                  |
 | `expect.log`       | the events appended after `log`, as entries; always compared                                                                                                                                                                                                                                                                                                                      |
 | `expect.calls?`    | every driven port call, a set written in the log order of the intents ([scenario.calls.set](#scenario.calls.set)): `{ executor, port, op, intentId, input, context, aborted }`, each entry naming the fields it is compared on. `input` is what the port received, `context` its `PortContext`, `aborted` whether its signal was aborted before it answered. Absent: not compared |
 | `expect.releases?` | every `lease.release`, in order: `{ executor, unfinished }`. Absent: not compared                                                                                                                                                                                                                                                                                                 |
 | `expect.inbox?`    | the input ids still queued at the end, in order. Absent: not compared                                                                                                                                                                                                                                                                                                             |
+| `expect.order?`    | a pattern over what the executors did at their ports ([scenario.order](#scenario.order)). Absent: not compared                                                                                                                                                                                                                                                                    |
 
 <a id="scenario.entry"></a>
-**scenario.entry** · MUST · rows — An entry is `{ seq, at?, kind, actor, cause?, data }`: `actor` is the envelope's, `cause` the seq of the event `causationId` names, and `at`, given in a starting entry only, its event's time.
+**scenario.entry** · MUST · rows — An entry is `{ seq, at?, v?, kind, actor, cause?, data, blobs? }`: `actor` and `blobs` are the envelope's, `cause` the seq of the event `causationId` names; `at` and `v`, given in a starting entry only, are its event's.
 
 <a id="scenario.entry.envelope"></a>
-**scenario.entry.envelope** · MUST · rows — The rest of an entry's envelope is filled by rule: `v` is 1, `runId` is `run-1`, `at` is the entry's `at` when it gives one, else `clock`.
+**scenario.entry.envelope** · MUST · rows — The rest of an entry's envelope is filled by rule: `v` is 1 unless a starting entry gives the format it is read back in, `runId` is `run-1`, `at` is the entry's `at` when it gives one, else `clock`.
 
 <a id="scenario.entry.start-id"></a>
 **scenario.entry.start-id** · MUST · rows — A starting event's `id` is `e<seq>` and its `causationId`, given `cause`, is `e<cause>`.
@@ -228,7 +222,7 @@ Why: so the log it expects is exact.
 **scenario.start.legal** · MUST · rows — Each entry of the starting log, made an event with its `seq`, must parse (`parseEvent`) and be a legal transition (`validateTransition`) from the state the entries before it fold to, from the empty state.
 
 <a id="scenario.start.broken"></a>
-**scenario.start.broken** · MUST · ts — A starting entry that does not parse or is no legal transition is a broken scenario, not a failing executor.
+**scenario.start.broken** · MUST · rows — A starting entry that does not parse or is no legal transition is a broken scenario, not a failing executor.
 
 <a id="scenario.start.append"></a>
 **scenario.start.append** · MUST · rows — Then each entry is appended alone, in order, to the log store: `{ runId: "run-1", expectedSeq: seq − 1, lease: actor.lease, events: [event] }`, each under its own entry's lease.
@@ -237,7 +231,7 @@ Why: so the log it expects is exact.
 **scenario.start.holders** · MAY · rows — A starting log may hold several holders' events.
 
 <a id="scenario.start.refused"></a>
-**scenario.start.refused** · MUST · ts — An append of the starting log refused is a broken scenario.
+**scenario.start.refused** · MUST · rows — An append of the starting log refused is a broken scenario.
 
 <a id="scenario.executor.made"></a>
 **scenario.executor.made** · MUST · rows — An executor is made the first time a step names it, by the factory under test.
@@ -252,13 +246,13 @@ Why: so the log it expects is exact.
 **scenario.executor.driven** · MUST · rows — The driven ports are `ports` when given, otherwise every port of `PORT_OPS` (`inference`, `tools`, `messaging`, `access`, `secrets`, `isolation`), each with every op of `PORT_OPS`, scripted ([scenario.call.answer](#scenario.call.answer)).
 
 <a id="scenario.executor.no-adapters"></a>
-**scenario.executor.no-adapters** · MUST · ts — An executor is made with no `blobs`, `crypto` or module adapter.
+**scenario.executor.no-adapters** · MUST · rows — An executor is made with a `blobs` store only when the scenario gives `blobs`, with an adapter only for the modules its `adapters` name, and with no `crypto`.
 
 <a id="scenario.executor.directors"></a>
 **scenario.executor.directors** · MUST · rows — `directors(ref, hash?)` answers the scenario's director when `ref` is `director.ref` and `resolves` is not `false`, whatever the hash asked for; otherwise `undefined`.
 
 <a id="scenario.executor.director-hash"></a>
-**scenario.executor.director-hash** · MUST · rows — The director carries the executor's `hash`, or `director.hash` when it has none, and no `modules`, `tools` or `directors`.
+**scenario.executor.director-hash** · MUST · rows — The director carries the executor's `hash`, or `director.hash` when it has none, with the scenario's `modules` and no `tools` or `directors`; asked for a hash the executor's `previous` lists, it carries that hash.
 
 <a id="scenario.executor.fail-unresolved"></a>
 **scenario.executor.fail-unresolved** · MUST · rows — `failUnresolved`: with `failUnresolved: true`, a function answering `true` for every ref; otherwise none.
@@ -267,7 +261,7 @@ Why: so the log it expects is exact.
 **scenario.executor.clock** · MUST · rows — An executor's `clock` answers `clock`.
 
 <a id="scenario.executor.ids"></a>
-**scenario.executor.ids** · MUST · ts — An executor's `ids`: the n-th call answers `<name>-<n>`, counting from 1 for each executor.
+**scenario.executor.ids** · MUST · rows — An executor's `ids`: the n-th call answers `<name>-<n>`, counting from 1 for each executor.
 
 <a id="scenario.executor.ids.unused"></a>
 **scenario.executor.ids.unused** · MUST · rows — No scenario depends on the ids an executor mints: every intent id a scenario names is the director's, or a sidecar stop's, `stop-<fnv1a64(sidecarId)>`.
@@ -282,25 +276,25 @@ Why: so the log it expects is exact.
 **scenario.decision.shared** · MUST · rows — Every executor's director shares one `decide`, which takes the next decision on each call.
 
 <a id="scenario.decision.patterns"></a>
-**scenario.decision.patterns** · MUST · unchecked — `cause` and `state` are patterns over the `Cause` and the `RunState` `decide` is given, as JSON, matched partially ([scenario.compare.partial](#scenario.compare.partial)).
+**scenario.decision.patterns** · MUST · rows — `cause` and `state` are patterns over the `Cause` and the `RunState` `decide` is given, as JSON, matched partially ([scenario.compare.partial](#scenario.compare.partial)).
 
 <a id="scenario.decision.commands"></a>
-**scenario.decision.commands** · MUST · unchecked — `commands` is what `decide` returns, `Command`s as JSON, and `[]` when absent.
+**scenario.decision.commands** · MUST · rows — `commands` is what `decide` returns, `Command`s as JSON, and `[]` when absent.
 
 <a id="scenario.decision.throws"></a>
 **scenario.decision.throws** · MUST · rows — `throws` is the message of an `Error` `decide` throws once the patterns are checked.
 
 <a id="scenario.decision.mismatch"></a>
-**scenario.decision.mismatch** · MUST · ts — A cause or state that does not match records a problem and `decide` still returns the decision's commands.
+**scenario.decision.mismatch** · MUST · rows — A cause or state that does not match records a problem and `decide` still returns the decision's commands.
 
 <a id="scenario.decision.past-last"></a>
-**scenario.decision.past-last** · MUST · ts — A `decide` call past the last decision records a problem and returns `[]`.
+**scenario.decision.past-last** · MUST · rows — A `decide` call past the last decision records a problem and returns `[]`.
 
 <a id="scenario.decision.never-taken"></a>
-**scenario.decision.never-taken** · MUST · ts — A decision never taken by the end is a problem.
+**scenario.decision.never-taken** · MUST · rows — A decision never taken by the end is a problem.
 
 <a id="scenario.call.answer"></a>
-**scenario.call.answer** · MUST · rows — A call is answered by `{ answer }`, a `PortResult`, at the next rest.
+**scenario.call.answer** · MUST · rows — A call is answered by `{ answer }`, a `PortResult`, at the next rest, each `{ "$bytes": hex, mediaType }` in it bytes the op hands over and each `{ "$repeat": [text, n] }` that text `n` times.
 
 <a id="scenario.call.held"></a>
 **scenario.call.held** · MUST · rows — A call is answered by `{ answer, held: true }` only at the step that answers it.
@@ -321,13 +315,13 @@ Why: so the log it expects is exact.
 **scenario.call.aborted** · MUST · rows — Whatever its script, a call whose signal is aborted before it answers answers `{ ok: false, error: { code: "aborted", message: "aborted" } }` at once, as every driven op must (`driven-op-aborted`), and is recorded `aborted: true`.
 
 <a id="scenario.call.unscripted"></a>
-**scenario.call.unscripted** · MUST · ts — A call of an intent `calls` does not name, or past the last answer its list holds, records a problem and never answers but aborted.
+**scenario.call.unscripted** · MUST · rows — A call of an intent `calls` does not name, or past the last answer its list holds, records a problem and never answers but aborted.
 
 <a id="scenario.call.record"></a>
 **scenario.call.record** · MUST · rows — The call's record is taken when it is made: `intentId` from its `PortContext`, `input` and `context` as JSON.
 
 <a id="scenario.lease.runners"></a>
-**scenario.lease.runners** · MUST · ts — The lease is the runner's, not the fixture's, one for the run.
+**scenario.lease.runners** · MUST · rows — The lease is the runner's, not the fixture's, one for the run.
 
 <a id="scenario.lease.first"></a>
 **scenario.lease.first** · MUST · rows — The runner's lease's first lease is one more than the greatest `lease` in `log` (1 for a run with no log); each acquire that succeeds hands out the next, with `expiresAt` the clock plus `ttlMs`.
@@ -342,10 +336,10 @@ Why: so the log it expects is exact.
 **scenario.lease.release** · MUST · rows — `release` is recorded `{ executor, unfinished }`, `executor` the `executorId` whose acquire was handed that lease and `unfinished` as given (`false` when absent), whether or not the lease still holds; the holder's lease frees it.
 
 <a id="scenario.lease.abandoned"></a>
-**scenario.lease.abandoned** · MUST · ts — `abandoned` lists nothing; `holder` answers the holder, if any.
+**scenario.lease.abandoned** · MUST · rows — `abandoned` lists nothing; `holder` answers the holder, if any.
 
 <a id="scenario.lease.at-once"></a>
-**scenario.lease.at-once** · MUST · unchecked — Lease calls answer at once and are never in flight.
+**scenario.lease.at-once** · MUST · rows — Lease calls answer at once and are never in flight.
 
 <a id="scenario.step.run"></a>
 **scenario.step.run** · MUST · rows — `{ run, result }`: `run("run-1")` on that executor, not awaited; what it returns must be `result` (`{ status, head, refusal? }`), or `"rejects"` when the call fails rather than returning (a `run` after `stop()`).
@@ -365,22 +359,24 @@ Why: so the log it expects is exact.
 <a id="scenario.step.fault"></a>
 **scenario.step.fault** · MUST · rows — `{ fault: { "<port>.<op>": mode } }`: from then on that op of the executors' log store, inbox or lease answers by its mode; a faulted call never reaches the world, so it records nothing, a release included, and is never in flight at a rest:
 
-| key       | when      | answer                                          |
-| --------- | --------- | ----------------------------------------------- |
-| `answers` | `answers` | as it always does                               |
-| `rejects` | `rejects` | rejects, as a service out of reach does         |
-| `hangs`   | `hangs`   | waits until its signal is aborted, then rejects |
+| key       | when                         | answer                                               |
+| --------- | ---------------------------- | ---------------------------------------------------- |
+| `answers` | `answers`                    | as it always does                                    |
+| `rejects` | `rejects`                    | rejects, as a service out of reach does              |
+| `hangs`   | `hangs`                      | waits until its signal is aborted, then rejects      |
+| `owed`    | `owed`, of `logStore.append` | as it always does, an append taken with `owed: true` |
+| `result`  | `{ result }`                 | answers that result, the store never asked           |
 
 <a id="scenario.step.await"></a>
 **scenario.step.await** · MUST · rows — `{ await }`: waits for that executor's last `run` to return.
 
 <a id="scenario.step.await.bounded"></a>
-**scenario.step.await.bounded** · MUST · unchecked — A runner bounds the wait of `{ await }`.
+**scenario.step.await.bounded** · MUST · rows — A runner bounds the wait of `{ await }`.
 
 Why: the run waits on something the world will never do.
 
 <a id="scenario.step.wait"></a>
-**scenario.step.wait** · MUST · rows — `{ wait }`: waits that many milliseconds of real time, so the executor's own timers (its renewals) run meanwhile.
+**scenario.step.wait** · MUST · rows — `{ wait }`: that many milliseconds pass for the executors' own timers (their renewals), and what they start runs meanwhile. A runner whose timers it controls may move them on at once; one that does not waits in real time.
 
 <a id="scenario.step.stop"></a>
 **scenario.step.stop** · MUST · rows — `{ stop }`: that executor's `stop()`, awaited, its wait bounded as `{ await }`'s is.
@@ -392,10 +388,10 @@ Why: the run waits on something the world will never do.
 **scenario.rest.blocked** · MUST · rows — The executors rest when every one of them is blocked on the world.
 
 <a id="scenario.rest.store-calls"></a>
-**scenario.rest.store-calls** · MUST · unchecked — At rest no executor has a log store or inbox call in flight, but a `pull` with `waitMs` waiting on an empty inbox, which waits on the world.
+**scenario.rest.store-calls** · MUST · rows — At rest no executor has a log store or inbox call in flight, but a `pull` with `waitMs` waiting on an empty inbox, which waits on the world.
 
 <a id="scenario.rest.waiting"></a>
-**scenario.rest.waiting** · MUST · unchecked — At rest no executor is doing anything but waiting on a held or hanging call, such a pull, or nothing (its `run` returned).
+**scenario.rest.waiting** · MUST · rows — At rest no executor is doing anything but waiting on a held or hanging call, such a pull, or nothing (its `run` returned).
 
 <a id="scenario.rest.own-timers"></a>
 **scenario.rest.own-timers** · MUST · rows — An executor's own timers are not the world: a rest does not wait for a renewal at half the TTL or a pull's retry, and a scenario that needs a renewal sets a short `leaseTtlMs` and awaits the run (`renewal-refused`).
@@ -404,13 +400,13 @@ Why: the run waits on something the world will never do.
 **scenario.rest.detect** · MAY · unchecked — A runner detects rest however its language allows.
 
 <a id="scenario.end.stop"></a>
-**scenario.end.stop** · MUST · ts — Once the steps are done, or a step fails, the runner calls every executor's `stop()` and waits for all of them, so every `run` has returned or rejected (the results, one per `run` step, in step order).
+**scenario.end.stop** · MUST · rows — Once the steps are done, or a step fails, the runner calls every executor's `stop()` and waits for all of them, so every `run` has returned or rejected (the results, one per `run` step, in step order).
 
 <a id="scenario.end.read"></a>
 **scenario.end.read** · MUST · rows — Only once every executor has stopped does the runner read the log and pull what is still queued: a `pull` of at most 1000 with no `waitMs`, its inputs' ids in order.
 
 <a id="scenario.compare.problems"></a>
-**scenario.compare.problems** · MUST · ts — The scenario fails when a problem was recorded.
+**scenario.compare.problems** · MUST · rows — The scenario fails when a problem was recorded.
 
 <a id="scenario.calls.set"></a>
 **scenario.calls.set** · MUST · rows — `expect.calls` is the set of driven calls, written in the log order of their intents; the order in which an executor starts them is not compared.
@@ -418,22 +414,22 @@ Why: the run waits on something the world will never do.
 Why: the step order of an executor binds no other executor (`panel-executor-order`): a threaded executor may start one batch's calls in any order.
 
 <a id="scenario.call.unlogged"></a>
-**scenario.call.unlogged** · MUST · ts — A driven call whose intent's append the log store has not answered ok records a problem.
+**scenario.call.unlogged** · MUST · rows — A driven call whose intent's append the log store has not answered ok records a problem.
 
 <a id="scenario.call.unfenced"></a>
-**scenario.call.unfenced** · MUST · ts — A non-empty append, or a driven call, under a lease the log store has not yet taken an append under (its fence) records a problem.
+**scenario.call.unfenced** · MUST · rows — A non-empty append, or a driven call, under a lease the log store has not yet taken an append under (its fence) records a problem.
 
 <a id="scenario.decision.stored-cause"></a>
-**scenario.decision.stored-cause** · MUST · ts — A `decide` whose cause is an event the log already holds records a problem, but the `started` cause, whose event a node appended alone.
+**scenario.decision.stored-cause** · MUST · rows — A `decide` whose cause is an event the log already holds records a problem, but the `started` cause, whose event a node appended alone.
 
 <a id="scenario.ack.unstored"></a>
-**scenario.ack.unstored** · MUST · ts — An `inbox.ack` of an input the log does not yet record, as itself or `input.refused`, records a problem, but an input that leaves no record (`isUnrecorded` of the log as the store holds it).
+**scenario.ack.unstored** · MUST · rows — An `inbox.ack` of an input the log does not yet record, as itself or `input.refused`, records a problem, but an input that leaves no record (`isUnrecorded` of the log as the store holds it).
 
 <a id="scenario.director.hash"></a>
 **scenario.director.hash** · MUST · rows — A `directors(ref, hash)` call whose `hash` is not the one the run is under in the log as the store holds it (`directorHash`, else `startHash`, else none) records a problem.
 
 <a id="scenario.row"></a>
-**scenario.row** · MUST · ts — A scenario runs as a row of subject `executor.scenario`: the testee, an executor given a scripted world, is given the scenario without `id`, `rule`, `rules` and `expect`, each `run` step without its `result`, and answers:
+**scenario.row** · MUST · rows — A scenario runs as a row of subject `executor.scenario`: the testee, an executor given a scripted world, is given the scenario without `id`, `rule`, `rules` and `expect`, each `run` step without its `result`, and answers:
 
 | key        | field      | what it holds                                                                                     |
 | ---------- | ---------- | ------------------------------------------------------------------------------------------------- |
@@ -442,13 +438,29 @@ Why: the step order of an executor binds no other executor (`panel-executor-orde
 | `calls`    | `calls`    | every call record ([scenario.call.record](#scenario.call.record)), in the log order of its intent |
 | `releases` | `releases` | every release                                                                                     |
 | `inbox`    | `inbox`    | the ids still queued                                                                              |
+| `order`    | `order`    | what the executors did at their ports, in order ([scenario.order](#scenario.order))               |
 | `problems` | `problems` | the problems its world recorded                                                                   |
 
+<a id="scenario.order"></a>
+**scenario.order** · MUST · rows — `expect.order` is a pattern over what the executors did at their ports, one entry each as the world saw it, naming only what a rule fixes:
+
+| key       | when                                    | answer                                                       |
+| --------- | --------------------------------------- | ------------------------------------------------------------ |
+| `acquire` | an `acquire` that was granted           | `acquire`                                                    |
+| `fence`   | an append of no events answered ok      | `fence`                                                      |
+| `log`     | an append of events answered ok         | `log <seq>`, or `log <first>-<last>` for a batch             |
+| `call`    | a driven call made, aborted or answered | `call <intentId>`, `abort <intentId>` or `answer <intentId>` |
+| `put`     | a blob put answered                     | `put`                                                        |
+| `ack`     | an input acked                          | `ack <inputId>`                                              |
+| `release` | a `release` asked                       | `release`                                                    |
+
+Why: one executor's step order binds no other.
+
 <a id="scenario.row.compare"></a>
-**scenario.row.compare** · MUST · ts — The runner fails a scenario row when `problems` is not empty, `results` or `log` differ, `releases` or `inbox` differ when expected, or `calls` does not match `{ "$set": expect.calls }`, each field an entry names `$exact`, under the matching rule.
+**scenario.row.compare** · MUST · rows — The runner fails a scenario row when `problems` is not empty, `results` or `log` differ, `releases`, `inbox` or `order` differ when expected, or `calls` does not match `{ "$set": expect.calls }`, each field an entry names `$exact`, under the matching rule.
 
 <a id="scenario.compare.envelope"></a>
-**scenario.compare.envelope** · MUST · ts — The scenario fails when an appended event's `v` is not 1, its `runId` not `run-1`, its `at` not `clock`, its `causationId` names no event of the log, or two events of the log share an `id`.
+**scenario.compare.envelope** · MUST · rows — The scenario fails when an appended event's `v` is not 1, its `runId` not `run-1`, its `at` not `clock`, its `causationId` names no event of the log, or two events of the log share an `id`.
 
 <a id="scenario.compare.lists"></a>
 **scenario.compare.lists** · MUST · rows — The scenario fails when the results are not the steps' `result`s, the appended entries not `expect.log`, the releases not `expect.releases`, or the queued ids not `expect.inbox`.
@@ -460,13 +472,13 @@ Why: the step order of an executor binds no other executor (`panel-executor-orde
 **scenario.compare.calls** · MUST · rows — The scenario fails when the calls are not the set `expect.calls`: as many, each entry matched by a call of its own, compared exactly on the fields the entry names, the rest of the record ignored.
 
 <a id="scenario.compare.absent-key"></a>
-**scenario.compare.absent-key** · MUST · ts — A key whose value is absent is a key not there, on either side.
+**scenario.compare.absent-key** · MUST · rows — A key whose value is absent is a key not there, on either side.
 
 <a id="scenario.compare.text"></a>
 **scenario.compare.text** · MUST · rows — Within an exact comparison a matcher stands in for a value where the spec leaves the wording to the implementation: `{ "$text": [parts] }` is any string holding each part, so `{ "$text": [] }` is any string.
 
 <a id="scenario.compare.fixed-messages"></a>
-**scenario.compare.fixed-messages** · MUST · unchecked — Messages a section fixes word for word are written out.
+**scenario.compare.fixed-messages** · MUST · unobservable — Messages a section fixes word for word are written out.
 
 <a id="scenario.compare.partial"></a>
 **scenario.compare.partial** · MUST · rows — A `cause` or `state` pattern is partial: every key it names must hold, at any depth, and the actual value may have more; an array in it holds item for item, its length the same, each item partial.
@@ -483,21 +495,21 @@ Why: the step order of an executor binds no other executor (`panel-executor-orde
 ## conformance
 
 <a id="conformance.transition.result"></a>
-**conformance.transition.result** · MUST · types
+**conformance.transition.result** · MUST · rows
 
 Type: [`validateTransition`](../../EXPORTS.md), [`TransitionResult`](../../EXPORTS.md)
 
+Example `transitions/accepted.jsonl#`:
+
+```json
+{}
+```
+
 <a id="conformance.transition.first-broken"></a>
-**conformance.transition.first-broken** · MUST · ts — `validateTransition` checks the rules of the table below in order and refuses an event with the first it breaks: `rule` its id, `code` its code.
+**conformance.transition.first-broken** · MUST · rows — `validateTransition` checks the rules of the table below in order and refuses an event with the first it breaks: `rule` its id, `code` its code.
 
 <a id="conformance.transition.lenient"></a>
-**conformance.transition.lenient** · MUST · ts — The projections themselves stay lenient, so any log can be read.
-
-<a id="conformance.transition.refused-rows"></a>
-**conformance.transition.refused-rows** · MUST · ts — Each rule has a refused case in `transitions/refused.jsonl` but `known-kind`, whose events do not parse and are refused in `parse/refused.jsonl`.
-
-<a id="conformance.transition.table-generated"></a>
-**conformance.transition.table-generated** · MUST · unchecked — The table is written from the validator's own registry (`bun run conformance`).
+**conformance.transition.lenient** · MUST · rows — The projections themselves stay lenient, so any log can be read.
 
 <a id="conformance.match.operators"></a>
 **conformance.match.operators** · MUST · rows — A runner matches an answer by the operators the manifest's `operators` version names, each as `match/operators.jsonl` holds it (`$all` every operand, `$not` none, `$contains` some item, and the rest), and refuses a row using another rather than pass it.

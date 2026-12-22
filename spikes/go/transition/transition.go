@@ -1,5 +1,5 @@
 // Package transition decides whether an event may follow a run's state
-//. It reads only the log.
+// . It reads only the log.
 package transition
 
 import (
@@ -119,7 +119,7 @@ func ports(s *state.Run, e event.Event, k event.KindOf) error {
 	case event.InputRefusedData:
 		// A refusal records an input the run did not take; it spends no id.
 	case event.Input:
-		return input(s, e.Kind, d, k)
+		return input(s, d)
 	}
 	return nil
 }

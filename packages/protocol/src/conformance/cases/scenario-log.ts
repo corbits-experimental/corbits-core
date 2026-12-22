@@ -13,8 +13,10 @@ import {
   type RunState,
 } from "../../index.ts";
 import type { Scenario, ScenarioEvent } from "../scenarios.ts";
+import { MODULES, type Held } from "../subjects-modules.ts";
 import type { Ledger } from "./scenario-ledger.ts";
-import { json, matches } from "./scenario-world.ts";
+import { withPending } from "./scenario-blobs.ts";
+import { json, matches, type World } from "./scenario-world.ts";
 
 // How a scenario's entries become events and back, its director, and how
 // what an executor did is compared.
@@ -34,6 +36,7 @@ export function eventOf(entry: ScenarioEvent, at: string): NewEvent {
     ...(entry.cause === undefined
       ? {}
       : { causationId: `e${String(entry.cause)}` }),
+    ...(entry.blobs === undefined ? {} : { blobs: entry.blobs }),
   } as NewEvent;
 }
 
@@ -45,16 +48,17 @@ export function entryOf(
   clock: string,
   problems: string[],
 ): ScenarioEvent {
-  const { v, runId, at, causationId, seq, kind, actor, data } = event;
-  const where = `seq ${String(seq)}`;
-  if (v !== FORMAT) problems.push(`${where}: v ${String(v)}`);
-  if (runId !== RUN_ID) problems.push(`${where}: run ${runId}`);
-  if (at !== clock) problems.push(`${where}: at ${at}, not the clock's`);
+  const { v, runId, at, causationId, seq, kind, actor, data, blobs } = event;
+  const broken = (what: string): string =>
+    `seq ${String(seq)}: ${what} [scenario.compare.envelope]`;
+  if (v !== FORMAT) problems.push(broken(`v ${String(v)}`));
+  if (runId !== RUN_ID) problems.push(broken(`run ${runId}`));
+  if (at !== clock) problems.push(broken(`at ${at}, not the clock's`));
   const cause = causationId === undefined ? undefined : seqOf.get(causationId);
   if (causationId !== undefined && cause === undefined) {
-    problems.push(`${where}: causationId ${causationId} names no event`);
+    problems.push(broken(`causationId ${causationId} names no event`));
   }
-  return json({ seq, kind, actor, cause, data }) as ScenarioEvent;
+  return json({ seq, kind, actor, cause, data, blobs }) as ScenarioEvent;
 }
 
 // The fixture's stores as the world serves them: each append checked and,
@@ -94,9 +98,15 @@ export function checkStart(scenario: Pick<Scenario, "log" | "clock">): void {
     const where = `start seq ${String(entry.seq)}`;
     const event = { ...eventOf(entry, scenario.clock), seq: entry.seq };
     const parsed = parseEvent(event);
-    if (!parsed.ok) throw new Error(`${where}: ${parsed.issues.join("; ")}`);
+    if (!parsed.ok)
+      throw new Error(
+        `${where}: ${parsed.issues.join("; ")} [scenario.start.broken]`,
+      );
     const legal = validateTransition(state, parsed.value);
-    if (!legal.ok) throw new Error(`${where}: ${legal.error.message}`);
+    if (!legal.ok)
+      throw new Error(
+        `${where}: ${legal.error.message} [scenario.start.broken]`,
+      );
     return reduce(state, parsed.value);
   }, init());
 }
@@ -116,36 +126,65 @@ export function scriptedDirector(
     const which = `decide ${String(taken)}`;
     ledger.deciding(cause, which);
     if (decision === undefined) {
-      problems.push(`${which} is not scripted: ${JSON.stringify(seen.cause)}`);
+      problems.push(
+        `${which} is not scripted: ${JSON.stringify(seen.cause)} [scenario.decision.past-last]`,
+      );
       return [];
     }
     if (!matches(seen.cause, decision.cause, true)) {
-      problems.push(`${which}: cause ${JSON.stringify(seen.cause)}`);
+      problems.push(
+        `${which}: cause ${JSON.stringify(seen.cause)} [scenario.decision.mismatch]`,
+      );
     }
     const { state: pattern } = decision;
     if (pattern !== undefined && !matches(seen.state, pattern, true)) {
-      problems.push(`${which}: state ${JSON.stringify(seen.state)}`);
+      problems.push(
+        `${which}: state ${JSON.stringify(seen.state)} [scenario.decision.mismatch]`,
+      );
     }
     if (decision.throws !== undefined) throw new Error(decision.throws);
-    return json(decision.commands ?? []) as Command[];
+    return withPending(json(decision.commands ?? [])) as Command[];
   };
-  const { ref } = scenario.director;
+  const { ref, modules: named } = scenario.director;
+  const modules = named?.map((name) => MODULES[name as Held]);
+  const carried = modules === undefined ? {} : { modules };
   return {
-    of: (hash = scenario.director.hash): Director => ({ ref, hash, decide }),
+    of: (hash = scenario.director.hash): Director => ({
+      ref,
+      hash,
+      ...carried,
+      decide,
+    }),
     left: (): number => scenario.director.decisions.length - taken,
   };
 }
 
-// A run that does not return within ten seconds has stopped on something
+// The adapters of the modules `given` names, each op of its module, or those
+// listed, scripted as a driven port's is.
+export function adaptersOf(
+  world: Pick<World, "call">,
+  executor: string,
+  given: Scenario["executors"][string]["adapters"] = {},
+): Record<string, object> {
+  const named = Object.entries(given).map(([name, only]) => {
+    const ops = only === true ? Object.keys(MODULES[name as Held].ops) : only;
+    const scripted = ops.map((op) => [op, world.call(executor, name, op)]);
+    return [name, Object.fromEntries(scripted)] as [string, object];
+  });
+  return Object.fromEntries(named);
+}
+
+// A run that does not return within `bound` milliseconds has stopped on something
 // the world will never do.
 export async function returns(
   run: Promise<unknown> | undefined,
+  bound = 10_000,
 ): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise((_, reject) => {
     timer = setTimeout(() => {
-      reject(new Error("a run never returned"));
-    }, 10_000);
+      reject(new Error("a run never returned [scenario.step.await.bounded]"));
+    }, bound);
   });
   try {
     await Promise.race([run, late]);

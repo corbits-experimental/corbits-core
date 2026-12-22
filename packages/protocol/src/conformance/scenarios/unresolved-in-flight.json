@@ -1,0 +1,80 @@
+{
+  "id": "unresolved-in-flight",
+  "rule": "a sole executor that cannot resolve the director of a run in flight appends its failure alone, caused by run.started",
+  "rules": ["log.append.cause-batch.unresolved"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h1"
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": []
+  },
+  "executors": {
+    "a": {
+      "resolves": false,
+      "failUnresolved": true
+    }
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 3
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 3,
+        "kind": "run.failed",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 1,
+        "data": {
+          "error": {
+            "code": "director-not-found",
+            "message": {
+              "$text": []
+            }
+          }
+        }
+      }
+    ],
+    "order": {
+      "$contains": "log 3"
+    }
+  }
+}

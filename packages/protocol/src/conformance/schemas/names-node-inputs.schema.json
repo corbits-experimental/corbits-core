@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "names-node-inputs.schema.json",
   "title": "names/node-inputs.jsonl: an input only a node pushes, by what it is for: timerInput, childEnded, childCancel",
+  "description": "`of` is `timer` (with `timerId`), `child-end` (with `childRunId` and `end`, how the child ended) or `child-cancel` (with `parentRunId`). The answer is the whole input, its id derived so that a second push is a repeat.",
   "type": "object",
   "properties": {
     "given": {

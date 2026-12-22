@@ -641,7 +641,7 @@
     },
     "packages/protocol": {
       "name": "@corbits-experimental/core-protocol",
-      "version": "0.47.0",
+      "version": "0.48.0",
       "dependencies": {
         "arktype": "catalog:",
       },
@@ -789,7 +789,9 @@
       "name": "@corbits-experimental/core-tests-hub",
       "version": "0.0.0",
       "dependencies": {
+        "@corbits-experimental/core-adapter-crypto-webcrypto": "workspace:*",
         "@corbits-experimental/core-adapter-inbox-memory": "workspace:*",
+        "@corbits-experimental/core-adapter-integrity-sha256": "workspace:*",
         "@corbits-experimental/core-adapter-lease-memory": "workspace:*",
         "@corbits-experimental/core-adapter-log-store-memory": "workspace:*",
         "@corbits-experimental/core-client": "workspace:*",

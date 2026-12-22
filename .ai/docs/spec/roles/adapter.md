@@ -1,6 +1,6 @@
 # Role: adapter
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 What every adapter keeps, whichever port it implements.
 
@@ -18,79 +18,15 @@ What every adapter keeps, whichever port it implements.
 ## adapter
 
 <a id="adapter.no-opinion"></a>
-**adapter.no-opinion** · MUST · unchecked — An adapter has no opinion about runs, directors or other adapters.
-
-<a id="adapter.convention.factory"></a>
-**adapter.convention.factory** · MUST · unchecked — An adapter exports one factory, `create<Port><Name>`, taking one options object (`<Port><Name>Options`), or nothing when it has no options, defaulting to `{}` when every option is optional.
-
-<a id="adapter.convention.factory.returns"></a>
-**adapter.convention.factory.returns** · MUST · unchecked — An adapter's factory returns its port; what a caller may use beside the port (a test seam, a receive entry point) is intersected with it, as `Messaging & { sent }`, never a wrapper holding the port.
-
-<a id="adapter.convention.fetch"></a>
-**adapter.convention.fetch** · MUST · unchecked — An adapter that calls out over HTTP takes `fetch?: Fetch`, the kit's `(url: string, init?: RequestInit) => Promise<Response>`, defaulting to the global fetch; the global fetch and any shim of it fit.
-
-<a id="adapter.convention.app-owned"></a>
-**adapter.convention.app-owned** · MUST · ts — A database or client an app builds (a `bun:sqlite` `Database`, a `postgres` client) is the app's to dispose: the adapters it is passed to never close it.
-
-<a id="adapter.convention.codes"></a>
-**adapter.convention.codes** · MUST · unchecked — Any code an adapter produces other than those of [failure.codes](../common/failure.md#failure.codes) is in the "adds" column of [adapter.factories](../reference/adapters.md#adapter.factories), the one place adapter codes are listed.
-
-<a id="adapter.convention.builders"></a>
-**adapter.convention.builders** · MUST · unchecked — An adapter builds a Failure with the protocol's `failure`, a failed result with `failed`, and an aborted one with `aborted`.
-
-<a id="adapter.convention.tool-codes"></a>
-**adapter.convention.tool-codes** · MUST · unchecked — Any `error.code` a tools adapter sets other than `not-found` is in the "adds" column of [adapter.factories](../reference/adapters.md#adapter.factories) too.
+**adapter.no-opinion** · MUST · unobservable — An adapter has no opinion about runs, directors or other adapters.
 
 <a id="adapter.convention.secret"></a>
 **adapter.convention.secret** · MUST · rows — A key, token or password an adapter is constructed with never appears in a result, a Failure message or an event.
 
-<a id="adapter.store.backing"></a>
-**adapter.store.backing** · MUST · ts — Each lease and inbox adapter is backed:
-
-| adapter          | backing                                                                                                     |
-| ---------------- | ----------------------------------------------------------------------------------------------------------- |
-| `lease-memory`   | a map in this process                                                                                       |
-| `lease-fs`       | `<dir>/<runId>/lease.json`, read-modify-write under an `O_EXCL` lock file                                   |
-| `lease-sqlite`   | a `leases` table; acquire is one IMMEDIATE transaction                                                      |
-| `lease-postgres` | a `leases` table; acquire is one conditional upsert; migration lock 7402114                                 |
-| `inbox-memory`   | a map in this process; a waiting pull wakes on a push                                                       |
-| `inbox-fs`       | `<dir>/<runId>/inbox/`, one file per unacked input, named by when it was pushed, then when it is due        |
-| `inbox-sqlite`   | an `inbox` table with a `due` column; an ack deletes the row, so an id pushed again after it is queued anew |
-| `inbox-postgres` | an `inbox` table, as sqlite; migration lock 7402115                                                         |
-
-<a id="adapter.store.clock"></a>
-**adapter.store.clock** · MUST · rows — The lease and inbox adapters take `clock?: Clock` (the protocol's `() => Date`, [port.clock](../common/port.md#port.clock)), which says when a lease runs out and when a delayed input falls due.
-
-<a id="adapter.sql.tables"></a>
-**adapter.sql.tables** · MUST · ts — Each sqlite and postgres adapter creates and owns its own tables.
-
-<a id="adapter.sql.migrate"></a>
-**adapter.sql.migrate** · MUST · ts — The postgres adapters migrate on first use, each under its own advisory lock id.
-
-<a id="adapter.store.families"></a>
-**adapter.store.families** · MUST · unchecked — The families mix: a jsonl log store with a postgres lease is as valid as one family throughout.
-
-<a id="adapter.listen.memory"></a>
-**adapter.listen.memory** · MUST · ts — `listen` ([port.lease.listen](lease.md#port.lease.listen), [port.inbox.listen](inbox.md#port.inbox.listen)) wakes on the change itself in the memory adapters: a push or a delayed input falling due for the inbox, an unfinished release or a lease running out for the lease.
-
-<a id="adapter.listen.polling"></a>
-**adapter.listen.polling** · MUST · ts — The fs, sqlite and postgres adapters, which another process may write, listen by polling every 250 ms (`listenByPolling` from the kit), which a spurious wake allows ([port.lease.listen.spurious](lease.md#port.lease.listen.spurious)).
-
-<a id="adapter.sidecar.tools"></a>
-**adapter.sidecar.tools** · MUST · unchecked — A sidecar's tools are the kit's `Tool`s, the same values `createToolsFromHandlers` takes, and read delivered material with `credential(name)` ([sidecar.material.by-name](../common/sidecar.md#sidecar.material.by-name)).
-
-<a id="adapter.sidecar.run"></a>
-**adapter.sidecar.run** · MUST · ts — `runSidecar({ tools })` is the whole sidecar side of the control channel for a command of one's own: [sidecar.key](../common/sidecar.md#sidecar.key), [sidecar.hello-first](../common/sidecar.md#sidecar.hello-first), [sidecar.deliver.open](../common/sidecar.md#sidecar.deliver.open), [sidecar.call.run](../common/sidecar.md#sidecar.call.run), [sidecar.call.concurrent](../common/sidecar.md#sidecar.call.concurrent) and [sidecar.stop](../common/sidecar.md#sidecar.stop).
-
-<a id="adapter.sidecar.reference"></a>
-**adapter.sidecar.reference** · MUST · ts — The kit's reference sidecar is `runSidecar` with no tools, run from source (`sidecarChildSource`).
-
-Why: so an image needs only Bun.
-
 ## failure
 
 <a id="failure.codes.owners"></a>
-**failure.codes.owners** · MUST · unchecked — An adapter never produces these codes otherwise:
+**failure.codes.owners** · MUST · unobservable — An adapter never produces these codes otherwise:
 
 | codes                                                                                                                                                                                                                     | are                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
@@ -110,30 +46,39 @@ Why: so an image needs only Bun.
 ## port
 
 <a id="port.ops.data-only"></a>
-**port.ops.data-only** · MUST · unchecked — Operations never receive ports, a callback into the executor, or the log: data in, data out.
+**port.ops.data-only** · MUST · unobservable — Operations never receive ports, a callback into the executor, or the log: data in, data out.
 
 <a id="port.factory.composes"></a>
 **port.factory.composes** · MAY · unchecked — A factory that builds an adapter may compose other ports (a secrets adapter built on a `Crypto`).
 
 <a id="port.failure.returned"></a>
-**port.failure.returned** · MUST · unchecked — A port never throws for a domain failure; it returns `Failure`.
+**port.failure.returned** · MUST · rows — A port never throws for a domain failure; it returns `Failure`.
 
 <a id="port.failure.programming"></a>
 **port.failure.programming** · MAY · unchecked — A port may throw for a programming error.
 
 <a id="port.signal.none"></a>
-**port.signal.none** · MUST · unchecked — On the log store, lease, inbox and blobs a call without an `AbortSignal` is never aborted.
+**port.signal.none** · MUST · unobservable — On the log store, lease, inbox and blobs a call without an `AbortSignal` is never aborted.
 
 <a id="port.abort.driven"></a>
 **port.abort.driven** · MUST · rows — A driven op whose signal is aborted returns `{ ok: false, error: { code: "aborted", message } }` and never throws, an already aborted one included, so a driven op begins with `if (signal.aborted) return aborted();`.
 
-<a id="port.failed"></a>
-**port.failed** · MUST · ts — The protocol exports `failed({ message, code?, retryable?, retryAfterMs? })`: `failure(...)` as a failed result, assignable to every `PortResult`.
-
 <a id="port.requests.schemas"></a>
-**port.requests.schemas** · MUST · types
+**port.requests.schemas** · MUST · rows
 
 Type: [`AppendRequest`](../../EXPORTS.md), [`ReadRequest`](../../EXPORTS.md), [`HeadRequest`](../../EXPORTS.md), [`ListRunsRequest`](../../EXPORTS.md), [`DeleteRunRequest`](../../EXPORTS.md), [`AcquireRequest`](../../EXPORTS.md), [`RenewRequest`](../../EXPORTS.md), [`ReleaseRequest`](../../EXPORTS.md), [`AbandonedRequest`](../../EXPORTS.md), [`PushRequest`](../../EXPORTS.md), [`PullRequest`](../../EXPORTS.md), [`AckRequest`](../../EXPORTS.md), [`WaitingRequest`](../../EXPORTS.md)
+
+Example `parse/wire-shapes.jsonl#abandoned-request-whole`:
+
+```json
+{
+  "given": {
+    "shape": "AbandonedRequest",
+    "value": { "limit": 1, "runId": "r" }
+  },
+  "answer": "accepted"
+}
+```
 
 Why: a node receives them over a wire.
 
@@ -148,9 +93,6 @@ Example `parse/shapes.jsonl#a-pull-of-no-items`:
   "answer": { "refused": { "code": "shape" } }
 }
 ```
-
-<a id="port.ops.signature"></a>
-**port.ops.signature** · MUST · unchecked — A driven op is `(input, context, signal) => Promise<PortResult<Output>>`.
 
 <a id="port.ops.context"></a>
 **port.ops.context** · MUST · rows — `PortContext = { runId: RunId; intentId: IntentId; key?: string; directorRef: Name; principal?: string; labels?: Labels; parentRunId?: RunId; bytes: BytesReader }` names the call's run and intent, the run's director and, where the run says, who started it, its labels and its parent.
@@ -175,34 +117,36 @@ Example `ports/context.jsonl#a-child-run`:
 <a id="port.ops.context.no-sigs"></a>
 **port.ops.context.no-sigs** · MUST · rows — A `PortContext` never names the run's `sigs`.
 
-<a id="port.ops.context.bytes"></a>
-**port.ops.context.bytes** · MUST · types
-
-Type: [`BytesReader`](../../EXPORTS.md)
-
 <a id="port.ops.context.key.not-input"></a>
-**port.ops.context.key.not-input** · MUST · ts — A module op's idempotency `key` ([port.module.key](executor.md#port.module.key)) is never part of the input.
+**port.ops.context.key.not-input** · MUST · rows — A module op's idempotency `key` ([port.module.key](executor.md#port.module.key)) is never part of the input.
 
 <a id="port.ops.context.key.may"></a>
 **port.ops.context.key.may** · MAY · unchecked — A port may key its own idempotency on `key`, or scope what it serves by `directorRef`.
 
-<a id="port.ops.context.built"></a>
-**port.ops.context.built** · MUST · types
-
-Type: [`portContext`](../../EXPORTS.md), [`bytesReader`](../../EXPORTS.md)
-
-<a id="port.ops.output.bytes"></a>
-**port.ops.output.bytes** · MUST · ts — A port's output names bytes it hands over with `bytes(source, mediaType)` ([blob.bytes.hand-over](executor.md#blob.bytes.hand-over)).
-
-<a id="port.ops.types"></a>
-**port.ops.types** · MUST · types
-
-Type: [`Inference`](../../EXPORTS.md), [`Tools`](../../EXPORTS.md), [`Messaging`](../../EXPORTS.md), [`Access`](../../EXPORTS.md), [`Secrets`](../../EXPORTS.md), [`Isolation`](../../EXPORTS.md)
-
 <a id="port.ops.four-shapes"></a>
-**port.ops.four-shapes** · MUST · types — The issued input is what a director issues and the intent records, closed ([command.issue.closed](executor.md#command.issue.closed)); the port input is what the port receives, not closed; the recorded output is what the outcome records.
+**port.ops.four-shapes** · MUST · rows — The issued input is what a director issues and the intent records, closed ([command.issue.closed](executor.md#command.issue.closed)); the port input is what the port receives, not closed; the recorded output is what the outcome records.
 
 Type: [`PortIssued`](../../EXPORTS.md), [`PortInput`](../../EXPORTS.md), [`PortOutput`](../../EXPORTS.md), [`RecordedOutput`](../../EXPORTS.md)
+
+Example `ports/hydrate.jsonl#deliver-a-held-envelope`:
+
+```json
+{
+  "given": {
+    "port": "isolation",
+    "op": "deliver",
+    "issued": {
+      "sidecarId": "sidecar-1",
+      "envelopeHash": "abc",
+      "name": "key"
+    },
+    "envelopes": { "abc": "sealed" }
+  },
+  "answer": {
+    "input": { "sidecarId": "sidecar-1", "name": "key", "envelope": "sealed" }
+  }
+}
+```
 
 <a id="port.ops.issued-same"></a>
 **port.ops.issued-same** · MUST · rows — Issued and port input are the same for every op but `inference.complete` and `isolation.deliver`.
@@ -221,10 +165,23 @@ Example `ports/hydrate.jsonl#stop-as-issued`:
 ```
 
 <a id="port.ops.recorded-same"></a>
-**port.ops.recorded-same** · MUST · unchecked — Output and recorded output are the same for every op but `secrets.seal`.
+**port.ops.recorded-same** · MUST · rows — Output and recorded output are the same for every op but `secrets.seal`.
+
+Example `ports/redact.jsonl#a-seal-output-keeps-its-hash`:
+
+```json
+{
+  "given": {
+    "port": "secrets",
+    "op": "seal",
+    "output": { "envelope": "secret", "envelopeHash": "h" }
+  },
+  "answer": { "envelopeHash": "h" }
+}
+```
 
 <a id="port.ops.table"></a>
-**port.ops.table** · MUST · rows — `PortOps` is the type of the whole table (its schemas are the `PortOps.*` defs of the JSON Schema, [kind.schema.defs](../common/kind.md#kind.schema.defs)) and `PORT_OPS` the idempotence of each op.
+**port.ops.table** · MUST · rows — `PortOps` is the type of the whole table (its schemas are the `PortOps.*` defs of the JSON Schema, [kind.schema.defs](../reference/protocol.md#kind.schema.defs)) and `PORT_OPS` the idempotence of each op.
 
 | port        | op         | input                                                                                                                  | output                                                                                   | idempotent |
 | ----------- | ---------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------- |
@@ -258,13 +215,14 @@ Example `parse/refused.jsonl#an-unknown-op-of-a-kernel-port`:
 }
 ```
 
-<a id="port.ops.hydrate"></a>
-**port.ops.hydrate** · MUST · types
-
-Type: [`hydrateInput`](../../EXPORTS.md), [`Hydration`](../../EXPORTS.md)
-
 <a id="port.ops.hydrate.same"></a>
-**port.ops.hydrate.same** · MUST · unchecked — The same log always hydrates to the same input.
+**port.ops.hydrate.same** · MUST · rows — The same log always hydrates to the same input.
+
+Example `ports/hydrate.jsonl#`:
+
+```json
+{}
+```
 
 Why: whoever reads the log (a person, a replay, a decorator) can tell exactly what a port was sent.
 
@@ -330,7 +288,7 @@ Example `ports/hydrate.jsonl#idempotent-access-decide-early`:
 ```
 
 <a id="port.ops.hydrate.added"></a>
-**port.ops.hydrate.added** · MUST · ts — An op added as idempotent reads nothing a later event changes, and the protocol's tests fail for one that hydrates differently from a later state.
+**port.ops.hydrate.added** · MUST · unobservable — An op added as idempotent reads nothing a later event changes, and the protocol's tests fail for one that hydrates differently from a later state.
 
 <a id="port.ops.redact"></a>
 **port.ops.redact** · MUST · rows — `redactOutcome(port, op, output)` strips `envelope` from a seal output before append.
@@ -431,24 +389,55 @@ Example `parse/refused.jsonl#a-turn-appended-whose-data-turn-role-is`:
 | `file-reference` | `mediaType: MediaType; reference: string`    | a file the provider already holds             |
 | `url`            | `mediaType: MediaType; url: string`          | content the provider fetches                  |
 
-<a id="port.shape.image-block"></a>
-**port.shape.image-block** · MUST · ts — `imageBlock(descriptor)` builds an image block of bytes in the run's blobs, or of `bytes(source, mediaType)` a writer hands over.
-
 <a id="port.shape.media.read"></a>
 **port.shape.media.read** · MUST · rows — An inference adapter reads a `blob` source's bytes through `ctx.bytes` when it builds the provider's request (`mediaData`).
 
 <a id="port.shape.result-content.json"></a>
-**port.shape.result-content.json** · MUST · ts — An object `ResultContent` ([gate.result-content](../common/gate.md#gate.result-content)) the model reads as JSON text.
+**port.shape.result-content.json** · MUST · rows — An object `ResultContent` ([gate.result-content](../common/gate.md#gate.result-content)) the model reads as JSON text.
+
+Example `reads/text-of.jsonl#a-structured-result`:
+
+```json
+{ "given": { "sku": "x", "units": 2 }, "answer": "{\"sku\":\"x\",\"units\":2}" }
+```
 
 <a id="port.shape.tool-call"></a>
-**port.shape.tool-call** · MUST · types — A `ToolCall` is a call of tool `name`, `id` naming it in its result.
+**port.shape.tool-call** · MUST · rows — A `ToolCall` is a call of tool `name`, `id` naming it in its result.
 
 Type: [`ToolCall`](../../EXPORTS.md)
 
+Example `parse/wire-shapes.jsonl#tool-call-whole`:
+
+```json
+{
+  "given": {
+    "shape": "ToolCall",
+    "value": { "id": "c", "name": "t", "arguments": { "a": [1] } }
+  },
+  "answer": "accepted"
+}
+```
+
 <a id="port.shape.tool-definition"></a>
-**port.shape.tool-definition** · MUST · types — A `ToolDefinition` is a tool as the model sees it; `inputSchema` is a JSON Schema of its `arguments`.
+**port.shape.tool-definition** · MUST · rows — A `ToolDefinition` is a tool as the model sees it; `inputSchema` is a JSON Schema of its `arguments`.
 
 Type: [`ToolDefinition`](../../EXPORTS.md)
+
+Example `parse/wire-shapes.jsonl#tool-definition-whole`:
+
+```json
+{
+  "given": {
+    "shape": "ToolDefinition",
+    "value": {
+      "name": "t",
+      "description": "d",
+      "inputSchema": { "type": "object" }
+    }
+  },
+  "answer": "accepted"
+}
+```
 
 <a id="port.shape.inference-options"></a>
 **port.shape.inference-options** · MUST · rows — `InferenceOptions` is per request; no other field is accepted:
@@ -565,39 +554,19 @@ Example `parse/refused.jsonl#an-outcome-messaging-send-whose-data-result-output-
 }
 ```
 
-<a id="port.module.adapter"></a>
-**port.module.adapter** · MUST · types
-
-Type: [`ModuleAdapter`](../../EXPORTS.md), [`ModuleOp`](../../EXPORTS.md)
-
 <a id="port.module.idempotent"></a>
-**port.module.idempotent** · MUST · ts — An idempotent op answers a second call with the same `key` as it answered the first.
+**port.module.idempotent** · MUST · rows — An idempotent op answers a second call with the same `key` as it answered the first.
 
 Why: so that recovery may call it again.
 
 <a id="port.module.key.provider"></a>
-**port.module.key.provider** · MUST · unchecked — A provider's idempotency key is `key`.
+**port.module.key.provider** · MUST · unobservable — A provider's idempotency key is `key`.
 
 <a id="port.module.aborted"></a>
-**port.module.aborted** · MUST · ts — A module adapter's op answers an aborted signal with the `aborted` Failure.
+**port.module.aborted** · MUST · rows — A module adapter's op answers an aborted signal with the `aborted` Failure.
 
 <a id="port.module.output"></a>
-**port.module.output** · MUST · ts — A module adapter's output must fit the op's output shape.
-
-<a id="port.module.checked-ports"></a>
-**port.module.checked-ports** · MUST · unchecked — Every node's `ports` (`ExecutorOptions`, `@corbits-experimental/core-local`'s, a worker's) is checked as written by `CheckedPorts`: under a port's name only that port, and under any other name only that module's adapter.
-
-<a id="port.module.checked-ports.refused"></a>
-**port.module.checked-ports.refused** · MUST · unchecked — Under `CheckedPorts`, `inferenc: ...`, a plain object, or one module's adapter under another's name does not compile.
-
-<a id="port.module.cases"></a>
-**port.module.cases** · MUST · unchecked — `moduleAdapterCases` takes the fixture `ModuleFixture = { module; calls }`, `calls` an input per op the adapter answers without error, and holds an adapter to:
-
-| holds                                                              | rules                                             |
-| ------------------------------------------------------------------ | ------------------------------------------------- |
-| each op answers its call with an output its shape takes            | [port.module.output](#port.module.output)         |
-| each answers an aborted signal with `aborted`                      | [port.module.aborted](#port.module.aborted)       |
-| an idempotent op called again with the same `key` answers the same | [port.module.idempotent](#port.module.idempotent) |
+**port.module.output** · MUST · rows — A module adapter's output must fit the op's output shape.
 
 <a id="port.cancel.before"></a>
 **port.cancel.before** · MUST · rows — A call to the log store, lease, inbox, blobs or crypto that its caller cancelled before the port took it is refused `aborted` and changes nothing.
@@ -614,17 +583,11 @@ Why: a node and its executors, or two processes, each open their own handle on o
 
 ## sidecar
 
-<a id="sidecar.spec.launch"></a>
-**sidecar.spec.launch** · MUST · ts — An isolation adapter interprets `command` or `image` as it launches (a subprocess, a container), and passes `env`.
-
-<a id="sidecar.spec.options"></a>
-**sidecar.spec.options** · MUST · ts — Limits and working directories are the adapter's options, not part of the request.
-
 <a id="sidecar.id.minted"></a>
 **sidecar.id.minted** · MUST · rows — The adapter mints the `SidecarId`.
 
 <a id="sidecar.adapter.ignores"></a>
-**sidecar.adapter.ignores** · MUST · ts — The adapter reads every line of the sidecar's stdout and ignores any that is not one of the messages of [sidecar.wire](../common/sidecar.md#sidecar.wire).
+**sidecar.adapter.ignores** · MUST · rows — The adapter reads every line of the sidecar's stdout and ignores any that is not one of the messages of [sidecar.wire](../common/sidecar.md#sidecar.wire).
 
 Why: the program inside the sidecar may write there too.
 
@@ -635,21 +598,18 @@ Why: the program inside the sidecar may write there too.
 **sidecar.adapter.deliver** · MUST · rows — The adapter answers each `isolation.deliver` with the `delivered` or `refused` reply carrying the envelope's hash (a refusal is a `Failure`).
 
 <a id="sidecar.adapter.call"></a>
-**sidecar.adapter.call** · MUST · ts — The adapter sends each `isolation.call` as a `call` under an `id` distinct among the calls it has pending on that sidecar and answers it with the `result` carrying that `id`.
+**sidecar.adapter.call** · MUST · rows — The adapter sends each `isolation.call` as a `call` under an `id` distinct among the calls it has pending on that sidecar and answers it with the `result` carrying that `id`.
 
 <a id="sidecar.adapter.lost"></a>
 **sidecar.adapter.lost** · MUST · rows — Once the sidecar has died (exited or closed its stdin without being stopped), the adapter answers every delivery and call, pending or new, with `sidecar-lost`.
 
 <a id="sidecar.adapter.stop"></a>
-**sidecar.adapter.stop** · MUST · ts — On `isolation.stop` the adapter sends `stop` and ends the process itself if it has not exited after a grace period.
-
-<a id="sidecar.reference"></a>
-**sidecar.reference** · MUST · ts — An adapter given no `command` runs the kit's reference sidecar (`@corbits-experimental/core-adapter-kit`, inside the `image` where there is one), which holds what it opens and runs no tools.
+**sidecar.adapter.stop** · MUST · rows — On `isolation.stop` the adapter sends `stop` and ends the process itself if it has not exited after a grace period.
 
 ## blob
 
 <a id="blob.bytes.port-read"></a>
-**blob.bytes.port-read** · MUST · types — A port reads bytes through its context, `ctx.bytes`.
+**blob.bytes.port-read** · MUST · rows — A port reads bytes through its context, `ctx.bytes`.
 
 Type: [`BytesReader`](../../EXPORTS.md)
 
@@ -666,9 +626,9 @@ Why: so legitimate data is never refused for its id.
 ## integrity
 
 <a id="integrity.door.adapters"></a>
-**integrity.door.adapters** · MUST · unchecked — The adapters themselves enforce nothing of the door's rules: the door in front of any of them does.
+**integrity.door.adapters** · MUST · unobservable — The adapters themselves enforce nothing of the door's rules: the door in front of any of them does.
 
 ## log
 
 <a id="log.append.no-secrets.adapters"></a>
-**log.append.no-secrets.adapters** · MUST · unchecked — Adapters that receive secret material never return it to the executor, so it cannot reach the log.
+**log.append.no-secrets.adapters** · MUST · rows — Adapters that receive secret material never return it to the executor, so it cannot reach the log.

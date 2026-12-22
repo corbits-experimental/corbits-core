@@ -23,7 +23,7 @@ func (n *node) check(v any, path string, is *issues) {
 		target.check(v, path, is)
 	}
 	if !n.typeMatches(v) {
-		is.add("%s must be %s (was %s)", at(path), describeTypes(n.types), kindOf(v))
+		is.add("%s must be %s (was %s)", at(path), describeTypes(n.types), described(v))
 		return
 	}
 	if n.hasConst && !equal(v, n.constVal) {
@@ -221,6 +221,14 @@ func (n *node) typeMatches(v any) bool {
 		}
 	}
 	return false
+}
+
+// described is what kind of value v is, and for a number which.
+func described(v any) string {
+	if n, ok := v.(json.Number); ok {
+		return "the number " + n.String()
+	}
+	return kindOf(v)
 }
 
 func kindOf(v any) string {

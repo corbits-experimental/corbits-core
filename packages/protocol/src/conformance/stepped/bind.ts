@@ -147,6 +147,8 @@ export class Scope {
         const [text, times] = operand as [string, number];
         return text.repeat(times);
       }
+      case "$join":
+        return ((await this.resolve(operand)) as string[]).join("");
       case "$at":
         return new Date(this.now() + Number(operand)).toISOString();
       case "$seal":

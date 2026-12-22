@@ -1,0 +1,183 @@
+{
+  "id": "aborted-after-the-end",
+  "rule": "calls still in flight at the end are aborted only once the terminal event is in the log, and the lease is released last",
+  "rules": ["exec.order.abort-after-end", "exec.order.release-last"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "tools",
+            "op": "list",
+            "input": {},
+            "intentId": "i1"
+          },
+          {
+            "type": "issue",
+            "port": "tools",
+            "op": "list",
+            "input": {},
+            "intentId": "i2"
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": {
+            "data": {
+              "intentId": "i1"
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "calls": {
+    "i1": {
+      "answer": {
+        "ok": true,
+        "output": {
+          "tools": []
+        }
+      }
+    },
+    "i2": {
+      "hang": true
+    }
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 7
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "intent.tools.list",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "data": {
+          "intentId": "i1",
+          "input": {}
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "intent.tools.list",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "data": {
+          "intentId": "i2",
+          "input": {}
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "outcome.tools.list",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 3,
+        "data": {
+          "intentId": "i1",
+          "result": {
+            "ok": true,
+            "output": {
+              "tools": []
+            }
+          }
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 5,
+        "data": {}
+      },
+      {
+        "seq": 7,
+        "kind": "outcome.tools.list",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 4,
+        "data": {
+          "intentId": "i2",
+          "result": {
+            "ok": false,
+            "error": {
+              "code": "aborted",
+              "message": {
+                "$text": []
+              }
+            }
+          }
+        }
+      }
+    ],
+    "order": {
+      "$subsequence": ["log 5-6", "abort i2", "log 7", "release"]
+    }
+  }
+}

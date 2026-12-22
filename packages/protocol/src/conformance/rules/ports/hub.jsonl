@@ -1,1 +1,1 @@
-{"id":"hub.read.filled.http","says":"Over HTTP, events, the stream, the report and the views, read filled (`filledLog`) answers .","role":"hub","level":"must","binds":"protocol","unchecked":"a read of each route compared with the stored events, in tests/hub/src/blobs.test.ts"}
+{"id":"hub.read.filled.http","says":"Over HTTP, events, the stream, the report and the views, read filled (`filledLog`) answers .","role":"hub","level":"must","binds":"protocol"}

@@ -14,7 +14,8 @@ import type { BlobDescriptor } from "../index.ts";
 // expects. `v`, `runId`, `id` and `at` are filled in by rule: the format, the
 // scenario's run, `e<seq>` (any unique id in an executor's events) and the
 // scenario's clock, or, for a starting event only, its own `at`. `cause` is
-// the seq of the event `causationId` names.
+// the seq of the event `causationId` names. `blobs` is the envelope's, and
+// `v`, in a starting event only, the format it is read back in.
 export interface ScenarioEvent {
   readonly seq: number;
   readonly at?: string;
@@ -22,6 +23,8 @@ export interface ScenarioEvent {
   readonly actor: { readonly executorId: string; readonly lease: number };
   readonly cause?: number;
   readonly data: unknown;
+  readonly blobs?: unknown;
+  readonly v?: number;
 }
 
 // What the director answers on one `decide` call, in order: the cause it
@@ -37,7 +40,8 @@ export interface ScenarioDecision {
 // How one call of an intent's port is answered: `answer` at the next point
 // the executor rests (`held`: only at the step answering it), `throws` (the
 // op rejects with an Error of that message) at the next rest, or `hang`
-// (never; aborted, it answers `aborted`). With `reads`, the op first reads
+// (never; aborted, it answers `aborted`). An `answer`'s `{ "$bytes": <hex>,
+// "mediaType" }` is bytes the op hands over. With `reads`, the op first reads
 // that blob through its context's bytes and rejects with what the read
 // rejects with; `deaf`, it ignores its signal, as a call already on the wire.
 export type ScenarioCall =
@@ -58,11 +62,18 @@ export interface ScenarioExecutor {
   readonly failUnresolved?: boolean;
   // The driven ports it is given; every one when absent.
   readonly ports?: readonly DrivenPortName[];
+  // The modules an adapter is given for, each with every op of its module or
+  // those it lists; none when absent.
+  readonly adapters?: Readonly<Record<string, readonly string[] | true>>;
+  // Other hashes its node keeps the director under, for the runs under them.
+  readonly previous?: readonly string[];
 }
 
 // How a `port.op` of the stores or the lease answers from a `fault` step
-// on: as always, by rejecting, or by hanging until its signal aborts.
-export type FaultMode = "answers" | "rejects" | "hangs";
+// on: as always, by rejecting, by hanging until its signal aborts, or with
+// `result`, the store never asked; or, for an append, as always but `owed`.
+export type FaultMode =
+  "answers" | "rejects" | "hangs" | "owed" | { readonly result: unknown };
 
 export type ScenarioStep =
   | { readonly run: string; readonly result: unknown }
@@ -101,7 +112,12 @@ export interface Scenario {
     readonly ref: string;
     readonly hash: string;
     readonly decisions: readonly ScenarioDecision[];
+    // The modules it carries, by their names in `modules/schemas.jsonl`.
+    readonly modules?: readonly string[];
   };
+  // The run's blobs, each stored form as hex by its name; no executor has a
+  // blob store when absent.
+  readonly blobs?: Readonly<Record<string, string>>;
   readonly executors: Readonly<Record<string, ScenarioExecutor>>;
   readonly calls?: Readonly<Record<string, ScenarioCall | ScenarioCall[]>>;
   readonly steps: readonly ScenarioStep[];
@@ -114,6 +130,8 @@ export interface Scenario {
       readonly executor: string;
       readonly unfinished: boolean;
     }[];
+    // A pattern over what the executors did at their ports, in order.
+    readonly order?: unknown;
   };
 }
 

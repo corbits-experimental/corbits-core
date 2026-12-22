@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "values-refs-made.schema.json",
+  "title": "values/refs-made.jsonl: the ref a value travels inline as",
+  "description": "`given` is `{ text }` or `{ json }`. The answer is `{ ref }`.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text"],
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["json"],
+          "properties": {
+            "json": true
+          }
+        }
+      ]
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref"],
+      "properties": {
+        "ref": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

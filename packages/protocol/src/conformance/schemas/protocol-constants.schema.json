@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "protocol-constants.schema.json",
+  "title": "protocol/constants.jsonl: the numbers and lists the protocol fixes",
+  "description": "`given` is empty.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {}
+    },
+    "answer": {
+      "type": "object"
+    }
+  }
+}

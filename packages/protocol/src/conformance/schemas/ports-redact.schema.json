@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ports-redact.schema.json",
   "title": "ports/redact.jsonl: what of a port's output the log records, redactOutcome",
+  "description": "The answer is the output with what the log must not hold left out.",
   "type": "object",
   "properties": {
     "given": {

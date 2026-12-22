@@ -1,6 +1,6 @@
 # Every role: run
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -119,7 +119,7 @@ Example `parse/refused.jsonl#an-empty-principal`:
 ```
 
 <a id="run.principal.decides-nothing"></a>
-**run.principal.decides-nothing** · MUST · unchecked — `principal` and `labels` change nothing that is decided.
+**run.principal.decides-nothing** · MUST · unobservable — `principal` and `labels` change nothing that is decided.
 
 ## run.labels
 
@@ -181,7 +181,7 @@ Example `parse/valid.jsonl#a-run-started`:
 ```
 
 <a id="run.director-hash.resolved"></a>
-**run.director-hash.resolved** · MUST · ts — `directorHash` is a request, resolved by [director-version.pick](../reference/protocol.md#director-version.pick); what decides is recorded by `director.resolved`.
+**run.director-hash.resolved** · MUST · rows — `directorHash` is a request, resolved by [director-version.pick](../reference/protocol.md#director-version.pick); what decides is recorded by `director.resolved`.
 
 ## run.pool
 
@@ -211,7 +211,7 @@ Example `parse/refused.jsonl#a-run-started-s-pool-holding-uppercase`:
 ```
 
 <a id="run.pool.decides-nothing"></a>
-**run.pool.decides-nothing** · MUST · unchecked — Like `principal`, `pool` changes nothing that is decided.
+**run.pool.decides-nothing** · MUST · unobservable — Like `principal`, `pool` changes nothing that is decided.
 
 ## run.unserved
 
@@ -268,10 +268,10 @@ Example `parse/refused.jsonl#run-started-with-no-signatures`:
 ```
 
 <a id="run.sigs.statement"></a>
-**run.sigs.statement** · MUST · unchecked — Each of `sigs` is a signature by one key over a statement the event's own short fields make, never its payload and never its run id.
+**run.sigs.statement** · MUST · unobservable — Each of `sigs` is a signature by one key over a statement the event's own short fields make, never its payload and never its run id.
 
 <a id="run.sigs.kernel.unread"></a>
-**run.sigs.kernel.unread** · MUST · ts — No integrity scheme and not `verifyLog` reads `sigs`.
+**run.sigs.kernel.unread** · MUST · rows — No integrity scheme and not `verifyLog` reads `sigs`.
 
 <a id="run.sigs.kernel.no-view"></a>
 **run.sigs.kernel.no-view** · MUST · rows — No view carries `sigs`, and nothing is handed it but the event.
@@ -280,20 +280,32 @@ Example `parse/refused.jsonl#run-started-with-no-signatures`:
 **run.sigs.kernel.child** · MUST · rows — A child's `run.started` never has `sigs` (a node copies `principal` and `labels` only).
 
 <a id="run.sigs.kernel.port-call"></a>
-**run.sigs.kernel.port-call** · MUST · ts — A port call is not told `sigs`.
+**run.sigs.kernel.port-call** · MUST · rows — A port call is not told `sigs`.
 
 <a id="run.sigs.kernel.views"></a>
 **run.sigs.kernel.views** · MUST · rows — `cancelRequested` and `answers` and the `signals` view leave `sigs` out.
 
 <a id="run.sigs.unread"></a>
-**run.sigs.unread** · MUST · unchecked — The kernel carries `sigs` and never reads it.
+**run.sigs.unread** · MUST · unobservable — The kernel carries `sigs` and never reads it.
 
 ## run.trigger
 
 <a id="run.trigger"></a>
-**run.trigger** · MUST · types
+**run.trigger** · MUST · rows
 
 Type: [`Trigger`](../../EXPORTS.md)
+
+Example `parse/wire-shapes.jsonl#trigger-whole`:
+
+```json
+{
+  "given": {
+    "shape": "Trigger",
+    "value": { "type": "manual", "payload": { "a": 1 } }
+  },
+  "answer": "accepted"
+}
+```
 
 <a id="run.trigger.type"></a>
 **run.trigger.type** · MUST · rows — A trigger's `type` is never empty.
@@ -351,14 +363,27 @@ Example `parse/refused.jsonl#a-directorref-holding-a-colon`:
 ## run.failure
 
 <a id="run.failure"></a>
-**run.failure** · MUST · types
+**run.failure** · MUST · rows
 
 Type: [`Failure`](../../EXPORTS.md)
 
+Example `parse/wire-shapes.jsonl#failure-whole`:
+
+```json
+{
+  "given": {
+    "shape": "Failure",
+    "value": {
+      "message": "m",
+      "code": "c",
+      "retryable": true,
+      "retryAfterMs": 0,
+      "rule": "r"
+    }
+  },
+  "answer": "accepted"
+}
+```
+
 <a id="run.failure.retry-after"></a>
 **run.failure.retry-after** · MUST · rows — `retryAfterMs` is how long the producer asks the caller to wait before trying again (a provider's rate-limit hint), from 0 to 86 400 000 (a day).
-
-<a id="run.failure.build"></a>
-**run.failure.build** · MUST · types
-
-Type: [`failure`](../../EXPORTS.md)

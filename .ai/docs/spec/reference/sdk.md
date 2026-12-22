@@ -1,6 +1,6 @@
 # Reference: sdk
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 `@corbits-experimental/core-sdk`. These are facts of this TypeScript implementation; no other implementation is bound by them.
 
@@ -91,13 +91,13 @@ Example `agent/define.jsonl#an-empty-id`:
 ```
 
 <a id="sdk.agent.tools.value"></a>
-**sdk.agent.tools.value** · MAY · unchecked — `tools` are what the model is offered and all it may call ([director.tools.lists](../roles/director.md#director.tools.lists)); a tool may be a whole tool value (a definition with its handler, as the adapter kit makes one; [director.tools.carry-more](../roles/director.md#director.tools.carry-more)).
+**sdk.agent.tools.value** · MAY · unchecked — `tools` are what the model is offered and all it may call ([director.tools.lists](protocol.md#director.tools.lists)); a tool may be a whole tool value (a definition with its handler, as the adapter kit makes one; [director.tools.carry-more](../roles/director.md#director.tools.carry-more)).
 
 <a id="sdk.agent.tools.definition-alone"></a>
-**sdk.agent.tools.definition-alone** · MUST · rows — The agent keeps only `name`, `description` and `inputSchema` of a tool, so the hash and every request hold the definition alone ([director.tools.definition-alone](../roles/director.md#director.tools.definition-alone)).
+**sdk.agent.tools.definition-alone** · MUST · rows — The agent keeps only `name`, `description` and `inputSchema` of a tool, so the hash and every request hold the definition alone ([director.tools.definition-alone](protocol.md#director.tools.definition-alone)).
 
 <a id="sdk.agent.tools.as-given"></a>
-**sdk.agent.tools.as-given** · MUST · rows — The director offers the tool values as given (`Director.tools`, [director.tools.lists](../roles/director.md#director.tools.lists)).
+**sdk.agent.tools.as-given** · MUST · rows — The director offers the tool values as given (`Director.tools`, [director.tools.lists](protocol.md#director.tools.lists)).
 
 Why: so a node in the same process runs each by its handler with nothing passed again ([director.tools.in-process](../roles/node.md#director.tools.in-process)).
 
@@ -160,7 +160,7 @@ Why: a carried call is never taken for one the run made, which it would dispatch
 <a id="sdk.agent.reply.completes"></a>
 **sdk.agent.reply.completes** · MUST · rows — A turn without tool-use blocks, with `conversation` `"single"` (the default), is a `complete` with the reply's text (`textOf`, [readers.text-of](../common/readers.md#readers.text-of)) as `output.ref`, unless `after` holds it ([sdk.agent.seam.after.stands](#sdk.agent.seam.after.stands)).
 
-Why: so an agent's output is always a string ([readers.agent-output](../common/readers.md#readers.agent-output)).
+Why: so an agent's output is always a string ([readers.agent-output](protocol.md#readers.agent-output)).
 
 <a id="sdk.agent.reply.open"></a>
 **sdk.agent.reply.open** · MUST · rows — A turn without tool-use blocks, with `conversation` `"open"`, waits for the next `input.message` (with `{ until }`, unless `until` holds: [sdk.agent.seam.until.asked](#sdk.agent.seam.until.asked)), unless `after` holds it ([sdk.agent.seam.after.stands](#sdk.agent.seam.after.stands)).
@@ -815,7 +815,7 @@ Why: so `directorRegistry([review])` ([director.registry.resolves](../common/dir
 **sdk.workflow.define.hash.after-read** · MUST · rows — Writing a step a step reads in its `after` as well changes neither the hash nor the run.
 
 <a id="sdk.workflow.define.hash.tools"></a>
-**sdk.workflow.define.hash.tools** · MUST · ts — A workflow's hash covers the definitions of its `tools` alone: a whole tool value with its handler is taken as its definition, as an agent takes one ([director.tools.definition-alone](../roles/director.md#director.tools.definition-alone)).
+**sdk.workflow.define.hash.tools** · MUST · ts — A workflow's hash covers the definitions of its `tools` alone: a whole tool value with its handler is taken as its definition, as an agent takes one ([director.tools.definition-alone](protocol.md#director.tools.definition-alone)).
 
 <a id="sdk.workflow.step.options"></a>
 **sdk.workflow.step.options** · MUST · unchecked — Every step takes `after?` (steps it comes after without reading them, `when-firstof.after`), `input?` (a selector), `onFailure?` or `compensate?` (the step to route to once it has failed for good, `running.routes`), `timeoutMs?` (but a race) and `when?`.
@@ -851,7 +851,7 @@ Why: so `directorRegistry([review])` ([director.registry.resolves](../common/dir
 **sdk.workflow.child.shape** · MUST · unchecked — A `run` or a `loop` (a map's step and a race's racer too) starts a `Child`: a `Director` the workflow holds, or a `NamedChild = { ref, hash?, refs? }` it does not.
 
 <a id="sdk.workflow.child.held"></a>
-**sdk.workflow.child.held** · MUST · ts — A held director is in the workflow's `directors` ([director.holds](../roles/director.md#director.holds)).
+**sdk.workflow.child.held** · MUST · ts — A held director is in the workflow's `directors` ([director.holds](protocol.md#director.holds)).
 
 Why: whoever runs the workflow runs the child too.
 
@@ -1002,7 +1002,7 @@ Why: So `firstOf` is how a selector reads anything that may be missing, a step t
 **sdk.workflow.running.values** · MUST · unchecked — Values cross steps and runs as protocol refs ([value.ref.inline](../common/value.md#value.ref.inline)): `jsonRef` for step inputs and outputs and the run's output, `textRef` for an agent's reply.
 
 <a id="sdk.module.carried"></a>
-**sdk.module.carried** · MUST · ts — The workflow's director carries each module its `call` and `receive` steps name ([module.declared.director](../common/module.md#module.declared.director)).
+**sdk.module.carried** · MUST · ts — The workflow's director carries each module its `call` and `receive` steps name ([module.declared.director](protocol.md#module.declared.director)).
 
 <a id="sdk.module.hash"></a>
 **sdk.module.hash** · MUST · ts — The workflow's hash names each module's op or input its steps name as `<module>@<version>/<op or input>`.

@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "names-grammar.schema.json",
   "title": "names/valid.jsonl and names/refused.jsonl: a name, pattern or word pattern accepted or refused with its reason",
+  "description": "`grammar` is `name`, `pattern` or `word pattern`. The answer is `accepted` or the refusal's code.",
   "type": "object",
   "properties": {
     "given": {

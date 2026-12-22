@@ -14,6 +14,9 @@ type Context struct {
 	DirectorRef string            `json:"directorRef"`
 	Principal   string            `json:"principal,omitzero"`
 	Labels      map[string]string `json:"labels,omitzero"`
+	ParentRunID string            `json:"parentRunId,omitzero"`
+	// Bytes reads the blobs a call's input names.
+	Bytes BytesReader `json:"-"`
 }
 
 // Aborted is the failure every driven op answers an aborted call with.
