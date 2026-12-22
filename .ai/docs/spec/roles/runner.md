@@ -95,7 +95,7 @@ Why: the code is protocol, the sentence each implementation's own.
 | `names/refused.jsonl`        | the same                                                            | the same                                                                                                                                                                                             | refused with a `NameReason`                                                                                                                                  |
 | `names/words.jsonl`          | `parseWord`                                                         | a word                                                                                                                                                                                               | the word read, `{ kind, value, pool? }`, or refused with a `NameReason`                                                                                      |
 | `names/matches.jsonl`        | `matchName` (`grammar: "name"`), `matchWord` (`"word"`)             | `{ grammar, pattern, value }`                                                                                                                                                                        | whether `pattern` covers `value`; a refused pattern covers nothing                                                                                           |
-| `transitions/refused.jsonl`  | `validateTransition`                                                | `{ log?, length?, events }`: the first `length` events of `golden/<log>.jsonl` (none without `log`), then `events`, each accepted but the last                                                       | refused with the last's code; `rule` is the rule's id in 's table                                                                                            |
+| `transitions/refused.jsonl`  | `validateTransition`                                                | `{ log?, length?, events }`: the first `length` events of `golden/<log>.jsonl` (none without `log`), then `events`, each accepted but the last                                                       | refused with the last's code; `rule` is the rule's id in [conformance.transition.first-broken](#conformance.transition.first-broken)'s table                 |
 | `transitions/accepted.jsonl` | `validateTransition`, then the fold                                 | the same                                                                                                                                                                                             | the whole state after the last; `rule` names the rule the row comes nearest to breaking                                                                      |
 | `duties/node.jsonl`          | `nodeDuties`                                                        | `{ run, runs? }`: `run` a transitions given whose events are folded; `runs`, by run id, the same for each child or parent it reads, any other a run not yet started                                  | `{ start, push, ack }`, the `NodeDuties` owed                                                                                                                |
 | `duties/unserved.jsonl`      | `unservedVerdict`                                                   | `{ run, seen }`: `run` as above; `seen` what the node saw of its wait, `{ held, abandoned?: { waitedMs }, waiting?: { waitedMs }, inputs? }`, the inputs those it pulled                             | `{ append, ack }`: each event appended at the head by its `kind`, the `inputId` it records and its failure `code`, then the input ids acked                  |
@@ -215,9 +215,6 @@ Why: so the log it expects is exact.
 <a id="scenario.entry.appended-id"></a>
 **scenario.entry.appended-id** · MUST · rows — An appended event's `id` is the executor's, any id no other event of the run has, and its `cause` the seq of the event its `causationId` names.
 
-<a id="scenario.start.checked"></a>
-**scenario.start.checked** · MUST · rows — The starting log is checked, then appended.
-
 <a id="scenario.start.legal"></a>
 **scenario.start.legal** · MUST · rows — Each entry of the starting log, made an event with its `seq`, must parse (`parseEvent`) and be a legal transition (`validateTransition`) from the state the entries before it fold to, from the empty state.
 
@@ -257,17 +254,11 @@ Why: so the log it expects is exact.
 <a id="scenario.executor.fail-unresolved"></a>
 **scenario.executor.fail-unresolved** · MUST · rows — `failUnresolved`: with `failUnresolved: true`, a function answering `true` for every ref; otherwise none.
 
-<a id="scenario.executor.clock"></a>
-**scenario.executor.clock** · MUST · rows — An executor's `clock` answers `clock`.
-
 <a id="scenario.executor.ids"></a>
 **scenario.executor.ids** · MUST · rows — An executor's `ids`: the n-th call answers `<name>-<n>`, counting from 1 for each executor.
 
 <a id="scenario.executor.ids.unused"></a>
 **scenario.executor.ids.unused** · MUST · rows — No scenario depends on the ids an executor mints: every intent id a scenario names is the director's, or a sidecar stop's, `stop-<fnv1a64(sidecarId)>`.
-
-<a id="scenario.executor.lease-ttl"></a>
-**scenario.executor.lease-ttl** · MUST · rows — An executor's `leaseTtlMs` is the scenario's, or 60000.
 
 <a id="scenario.decision"></a>
 **scenario.decision** · MUST · rows — A decision is `{ cause, state?, commands }` or `{ cause, throws }`.
@@ -383,9 +374,6 @@ Why: the run waits on something the world will never do.
 
 <a id="scenario.rest.answers"></a>
 **scenario.rest.answers** · MUST · rows — After each step the executors rest; then the runner answers one call due an answer at a rest, the unanswered one whose intent has the lowest seq in the log, and rests again, until none is left.
-
-<a id="scenario.rest.blocked"></a>
-**scenario.rest.blocked** · MUST · rows — The executors rest when every one of them is blocked on the world.
 
 <a id="scenario.rest.store-calls"></a>
 **scenario.rest.store-calls** · MUST · rows — At rest no executor has a log store or inbox call in flight, but a `pull` with `waitMs` waiting on an empty inbox, which waits on the world.

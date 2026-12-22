@@ -202,7 +202,7 @@ async function inTurn(
   return statuses;
 }
 
-test("one HTTP connection carries binding and operator calls in turn under alternating credentials, each judged on its own, each answer delimited by Content-Length or chunked coding and never by the connection closing [wire.http.connection.calls][wire.http.connection.delimited][wire.credential.presented]", async () => {
+test("one HTTP connection carries binding and operator calls in turn under alternating credentials, each judged on its own, each answer delimited by Content-Length or chunked coding and never by the connection closing [wire.http.connection.calls][wire.http.connection.delimited][wire.credential.every-call]", async () => {
   const { hub } = memoryHub({ spill: {} });
   const server = served(hub);
   const operator = createHubClient(hub.connect(OPERATOR));

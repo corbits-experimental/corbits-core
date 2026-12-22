@@ -100,7 +100,7 @@ async function awaiting(make: ExecutorFactory, fixture: ExecutorFixture) {
 export const moduleCases: readonly Case<ExecutorFactory, ExecutorFixture>[] = [
   {
     name: "a module's idempotent op in flight at a crash is called again under the key of its first call, by default `<runId>/<intentId>`, and charges once",
-    rules: ["intent.recovery.reissue", "port.module.key", "module.key.default"],
+    rules: ["intent.recovery.reissue", "module.key.default"],
     run: async (make, fixture) => {
       const { stores, runId, seen } = await crashMidCall(
         make,
@@ -121,12 +121,7 @@ export const moduleCases: readonly Case<ExecutorFactory, ExecutorFixture>[] = [
   },
   {
     name: "two runs of one director that give no key call a module's op under different keys, each `<runId>/<intentId>`, and each intent records no key",
-    rules: [
-      "module.key.default",
-      "module.key.recorded",
-      "port.module.key.default",
-      "exec.module.served",
-    ],
+    rules: ["module.key.default", "module.key.recorded", "exec.module.served"],
     run: async (make, fixture) => {
       const { seen, keys } = await chargeTwice(make, fixture);
       equal(seen.calls.toSorted(), keys.toSorted(), "calls, by key");
@@ -139,8 +134,7 @@ export const moduleCases: readonly Case<ExecutorFactory, ExecutorFixture>[] = [
       "module.key.given",
       "module.key.identity",
       "module.key.recorded",
-      "port.module.key",
-      "port.module.key.given",
+      "module.key.default",
       "exec.module.served",
     ],
     run: async (make, fixture) => {

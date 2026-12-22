@@ -121,9 +121,6 @@ Example `hub/executor-access.jsonl#an-append-with-no-events-the-fencing-append-p
 <a id="op.token.not-allowed"></a>
 **op.token.not-allowed** · MUST · rows — A token not allowed the operation answers 403.
 
-<a id="op.append.answer"></a>
-**op.append.answer** · MUST · rows — An append's answer is the port's result and never carries the events as stored.
-
 <a id="op.request.over-limit"></a>
 **op.request.over-limit** · MAY · unchecked — A node may answer 413 to any other request over its limit (the hub's is 64 MiB).
 
@@ -319,7 +316,7 @@ Why: executors asking at once do not all take the same runs.
 **op.operator** · MAY · unchecked — A node of this binding may also serve an operator (the hub does).
 
 <a id="op.operator.api"></a>
-**op.operator.api** · MUST · rows — The operator API is JSON over HTTP, and its bodies are protocol shapes, so a node and a client read the same ones:
+**op.operator.api** · MUST · rows — The operator API is JSON over HTTP, and its bodies are protocol shapes, so a node and a client read the same ones. A hub adds a run's blobs ([hub.bytes.put](hub.md#hub.bytes.put), [hub.bytes.get](hub.md#hub.bytes.get)) and gates ([hub.gates.run](hub.md#hub.gates.run)):
 
 ```
 POST /work/directors                 {} or no body         → ServedDirectors
@@ -329,7 +326,7 @@ POST /runs/:id/cancel                CancelRequest         → 202
 POST /runs/:id/gates/:gateId/answer  GateAnswer            → 202
 POST /runs/:id/erase                 EraseRequest?         → 204
 DELETE /runs/:id                                           → 204
-GET  /runs                           ?cursor&limit&order&live&label.<name>  → RunsPage
+GET  /runs                           ?cursor&limit&order&live&erased&label.<name>  → RunsPage
 GET  /feed                           ?after&label.<name>   → SSE, one `runs` per RunsPage
 GET  /gates                          ?runId&label.<name>   → OpenGate[]
 GET  /runs/:id                                             → RunReport<ServedState>
@@ -469,9 +466,6 @@ Why: a decision's `matched` shows the default allowed it.
 <a id="port.blobs.max"></a>
 **port.blobs.max** · MUST · rows — `maxBlobBytes` is `MAX_BLOB_BYTES`, 64 MiB, unless the node is told otherwise.
 
-<a id="port.blobs.max.stated"></a>
-**port.blobs.max.stated** · MUST · rows — A put of over `maxBlobBytes` is refused before its bytes are read when it states its size.
-
 ## wire
 
 <a id="wire.codec.refused-400"></a>
@@ -533,9 +527,6 @@ Example `values/too-large.jsonl#at-the-limit`:
 
 <a id="wire.credential.reconnect"></a>
 **wire.credential.reconnect** · MUST · rows — A client that reconnects, to the same node process or another on the same stores, is answered as any caller (`reconnect-anywhere`).
-
-<a id="wire.credential.presented"></a>
-**wire.credential.presented** · MUST · rows — A node authenticates what was presented, never a connection.
 
 <a id="wire.http.unknown-operation"></a>
 **wire.http.unknown-operation** · MUST · rows — A path under `/ports/` or `/work/` that names no operation of the binding answers 404 "unknown operation".
@@ -665,9 +656,6 @@ Example `parse/valid.jsonl#a-run-started-by-a-parent-with-no-step`:
 
 <a id="child.owed.end"></a>
 **child.owed.end** · MUST · rows — when the child appends its terminal event, push to the parent an `input.childEnded` with `inputId: "_child-<hash>"`, `childRunId` and `end: ChildEnd = { status: ChildStatus; output?: { ref }; error?: Failure; usage?: SourceUsage[] }`.
-
-<a id="child.end.once"></a>
-**child.end.once** · MUST · rows — A child's end, pushed again, is appended once.
 
 <a id="child.duties.lookup"></a>
 **child.duties.lookup** · MUST · rows — `lookup(runId)` answers the state of the run's parent (`parentOf`) and of each child `childrenToLookUp(run)` names: every child listed without a status; an empty log, or none, is a run not yet started.
@@ -871,9 +859,6 @@ Example `duties/push-plan.jsonl#not-yet-due`:
 
 Why: a node driving runs by hand learns the children it started without reading the parent again, and a node on its own clock when to call again.
 
-<a id="child.serve.again"></a>
-**child.serve.again** · MUST · rows — Calling `serveDuties` twice, or again after a crash, is harmless.
-
 <a id="child.message.pushed"></a>
 **child.message.pushed** · MUST · rows — The node that holds the sender then pushes to the receiver an `input.message` whose `inputId` is the sender's `messageId`, whose `principal` is the sender's run's `principal`, and whose message carries `fromRunId`, the sender's run id.
 
@@ -913,18 +898,10 @@ Why: so a receiver can trust which run spoke.
 <a id="decision.child-end"></a>
 **decision.child-end** · MUST · rows — A child's end is not a decision: it reaches the parent as the input `input.childEnded`, which its node pushes (below).
 
-<a id="decision.child-hash.started"></a>
-**decision.child-hash.started** · MUST · rows — The node starts the child with `child.spawned.directorHash` (below).
-
-Why: the children of a run kept on an old version start on the versions that version carries.
-
 ## director-version
 
 <a id="director-version.in-flight.moves"></a>
-**director-version.in-flight.moves** · MUST · rows — A run in flight moves to a new version at its next cause, recorded, unless its node keeps the old version in `previous`; a product chooses by what it deploys.
-
-<a id="director-version.in-flight.stays"></a>
-**director-version.in-flight.stays** · MUST · rows — A run in flight whose node keeps the old version in `previous` stays on it.
+**director-version.in-flight.moves** · MUST · rows — A run in flight moves to a new version at its next cause, recorded, unless its node keeps the old version in `previous`, on which it stays; a product chooses by what it deploys.
 
 <a id="director-version.children"></a>
 **director-version.children** · MUST · rows — The children of a run kept on an old version start on the versions that version carries.
@@ -946,13 +923,13 @@ Example `directors/registry.jsonl#children-of-a-previous-version`:
 }
 ```
 
-Why: a `child.spawned` carries the hash of the child director its parent's director holds ([decision.child-hash](../common/decision.md#decision.child-hash)), and the node starts the child with it ([decision.child-hash.started](#decision.child-hash.started)).
+Why: a `child.spawned` carries the hash of the child director its parent's director holds ([decision.child-hash](../common/decision.md#decision.child-hash)), and the node starts the child with it ([child.owed.start](#child.owed.start)).
 
 <a id="director-version.sole.not-found"></a>
 **director-version.sole.not-found** · MUST · rows — A node that is the sole executor (`failUnresolved`) fails a run whose ref it holds at no version with `director-not-found`.
 
 <a id="director-version.sole.other-hashes"></a>
-**director-version.sole.other-hashes** · MUST · rows — A node that is the sole executor refuses without writing a run whose ref it holds only at other hashes (`@corbits-experimental/core-local` throws that refusal from `run`).
+**director-version.sole.other-hashes** · MUST · rows — A node that is the sole executor refuses without writing a run whose ref it holds only among `previous`, at other hashes (`@corbits-experimental/core-local` throws that refusal from `run`).
 
 ## director
 
@@ -1105,32 +1082,6 @@ Why: that value could not go.
 <a id="erase.run.inline-message"></a>
 **erase.run.inline-message** · MUST · rows — The `values-inline` message counts them, names the first and the node's spill threshold, and says to delete the run or spill every value (`spill: { over: 0 }`) from a run's first event.
 
-<a id="erase.run.inputs"></a>
-**erase.run.inputs** · MUST · rows — `eraseRun` removes the run's undelivered inputs by closing its inbox (`inbox.close`), so an input pushed while it erased, or after, is refused rather than queued.
-
-Example `verdicts/erase-run.jsonl#an-erase-of-an-ended-run-whose-values-all-left-their-events`:
-
-```json
-{
-  "given": {
-    "runId": "run-erased",
-    "lease": { "held": 4 },
-    "run": { "log": "erased-run", "length": 3, "events": [] },
-    "principal": "operator:dana"
-  },
-  "answer": {
-    "before": [{ "op": "inbox.close" }, { "op": "blobs.close" }],
-    "append": {
-      "expectedSeq": 3,
-      "events": [
-        { "kind": "values.erased", "data": { "principal": "operator:dana" } }
-      ],
-      "refused": { "code": "run-busy" }
-    }
-  }
-}
-```
-
 <a id="erase.run.nothing-left"></a>
 **erase.run.nothing-left** · MUST · rows — Once `eraseRun` has answered ok, no store holds a value or an input of the run, and an input pushed later is answered `no-such-run`.
 
@@ -1161,9 +1112,6 @@ Example `verdicts/delete-run.jsonl#a-delete-of-an-ended-run-retires-its-lease-fi
 ```
 
 Why: a crash between them leaves a log without its content, never content without a log.
-
-<a id="erase.lease-held"></a>
-**erase.lease-held** · MUST · rows — `eraseRun` and `deleteRun` hold the run's lease for the change.
 
 <a id="erase.lease-ttl"></a>
 **erase.lease-ttl** · MUST · rows — A removal (`eraseRun`, `eraseValues`, `eraseUnnamed`, `deleteRun`) holds the run's lease for 30 s, whatever its `StartNode` gives for a start.
@@ -1210,36 +1158,10 @@ Example `verdicts/delete-run.jsonl#a-delete-of-an-id-with-no-log-deletes-what-wa
 
 Why: its lease is not retired, so the id may yet start a run, whose inputs and bytes a closed store would refuse.
 
-<a id="erase.delete-run.retires"></a>
-**erase.delete-run.retires** · MUST · rows — `deleteRun` first retires the run's lease.
-
-Example `verdicts/delete-run.jsonl#a-delete-of-an-ended-run-retires-its-lease-first-then`:
-
-```json
-{
-  "given": {
-    "runId": "run-parent",
-    "lease": { "held": 3 },
-    "run": { "log": "parent-child", "length": 7, "events": [] }
-  },
-  "answer": {
-    "reconcile": [
-      { "op": "lease.retire" },
-      { "op": "inbox.close" },
-      { "op": "blobs.close" },
-      { "op": "logStore.delete" }
-    ]
-  }
-}
-```
-
 <a id="erase.delete-run.stale-retire"></a>
 **erase.delete-run.stale-retire** · MUST · rows — A `deleteRun` whose retire the lease answers `LeaseLost` (its lease ran out and another took the run) removes nothing and answers `run-busy`.
 
 Why: a deleter whose lease lapsed would otherwise remove the content and log of a run that was never retired, whose id could then start again.
-
-<a id="erase.delete-run.id-once"></a>
-**erase.delete-run.id-once** · MUST · rows — A deleted run's id starts no run again.
 
 <a id="erase.delete-run.half-way"></a>
 **erase.delete-run.half-way** · MUST · rows — A delete that stops half way leaves a run nobody appends to.
@@ -1371,11 +1293,6 @@ Why (`queued-bytes`): its executor would append them and find them not held.
 
 <a id="erase.unnamed.refused-input"></a>
 **erase.unnamed.refused-input** · MUST · rows — `eraseUnnamed` deletes the spilled values of an input an executor refused or acked unrecorded, which the input's queue entry named until then.
-
-<a id="erase.unnamed.fence"></a>
-**erase.unnamed.fence** · MUST · rows — Before `eraseUnnamed` reads the names it sends a fencing append under its lease, `run-busy` when that is `LeaseLost`.
-
-Why: a lease is a store's only once it has appended, so without it a holder whose lease ran out could append an event naming a blob between the read and the delete.
 
 <a id="erase.unnamed.records-nothing"></a>
 **erase.unnamed.records-nothing** · MUST · rows — `eraseUnnamed` records nothing.
@@ -1665,23 +1582,6 @@ Why: a node lists what waits on a person across a parent and its children, whose
 <a id="id.node-prefix.node-only"></a>
 **id.node-prefix.node-only** · MUST · rows — An id beginning `_` is minted only by the node.
 
-<a id="id.node-prefix.words"></a>
-**id.node-prefix.words** · MUST · rows — The node spells its own ids as fixed words: `_cancel`, a timer's firing naming its timer and a child's end a hash of the child's id.
-
-Example `names/node-inputs.jsonl#a-timer-firing`:
-
-```json
-{
-  "given": { "of": "timer", "timerId": "reminder" },
-  "answer": {
-    "kind": "input.timer",
-    "data": { "inputId": "_timer-reminder", "timerId": "reminder" }
-  }
-}
-```
-
-Why: a run's inbox keeps one input per id.
-
 <a id="id.node-prefix.executor-event"></a>
 **id.node-prefix.executor-event** · MUST · rows — A node refuses with 400 an executor's event whose id begins `_`.
 
@@ -1694,7 +1594,7 @@ Why: a run's inbox keeps one input per id.
 **input.message.typed** · MUST · rows — A typed message is delivered as the input of its type: plain mail as `input.message`, an answer as `input.answer`, any other kind as an input of a module the run's director declares.
 
 <a id="input.principal"></a>
-**input.principal** · MUST · rows — On every input, `principal` is who the node authenticated the sender as, absent when it authenticated nobody, and `sigs` is what that principal signed.
+**input.principal** · MUST · rows — On every input, `principal` is who the node authenticated the sender as, left as sent when it authenticates nobody ([gate.principal.as-sent](#gate.principal.as-sent)), and `sigs` is what that principal signed.
 
 <a id="input.finer-finding"></a>
 **input.finer-finding** · MAY · unchecked — A finer finding (why a signature did not hold, a key nobody knows) is the node's, which refuses the input or records the finding in its own module input's data.
@@ -1790,9 +1690,6 @@ Why: the erasure closes the stores before it records ([erase.close-first](#erase
 
 <a id="input.push.too-large"></a>
 **input.push.too-large** · MUST · rows — Without a blob store, an input that would make an event over `MAX_EVENT_BYTES` (its own size and 1 024 bytes for the envelope it will be given) is refused `too-large`, saying to give the node a blob store.
-
-<a id="input.push.sigs-too-large"></a>
-**input.push.sigs-too-large** · MUST · rows — Whatever the node, an input that would be over `MAX_EVENT_BYTES` with every payload spilled is refused `too-large`, saying that its `sigs` never leave the log.
 
 ## integrity
 
@@ -1926,9 +1823,9 @@ Why: another writer may put that event there before they would land.
 ## log
 
 <a id="log.append.run-id-once"></a>
-**log.append.run-id-once** · MUST · rows — On a node, once a run is deleted (`deleteRun` retires the run's lease, [erase.delete-run.retires](#erase.delete-run.retires)), a start or a fork under that id is refused `run-deleted` (`run <id> was deleted: a run id is used once`).
+**log.append.run-id-once** · MUST · rows — On a node, once a run is deleted (`deleteRun` retires the run's lease, [erase.delete-run.order](#erase.delete-run.order)), a start or a fork under that id is refused `run-deleted` (`run <id> was deleted: a run id is used once`).
 
-Why: `deleteRun` retires the run's lease ([erase.delete-run.retires](#erase.delete-run.retires)).
+Why: `deleteRun` retires the run's lease ([erase.delete-run.order](#erase.delete-run.order)).
 
 <a id="log.append.run-id-kept"></a>
 **log.append.run-id-kept** · MUST · unobservable — A run id is not a name to reuse, and the node keeps it after the run is deleted, so it should carry no personal data.
@@ -2041,9 +1938,6 @@ Why: Presence is advice: an executor may connect a moment later.
 
 ## run
 
-<a id="run.principal.started"></a>
-**run.principal.started** · MUST · rows — On `run.started`, `principal` is who started the run, which a node stamps as it stamps an answer's `principal`.
-
 <a id="run.labels.reserved"></a>
 **run.labels.reserved** · MUST · rows — A label beginning `run.` is the node's: a start naming one is refused `invalid-request`.
 
@@ -2055,11 +1949,8 @@ Why: a run's parent is read from its trigger: the `parentRunId` its tools are gi
 <a id="run.labels.root"></a>
 **run.labels.root** · MUST · rows — The node adds `run.root`, the run's own id, to every root start, beside and not counted among the 16.
 
-<a id="run.child.copies"></a>
-**run.child.copies** · MUST · rows — A node copies `principal` and `labels` to every child it starts.
-
 <a id="run.lineage.root"></a>
-**run.lineage.root** · MUST · rows — A fork copies `run.started` whole (`fork.copies-started`), so every run of a lineage, its children, forks and their children, carries the root's `run.root`: one list by that label finds them all ([hub.runs.lineage](hub.md#hub.runs.lineage)).
+**run.lineage.root** · MUST · rows — A fork copies `run.started` with its labels ([fork.copy.bare](#fork.copy.bare)), so every run of a lineage, its children, forks and their children, carries the root's `run.root`: one list by that label finds them all ([hub.runs.lineage](hub.md#hub.runs.lineage)).
 
 <a id="run.port-calls.told"></a>
 **run.port-calls.told** · MUST · rows — Every port call of the run is told its `principal` and `labels`.

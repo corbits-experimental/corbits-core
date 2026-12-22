@@ -92,7 +92,7 @@ test("a function that is an arrow is hashed by its source text: a loop's `while`
   expect(looping(() => true).hash).not.toBe(looping(() => false).hash);
 });
 
-test("a workflow's directors lists each held director its steps and loops start, once [sdk.workflow.child.held][sdk.workflow.define.directors]", () => {
+test("a workflow's directors lists each held director its steps and loops start, once [director.holds][sdk.workflow.define.directors]", () => {
   const other = defineAgent({ id: "other", systemPrompt: "Other." });
   const flow = defineWorkflow({
     id: "w",

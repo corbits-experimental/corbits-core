@@ -2,7 +2,6 @@
   "id": "no-blob-store",
   "rule": "a run whose state holds a spilled value is refused blobs-absent by an executor with no blob store",
   "rules": [
-    "reading.absent.not-driven",
     "exec.cycle.blobs-absent",
     "exec.cycle.blobs-absent.message",
     "exec.order.no-acquire",

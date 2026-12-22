@@ -53,7 +53,7 @@ function stores(): {
   return { logStore, lease, inbox: createInboxMemory(), blobs, put };
 }
 
-test("`deleteRun` first retires the run's lease: a delete that dies half way leaves a run no one starts, the next delete removes the log that was left, and one after it answers no-such-run; a fork under the deleted id is refused `run-deleted` (`run <id> was deleted: a run id is used once`) as a start is [log.append.run-id-once][erase.delete-run.retires][erase.delete-run.half-way][erase.retired#log-left][erase.retired#no-log-left][fork.refused#deleted]", async () => {
+test("`deleteRun` first retires the run's lease: a delete that dies half way leaves a run no one starts, the next delete removes the log that was left, and one after it answers no-such-run; a fork under the deleted id is refused `run-deleted` (`run <id> was deleted: a run id is used once`) as a start is [log.append.run-id-once][erase.delete-run.order][erase.delete-run.half-way][erase.retired#log-left][erase.retired#no-log-left][fork.refused#deleted]", async () => {
   const { put, ...ports } = stores();
   const { hub } = memoryHub({ ports, spill: { over: 0 } });
   const states = { forget: () => {} };

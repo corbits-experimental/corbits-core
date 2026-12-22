@@ -1,2 +1,2 @@
 {"id":"view.names.http","says":"Over HTTP, `GET /runs/:id/:view`, a name in `VIEW_NAMES` answers that view of `RunState`. The client: `view(runId, view)`.","role":"hub","level":"must","binds":"protocol"}
-{"id":"view.status.erased.http","says":"Over HTTP, `GET /runs`, a row's `erased` answers . The client: `runs()`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"view.status.erased.http","says":"Over HTTP, `GET /runs` answers the row of a run erased whole with `erased`, when it was erased. The client: `runs()`.","role":"hub","level":"must","binds":"protocol"}

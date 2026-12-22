@@ -1,11 +1,7 @@
 {
   "id": "timer-firing-after-end",
   "rule": "a timer's firing pulled once the run has ended is acked unrecorded, never refused run-ended",
-  "rules": [
-    "timer.stale.ended",
-    "timer.never-refused",
-    "input.pulled#stale-firing"
-  ],
+  "rules": ["input.pulled#stale-firing", "timer.never-refused"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {

@@ -47,13 +47,10 @@ Why: a deleter whose lease ran out and was taken over learns that its retire did
 <a id="port.lease.retire"></a>
 **port.lease.retire** · MUST · rows — A release with `retire` retires the lease: every later `acquire` of the run answers `{ ok: false, retired: true }`.
 
-Why: the run is being deleted ([erase.delete-run.retires](node.md#erase.delete-run.retires)).
+Why: the run is being deleted ([erase.delete-run.order](node.md#erase.delete-run.order)).
 
 <a id="port.lease.retire.never-abandoned"></a>
 **port.lease.retire.never-abandoned** · MUST · rows — A retired lease is never listed as abandoned.
-
-<a id="port.lease.retire.holder-only"></a>
-**port.lease.retire.holder-only** · MUST · rows — Only the holder's release retires.
 
 <a id="port.lease.retire.for-life"></a>
 **port.lease.retire.for-life** · MUST · rows — A retired lease stays retired for the store's life.
@@ -152,9 +149,7 @@ Why: It is how a node checks that a write comes from the holder.
 
 [port.ops.context](adapter.md#port.ops.context) · MUST · rows — `PortContext = { runId: RunId; intentId: IntentId; key?: string; directorRef: Name; principal?: string; labels?: Labels; parentRunId?: RunId; bytes: BytesReader }` names the call's run and intent, the run's director and, where the run says, who started it, its labels and its parent.
 
-[port.ops.context.no-sigs](adapter.md#port.ops.context.no-sigs) · MUST · rows — A `PortContext` never names the run's `sigs`.
-
-[port.ops.context.key.not-input](adapter.md#port.ops.context.key.not-input) · MUST · rows — A module op's idempotency `key` ([port.module.key](executor.md#port.module.key)) is never part of the input.
+[port.ops.context.key.not-input](adapter.md#port.ops.context.key.not-input) · MUST · rows — A module op's idempotency `key` ([module.key.default](executor.md#module.key.default)) is never part of the input.
 
 [port.ops.context.key.may](adapter.md#port.ops.context.key.may) · MAY · unchecked — A port may key its own idempotency on `key`, or scope what it serves by `directorRef`.
 
@@ -171,8 +166,6 @@ Why: It is how a node checks that a write comes from the holder.
 [port.ops.hydrate.inference](adapter.md#port.ops.hydrate.inference) · MUST · rows — `inference.complete`, which is not idempotent, reads the run's conversation, which a later compaction rewrites, so only the state as of its intent hydrates it.
 
 [port.ops.hydrate.idempotent](adapter.md#port.ops.hydrate.idempotent) · MUST · rows — An idempotent op reads nothing a later event changes: its issued input, the executor's transient material, and the `PortContext`, whose fields `run.started` fixes.
-
-[port.ops.hydrate.any-state](adapter.md#port.ops.hydrate.any-state) · MUST · rows — Any state of the run from its intent on hydrates an idempotent op alike.
 
 [port.ops.hydrate.added](adapter.md#port.ops.hydrate.added) · MUST · unobservable — An op added as idempotent reads nothing a later event changes, and the protocol's tests fail for one that hydrates differently from a later state.
 

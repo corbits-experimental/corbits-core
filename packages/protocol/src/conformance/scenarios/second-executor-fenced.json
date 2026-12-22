@@ -7,8 +7,8 @@
     "scenario.decision.shared",
     "exec.lease.busy",
     "exec.lost",
-    "exec.lost.next-holder",
-    "log.append.fencing.first",
+    "director.recovery.outcome",
+    "exec.order.fence-first",
     "failure.codes"
   ],
   "clock": "2026-01-01T00:00:00.000Z",

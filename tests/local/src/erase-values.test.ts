@@ -57,7 +57,7 @@ test("of a live run, a value its state holds is refused value-in-use, one it doe
   });
 });
 
-test("a value the live run's state holds whose blob was lost stops the run blobs-absent, with the message `run <id> names values its blob store does not hold: seq <n> <path> <blob>`, one entry for each value [reading.absent.not-driven][executor.blobs.absent][executor.blobs.absent.message]", async () => {
+test("a value the live run's state holds whose blob was lost stops the run blobs-absent, with the message `run <id> names values its blob store does not hold: seq <n> <path> <blob>`, one entry for each value [exec.cycle.blobs-absent][executor.blobs.absent][executor.blobs.absent.message]", async () => {
   const ports = stores();
   const options = { ports, spill: { over: 0 }, directors: [agent] };
   await using runtime = createLocalRuntime({ ...options, script: ["Hi."] });
@@ -110,7 +110,7 @@ test("each copy of a content is its own value, which the caller names: erasing o
   await using runtime = createLocalRuntime({
     ports: stores(),
     spill: { over: 0 },
-    script: ["Hi.", "Noted.", "Noted."],
+    script: ["Hi.", "Noted."],
   });
   const { runId } = await runtime.run(agent, { input: "Hello." });
   await runtime.send(runId, "My PIN is 4921.");

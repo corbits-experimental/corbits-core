@@ -22,7 +22,7 @@ An operator deploys a node and keeps what no code can check for it.
 **hub.erase.spill-all** · MAY · unchecked — A hub whose content must be erasable spills it all, `spill: { over: 0 }`; a run holding a value in its event rather than a blob should be deleted instead.
 
 <a id="hub.auth.operator.calls"></a>
-**hub.auth.operator.calls** · MAY · unchecked — An `operator` may call everything but erase and delete runs ([hub.erase.grant](hub.md#hub.erase.grant)).
+**hub.auth.operator.calls** · MAY · unchecked — An `operator` may call everything but `work.identity` ([op.identity.refused](node.md#op.identity.refused)), erases and deletes only with `erase: true` ([hub.erase.grant](hub.md#hub.erase.grant)), and calls no port when it is scoped ([hub.auth.scope.no-port](hub.md#hub.auth.scope.no-port)).
 
 <a id="hub.auth.own-credential"></a>
 **hub.auth.own-credential** · MAY · unchecked — Give each process its own credential for the lease to keep them apart.

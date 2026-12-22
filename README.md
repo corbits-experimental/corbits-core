@@ -191,7 +191,7 @@ Explicit linking between rules and tests allows maintainers to reason about prot
 
 If you look around the repository you'll notice that this is still work in progress.
 
-As of the time of writing this README, all 1,615 of the protocol's observable MUST rules are checked by the language-neutral spec. Rules no finite test can observe, and rules that only describe this TypeScript implementation, are recorded as such and not counted. See [CONFORMANCE.md](.ai/docs/spec/CONFORMANCE.md) for the per-role breakdown.
+As of the time of writing this README, all 1,516 of the protocol's observable MUST rules are checked by the language-neutral spec. Rules no finite test can observe, and rules that only describe this TypeScript implementation, are recorded as such and not counted. See [CONFORMANCE.md](.ai/docs/spec/CONFORMANCE.md) for the per-role breakdown.
 
 ## Running examples
 

@@ -6,7 +6,6 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 - [wire.codec](#wirecodec)
 - [wire.media](#wiremedia)
-- [wire.transport](#wiretransport)
 - [wire.http](#wirehttp)
 - [wire.ws](#wirews)
 - [wire.tls](#wiretls)
@@ -116,13 +115,6 @@ Example `transport/frames.jsonl#a-call-frame-says-its-body-s-media-type-and-carr
 }
 ```
 
-## wire.transport
-
-<a id="wire.transport.call"></a>
-**wire.transport.call** · MUST · rows — The bodies are the codec's bytes.
-
-Type: [`Call`](../../EXPORTS.md), [`Answer`](../../EXPORTS.md)
-
 ## wire.http
 
 <a id="wire.http.call"></a>
@@ -212,27 +204,6 @@ Example `transport/frames.jsonl#a-call`:
 
 Why: the id pairs an answer with its call.
 
-<a id="wire.ws.token"></a>
-**wire.ws.token** · MUST · rows — A call frame carries the token, every call.
-
-Example `transport/frames.jsonl#a-call-frame-says-its-body-s-media-type-and-carries-its`:
-
-```json
-{
-  "given": {
-    "hex": "01ffffffff0a696e626f782e70756c6c106170706c69636174696f6e2f63626f7200196578656375746f722d746f6b656e2d30313233343536373839a2636d6178016572756e4964627231"
-  },
-  "answer": {
-    "type": "call",
-    "id": 4294967295,
-    "operation": "inbox.pull",
-    "mediaType": "application/cbor",
-    "token": "executor-token-0123456789",
-    "body": "a2636d6178016572756e4964627231"
-  }
-}
-```
-
 <a id="wire.ws.bytes.head"></a>
 **wire.ws.bytes.head** · MUST · rows — A bytes call's frame carries its head, and a bytes answer's frame its head; data frames under the same id follow with the bytes, as they stream.
 
@@ -306,7 +277,7 @@ Example `transport/frames.jsonl#bytes-that-are-no-frame-are-refused-no-bytes-at-
 ## wire.tls
 
 <a id="wire.tls.version"></a>
-**wire.tls.version** · MUST · rows — A hop that is not loopback or in-process is TLS 1.2 or later.
+**wire.tls.version** · MUST · rows — A hop that is not loopback or in-process is TLS 1.2 or later, unless the caller was made with `insecure: true` ([wire.endpoint.insecure](../roles/executor.md#wire.endpoint.insecure)).
 
 ## wire.token
 

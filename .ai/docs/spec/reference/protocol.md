@@ -64,7 +64,7 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 
    [exec.cycle.format](../roles/executor.md#exec.cycle.format) · MUST · rows — An event of a format the executor does not know is `refused`, `unsupported-format`: nothing is written and no lease is taken.
 
-   [exec.cycle.blobs-absent](../roles/executor.md#exec.cycle.blobs-absent) · MUST · rows — A run that has not ended whose state holds a value the executor's blob store does not hold (none is held with no blob store) is `refused`, `blobs-absent` ([reading.absent.not-driven](../roles/executor.md#reading.absent.not-driven)): nothing is written and no lease is taken.
+   [exec.cycle.blobs-absent](../roles/executor.md#exec.cycle.blobs-absent) · MUST · rows — A run that has not ended whose state holds a value the executor's blob store does not hold (none is held with no blob store) is `refused`, `blobs-absent`: nothing is written and no lease is taken.
 
    [exec.cycle.blobs-absent.message](../roles/executor.md#exec.cycle.blobs-absent.message) · MUST · rows — The `blobs-absent` message names each such value's seq, path and blob.
 
@@ -113,9 +113,9 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 4. Fence with an empty append, then read on from the state already read.
 
-   [log.append.fencing.first](../roles/executor.md#log.append.fencing.first) · MUST · rows — An executor sends a fencing append right after it acquires a lease, so the previous holder is fenced out before the new one has anything to write.
+   [exec.order.fence-first](../roles/executor.md#exec.order.fence-first) · MUST · rows — Under a lease it acquired, the executor makes no non-empty append and starts no driven call before its fencing append is answered ok.
 
-   [exec.fence.lost](../roles/executor.md#exec.fence.lost) · MUST · rows — Its fence refused, the executor returns `lost` having written nothing.
+   [exec.lost](../roles/executor.md#exec.lost) · MUST · rows — Losing the lease (its fence refused, a renewal refused or unconfirmed, any append refused) aborts the executor's calls, appends nothing more, does not release the lease and returns `lost`.
 
    <a id="exec.fence.reads-on"></a>
    **exec.fence.reads-on** · MUST · ts — Having fenced, the executor reads on from step 1's state.
@@ -126,7 +126,7 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 5. A log that is only `run.started` gets the `started` decision.
 
-   [log.append.cause-batch.director-resolved](../roles/executor.md#log.append.cause-batch.director-resolved) · MUST · rows — The batch that decides on `run.started` begins with `director.resolved`, and so does, after its cause, the first batch decided under a changed director.
+   [run.resolved.batch](../roles/executor.md#run.resolved.batch) · MUST · rows — The batch for the `started` decision begins with `director.resolved`, which the executor appends and a director never does, naming the director it resolved and its hash ([transition.resolved-second](../common/transition.md#transition.resolved-second), [transition.resolved-names-director](../common/transition.md#transition.resolved-names-director)).
 
 6. Give every intent in flight an outcome, in log order, and decide on each.
 
@@ -154,7 +154,7 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 
    [exec.dispatch.ended-batch](../roles/executor.md#exec.dispatch.ended-batch) · MUST · rows — An intent appended in the batch that ends the run is never called: it is recorded `aborted` after the terminal event, but a sidecar's stop, which is called.
 
-   [exec.cycle.ended.no-pull](../roles/executor.md#exec.cycle.ended.no-pull) · MUST · rows — Once the run has ended the executor pulls no input while a call is in flight; when the last outcome is recorded it pulls what is queued and records each `input.refused` `run-ended` ([input.ended.refused](../roles/executor.md#input.ended.refused), scenario `ended-waits-for-calls`).
+   [exec.cycle.ended.no-pull](../roles/executor.md#exec.cycle.ended.no-pull) · MUST · rows — Once the run has ended the executor pulls no input while a call is in flight; when the last outcome is recorded it pulls what is queued and records each `input.refused` `run-ended` (scenario `ended-waits-for-calls`).
 
 Throughout:
 
@@ -339,13 +339,10 @@ Type: [`createRemotePorts`](../../EXPORTS.md), [`RemotePortsOptions`](../../EXPO
 
 Type: [`startRequest`](../../EXPORTS.md), [`StartOptions`](../../EXPORTS.md)
 
-<a id="op.failure-of.client"></a>
-**op.failure-of.client** · MUST · ts — A client's refusal carries what `failureOf` read, so it reads as the node's own.
-
 ## port
 
 <a id="port.signal.last"></a>
-**port.signal.last** · MUST · unchecked — Every operation takes an `AbortSignal` as its last argument: required on a driven op and on crypto, optional on the log store, lease, inbox and blobs.
+**port.signal.last** · MUST · unchecked — Every operation takes an `AbortSignal` as its last argument: required on a driven op and on `listen`, optional on every other op of the log store, lease, inbox, crypto and blobs.
 
 <a id="port.abort.rejects"></a>
 **port.abort.rejects** · MUST · rows — The other ports (log store, lease, inbox, crypto, blobs) reject an aborted call with an `Error` whose `name` is `"AbortError"`.
@@ -465,9 +462,6 @@ type HolderRequest = { runId };
 type Holder = { executorId; lease: number; expiresAt: IsoTime };
 ```
 
-<a id="port.lease.listen.abort"></a>
-**port.lease.listen.abort** · MUST · rows — `listen` rejects with an `AbortError` on abort.
-
 <a id="port.inbox.interface"></a>
 **port.inbox.interface** · MUST · unchecked — The inbox port is `Inbox`:
 
@@ -488,9 +482,6 @@ type AckRequest = { runId; inputIds: string[] };
 type WaitingRequest = { limit: number; runId? };
 type Waiting = { runId; waitedMs: number };
 ```
-
-<a id="port.inbox.listen.abort"></a>
-**port.inbox.listen.abort** · MUST · rows — The inbox's `listen` rejects with an `AbortError` on abort.
 
 <a id="port.ops.signature"></a>
 **port.ops.signature** · MUST · unchecked — A driven op is `(input, context, signal) => Promise<PortResult<Output>>`.
@@ -579,26 +570,26 @@ Why: they carry bytes and never cross a wire.
 <a id="port.integrity.cases"></a>
 **port.integrity.cases** · MUST · unchecked — `integrityCases` takes no fixture, and holds a scheme that signs and one that does not to:
 
-| holds                                                                                                                                                                                                                                                                                              | rules                                                                                                                                                                                                                             |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| seal gives each event its prev, the scheme's link to the event before it tagged `<id>-`, after a head or none, and verify says that events continue from a head, or from none, with the key whose proof holds on each                                                                              | [integrity.scheme.seal-prev](../common/integrity.md#integrity.scheme.seal-prev), [integrity.scheme.verify](../common/integrity.md#integrity.scheme.verify), [integrity.tag.prev](../common/integrity.md#integrity.tag.prev)       |
-| seal under a signing scheme gives every event a proof whose `key` is the scheme's own, tagged with its algorithm (`ed25519-<base64>`), and a stripped proof leaves the event unsigned                                                                                                              | [integrity.scheme.seal-proof](../common/integrity.md#integrity.scheme.seal-proof), [integrity.scheme.per-event](../common/integrity.md#integrity.scheme.per-event), [integrity.tag.key](../common/integrity.md#integrity.tag.key) |
-| verify finds an edited, a reformatted, a removed and a reordered event                                                                                                                                                                                                                             | [integrity.covers.format](../common/integrity.md#integrity.covers.format), [integrity.covers.order](../common/integrity.md#integrity.covers.order)                                                                                |
-| a chain covers the run id: a prefix replayed under another run id does not verify                                                                                                                                                                                                                  | [integrity.covers.run-id](../common/integrity.md#integrity.covers.run-id)                                                                                                                                                         |
-| an edit of the last event is refused at that event by its proof, which signs all of its event but `seq` and `proof`, and with no proofs shows nowhere, the link that covers an event being in the event after it                                                                                   | [integrity.covers.proof](../common/integrity.md#integrity.covers.proof), [integrity.limits.last-edit](../common/integrity.md#integrity.limits.last-edit)                                                                          |
-| verifyLog checks a whole log from seq 1 by the scheme its first prev names among those given, and refuses, naming its first bad seq in a `reason` that begins `seq <n>:`, a log that is not chained, is out of order, or is chained under a scheme or written in a format the reader does not know | [integrity.verify.scheme](../common/integrity.md#integrity.verify.scheme), [integrity.verify.refused](../common/integrity.md#integrity.verify.refused), [integrity.tag.reader](../roles/reader.md#integrity.tag.reader)           |
-| verifyLog given trusted keys refuses an event no trusted key signed                                                                                                                                                                                                                                | [integrity.verify.trusted](../common/integrity.md#integrity.verify.trusted), [integrity.key.reader](../roles/reader.md#integrity.key.reader)                                                                                      |
-| the chain covers a start's sigs as data and no scheme and not verifyLog reads them: a log whose sigs no key made verifies, and a changed or dropped signature breaks it                                                                                                                            | [integrity.covers.sigs](../common/integrity.md#integrity.covers.sigs), [run.sigs.kernel.unread](../common/run.md#run.sigs.kernel.unread)                                                                                          |
-| verifyLog accepts a log with events dropped from its end, a shorter valid chain, signed or not, and answers as `signers[i]` the key whose proof holds on seq `i + 1`                                                                                                                               | [integrity.limits.truncation](../common/integrity.md#integrity.limits.truncation), [integrity.verify.signers](../common/integrity.md#integrity.verify.signers)                                                                    |
-| verifyLog refuses an event that holds a value its `blobs` names (`seq <n>: it holds a value its blobs name: verify a log as stored, then fill it`)                                                                                                                                                 | [integrity.verify.as-stored](../common/integrity.md#integrity.verify.as-stored)                                                                                                                                                   |
-| withIntegrity seals each bare batch with `scheme.seal` after the event at its `expectedSeq` and hands it to the store, keeping everything else of each event as given, passes a fencing append to the store, and answers with the head alone                                                       | [integrity.door.seals](../roles/node.md#integrity.door.seals), [integrity.door.passes.fencing](../roles/node.md#integrity.door.passes.fencing), [integrity.scheme.seal-keeps](../common/integrity.md#integrity.scheme.seal-keeps) |
-| withIntegrity answers an append as the store does, `{ ok, head }`, with `owed` when the store says so, or the store's error, and never with the events as sealed                                                                                                                                   | [integrity.door.answer](../roles/node.md#integrity.door.answer)                                                                                                                                                                   |
-| withIntegrity seals events that carry no `seq` before it appends them, and `seq` is the store's: the store numbers the sealed events, and they verify under any `seq`, which no scheme covers                                                                                                      | [integrity.covers.seq](../common/integrity.md#integrity.covers.seq), [integrity.covers.content](../common/integrity.md#integrity.covers.content)                                                                                  |
-| withIntegrity seals a retry of the same bare events again after the same head, and the store answers it { ok, head } and keeps the first, however the seal is randomized                                                                                                                           | [integrity.door.retry.sealed](../roles/node.md#integrity.door.retry.sealed), [integrity.door.retry.answer](../roles/log-store.md#integrity.door.retry.answer)                                                                     |
-| withIntegrity refuses as ChainBroken, writing nothing, a batch in which an event carries prev or proof, sealed for this run or another                                                                                                                                                             | [integrity.door.sealed](../roles/node.md#integrity.door.sealed)                                                                                                                                                                   |
-| withIntegrity answers ChainBroken before LeaseLost, SequenceConflict and DuplicateEvent: a sealed batch under a lower lease, at a stale expectedSeq, of an event id already in the log                                                                                                             | [log.append.answers.chain-first](../roles/node.md#log.append.answers.chain-first)                                                                                                                                                 |
-| withIntegrity passes a malformed append to the store unsealed, and the store rejects it                                                                                                                                                                                                            | [integrity.door.passes.malformed](../roles/node.md#integrity.door.passes.malformed)                                                                                                                                               |
-| withIntegrity, when the event at `expectedSeq` is not there as it reads the log, never hands the store the append's events: it sends a fencing append with the request's lease, and answers LeaseLost when the store does and SequenceConflict otherwise                                           | [integrity.door.behind](../roles/node.md#integrity.door.behind), [integrity.door.behind.answer](../roles/node.md#integrity.door.behind.answer)                                                                                    |
+| holds                                                                                                                                                                                                                                                                                              | rules                                                                                                                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| seal gives each event its prev, the scheme's link to the event before it tagged `<id>-`, after a head or none, and verify says that events continue from a head, or from none, with the key whose proof holds on each                                                                              | [integrity.scheme.seal-prev](../common/integrity.md#integrity.scheme.seal-prev), [integrity.scheme.verify](../common/integrity.md#integrity.scheme.verify), [integrity.tag.prev](../common/integrity.md#integrity.tag.prev)         |
+| seal under a signing scheme gives every event a proof whose `key` is the scheme's own, tagged with its algorithm (`ed25519-<base64>`), and a stripped proof leaves the event unsigned                                                                                                              | [integrity.scheme.seal-proof](../common/integrity.md#integrity.scheme.seal-proof), [integrity.scheme.seal-proof](../common/integrity.md#integrity.scheme.seal-proof), [integrity.tag.key](../common/integrity.md#integrity.tag.key) |
+| verify finds an edited, a reformatted, a removed and a reordered event                                                                                                                                                                                                                             | [integrity.covers.content](../common/integrity.md#integrity.covers.content), [integrity.covers.order](../common/integrity.md#integrity.covers.order)                                                                                |
+| a chain covers the run id: a prefix replayed under another run id does not verify                                                                                                                                                                                                                  | [integrity.covers.run-id](../common/integrity.md#integrity.covers.run-id)                                                                                                                                                           |
+| an edit of the last event is refused at that event by its proof, which signs all of its event but `seq` and `proof`, and with no proofs shows nowhere, the link that covers an event being in the event after it                                                                                   | [integrity.covers.proof](../common/integrity.md#integrity.covers.proof), [integrity.limits.last-edit](../common/integrity.md#integrity.limits.last-edit)                                                                            |
+| verifyLog checks a whole log from seq 1 by the scheme its first prev names among those given, and refuses, naming its first bad seq in a `reason` that begins `seq <n>:`, a log that is not chained, is out of order, or is chained under a scheme or written in a format the reader does not know | [integrity.verify.scheme](../common/integrity.md#integrity.verify.scheme), [integrity.verify.refused](../common/integrity.md#integrity.verify.refused), [integrity.tag.reader](../roles/reader.md#integrity.tag.reader)             |
+| verifyLog given trusted keys refuses an event no trusted key signed                                                                                                                                                                                                                                | [integrity.verify.trusted](../common/integrity.md#integrity.verify.trusted), [integrity.key.reader](../roles/reader.md#integrity.key.reader)                                                                                        |
+| the chain covers a start's sigs as data and no scheme and not verifyLog reads them: a log whose sigs no key made verifies, and a changed or dropped signature breaks it                                                                                                                            | [integrity.covers.sigs](../common/integrity.md#integrity.covers.sigs), [run.sigs.kernel.unread](../common/run.md#run.sigs.kernel.unread)                                                                                            |
+| verifyLog accepts a log with events dropped from its end, a shorter valid chain, signed or not, and answers as `signers[i]` the key whose proof holds on seq `i + 1`                                                                                                                               | [integrity.limits.truncation](../common/integrity.md#integrity.limits.truncation), [integrity.verify.signers](../common/integrity.md#integrity.verify.signers)                                                                      |
+| verifyLog refuses an event that holds a value its `blobs` names (`seq <n>: it holds a value its blobs name: verify a log as stored, then fill it`)                                                                                                                                                 | [integrity.verify.as-stored](../common/integrity.md#integrity.verify.as-stored)                                                                                                                                                     |
+| withIntegrity seals each bare batch with `scheme.seal` after the event at its `expectedSeq` and hands it to the store, keeping everything else of each event as given, passes a fencing append to the store, and answers with the head alone                                                       | [integrity.door.seals](../roles/node.md#integrity.door.seals), [integrity.door.passes.fencing](../roles/node.md#integrity.door.passes.fencing), [integrity.scheme.seal-keeps](../common/integrity.md#integrity.scheme.seal-keeps)   |
+| withIntegrity answers an append as the store does, `{ ok, head }`, with `owed` when the store says so, or the store's error, and never with the events as sealed                                                                                                                                   | [integrity.door.answer](../roles/node.md#integrity.door.answer)                                                                                                                                                                     |
+| withIntegrity seals events that carry no `seq` before it appends them, and `seq` is the store's: the store numbers the sealed events, and they verify under any `seq`, which no scheme covers                                                                                                      | [integrity.covers.seq](../common/integrity.md#integrity.covers.seq), [integrity.covers.content](../common/integrity.md#integrity.covers.content)                                                                                    |
+| withIntegrity seals a retry of the same bare events again after the same head, and the store answers it { ok, head } and keeps the first, however the seal is randomized                                                                                                                           | [integrity.door.retry.sealed](../roles/node.md#integrity.door.retry.sealed), [integrity.door.retry.answer](../roles/log-store.md#integrity.door.retry.answer)                                                                       |
+| withIntegrity refuses as ChainBroken, writing nothing, a batch in which an event carries prev or proof, sealed for this run or another                                                                                                                                                             | [integrity.door.sealed](../roles/node.md#integrity.door.sealed)                                                                                                                                                                     |
+| withIntegrity answers ChainBroken before LeaseLost, SequenceConflict and DuplicateEvent: a sealed batch under a lower lease, at a stale expectedSeq, of an event id already in the log                                                                                                             | [log.append.answers.chain-first](../roles/node.md#log.append.answers.chain-first)                                                                                                                                                   |
+| withIntegrity passes a malformed append to the store unsealed, and the store rejects it                                                                                                                                                                                                            | [integrity.door.passes.malformed](../roles/node.md#integrity.door.passes.malformed)                                                                                                                                                 |
+| withIntegrity, when the event at `expectedSeq` is not there as it reads the log, never hands the store the append's events: it sends a fencing append with the request's lease, and answers LeaseLost when the store does and SequenceConflict otherwise                                           | [integrity.door.behind](../roles/node.md#integrity.door.behind), [integrity.door.behind.answer](../roles/node.md#integrity.door.behind.answer)                                                                                      |
 
 <a id="port.module.served"></a>
 **port.module.served** · MUST · unchecked — A module adapter is not a port of `Ports`: a module's ops are served by an adapter given under the module's name, beside the ports (`ExecutorOptions.ports.<module>`, and through it `@corbits-experimental/core-local`'s `ports`, a worker's `ports`).
@@ -613,9 +604,6 @@ Type: [`ModuleAdapter`](../../EXPORTS.md), [`ModuleOp`](../../EXPORTS.md)
 
 <a id="port.module.checked-ports"></a>
 **port.module.checked-ports** · MUST · unchecked — Every node's `ports` (`ExecutorOptions`, `@corbits-experimental/core-local`'s, a worker's) is checked as written by `CheckedPorts`: under a port's name only that port, and under any other name only that module's adapter.
-
-<a id="port.module.checked-ports.refused"></a>
-**port.module.checked-ports.refused** · MUST · unchecked — Under `CheckedPorts`, `inferenc: ...`, a plain object, or one module's adapter under another's name does not compile.
 
 <a id="port.module.cases"></a>
 **port.module.cases** · MUST · unchecked — `moduleAdapterCases` takes the fixture `ModuleFixture = { module; calls }`, `calls` an input per op the adapter answers without error, and holds an adapter to:
@@ -834,11 +822,6 @@ Type: [`goldenStates`](../../EXPORTS.md), [`GoldenState`](../../EXPORTS.md), [`g
 <a id="port.suites.golden.protocol-change"></a>
 **port.suites.golden.protocol-change** · MUST · unchecked — A change to a projection that changes a recorded state is a protocol change.
 
-<a id="port.blobs.delete.closed.class"></a>
-**port.blobs.delete.closed.class** · MUST · ts — In TypeScript a blob store rejects a delete it does not take with `DeleteShapeError`, whose `failure` is `invalid-request`.
-
-Why: the class is how this implementation raises the refusal [port.blobs.delete.closed](../roles/blobs.md#port.blobs.delete.closed) states; a transcript shows only its code.
-
 ## scenario
 
 <a id="scenario.files"></a>
@@ -891,9 +874,6 @@ Type: [`ClientTransport`](../../EXPORTS.md)
 **wire.transport.server** · MUST · types
 
 Type: [`ServerTransport`](../../EXPORTS.md), [`Presented`](../../EXPORTS.md), [`Handle`](../../EXPORTS.md)
-
-<a id="wire.transport.hub"></a>
-**wire.transport.hub** · MUST · ts — The hub's entry is `hub.handle`; its `fetch` serves the HTTP transport and hands each call to it, and `transports` adds others.
 
 <a id="wire.transport.suite"></a>
 **wire.transport.suite** · MUST · ts
@@ -1053,7 +1033,7 @@ Why: so a node knows them before a run starts.
 **director.tools.definition-alone** · MUST · ts — Neither `ref`, `hash` nor `decide` depends on what a tool carries beyond its definition.
 
 <a id="director.holds"></a>
-**director.holds** · MUST · unchecked — `directors` lists the directors a director **holds**: the children its runs start that it carries the code of (`child.spawned.directorRef`).
+**director.holds** · MUST · ts — `directors` lists the directors a director **holds**: the children its runs start that it carries the code of (`child.spawned.directorRef`).
 
 Why: so whoever holds the director can run them too.
 
@@ -1513,14 +1493,8 @@ Why: so a reader tells the values apart without a cast.
 <a id="proto.exports.described"></a>
 **proto.exports.described** · MUST · unchecked — An export these documents do not describe is a bug in one of them.
 
-<a id="proto.adapters.no-cross-import"></a>
-**proto.adapters.no-cross-import** · MUST · ts — Adapters never import each other.
-
 <a id="proto.imports.protocol"></a>
 **proto.imports.protocol** · MUST · unchecked — Every package imports the protocol.
-
-<a id="proto.adapters.kit"></a>
-**proto.adapters.kit** · MAY · ts — Adapters may also share the non-normative `@corbits-experimental/core-adapter-kit`.
 
 <a id="proto.kit.imports-protocol"></a>
 **proto.kit.imports-protocol** · MUST · ts — `@corbits-experimental/core-adapter-kit` itself imports only the protocol.
@@ -1597,11 +1571,6 @@ Type: [`IdSet`](../../EXPORTS.md)
 
 <a id="view.ids.constant-time"></a>
 **view.ids.constant-time** · MUST · ts — Adding to an `IdSet` takes constant time however many the run holds.
-
-<a id="view.read.signature"></a>
-**view.read.signature** · MUST · types — A node reads a run's state from its store filled ([reading.fill](../roles/node.md#reading.fill)).
-
-Type: [`readState`](../../EXPORTS.md)
 
 <a id="view.read.at-head"></a>
 **view.read.at-head** · MUST · ts — `readState` asks the head and returns `cached` itself when nothing was appended past it.

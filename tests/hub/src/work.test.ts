@@ -19,7 +19,7 @@ import {
 
 const RESOLVED = { directorRef: "p", directorHash: "sha256-p" };
 
-test("an append stands when its duties fail and is answered owed without the cause, which the hub tells its `onError` with the run id, as it does when a claim serves them again [port.log.owed.node][hub.shape.on-error][hub.duties.cause]", async () => {
+test("an append stands when its duties fail and is answered owed without the cause, which the hub tells its `onError` with the run id, as it does when a claim serves them again [port.log.owed.node][hub.shape.on-error]", async () => {
   const stderr = spyOn(console, "error").mockImplementation(() => {});
   const stores = memoryPorts();
   const { inbox } = stores;

@@ -5,7 +5,7 @@
     "scenario.lease.renew",
     "scenario.step.expire",
     "scenario.rest.own-timers",
-    "scenario.executor.lease-ttl",
+    "scenario.fields",
     "exec.lost",
     "exec.halt",
     "exec.order.after-loss"

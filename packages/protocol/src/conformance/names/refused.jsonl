@@ -5,14 +5,14 @@
 {"id":"a-leading","name":"a leading /","rules":["name.refusal.name#empty-segment"],"given":{"grammar":"name","value":"/plugin"},"answer":{"refused":{"code":"empty-segment"}}}
 {"id":"a-trailing","name":"a trailing /","rules":["name.refusal.name#empty-segment"],"given":{"grammar":"name","value":"plugin/"},"answer":{"refused":{"code":"empty-segment"}}}
 {"id":"a-alone","name":"a / alone","rules":["name.refusal.name#empty-segment"],"given":{"grammar":"name","value":"/"},"answer":{"refused":{"code":"empty-segment"}}}
-{"id":"uppercase-in-a-name","name":"uppercase in a name","rules":["name.refusal.name#uppercase","name.excludes"],"given":{"grammar":"name","value":"Weather"},"answer":{"refused":{"code":"uppercase"}}}
-{"id":"an-in-a-name","name":"an _ in a name","rules":["name.refusal.name#character","name.excludes"],"given":{"grammar":"name","value":"agent_x"},"answer":{"refused":{"code":"character"}}}
-{"id":"a-in-a-name","name":"a . in a name","rules":["name.refusal.name#character","name.excludes"],"given":{"grammar":"name","value":"a.b"},"answer":{"refused":{"code":"character"}}}
-{"id":"a-inside-a-name","name":"a : inside a name","rules":["name.refusal.name#character","name.excludes"],"given":{"grammar":"name","value":"agent:weather"},"answer":{"refused":{"code":"character"}}}
-{"id":"an-inside-a-name","name":"an @ inside a name","rules":["name.refusal.name#character","name.excludes"],"given":{"grammar":"name","value":"weather@lab"},"answer":{"refused":{"code":"character"}}}
+{"id":"uppercase-in-a-name","name":"uppercase in a name","rules":["name.refusal.name#uppercase","name.grammar"],"given":{"grammar":"name","value":"Weather"},"answer":{"refused":{"code":"uppercase"}}}
+{"id":"an-in-a-name","name":"an _ in a name","rules":["name.refusal.name#character","name.grammar"],"given":{"grammar":"name","value":"agent_x"},"answer":{"refused":{"code":"character"}}}
+{"id":"a-in-a-name","name":"a . in a name","rules":["name.refusal.name#character","name.grammar"],"given":{"grammar":"name","value":"a.b"},"answer":{"refused":{"code":"character"}}}
+{"id":"a-inside-a-name","name":"a : inside a name","rules":["name.refusal.name#character","name.grammar"],"given":{"grammar":"name","value":"agent:weather"},"answer":{"refused":{"code":"character"}}}
+{"id":"an-inside-a-name","name":"an @ inside a name","rules":["name.refusal.name#character","name.grammar"],"given":{"grammar":"name","value":"weather@lab"},"answer":{"refused":{"code":"character"}}}
 {"id":"a-space","name":"a space","rules":["name.refusal.name#character"],"given":{"grammar":"name","value":"a b"},"answer":{"refused":{"code":"character"}}}
 {"id":"a-letter-outside-ascii","name":"a letter outside ASCII","rules":["name.refusal.name#character"],"given":{"grammar":"name","value":"café"},"answer":{"refused":{"code":"character"}}}
-{"id":"a-in-a-name-2","name":"a * in a name","rules":["name.refusal.name#wildcard","name.excludes"],"given":{"grammar":"name","value":"coder*"},"answer":{"refused":{"code":"wildcard"}}}
+{"id":"a-in-a-name-2","name":"a * in a name","rules":["name.refusal.name#wildcard","name.grammar"],"given":{"grammar":"name","value":"coder*"},"answer":{"refused":{"code":"wildcard"}}}
 {"id":"a-name-is-no-pattern","name":"a name is no pattern","rules":["name.refusal.name#wildcard","name.pattern.granted-only"],"given":{"grammar":"name","value":"*"},"answer":{"refused":{"code":"wildcard"}}}
 {"id":"an-empty-segment-before-uppercase","name":"an empty segment before uppercase","rules":["name.refusal.name#empty-segment"],"given":{"grammar":"name","value":"A//b"},"answer":{"refused":{"code":"empty-segment"}}}
 {"id":"an-empty-segment-before-a-wildcard","name":"an empty segment before a wildcard","rules":["name.refusal.name#empty-segment"],"given":{"grammar":"name","value":"*//a"},"answer":{"refused":{"code":"empty-segment"}}}

@@ -48,7 +48,6 @@ export const CLOCKED = {
       "port.lease.release.holder-only",
       "port.lease.release.clean",
       "port.lease.retire",
-      "port.lease.retire.holder-only",
       "port.lease.retire.for-life",
       "port.lease.retire.never-abandoned",
       "port.lease.release.stale",
@@ -86,7 +85,7 @@ export const CLOCKED = {
     rules: [
       "port.lease.listen",
       "port.lease.listen.spurious",
-      "port.lease.listen.abort",
+      "port.abort.rejects",
       "port.cancel.held",
     ],
   },
@@ -154,7 +153,7 @@ export const CLOCKED = {
     answer: NONE,
     idempotent: true,
     refusals: ["aborted"],
-    rules: ["port.inbox.listen", "port.inbox.listen.abort", "port.cancel.held"],
+    rules: ["port.inbox.listen", "port.abort.rejects", "port.cancel.held"],
   },
   "inbox.delete": {
     method: "delete",

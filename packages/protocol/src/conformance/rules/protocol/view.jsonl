@@ -6,7 +6,6 @@
 {"id":"view.ids.has","type":"IdSet","role":"any","level":"must","binds":"reference"}
 {"id":"view.ids.constant-time","says":"Adding to an `IdSet` takes constant time however many the run holds.","role":"any","level":"must","binds":"reference"}
 {"id":"view.names","why":"so a node serves each without a list of its own.","type":["VIEW_NAMES","ViewName"],"role":"any","level":"must","binds":"protocol"}
-{"id":"view.read.signature","says":"A node reads a run's state from its store filled (r[reading.fill]).","type":"readState","role":"node","level":"must","binds":"reference"}
 {"id":"view.read.at-head","says":"`readState` asks the head and returns `cached` itself when nothing was appended past it.","role":"node","level":"must","binds":"reference"}
 {"id":"view.read.past-cached","says":"When something was appended past it, `readState` reads only the events after `cached.head` and folds them onto it.","role":"node","level":"must","binds":"reference"}
 {"id":"view.read.deleted","says":"A head below `cached.head` means the run was deleted, and `readState` folds from the start.","role":"node","level":"must","binds":"reference"}
@@ -61,11 +60,9 @@
 {"id":"view.kinds.table","says":"Each row lists every key of the state but `head` that an event of the kind changes somewhere in the golden logs or the accepted transition cases.","role":"any","level":"must","binds":"reference","unchecked":"the kinds table it describes was in a deleted document and no generated page prints it; conformance-tables.ts computes the rows and a test checks every kind is covered (r[view.kinds.covered]), but nothing compares them with a table"}
 {"id":"view.head","says":"Every event sets `head` to its seq.","role":"any","level":"must","binds":"protocol"}
 {"id":"view.kinds.covered","says":"A test fails while a kind has no such event.","role":"any","level":"must","binds":"reference"}
-{"id":"view.data.states","says":"`states/<log>.jsonl` holds the state after every event of each golden log.","role":"any","level":"must","binds":"protocol"}
 {"id":"view.data.json","says":"A state compares as a JSON value: the order of an object's keys is not significant, an optional key that is absent is left out, never written `null`, and `inputIds`, `intentIds` and `signals.observed` are records of each id to `true`.","role":"any","level":"must","binds":"protocol"}
 {"id":"view.order.keyed","says":"A keyed view (`steps`, `children`, `signals.observed`, and the `inputIds` and `intentIds` records) is a map: its keys carry no order, and no reader takes one from them.","why":"JavaScript, for one, lists keys that look like integers, `\"2\"` before `\"10\"` before `\"b\"`, ahead of the rest.","role":"reader","level":"must","binds":"protocol"}
 {"id":"view.order.list","says":"A list view (`conversation`, `inFlight`, `timers`, `isolation`, `usage.bySource`, `signals.awaited` and `unmatched`) is in the order its rule states.","role":"any","level":"must","binds":"protocol"}
 {"id":"view.order.spawned","says":"A reader that needs the children in an order takes the order they were spawned, `spawnedSeq`, which `spawnOrder(children): ChildView[]` sorts by.","role":"reader","level":"must","binds":"protocol"}
 {"id":"view.order.spawned.readers","says":"`runReport`'s first child that has not ended, `treeUsage`'s rows, `childrenToLookUp` and `RunStates.tree` (each run before its children) all take the order spawned.","role":"node","level":"must","binds":"protocol"}
-{"id":"view.order.workflow","says":"A workflow writes whatever it derives from its definition's keys in ascending code-unit order of the key, the order its hash sorts them in.","why":"so two definitions with one hash write one log.","role":"sdk","level":"must","binds":"protocol"}
 {"id":"view.order.workflow.cancel","says":"A workflow's cancel stops its steps in ascending code-unit order of step id and asks its children to stop in the order spawned.","role":"sdk","level":"must","binds":"protocol"}

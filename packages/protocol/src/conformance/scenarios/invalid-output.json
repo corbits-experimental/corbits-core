@@ -5,7 +5,7 @@
     "exec.dispatch.invalid-output",
     "format.closed.executor",
     "scenario.call.answer",
-    "scenario.rest.blocked",
+    "scenario.rest.waiting",
     "failure.codes"
   ],
   "clock": "2026-01-01T00:00:00.000Z",

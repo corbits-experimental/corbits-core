@@ -71,7 +71,7 @@ const put = (path: string, body: Uint8Array, type = "image/png") =>
     body,
   });
 
-test("an operator puts bytes into a run before it starts, the run names them, and a range of them reads back raw with its whole size as `Corbits-Blob-Size`, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`; a blob the run does not hold is 404 `no such blob` [port.blobs.raw][hub.bytes.get][port.blobs.get.range.http][wire.http.range.http][wire.http.range.http][wire.http.bytes.headers.http][op.bytes.refused.no-such-blob.http]", async () => {
+test("an operator puts bytes into a run before it starts, the run names them, and a range of them reads back raw with its whole size as `Corbits-Blob-Size`, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`; a blob the run does not hold is 404 `no such blob` [port.blobs.raw][hub.bytes.get][wire.http.range.http][wire.http.bytes.headers.http][op.bytes.refused.no-such-blob.http]", async () => {
   const { hub } = memoryHub();
   const client = createHubClient(hub.connect(OPERATOR));
   const image = {
@@ -110,7 +110,7 @@ test("an operator puts bytes into a run before it starts, the run names them, an
   });
 });
 
-test("a put that states its size: one over maxBlobBytes is refused 413 unread, one whose bytes are not that size 400, one with no media type 400 [port.blobs.max.stated][hub.bytes.put.media-type][op.bytes.refused.stated-over.http]", async () => {
+test("a put that states its size: one over maxBlobBytes is refused 413 unread, one whose bytes are not that size 400, one with no media type 400 [op.bytes.refused#stated-over][hub.bytes.put.media-type][op.bytes.refused.stated-over.http]", async () => {
   const { hub } = memoryHub();
   const runId = await start(hub);
   const path = `/runs/${runId}/blobs`;

@@ -1,7 +1,7 @@
 {
   "id": "fence-refused",
   "rule": "an executor whose fence the store refuses returns lost, having written nothing, called nothing and released nothing",
-  "rules": ["exec.fence.lost", "exec.order.after-loss"],
+  "rules": ["exec.lost", "exec.order.after-loss"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {

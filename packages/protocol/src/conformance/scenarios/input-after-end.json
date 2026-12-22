@@ -2,7 +2,7 @@
   "id": "input-after-end",
   "rule": "an input still queued when the run ends is recorded input.refused run-ended, naming no rule even when it breaks one, after the terminal event, and acked",
   "rules": [
-    "input.ended.refused",
+    "exec.cycle.ended.no-pull",
     "input.ended.acked",
     "input.refused.rule",
     "failure.codes"

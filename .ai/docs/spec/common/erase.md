@@ -7,7 +7,6 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 - [erase.value-ref](#erasevalue-ref)
 - [erase.record](#eraserecord)
 - [erase.covers](#erasecovers)
-- [erase.no-event-delete](#eraseno-event-delete)
 
 ## erase.value-ref
 
@@ -68,8 +67,3 @@ Example `verdicts/erase-run.jsonl#an-erase-of-an-ended-run-whose-values-all-left
 **erase.covers.blob** · MUST · rows — A blob covers those bytes wherever the log lists them.
 
 Why: Bytes are one blob wherever they are listed, so the record covering them covers them at every position.
-
-## erase.no-event-delete
-
-<a id="erase.no-event-delete"></a>
-**erase.no-event-delete** · MUST · unobservable — There is no way to delete one event.

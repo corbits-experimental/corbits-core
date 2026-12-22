@@ -16,9 +16,6 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## integrity.optional
 
-<a id="integrity.optional"></a>
-**integrity.optional** · MAY · unchecked — A log may carry evidence that it was not changed after it was written.
-
 <a id="integrity.optional.fields"></a>
 **integrity.optional.fields** · MUST · rows — The integrity envelope fields are optional, and a log without them is a valid log.
 
@@ -57,11 +54,6 @@ Why: `sig` is what the scheme needs to show the proof holds, which Core never re
 <a id="integrity.scheme.verify"></a>
 **integrity.scheme.verify** · MUST · rows — `verify` says whether `events` continue from `head`: every `prev`, and every `proof` one carries, with the key whose proof holds on each.
 
-<a id="integrity.scheme.per-event"></a>
-**integrity.scheme.per-event** · MUST · rows — Every event is signed, not a batch.
-
-Why: so a verifier needs no notion of where a batch ended.
-
 ## integrity.tag
 
 <a id="integrity.tag.prev"></a>
@@ -97,10 +89,7 @@ Why: it serves anything a key vouches for: an event here, and an input or a mess
 ## integrity.covers
 
 <a id="integrity.covers.content"></a>
-**integrity.covers.content** · MUST · rows — `chainContent(event)` is what every scheme covers: the event but `seq` and `proof`.
-
-<a id="integrity.covers.format"></a>
-**integrity.covers.format** · MUST · rows — An event's format `v` is covered.
+**integrity.covers.content** · MUST · rows — `chainContent(event)` is what every scheme covers: the event, its format `v` included, but `seq` and `proof`.
 
 Why: so no one changes what a reader takes the event for.
 
@@ -108,7 +97,7 @@ Why: so no one changes what a reader takes the event for.
 **integrity.covers.run-id** · MUST · rows — An event's `runId` is covered, so a chain says in which run each event was written: a prefix of one run's log replayed under another run id does not verify.
 
 <a id="integrity.covers.seq"></a>
-**integrity.covers.seq** · MUST · rows — `seq` is the store's, and the writer seals before it appends.
+**integrity.covers.seq** · MUST · rows — `seq` is the store's, given after the node sealed the event, so no scheme covers it.
 
 <a id="integrity.covers.order"></a>
 **integrity.covers.order** · MUST · rows — The chain fixes the order in place of `seq`, since a log verified from seq 1 starts at the scheme's fixed first link and each event names the one before it.

@@ -1,11 +1,7 @@
 {
   "id": "cancel-wins",
   "rule": "a cancel is decided on once and ends the run at once, run.cancelled caused by it; the call it aborts is recorded after",
-  "rules": [
-    "input.cancel.decided-once",
-    "input.cancel.batch",
-    "exec.cancel.wins"
-  ],
+  "rules": ["exec.decide.once", "input.cancel.batch", "exec.cancel.wins"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {

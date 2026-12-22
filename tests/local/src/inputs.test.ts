@@ -109,7 +109,7 @@ test("a second answer to a gate already answered is refused until the run takes 
   expect(toolResults(ran.state).map((result) => result.text)).toEqual(["yes"]);
 });
 
-test("a node that authenticates no one leaves an answer's `principal` as sent, and the input's envelope `actor` is the executor that appended it, never the person [gate.principal.as-sent][gate.principal.actor]", async () => {
+test("a node that authenticates no one leaves an answer's `principal` as sent, and the input's envelope `actor` is the executor that appended it, never the person [gate.principal.as-sent][id.principal.not-actor]", async () => {
   await using runtime = createLocalRuntime({
     script: [callTool("ask"), "They said yes."],
     executorId: "mine",

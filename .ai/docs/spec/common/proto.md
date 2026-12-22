@@ -4,14 +4,8 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
-- [proto.log](#protolog)
 - [proto.views](#protoviews)
 - [proto.ports](#protoports)
-
-## proto.log
-
-<a id="proto.log.append-only"></a>
-**proto.log.append-only** · MUST · rows — A run is an append-only log.
 
 ## proto.views
 

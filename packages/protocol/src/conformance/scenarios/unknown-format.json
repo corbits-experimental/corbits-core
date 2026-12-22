@@ -1,12 +1,7 @@
 {
   "id": "unknown-format",
   "rule": "a log of a format the executor does not know is refused unsupported-format, nothing written and no lease taken",
-  "rules": [
-    "format.unknown.executor",
-    "exec.cycle.format",
-    "exec.order.no-acquire",
-    "failure.codes"
-  ],
+  "rules": ["exec.cycle.format", "exec.order.no-acquire", "failure.codes"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {

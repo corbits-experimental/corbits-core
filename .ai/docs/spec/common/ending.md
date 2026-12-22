@@ -21,4 +21,4 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 ## ending.after
 
 <a id="ending.after"></a>
-**ending.after** · MUST · rows — After a terminal event the log takes only the outcomes of those intents, recorded and never decided on, and the stops of the run's sidecars ([transition.ended-records-only](transition.md#transition.ended-records-only)).
+**ending.after** · MUST · rows — After a terminal event the log takes only the outcomes of intents still in flight, `input.refused`, `values.erased` and the stops of the run's live sidecars ([transition.ended-records-only](transition.md#transition.ended-records-only)), and nothing is decided on them.

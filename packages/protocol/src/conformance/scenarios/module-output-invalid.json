@@ -1,11 +1,7 @@
 {
   "id": "module-output-invalid",
   "rule": "an adapter's output that does not fit its module's op is recorded invalid-output",
-  "rules": [
-    "port.module.invalid-output",
-    "port.module.output",
-    "module.checked.output"
-  ],
+  "rules": ["module.checked.output", "port.module.output"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {

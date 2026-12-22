@@ -22,14 +22,8 @@ Why: a kernel input's id holds no colon ([input.id.encode-colon](adapter.md#inpu
 
 ## port
 
-<a id="port.messaging.receipt-bare"></a>
-**port.messaging.receipt-bare** · MUST · rows — `messaging.send` returns a receipt whose `messageId` is bare.
-
 <a id="port.messaging.framing"></a>
 **port.messaging.framing** · MUST · rows — A messaging adapter that frames message ids strips the framing on the way in and adds it on the way out.
-
-<a id="port.messaging.reply-to"></a>
-**port.messaging.reply-to** · MUST · rows — `replyTo` is where replies go when not to the sender.
 
 <a id="port.messaging.attachment.bytes"></a>
 **port.messaging.attachment.bytes** · MUST · rows — A messaging adapter reads an attachment's bytes through `ctx.bytes` when it sends, and hands a received attachment's over with `bytes(source, mediaType)`.
@@ -64,9 +58,7 @@ Why: a kernel input's id holds no colon ([input.id.encode-colon](adapter.md#inpu
 
 [port.ops.context](adapter.md#port.ops.context) · MUST · rows — `PortContext = { runId: RunId; intentId: IntentId; key?: string; directorRef: Name; principal?: string; labels?: Labels; parentRunId?: RunId; bytes: BytesReader }` names the call's run and intent, the run's director and, where the run says, who started it, its labels and its parent.
 
-[port.ops.context.no-sigs](adapter.md#port.ops.context.no-sigs) · MUST · rows — A `PortContext` never names the run's `sigs`.
-
-[port.ops.context.key.not-input](adapter.md#port.ops.context.key.not-input) · MUST · rows — A module op's idempotency `key` ([port.module.key](executor.md#port.module.key)) is never part of the input.
+[port.ops.context.key.not-input](adapter.md#port.ops.context.key.not-input) · MUST · rows — A module op's idempotency `key` ([module.key.default](executor.md#module.key.default)) is never part of the input.
 
 [port.ops.context.key.may](adapter.md#port.ops.context.key.may) · MAY · unchecked — A port may key its own idempotency on `key`, or scope what it serves by `directorRef`.
 
@@ -83,8 +75,6 @@ Why: a kernel input's id holds no colon ([input.id.encode-colon](adapter.md#inpu
 [port.ops.hydrate.inference](adapter.md#port.ops.hydrate.inference) · MUST · rows — `inference.complete`, which is not idempotent, reads the run's conversation, which a later compaction rewrites, so only the state as of its intent hydrates it.
 
 [port.ops.hydrate.idempotent](adapter.md#port.ops.hydrate.idempotent) · MUST · rows — An idempotent op reads nothing a later event changes: its issued input, the executor's transient material, and the `PortContext`, whose fields `run.started` fixes.
-
-[port.ops.hydrate.any-state](adapter.md#port.ops.hydrate.any-state) · MUST · rows — Any state of the run from its intent on hydrates an idempotent op alike.
 
 [port.ops.hydrate.added](adapter.md#port.ops.hydrate.added) · MUST · unobservable — An op added as idempotent reads nothing a later event changes, and the protocol's tests fail for one that hydrates differently from a later state.
 

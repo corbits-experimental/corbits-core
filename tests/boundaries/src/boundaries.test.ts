@@ -166,7 +166,7 @@ describe("dependency-cruiser: dead code", () => {
 });
 
 describe("dependency-cruiser: the adapter kit", () => {
-  test("an adapter importing another adapter fails [proto.adapters.no-cross-import]", () => {
+  test("an adapter importing another adapter fails [adapter.package]", () => {
     const dir = copyWorkspace({
       ...adapter("first", `export const first = 1;\n`),
       ...adapter(
@@ -177,7 +177,7 @@ describe("dependency-cruiser: the adapter kit", () => {
     expect(violations(dir)).toContain("only-protocol-or-kit");
   });
 
-  test("an adapter importing the adapter kit passes [proto.adapters.kit]", () => {
+  test("an adapter importing the adapter kit passes [adapter.package]", () => {
     const dir = copyWorkspace(
       adapter(
         "kit-user",

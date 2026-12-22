@@ -1,7 +1,7 @@
 {
   "id": "answer-by-a-person",
   "rule": "an answer's envelope names the executor that appended it, its principal staying in the answer",
-  "rules": ["gate.principal.actor"],
+  "rules": ["id.principal.not-actor"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {

@@ -1,10 +1,7 @@
 {
   "id": "previous-version-kept",
   "rule": "a run in flight whose node keeps the version it is under stays on it, and nothing records a change",
-  "rules": [
-    "director-version.in-flight.stays",
-    "director-version.in-flight.moves"
-  ],
+  "rules": ["director-version.in-flight.moves"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {

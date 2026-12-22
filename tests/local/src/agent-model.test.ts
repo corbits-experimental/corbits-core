@@ -52,7 +52,7 @@ test("a source chosen by the failed attempts so far fails over, and usage names 
 const open = { conversation: "open", compactAtTokens: 100 } as const;
 const big = (text: string) => say(text, { usage: { input: 100 } });
 
-test("a `compactor` with `prompt` and `source` has that model summarize under that prompt; its `name` is recorded on `turn.compacted`, and its last `keep` turns are left [sdk.agent.seam.compactor.model][sdk.agent.seam.compactor.name][sdk.agent.seam.compactor.range]", async () => {
+test("a `compactor` with `prompt` and `source` has that model summarize under that prompt; its `name` is recorded on `turn.compacted`, and its last `keep` turns are left [sdk.agent.seam.compactor.model][sdk.agent.compaction.applied][sdk.agent.seam.compactor.range]", async () => {
   const agent = defineAgent({
     id: "notes",
     systemPrompt: "Chat.",
@@ -112,7 +112,7 @@ test("a `compactor` with `summarize(turns)` replaces the default summary when th
   ]);
 });
 
-test("compaction of a conversation is an event appended after the others, which rewrites none: the log read whole still holds every event from before it, and the run's chain verifies as before [integrity.limits.compaction][log.append.compaction]", async () => {
+test("compaction of a conversation is an event appended after the others, which rewrites none: the log read whole still holds every event from before it, and the run's chain verifies as before [integrity.limits.compaction][conversation.compacted.stays]", async () => {
   const compactor = { name: "count", summarize: () => "Earlier turns." };
   const agent = defineAgent({
     id: "notes",

@@ -3,8 +3,7 @@
   "rule": "a module's op is called under the key its director gave, as given, and the intent records it",
   "rules": [
     "exec.module.served",
-    "port.module.key",
-    "port.module.key.given",
+    "module.key.default",
     "module.key.given",
     "module.key.identity",
     "module.key.recorded",

@@ -5,7 +5,7 @@ import { call, memoryHub, start } from "./index.ts";
 // Rules `format.unknown.*` at the hub: a log it does not read is answered with the
 // one typed refusal.
 
-test("a hub answers a log in a format it does not read 409 `unsupported format`, not as a fault [format.unknown.hub][format.unknown.no-state]", async () => {
+test("a hub answers a log in a format it does not read 409 `unsupported format`, not as a fault [op.problem-of][reader.format.unknown]", async () => {
   const { ports } = memoryHub();
   // A store shared with a newer writer, whose events say format 2.
   const read: typeof ports.logStore.read = async (req, signal) =>

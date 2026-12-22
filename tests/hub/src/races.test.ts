@@ -85,7 +85,7 @@ const codeOf = (error: unknown): string => {
   return error.failure.code ?? "";
 };
 
-test("an input pushed while its run is erased whole leaves nothing queued or put, and is answered no-such-run, as is every later one [erase.run.inputs][erase.run.nothing-left][input.push.closed][input.push.closed.http]", async () => {
+test("an input pushed while its run is erased whole leaves nothing queued or put, and is answered no-such-run, as is every later one [erase.close-first][erase.run.nothing-left][input.push.closed][input.push.closed.http]", async () => {
   const { blobs, put } = remembering();
   const memory = createInboxMemory();
   const gate = held();
@@ -116,7 +116,7 @@ test("an input pushed while its run is erased whole leaves nothing queued or put
   expect(await memory.pull({ runId, max: 10 })).toEqual([]);
 });
 
-test("an erasure of the unnamed fences the log first: a holder whose lease ran out cannot name a blob between its read and its delete [erase.unnamed.fence]", async () => {
+test("an erasure of the unnamed fences the log first: a holder whose lease ran out cannot name a blob between its read and its delete [erase.fence-first]", async () => {
   const clock = clocked();
   const raw = createLogStoreMemory();
   const blobs = createBlobsMemory();

@@ -7,7 +7,6 @@ The SDK compiles agent and workflow definitions to directors.
 ## Contents
 
 - [failure](#failure)
-- [decision](#decision)
 - [module](#module)
 - [view](#view)
 - [abi](#abi)
@@ -18,22 +17,12 @@ The SDK compiles agent and workflow definitions to directors.
 <a id="failure.interrupted.sdk"></a>
 **failure.interrupted.sdk** · MUST · rows — The SDK re-issues an interrupted inference within its retry budget.
 
-## decision
-
-<a id="decision.child-hash.sdk"></a>
-**decision.child-hash.sdk** · MUST · rows — The SDK's workflows write `child.spawned.directorHash`.
-
 ## module
 
 <a id="module.key.workflow-step"></a>
 **module.key.workflow-step** · MUST · rows — A workflow step's key names its run, `<runId>/call-<stepId>`, the same on every attempt.
 
 ## view
-
-<a id="view.order.workflow"></a>
-**view.order.workflow** · MUST · rows — A workflow writes whatever it derives from its definition's keys in ascending code-unit order of the key, the order its hash sorts them in.
-
-Why: so two definitions with one hash write one log.
 
 <a id="view.order.workflow.cancel"></a>
 **view.order.workflow.cancel** · MUST · rows — A workflow's cancel stops its steps in ascending code-unit order of step id and asks its children to stop in the order spawned.
@@ -371,35 +360,11 @@ Example `wasm/abi.jsonl#a-trap-fails-the-call`:
 <a id="sdk.workflow.step.input"></a>
 **sdk.workflow.step.input** · MUST · rows — A step's `input` is a selector saying what it reads: `input` is the run's input, `steps.<id>.output` another step's output.
 
-<a id="sdk.workflow.step.after-reads"></a>
-**sdk.workflow.step.after-reads** · MUST · rows — **A step comes after what it reads**: `translate` reads the draft, so it starts once the draft has settled, and only if it completed.
-
 <a id="sdk.workflow.step.input.none"></a>
 **sdk.workflow.step.input.none** · MUST · rows — A step with no `input` reads the run's input when it comes after no step.
 
 <a id="sdk.workflow.step.input.one"></a>
 **sdk.workflow.step.input.one** · MUST · rows — A step with no `input` reads the output of the one step it comes after when there is one (`run(translator, { after: ["draft"] })` reads the draft too).
-
-<a id="sdk.workflow.step.input.several"></a>
-**sdk.workflow.step.input.several** · MUST · rows — A step with no `input` after several must say.
-
-Example `workflow/stored/define.jsonl#defineworkflow-refuses-a-step-that-comes-after-several-steps`:
-
-```json
-{
-  "given": {
-    "workflow": {
-      "id": "w",
-      "steps": {
-        "a": { "tool": "h" },
-        "b": { "tool": "h" },
-        "c": { "tool": "h", "after": ["a", "b"] }
-      }
-    }
-  },
-  "answer": { "refused": { "code": "input" } }
-}
-```
 
 <a id="sdk.workflow.output.every"></a>
 **sdk.workflow.output.every** · MUST · rows — The run completes with every completed step's output by step id (`{ "draft": "...", "translate": "..." }`).
@@ -409,21 +374,6 @@ Example `workflow/stored/define.jsonl#defineworkflow-refuses-a-step-that-comes-a
 
 <a id="sdk.workflow.decision-data"></a>
 **sdk.workflow.decision-data** · MUST · rows — A decision that needs no code (whether a step runs, which value a step reads) is data: a `when` and a selector, and a skip is recorded too ([step.skipped.records](../common/step.md#step.skipped.records)).
-
-<a id="sdk.workflow.define.id"></a>
-**sdk.workflow.define.id** · MUST · rows — The `id` of a workflow, the director's ref, is a name ([run.director-ref](../common/run.md#run.director-ref)), as an agent's is.
-
-Example `workflow/stored/define.jsonl#defineworkflow-throws-on-a-workflow-id-the-director-s-ref-th`:
-
-```json
-{
-  "given": {
-    "workflow": { "id": "Plugin/review", "steps": { "a": { "compute": "a" } } },
-    "registry": { "functions": { "a": { "fn": "const", "value": 1 } } }
-  },
-  "answer": { "refused": { "code": "id" } }
-}
-```
 
 <a id="sdk.workflow.define.throws.id"></a>
 **sdk.workflow.define.throws.id** · MUST · rows — `defineWorkflow` throws before any run on an `id` that is not a name.
@@ -454,7 +404,7 @@ Example `workflow/stored/define.jsonl#defineworkflow-throws-on-a-workflow-id-the
 | `both-handlers`   | a step that takes both `onFailure` and `compensate`                                                                                                                                   | throws | `workflow/stored/define.jsonl#a-step-routes-its-failure-once-it-has-failed-for-good-with-o`   |
 | `cycle`           | steps waiting on each other in a cycle through what they read, `after`, `onFailure` and `compensate` (listed)                                                                         | throws | `workflow/stored/define.jsonl#defineworkflow-refuses-steps-that-come-after-each-other-in-a`   |
 | `after-no-input`  | several `after` steps and no `input`                                                                                                                                                  | throws | `workflow/stored/define.jsonl#defineworkflow-refuses-a-step-that-comes-after-several-steps`   |
-| `not-positive`    | a `retry.attempts`, `timeoutMs`, wait `forMs` or loop `maxIterations` that is not a positive integer                                                                                  | throws | `workflow/stored/define.jsonl#defineworkflow-refuses-a-loop-maxiterations-that-is-not-a-po`   |
+| `not-positive`    | a `retry.attempts`, `timeoutMs`, `scheduleToStartMs`, wait `forMs` or loop `maxIterations` that is not a positive integer                                                             | throws | `workflow/stored/define.jsonl#defineworkflow-refuses-a-loop-maxiterations-that-is-not-a-po`   |
 | `tool-unknown`    | a `tool` step naming none of `tools` when they are given: when given, every `tool` step must name one                                                                                 | throws | `workflow/stored/define.jsonl#a-tool-step-must-name-one-of-the-tools-when-they-are-given`     |
 | `map-step-placed` | a map's step that takes `after`, `input`, `onFailure`, `compensate` or `when`                                                                                                         | throws | `workflow/stored/define.jsonl#defineworkflow-refuses-a-map-s-step-that-takes-compensate`      |
 | `map-step-race`   | a map's step that is a race                                                                                                                                                           | throws | `workflow/stored/race.jsonl#defineworkflow-refuses-a-map-s-step-that-is-a-race`               |
@@ -471,7 +421,7 @@ Example `workflow/stored/define.jsonl#defineworkflow-throws-on-a-workflow-id-the
 | `path-no-step`    | such a path that reads no step                                                                                                                                                        | throws | `workflow/stored/define.jsonl#defineworkflow-refuses-a-path-that-reads-a-step-there-is-not`   |
 | `path-itself`     | such a path that reads the step itself                                                                                                                                                | throws | `workflow/stored/define.jsonl#defineworkflow-refuses-a-path-that-reads-the-step-itself`       |
 | `error-unhandled` | a path `steps.<id>.error`, read outside `firstOf`, of a step with neither `onFailure` nor `compensate`                                                                                | throws | `workflow/stored/presence.jsonl#defineworkflow-refuses-a-step-that-reads-the-error-of-a-step` |
-| `never-runs`      | a step that can never run (`when-firstof.never-runs`)                                                                                                                                 | throws | `workflow/stored/presence.jsonl#defineworkflow-refuses-a-join-that-reads-both-arms-of-a-bran` |
+| `never-runs`      | a step that can never run (`when-firstof.never-runs`)                                                                                                                                 | throws | `workflow/stored/define.jsonl#defineworkflow-refuses-a-step-that-can-never-run-a-handler-t`   |
 | `output-absent`   | a workflow `output` that may read a value that is not there once the workflow completes (`when-firstof.output-absent`)                                                                | throws | `workflow/stored/define.jsonl#the-same-output-on-a-step-with-onfailure-still-needs-firstof`   |
 | `selector-shape`  | a selector, a default input included, that the shape declared for the value it reads does not have (`selectors.shape`)                                                                | throws |                                                                                               |
 
@@ -495,9 +445,9 @@ Example `workflow/stored/define.jsonl#a-step-routes-its-failure-once-it-has-fail
 Why (`error-unhandled`): its failure fails the run, so nothing reads it.
 
 <a id="sdk.workflow.define.child-hash"></a>
-**sdk.workflow.define.child-hash** · MUST · rows — Each `child.spawned` of a workflow names the child's hash ([decision.child-hash.sdk](#decision.child-hash.sdk)).
+**sdk.workflow.define.child-hash** · MUST · rows — Each `child.spawned` of a workflow names the child's hash where it has one: a held director's own, or the one a named child's `hash` pins ([sdk.workflow.child.hash-pins](#sdk.workflow.child.hash-pins)).
 
-Why: so a run kept on an old version ([director-version.in-flight.stays](node.md#director-version.in-flight.stays)) starts children of the versions it carries.
+Why: so a run kept on an old version ([director-version.in-flight.moves](node.md#director-version.in-flight.moves)) starts children of the versions it carries.
 
 <a id="sdk.workflow.step.retry"></a>
 **sdk.workflow.step.retry** · MUST · rows — `run`, `tool`, `call` and `send` also take `retry?: RetryPolicy`.
@@ -538,9 +488,6 @@ Why: so no two children share one.
 
 <a id="sdk.workflow.step.tool.error"></a>
 **sdk.workflow.step.tool.error** · MUST · rows — An error result fails the `tool` step (`code: "tool-error"`, quoting the tool).
-
-<a id="sdk.workflow.step.tool.pending"></a>
-**sdk.workflow.step.tool.pending** · MUST · rows — A pending result of a `tool` step waits for a person (`waiting-for-a-person`).
 
 <a id="sdk.workflow.step.compute"></a>
 **sdk.workflow.step.compute** · MUST · rows — `compute(fn, { returns? })` is a function of the step's input.
@@ -620,7 +567,7 @@ Why: trying again would answer the same.
 **sdk.workflow.child.named** · MUST · rows — A named child is not in the workflow's `directors` ([director.unheld.not-listed](director.md#director.unheld.not-listed), [director.unheld.served](node.md#director.unheld.served)), and the workflow needs none of its code.
 
 <a id="sdk.workflow.child.hash-pins"></a>
-**sdk.workflow.child.hash-pins** · MUST · rows — `hash` pins a named child's version, as a held one's own hash does ([decision.child-hash.sdk](#decision.child-hash.sdk)).
+**sdk.workflow.child.hash-pins** · MUST · rows — `hash` pins a named child's version, as a held one's own hash does ([sdk.workflow.define.child-hash](#sdk.workflow.define.child-hash)).
 
 <a id="sdk.workflow.child.start-deadline"></a>
 **sdk.workflow.child.start-deadline** · MUST · rows — `scheduleToStartMs`, a positive integer on `run`, `loop` and a map's step, bounds how long each child's work (each attempt, each iteration) may wait for an executor, its start or later ([run.unserved.bound](../common/run.md#run.unserved.bound), [child.owed.unserved](node.md#child.owed.unserved)).
@@ -723,12 +670,12 @@ Example `workflow/stored/define.jsonl#defineworkflow-refuses-a-literal-address-t
 <a id="sdk.workflow.when.skipped"></a>
 **sdk.workflow.when.skipped** · MUST · rows — Once they have settled the step is skipped, `step.skipped { stepId, by }` ([step.skipped.by](director.md#step.skipped.by)), in the first of these cases that holds; otherwise its `when` is read: The first case that applies answers.
 
-| #   | key              | when                                                                                                                                                                                                 | answer                                                                           | example                                                                                   |
-| --- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 1   | `no-value`       | Something it reads (its `input`, its `when`, a wait's `until`, a race's racers' `until`s) has no value: a path outside `firstOf` whose step has none, or a `firstOf` none of whose operands has one. | skipped; `by` is the first step read with none, one that was lost (`lost`) first | `workflow/decide/order.jsonl#a-step-is-skipped-by-a-step-it-reads-that-has-no-value-1`    |
-| 2   | `lost`           | A step it only comes after (written in its `after`, read by none of its selectors) was **lost** to a failure: it failed and routed to another step, or it was skipped `by` a step that was lost.     | skipped; `by` is that step                                                       | `workflow/decide/skip.jsonl#the-step-after-a-routed-step-is-skipped-by-it-and-its-handle` |
-| 3   | `none-completed` | It only comes after one or more steps and none of them completed (one whose failure routed to this step counts as completed).                                                                        | skipped; `by` is the first                                                       | `workflow/decide/skip.jsonl#a-step-is-skipped-by-the-first-in-step-id-order-of-the-steps` |
-| 4   | `not-routed`     | It is named by some steps' `onFailure` or `compensate`, and once all of them have settled none routed to it.                                                                                         | skipped; `by` is the first                                                       | `workflow/decide/skip.jsonl#a-step-named-by-a-route-runs-only-when-routed-to-named-by-tw` |
+| #   | key              | when                                                                                                                                                                                                 | answer                                                                           | example                                                                                    |
+| --- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 1   | `no-value`       | Something it reads (its `input`, its `when`, a wait's `until`, a race's racers' `until`s) has no value: a path outside `firstOf` whose step has none, or a `firstOf` none of whose operands has one. | skipped; `by` is the first step read with none, one that was lost (`lost`) first | `workflow/decide/order.jsonl#a-step-is-skipped-by-a-step-it-reads-that-has-no-value-1`     |
+| 2   | `lost`           | A step it only comes after (written in its `after`, read by none of its selectors) was **lost** to a failure: it failed and routed to another step, or it was skipped `by` a step that was lost.     | skipped; `by` is that step                                                       | `workflow/decide/order.jsonl#a-step-after-a-step-that-failed-and-routed-to-its-handler-or` |
+| 3   | `none-completed` | It only comes after one or more steps and none of them completed (one whose failure routed to this step counts as completed).                                                                        | skipped; `by` is the first                                                       | `workflow/decide/skip.jsonl#a-step-is-skipped-by-the-first-in-step-id-order-of-the-steps`  |
+| 4   | `not-routed`     | It is named by some steps' `onFailure` or `compensate`, and once all of them have settled none routed to it.                                                                                         | skipped; `by` is the first                                                       | `workflow/decide/skip.jsonl#a-step-named-by-a-route-runs-only-when-routed-to-named-by-tw`  |
 
 <a id="sdk.workflow.when.has-value"></a>
 **sdk.workflow.when.has-value** · MUST · rows — A value is had per step, not per key: `steps.x.output` when x completed, `steps.x.error` when x failed, `steps.x.input` when x started; the run's `input` and a literal always.
@@ -747,12 +694,6 @@ Why: so no step starts with a missing input.
 <a id="sdk.workflow.when.after-several"></a>
 **sdk.workflow.when.after-several** · MUST · rows — A step after several runs once all of them have settled, none was lost to a failure, and at least one completed.
 
-<a id="sdk.workflow.when.after-several.either-way"></a>
-**sdk.workflow.when.after-several.either-way** · MUST · rows — A step after a conditional step and one that always runs runs either way (example `06-workflow-code/04-an-order`'s `charge`, after the draft and the review).
-
-<a id="sdk.workflow.when.after-lost"></a>
-**sdk.workflow.when.after-lost** · MUST · rows — A step after a charge, or after a step skipped because the charge failed, is skipped when the charge failed and routed to its handler (example `04-workflow-failure/04-a-step-after-several`).
-
 <a id="sdk.workflow.when.after-handler"></a>
 **sdk.workflow.when.after-handler** · MUST · rows — A step after a step and its handler is skipped when the step failed (the step was lost); it reads `firstOf` the two instead.
 
@@ -766,33 +707,6 @@ Why: so no step starts with a missing input.
 **sdk.workflow.when.output.unresolved** · MUST · rows — An `output` that does not resolve when the run ends fails the run with `code: "invalid-output"`.
 
 Why: Declaring the workflow's `output` is how a workflow turns "a step I needed was skipped" into a failure.
-
-<a id="sdk.workflow.when.output.refused"></a>
-**sdk.workflow.when.output.refused** · MUST · rows — `defineWorkflow` refuses an `output` that the definition alone shows may not be there.
-
-Example `workflow/stored/presence.jsonl#defineworkflow-refuses-an-output-that-reads-outside-firstof`:
-
-```json
-{
-  "given": {
-    "workflow": {
-      "id": "w",
-      "steps": {
-        "a": { "compute": "a", "when": { "literal": true } },
-        "b": { "compute": "b", "when": { "literal": true } }
-      },
-      "output": { "from": "steps.a.output" }
-    },
-    "registry": {
-      "functions": {
-        "a": { "fn": "const", "value": 1 },
-        "b": { "fn": "const", "value": 1 }
-      }
-    }
-  },
-  "answer": { "refused": { "code": "output-absent" } }
-}
-```
 
 <a id="sdk.workflow.when.output.completed"></a>
 **sdk.workflow.when.output.completed** · MUST · rows — `defineWorkflow` works out which steps have completed once a run has:
@@ -850,35 +764,6 @@ Example `workflow/stored/define.jsonl#the-same-output-on-a-step-with-onfailure-s
 
 <a id="sdk.workflow.when.output.failure-names"></a>
 **sdk.workflow.when.output.failure-names** · MUST · rows — The `invalid-output` failure names the first step the `output` reads that was skipped, and by what (`no output in steps.ship.output: ship was skipped by charge`, example `04-workflow-failure/05-what-the-workflow-must-produce`).
-
-<a id="sdk.workflow.when.handler-skipped"></a>
-**sdk.workflow.when.handler-skipped** · MUST · rows — A failure routed to a handler that is skipped still fails the run (`running-handler-skipped`).
-
-<a id="sdk.workflow.when.never-runs.refused"></a>
-**sdk.workflow.when.never-runs.refused** · MUST · rows — `defineWorkflow` also refuses a step that can never run.
-
-Example `workflow/stored/define.jsonl#defineworkflow-refuses-a-step-that-can-never-run-a-handler-t`:
-
-```json
-{
-  "given": {
-    "workflow": {
-      "id": "w",
-      "steps": {
-        "a": { "compute": "a", "onFailure": "h" },
-        "h": { "compute": "h", "input": { "from": "steps.a.output" } }
-      }
-    },
-    "registry": {
-      "functions": {
-        "a": { "fn": "fail", "message": "boom" },
-        "h": { "fn": "const", "value": 1 }
-      }
-    }
-  },
-  "answer": { "refused": { "code": "never-runs" } }
-}
-```
 
 <a id="sdk.workflow.when.never-runs.holds"></a>
 **sdk.workflow.when.never-runs.holds** · MUST · rows — `defineWorkflow` works out what holds whenever a step runs:
@@ -985,7 +870,7 @@ Example `workflow/stored/race.jsonl#defineworkflow-refuses-a-send-as-a-racer-whi
 ```
 
 <a id="sdk.workflow.race.racer.takes"></a>
-**sdk.workflow.race.racer.takes** · MUST · rows — A racer takes `retry` and `timeoutMs` and nothing that places a step.
+**sdk.workflow.race.racer.takes** · MUST · rows — A racer takes `timeoutMs`, a `run` or a `tool` also `retry`, and nothing that places a step.
 
 Example `workflow/stored/race.jsonl#a-racer-takes-retry-and-timeoutms-and-nothing-that-places-a`:
 
@@ -1029,31 +914,6 @@ Example `workflow/stored/race.jsonl#defineworkflow-refuses-a-send-as-a-racer-whi
     }
   },
   "answer": { "refused": { "code": "kind" } }
-}
-```
-
-<a id="sdk.workflow.race.no-deadline"></a>
-**sdk.workflow.race.no-deadline** · MUST · rows — The race takes no `timeoutMs` or `retry` (race a wait instead, or give a racer its own).
-
-Example `workflow/stored/race.jsonl#defineworkflow-refuses-a-race-that-takes-timeoutms-race-a-wa`:
-
-```json
-{
-  "given": {
-    "workflow": {
-      "id": "w",
-      "steps": {
-        "r": {
-          "race": {
-            "a": { "tool": "ask" },
-            "b": { "wait": { "forMs": 1000 } }
-          },
-          "timeoutMs": 5
-        }
-      }
-    }
-  },
-  "answer": { "refused": { "code": "placement" } }
 }
 ```
 
@@ -1160,9 +1020,6 @@ Example `workflow/stored/race.jsonl#defineworkflow-refuses-a-comparison-of-a-rac
 }
 ```
 
-<a id="sdk.workflow.race.cancel"></a>
-**sdk.workflow.race.cancel** · MUST · rows — On `input.cancel` the race and its live racers are cancelled with no `by`, as every running step is.
-
 <a id="sdk.workflow.selectors.first-of"></a>
 **sdk.workflow.selectors.first-of** · MUST · rows — `firstOf` reads the first of its operands that has a value (null is one), in the order listed, once all have settled.
 
@@ -1203,8 +1060,18 @@ Example `workflow/stored/define.jsonl#a-step-routed-to-reads-the-input-and-error
 <a id="sdk.workflow.selectors.shape.undeclared"></a>
 **sdk.workflow.selectors.shape.undeclared** · MUST · rows — A value no shape declares (an agent's reply with no `returns`, a compute with none) is not checked, and a path into it that does not resolve fails the step when it runs.
 
-<a id="sdk.workflow.running.start.order"></a>
-**sdk.workflow.running.start.order** · MUST · rows — Steps ready together start in step-id order.
+<a id="sdk.workflow.running.order"></a>
+**sdk.workflow.running.order** · MUST · rows — Whatever the log records of a definition's keyed parts follows ascending code-unit order of their keys, never the order they are written in:
+
+| what follows the order of keys                                   |
+| ---------------------------------------------------------------- |
+| the order steps ready together start in                          |
+| a race's racers                                                  |
+| the order `after` and routes are read in (so the `by` of a skip) |
+| the failed step `run.failed` takes its error from                |
+| the step an arriving input goes to                               |
+| the modules `director.resolved` declares                         |
+| the keys of an `object` selector's value                         |
 
 Example `workflow/stored/define.jsonl#steps-ready-together-start-in-ascending-code-unit-order-of-t`:
 
@@ -1233,18 +1100,7 @@ Example `workflow/stored/define.jsonl#steps-ready-together-start-in-ascending-co
 }
 ```
 
-<a id="sdk.workflow.running.order"></a>
-**sdk.workflow.running.order** · MUST · rows — Whatever the log records of a definition's keyed parts follows ascending code-unit order of their keys ([view.order.workflow](#view.order.workflow)), never the order they are written in:
-
-| what follows the order of keys                                   |
-| ---------------------------------------------------------------- |
-| the order steps ready together start in                          |
-| a race's racers                                                  |
-| the order `after` and routes are read in (so the `by` of a skip) |
-| the failed step `run.failed` takes its error from                |
-| the step an arriving input goes to                               |
-| the modules `director.resolved` declares                         |
-| the keys of an `object` selector's value                         |
+Why: so two definitions with one hash write one log.
 
 <a id="sdk.workflow.running.order.code-unit"></a>
 **sdk.workflow.running.order.code-unit** · MUST · rows — `"10"` comes before `"2"`, and both before `"b"`.
@@ -1305,26 +1161,6 @@ Example `workflow/stored/define.jsonl#steps-ready-together-start-in-ascending-co
 
 <a id="sdk.workflow.running.timeout.late-call"></a>
 **sdk.workflow.running.timeout.late-call** · MUST · rows — A call still in flight answers into a step that has moved on, and is ignored.
-
-<a id="sdk.workflow.running.route.one"></a>
-**sdk.workflow.running.route.one** · MUST · rows — A step routes its failure, once it has failed for good (after its retries), with one of two fields, never both.
-
-Example `workflow/stored/define.jsonl#a-step-routes-its-failure-once-it-has-failed-for-good-with-o`:
-
-```json
-{
-  "given": {
-    "workflow": {
-      "id": "w",
-      "steps": {
-        "a": { "tool": "h", "onFailure": "b", "compensate": "b" },
-        "b": { "tool": "h", "input": { "from": "steps.a.error" } }
-      }
-    }
-  },
-  "answer": { "refused": { "code": "handlers" } }
-}
-```
 
 <a id="sdk.workflow.running.route.on-failure"></a>
 **sdk.workflow.running.route.on-failure** · MUST · rows — With `onFailure` the step it names stands in: the failure is handled and the run goes on and may complete; a step after both reads `firstOf` the two.

@@ -46,7 +46,7 @@ async function deployed(
   return { hashes, output: report.state.status.output };
 }
 
-test("a run in flight whose node keeps its version in `previous` stays on it [director-version.in-flight.stays]", async () => {
+test("a run in flight whose node keeps its version in `previous` stays on it [director-version.in-flight.moves]", async () => {
   expect(await deployed([v2], [v1])).toEqual({
     hashes: ["v1"],
     output: textRef("v1"),

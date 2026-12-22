@@ -8,7 +8,6 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
   - [name.word.parse](#name.word.parse)
 - [name.grammar](#namegrammar)
 - [name.same](#namesame)
-- [name.excludes](#nameexcludes)
 - [name.tree](#nametree)
 - [name.pattern](#namepattern)
 - [name.holds-name](#nameholds-name)
@@ -41,11 +40,16 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 <a id="name.grammar"></a>
 **name.grammar** · MUST · rows — A name is segments of `[a-z0-9-]+` joined by `/`, 1 to 100 characters, with no empty segment.
 
-Example `names/valid.jsonl#a-single-segment`:
+Example `names/refused.jsonl#uppercase-in-a-name`:
 
 ```json
-{ "given": { "grammar": "name", "value": "weather" }, "answer": "accepted" }
+{
+  "given": { "grammar": "name", "value": "Weather" },
+  "answer": { "refused": { "code": "uppercase" } }
+}
 ```
+
+Why: no case or Unicode folding decides what a name covers, and `*`, `:` and `@` are left to patterns and access words.
 
 ## name.same
 
@@ -60,22 +64,6 @@ Example `names/matches.jsonl#names-are-compared-byte-for-byte`:
   "answer": false
 }
 ```
-
-## name.excludes
-
-<a id="name.excludes"></a>
-**name.excludes** · MUST · rows — A name never holds uppercase, `_`, `.`, `*`, `:` or `@`.
-
-Example `names/refused.jsonl#uppercase-in-a-name`:
-
-```json
-{
-  "given": { "grammar": "name", "value": "Weather" },
-  "answer": { "refused": { "code": "uppercase" } }
-}
-```
-
-Why: no case or Unicode folding decides what a name covers, and `*`, `:` and `@` are left to patterns and access words.
 
 ## name.tree
 

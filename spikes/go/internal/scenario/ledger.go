@@ -88,6 +88,6 @@ func (l *ledger) resolving(executorID, hash string) {
 		held = *l.st.Status.DirectorHash
 	}
 	if hash != held {
-		l.w.wrong("%s resolved the director under %q, not %q [scenario.director.hash][director-version.resolve]", executorID, hash, held)
+		l.w.wrong("%s resolved the director under %q, not %q [scenario.director.hash][exec.resolve]", executorID, hash, held)
 	}
 }

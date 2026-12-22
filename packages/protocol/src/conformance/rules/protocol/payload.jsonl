@@ -1,4 +1,2 @@
-{"id":"payload.slot","says":"A slot the kernel types `unknown` (a gate's `request`, a signal's `payload`, `ToolResult.detail`) holds what its writer puts there.","role":"any","level":"must","binds":"protocol","unobservable":"a convention for whoever writes the slot; no check tells one writer's value from another's."}
 {"id":"payload.define","type":["definePayload","Payload"],"role":"any","level":"must","binds":"reference"}
 {"id":"payload.read","says":"`read(value)` returns the data when `value` is of that kind and its data fits `shape`, else `undefined`.","why":"so a reader tells the values apart without a cast.","role":"any","level":"must","binds":"reference"}
-{"id":"payload.kernel-unread","says":"The kernel never reads a payload.","role":"any","level":"must","binds":"protocol","unobservable":"an absence; the kernel has no code that reads the slot."}

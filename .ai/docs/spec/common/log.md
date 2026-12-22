@@ -9,10 +9,7 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 ## log.append
 
 <a id="log.append.only"></a>
-**log.append.only** · MUST · unobservable — No event is ever updated or deleted.
-
-<a id="log.append.compaction"></a>
-**log.append.compaction** · MUST · rows — Compaction of a conversation is itself an event and hides nothing from the log.
+**log.append.only** · MUST · rows — No event is ever updated or deleted.
 
 <a id="log.append.bounded"></a>
 **log.append.bounded** · MUST · rows — An event as stored is at most `MAX_EVENT_BYTES`, 262 144 bytes of the UTF-8 of its JCS.
@@ -20,7 +17,7 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 Type: [`MAX_EVENT_BYTES`](../../EXPORTS.md)
 
 <a id="log.append.single-writer"></a>
-**log.append.single-writer** · MUST · rows — Only the lease holder appends: a node holds the lease for exactly `run.started`, through `startRun`, and the executor holding the run appends everything after it.
+**log.append.single-writer** · MUST · rows — Only the lease holder appends: a node under a lease of its own (a start, a fork, an erasure, the end of a run no executor took), and the executor holding the run everything else.
 
 <a id="log.append.cause-batch.started-alone"></a>
 **log.append.cause-batch.started-alone** · MUST · rows — The one cause appended on its own is `run.started`.

@@ -10,7 +10,6 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 - [module.key](#modulekey)
 - [module.declared](#moduledeclared)
 - [module.class-rules](#moduleclass-rules)
-- [module.validate](#modulevalidate)
 - [module.wrapper](#modulewrapper)
 - [module.state](#modulestate)
 - [module.read](#moduleread)
@@ -147,11 +146,6 @@ Type: [`ModuleRef`](../../EXPORTS.md)
 
 <a id="module.class-rules"></a>
 **module.class-rules** · MUST · rows — Intents, outcomes and inputs of a module follow their class's rules (an outcome answers an intent in flight, an input's id is unique and in its partition).
-
-## module.validate
-
-<a id="module.validate.log-only"></a>
-**module.validate.log-only** · MUST · rows — Judging a module's events does not need the module: `validateTransition` reads only the log.
 
 ## module.wrapper
 

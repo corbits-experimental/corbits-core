@@ -1,10 +1,7 @@
 {"id":"proto.exports.listed","says":"The exports list, generated from the package, names every export.","role":"any","level":"must","binds":"reference"}
 {"id":"proto.exports.described","says":"An export these documents do not describe is a bug in one of them.","role":"any","level":"must","binds":"reference","unchecked":"no finite check reads whether the prose describes an export."}
-{"id":"proto.adapters.no-cross-import","says":"Adapters never import each other.","role":"adapter","level":"must","binds":"reference"}
 {"id":"proto.imports.protocol","says":"Every package imports the protocol.","role":"any","level":"must","binds":"reference","unchecked":"a package that does not import the protocol, in tests/boundaries/src/check-deps.test.ts"}
-{"id":"proto.adapters.kit","says":"Adapters may also share the non-normative `@corbits-experimental/core-adapter-kit`.","role":"adapter","level":"may","binds":"reference"}
 {"id":"proto.kit.imports-protocol","says":"`@corbits-experimental/core-adapter-kit` itself imports only the protocol.","role":"any","level":"must","binds":"reference"}
-{"id":"proto.log.append-only","says":"A run is an append-only log.","role":"any","level":"must","binds":"protocol"}
 {"id":"proto.views.projections","says":"Every other view of a run is a projection of the log.","role":"any","level":"must","binds":"protocol","unobservable":"every view is a function of the log by what it is; each view's own rows show the function."}
 {"id":"proto.ports.swappable","says":"Anything that conforms to a port is swappable.","role":"any","level":"must","binds":"protocol","unobservable":"swapping is every adapter of a port passing the port's suite, which no one check states."}
 {"id":"proto.ports.change","says":"A port change is a protocol change and is reviewed as one.","role":"any","level":"must","binds":"protocol","unobservable":"a rule of review, which no check reads."}

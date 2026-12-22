@@ -5,7 +5,6 @@
 {"id":"id.scope","says":"An id is opaque: unique in its scope, never parsed, and never derived from a name.","role":"any","level":"must","binds":"protocol","unchecked":"what a writer and a reader do not do with an id, which no check sees."}
 {"id":"id.executor-id.name","says":"An `ExecutorId` is a name and may hold `/`, which no id may.","role":"any","level":"must","binds":"protocol"}
 {"id":"id.node-prefix.node-only","says":"An id beginning `_` is minted only by the node.","role":"node","level":"must","binds":"protocol"}
-{"id":"id.node-prefix.words","says":"The node spells its own ids as fixed words: `_cancel`, a timer's firing naming its timer and a child's end a hash of the child's id.","why":"a run's inbox keeps one input per id.","role":"node","level":"must","binds":"protocol"}
 {"id":"id.node-prefix.executor-event","says":"A node refuses with 400 an executor's event whose id begins `_`.","role":"node","level":"must","binds":"protocol"}
 {"id":"id.node-prefix.operator-input","says":"A node refuses with 400 an operator's input whose id begins `_`.","role":"node","level":"must","binds":"protocol"}
 {"id":"id.mint.own","says":"How a writer mints an id is its own.","role":"any","level":"may","binds":"protocol","unchecked":"a permission, which no check reads."}

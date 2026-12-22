@@ -3,7 +3,6 @@
   "rule": "the bytes an op's output hands over are put into the run before the append whose event names them, its descriptor stating their size as counted and listed in its blobs",
   "rules": [
     "exec.order.bytes-first",
-    "port.ops.output.bytes-put",
     "blob.bytes.put-first",
     "blob.bytes.listed"
   ],

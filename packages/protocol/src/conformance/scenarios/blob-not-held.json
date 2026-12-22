@@ -2,7 +2,6 @@
   "id": "blob-not-held",
   "rule": "a run whose state holds a value the executor's blob store does not hold is refused blobs-absent, the message naming its seq, path and blob, nothing written and no lease taken",
   "rules": [
-    "reading.absent.not-driven",
     "exec.cycle.blobs-absent",
     "exec.cycle.blobs-absent.message",
     "exec.order.no-acquire"

@@ -213,9 +213,6 @@ Example `reads/read-run.jsonl#a-log-of-a-newer-format`:
 }
 ```
 
-<a id="format.unknown.no-state"></a>
-**format.unknown.no-state** · MUST · rows — A reader that meets a `v` it does not know computes no state from the log.
-
 ## integrity
 
 <a id="integrity.tag.reader"></a>

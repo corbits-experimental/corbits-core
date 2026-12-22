@@ -15,7 +15,7 @@ async function startRun(hub: Hub): Promise<RunId> {
   return body.runId;
 }
 
-test("a client made from `hub.connect(token)` reaches a hub in the same process: `state` resolves the run's `RunReport<ServedState>`, `events` its events, `view` the view it names, and a view that is none is 404 `no such view` [op.operator.report][client.state][client.create.in-process][op.started.http][op.runs-page.http][op.operator.report.http][view.names.http][hub.view.named][hub.answers.own#no-such-view]", async () => {
+test("a client made from `hub.connect(token)` reaches a hub in the same process: `state` resolves the run's `RunReport<ServedState>`, `events` its events, `view` the view it names, and a view that is none is 404 `no such view` [op.operator.report][client.state][hub.shape.connect][op.started.http][op.runs-page.http][op.operator.report.http][view.names.http][hub.answers.own#no-such-view]", async () => {
   const { hub } = memoryHub();
   const client = createHubClient(hub.connect(OPERATOR));
   const runId = await client.start("greeter", { input: { hello: "world" } });
@@ -96,7 +96,7 @@ test("an input the inbox refuses answers its refusal and is not queued [input.pu
   expect(await inbox.pull({ runId, max: 10 }, live())).toEqual([]);
 });
 
-test("the client rejects with the hub's refusal as `failureOf` reads it, and `answer(undefined, ...)` is refused with `no open gate to answer` [op.failure-of.client][client.refusal.hub-error][client.answer.no-gate]", async () => {
+test("the client rejects with the hub's refusal as `failureOf` reads it, and `answer(undefined, ...)` is refused with `no open gate to answer` [client.refusal.failure][client.refusal.hub-error][client.answer.no-gate]", async () => {
   const client = createHubClient(memoryHub().hub.connect(OPERATOR));
   const refused = client.state("nobody");
   await expect(refused).rejects.toBeInstanceOf(HubError);

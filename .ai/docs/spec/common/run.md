@@ -285,8 +285,7 @@ Example `parse/refused.jsonl#run-started-with-no-signatures`:
 <a id="run.sigs.kernel.views"></a>
 **run.sigs.kernel.views** · MUST · rows — `cancelRequested` and `answers` and the `signals` view leave `sigs` out.
 
-<a id="run.sigs.unread"></a>
-**run.sigs.unread** · MUST · unobservable — The kernel carries `sigs` and never reads it.
+Why: their presence proves nothing: a reader that checks them reads the event.
 
 ## run.trigger
 

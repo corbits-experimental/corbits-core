@@ -12,7 +12,7 @@ import (
 )
 
 func replayLines(corpus string, m manifest, t *testee, preferBuiltin bool, typeOf func(string, any) bool, emit func(any)) []line {
-	rules := []string{"fixture.logs", "view.data.states", "view.head", "view.data.json"}
+	rules := []string{"fixture.logs", "view.head", "view.data.json"}
 	var lines []line
 	for _, file := range m.Files {
 		if file.Family != "states" {

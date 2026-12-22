@@ -1,7 +1,7 @@
 {
   "id": "module-op-recovered",
   "rule": "a module's idempotent op in flight is called again under the key of its first call",
-  "rules": ["port.module.key", "module.key.default", "intent.recovery.reissue"],
+  "rules": ["module.key.default", "intent.recovery.reissue"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {

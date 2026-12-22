@@ -131,13 +131,5 @@ Example `parse/refused.jsonl#a-message-sent-to-no-run-id`:
 }
 ```
 
-<a id="child.message.legal"></a>
-**child.message.legal** · MUST · rows — `message.sent` is a legal transition only when `to` is `"parent"` and `parentOf(state)` names one, or `to` is a child the `children` view holds that has no status.
-
 <a id="child.message.only"></a>
 **child.message.only** · MUST · rows — Nothing else in the tree is addressed: a sibling or a grandchild is reached through the runs between.
-
-<a id="child.message.id"></a>
-**child.message.id** · MUST · rows — `messageId` is no earlier `message.sent`'s of the run, does not begin `_` and holds no colon.
-
-Why: the receiver takes it as an input id, where a repeat is dropped and those two are a node's and a module's.

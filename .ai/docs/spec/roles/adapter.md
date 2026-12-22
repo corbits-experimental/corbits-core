@@ -32,8 +32,8 @@ What every adapter keeps, whichever port it implements.
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | `port-error`, `invalid-output`, `invalid-commands`, `invalid-transition`, `director-error`, `interrupted`, `envelope-lost`, `director-not-found`, `invalid-input`, `unserved-module`, `module-version` and `blobs-absent` | the executor's                                           |
 | `unsupported-format` and `unknown-kind`                                                                                                                                                                                   | any reader's                                             |
-| `run-ended`, `no-such-run`, `run-exists`, `run-deleted`, `run-busy`, `run-live`, `value-in-use`, `blob-not-held`, `schedule-to-start-exceeded` and `unserved-after-start`                                                 | a node's                                                 |
-| `too-large` and `unknown-module`                                                                                                                                                                                          | the executor's and a node's                              |
+| `no-such-run`, `run-exists`, `run-deleted`, `run-busy`, `run-live`, `value-in-use`, `blob-not-held`, `schedule-to-start-exceeded` and `unserved-after-start`                                                              | a node's                                                 |
+| `run-ended`, `too-large` and `unknown-module`                                                                                                                                                                             | the executor's and a node's                              |
 | `absent`                                                                                                                                                                                                                  | what a port reading bytes a run does not hold fails with |
 | `aborted`                                                                                                                                                                                                                 | what any driven op returns for an aborted signal         |
 
@@ -114,11 +114,8 @@ Example `ports/context.jsonl#a-child-run`:
 }
 ```
 
-<a id="port.ops.context.no-sigs"></a>
-**port.ops.context.no-sigs** · MUST · rows — A `PortContext` never names the run's `sigs`.
-
 <a id="port.ops.context.key.not-input"></a>
-**port.ops.context.key.not-input** · MUST · rows — A module op's idempotency `key` ([port.module.key](executor.md#port.module.key)) is never part of the input.
+**port.ops.context.key.not-input** · MUST · rows — A module op's idempotency `key` ([module.key.default](executor.md#module.key.default)) is never part of the input.
 
 <a id="port.ops.context.key.may"></a>
 **port.ops.context.key.may** · MAY · unchecked — A port may key its own idempotency on `key`, or scope what it serves by `directorRef`.
@@ -233,34 +230,6 @@ Why: A later compaction rewrites the run's conversation, which `inference.comple
 
 <a id="port.ops.hydrate.idempotent"></a>
 **port.ops.hydrate.idempotent** · MUST · rows — An idempotent op reads nothing a later event changes: its issued input, the executor's transient material, and the `PortContext`, whose fields `run.started` fixes.
-
-Example `ports/hydrate.jsonl#idempotent-access-decide-early`:
-
-```json
-{
-  "given": {
-    "port": "access",
-    "op": "decide",
-    "issued": {
-      "agent": "agent:deployer",
-      "action": "tool:deploy",
-      "resource": "env:prod"
-    },
-    "run": { "log": "agent-tool-call", "length": 1, "events": [] },
-    "envelopes": { "": "sealed" }
-  },
-  "answer": {
-    "input": {
-      "agent": "agent:deployer",
-      "action": "tool:deploy",
-      "resource": "env:prod"
-    }
-  }
-}
-```
-
-<a id="port.ops.hydrate.any-state"></a>
-**port.ops.hydrate.any-state** · MUST · rows — Any state of the run from its intent on hydrates an idempotent op alike.
 
 Example `ports/hydrate.jsonl#idempotent-access-decide-early`:
 

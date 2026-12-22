@@ -22,7 +22,7 @@ export const blobsSharedCases: readonly Case<Blobs>[] = rowCases([
 // code and that nothing was deleted).
 const deleteShapeError: Case<Blobs> = {
   name: "in TypeScript a delete the store does not take rejects with a DeleteShapeError whose failure is invalid-request",
-  rules: ["port.blobs.delete.closed.class"],
+  rules: ["port.blobs.delete.closed"],
   run: async (blobs) => {
     const request = { runId: fresh("run"), keep: [] } as unknown as Parameters<
       Blobs["delete"]

@@ -137,11 +137,6 @@ Example `reads/readers.jsonl#tool-results`:
 <a id="readers.answers.keeps"></a>
 **readers.answers.keeps** · MUST · rows — The `gates` view drops a gate once it clears, and `answers` keeps what was asked, the answer and who gave it (`principal`).
 
-<a id="readers.answers.no-sigs"></a>
-**readers.answers.no-sigs** · MUST · rows — `answers` leaves out an answer's `sigs`.
-
-Why: their presence proves nothing: a reader that checks them reads the `input.answer` event.
-
 ## readers.answered-gate
 
 <a id="readers.answered-gate"></a>
@@ -254,7 +249,7 @@ Example `reads/report.jsonl#no-director-resolved-yet`:
 **readers.waiting-absent.ended** · MUST · rows — `waitingOn` is absent for a run that is not `running`.
 
 <a id="readers.waiting-absent.working"></a>
-**readers.waiting-absent.working** · MUST · rows — `waitingOn` is absent while the run has an intent in flight or no `director.resolved` yet.
+**readers.waiting-absent.working** · MUST · rows — `waitingOn` is absent, where no earlier case of [readers.waiting-on](#readers.waiting-on) answers (a gate, a child, an await, a timer), while the run has an intent in flight or no `director.resolved` yet.
 
 Example `reads/report.jsonl#no-director-resolved-yet`:
 

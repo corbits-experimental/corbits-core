@@ -35,7 +35,7 @@ test.each<Case>([
     /^workflow w: step b: path steps.a.error reads the error of a, which has neither onFailure nor compensate; its failure fails the run, so nothing reads it$/u,
   ],
   [
-    "defineWorkflow refuses an output that reads outside firstOf one of two last steps that may be skipped, which has no value in every way the run completes, naming the workflow, its output and what to change [sdk.workflow.define.refuses#output-absent][sdk.workflow.when.output.refused][sdk.workflow.when.output.completed][sdk.workflow.define.throws.message][sdk.workflow.when.output.every-way]",
+    "defineWorkflow refuses an output that reads outside firstOf one of two last steps that may be skipped, which has no value in every way the run completes, naming the workflow, its output and what to change [sdk.workflow.define.refuses#output-absent][sdk.workflow.when.output.completed][sdk.workflow.define.throws.message][sdk.workflow.when.output.every-way]",
     { a: maybe(), b: maybe() },
     from("steps.a.output"),
     /^workflow w: its output: when b completed, steps.a.output has no value; read it inside firstOf, with what to read instead$/u,

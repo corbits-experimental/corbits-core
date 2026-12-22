@@ -1,7 +1,7 @@
 {
   "id": "append-owed",
   "rule": "a run whose append was answered owed is released unfinished, its events standing",
-  "rules": ["exec.lease.release", "port.log.owed.released"],
+  "rules": ["exec.lease.release"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {
