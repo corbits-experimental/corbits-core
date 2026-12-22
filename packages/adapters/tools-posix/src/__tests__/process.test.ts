@@ -1,11 +1,20 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { ToolCall } from "@corbits-experimental/core-protocol";
 import { context, live } from "@corbits-experimental/core-protocol/conformance";
 import { createToolsPosix } from "../index.ts";
-import { err, fixture, freshDir, gitFree, ok } from "./fixture.ts";
+import {
+  err,
+  fixture,
+  freshDir,
+  gitFree,
+  ok,
+  removeScratch,
+} from "./fixture.ts";
+
+afterAll(removeScratch);
 
 test("shell returns output, and the exit code when it is not zero", async () => {
   const f = fixture();
