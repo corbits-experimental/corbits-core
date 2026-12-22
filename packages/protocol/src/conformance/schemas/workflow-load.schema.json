@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "workflow-load.schema.json",
   "title": "workflow/stored/*.jsonl: a stored workflow loaded from its registry: its ref, or the code it is refused with",
+  "description": "The answer is `{ ref }` or the refusal's code.",
   "type": "object",
   "properties": {
     "given": {
@@ -12,7 +13,9 @@
         "workflow": {
           "description": "The document as stored; a refused one need not fit workflow-stored.schema.json."
         },
-        "registry": { "$ref": "workflow-registry.schema.json" }
+        "registry": {
+          "$ref": "workflow-registry.schema.json"
+        }
       }
     },
     "answer": {
@@ -21,10 +24,83 @@
           "type": "object",
           "additionalProperties": false,
           "required": ["ref"],
-          "properties": { "ref": { "type": "string" } }
+          "properties": {
+            "ref": {
+              "type": "string"
+            }
+          }
         },
-        { "$ref": "workflow-refusal.schema.json" }
+        {
+          "$ref": "workflow-refusal.schema.json"
+        }
       ]
     }
-  }
+  },
+  "oneOf": [
+    {
+      "description": "One that loads fits the stored workflow's schema.",
+      "properties": {
+        "answer": {
+          "type": "object",
+          "required": ["ref"]
+        },
+        "given": {
+          "properties": {
+            "workflow": {
+              "$ref": "workflow-stored.schema.json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "One refused for its structure does not.",
+      "properties": {
+        "answer": {
+          "type": "object",
+          "required": ["refused"],
+          "properties": {
+            "refused": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "enum": ["not-a-workflow", "field", "kind"]
+                }
+              }
+            }
+          }
+        },
+        "given": {
+          "not": {
+            "properties": {
+              "workflow": {
+                "$ref": "workflow-stored.schema.json"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "One refused for what it says may or may not.",
+      "properties": {
+        "answer": {
+          "type": "object",
+          "required": ["refused"],
+          "properties": {
+            "refused": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "not": {
+                    "enum": ["not-a-workflow", "field", "kind"]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

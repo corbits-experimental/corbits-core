@@ -14,6 +14,8 @@ import {
 } from "./positions.ts";
 import { blobName, byteStream, readAll, SALT_BYTES } from "./stored.ts";
 
+export { takingBack } from "./taking-back.ts";
+
 // An event as stored is at most this many bytes of its JCS.
 export const MAX_EVENT_BYTES = 262_144;
 

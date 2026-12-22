@@ -1,0 +1,177 @@
+{
+  "payments": {
+    "name": "payments",
+    "version": 1,
+    "events": {
+      "noted": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["text"]
+      }
+    },
+    "ops": {
+      "charge": {
+        "input": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "amount": {
+              "type": "number"
+            }
+          },
+          "required": ["amount"]
+        },
+        "output": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "chargeId": {
+              "type": "string"
+            }
+          },
+          "required": ["chargeId"]
+        },
+        "idempotent": true
+      }
+    },
+    "inputs": {
+      "receipt": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "chargeId": {
+            "type": "string"
+          }
+        },
+        "required": ["chargeId"]
+      }
+    },
+    "state": "default"
+  },
+  "payments-traps": {
+    "name": "payments",
+    "version": 1,
+    "events": {
+      "noted": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["text"]
+      }
+    },
+    "ops": {
+      "charge": {
+        "input": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "amount": {
+              "type": "number"
+            }
+          },
+          "required": ["amount"]
+        },
+        "output": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "chargeId": {
+              "type": "string"
+            }
+          },
+          "required": ["chargeId"]
+        },
+        "idempotent": true
+      }
+    },
+    "inputs": {
+      "receipt": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "chargeId": {
+            "type": "string"
+          }
+        },
+        "required": ["chargeId"]
+      }
+    },
+    "state": "traps"
+  },
+  "ledger-v1": {
+    "name": "ledger",
+    "version": 1,
+    "events": {
+      "charged": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number"
+          },
+          "chargeId": {
+            "type": "string"
+          }
+        },
+        "required": ["cents", "chargeId"]
+      }
+    },
+    "ops": {},
+    "inputs": {},
+    "state": "default"
+  },
+  "ledger-v2": {
+    "name": "ledger",
+    "version": 2,
+    "events": {
+      "charged": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number"
+          },
+          "chargeId": {
+            "type": "string"
+          }
+        },
+        "required": ["cents", "chargeId"]
+      }
+    },
+    "ops": {},
+    "inputs": {},
+    "state": "default"
+  },
+  "ledger-versions": {
+    "name": "ledger",
+    "version": 2,
+    "events": {
+      "charged": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "cents": {
+            "type": "number"
+          },
+          "chargeId": {
+            "type": "string"
+          }
+        },
+        "required": ["cents", "chargeId"]
+      }
+    },
+    "ops": {},
+    "inputs": {},
+    "reads": [1],
+    "state": "versions"
+  }
+}

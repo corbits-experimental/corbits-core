@@ -23,6 +23,10 @@
         },
         "then": {
           "$ref": "#/$defs/certificate"
+        },
+        "peerTls": {
+          "const": "1.1",
+          "description": "The latest TLS version the peer speaks; any when absent."
         }
       }
     },

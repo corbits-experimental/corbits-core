@@ -1,0 +1,149 @@
+{
+  "id": "module-op-recovered",
+  "rule": "a module's idempotent op in flight is called again under the key of its first call",
+  "rules": ["port.module.key", "module.key.default", "intent.recovery.reissue"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h1",
+        "modules": [
+          {
+            "name": "payments",
+            "version": 1
+          }
+        ]
+      }
+    },
+    {
+      "seq": 3,
+      "kind": "intent.payments:charge",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "data": {
+        "intentId": "c1",
+        "input": {
+          "amount": 5
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": {
+            "data": {
+              "intentId": "c1"
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ],
+    "modules": ["payments"]
+  },
+  "executors": {
+    "a": {
+      "adapters": {
+        "payments": true
+      }
+    }
+  },
+  "calls": {
+    "c1": {
+      "answer": {
+        "ok": true,
+        "output": {
+          "chargeId": "ch-1"
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 5
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 4,
+        "kind": "outcome.payments:charge",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 3,
+        "data": {
+          "intentId": "c1",
+          "result": {
+            "ok": true,
+            "output": {
+              "chargeId": "ch-1"
+            }
+          }
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 4,
+        "data": {}
+      }
+    ],
+    "calls": [
+      {
+        "port": "payments",
+        "op": "charge",
+        "intentId": "c1",
+        "context": {
+          "runId": "run-1",
+          "intentId": "c1",
+          "directorRef": "d",
+          "key": "run-1/c1"
+        }
+      }
+    ]
+  }
+}

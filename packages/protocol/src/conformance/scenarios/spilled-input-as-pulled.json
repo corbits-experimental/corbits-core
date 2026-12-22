@@ -1,0 +1,127 @@
+{
+  "id": "spilled-input-as-pulled",
+  "rule": "an input its node spilled is decided on filled and appended as pulled, its value empty and named in its blobs",
+  "rules": ["blob.spill.input-as-pulled"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h1"
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "message": {
+                "content": "a long note"
+              }
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ]
+  },
+  "blobs": {
+    "sha256-900766fc844f289699292e8dfc161f81711cfc1ace39f4611cba4e87c341978b": "000000000000000000000000000000002261206c6f6e67206e6f746522"
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "push": {
+        "kind": "input.message",
+        "data": {
+          "inputId": "m1",
+          "message": {
+            "content": ""
+          }
+        },
+        "blobs": [
+          {
+            "path": "/message/content",
+            "blob": "sha256-900766fc844f289699292e8dfc161f81711cfc1ace39f4611cba4e87c341978b",
+            "size": 13
+          }
+        ]
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 4
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 3,
+        "kind": "input.message",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "m1",
+          "message": {
+            "content": ""
+          }
+        },
+        "blobs": [
+          {
+            "path": "/message/content",
+            "blob": "sha256-900766fc844f289699292e8dfc161f81711cfc1ace39f4611cba4e87c341978b",
+            "size": 13
+          }
+        ]
+      },
+      {
+        "seq": 4,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 3,
+        "data": {}
+      }
+    ]
+  }
+}

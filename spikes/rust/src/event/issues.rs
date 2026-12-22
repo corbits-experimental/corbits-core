@@ -20,10 +20,70 @@ impl Issues {
         Self(
             self.0
                 .into_iter()
-                .map(|issue| format!("{parent}.{issue}"))
+                .map(|issue| {
+                    let joint = if issue.starts_with('[') { "" } else { "." };
+                    format!("{parent}{joint}{issue}")
+                })
                 .collect(),
         )
     }
+}
+
+impl Issues {
+    pub fn lines(self) -> Vec<String> {
+        self.0
+    }
+}
+
+impl From<String> for Issues {
+    fn from(issue: String) -> Self {
+        Self(vec![issue])
+    }
+}
+
+/// `path` as a reader writes it: `answer.content[0].source`.
+fn spelled(path: &[String]) -> String {
+    let mut spelled = String::new();
+    for key in path {
+        if key.starts_with('[') || spelled.is_empty() {
+            spelled.push_str(key);
+        } else {
+            spelled.push('.');
+            spelled.push_str(key);
+        }
+    }
+    spelled
+}
+
+/// An error under `key` of a value serde reads without telling where it is,
+/// as an untagged or an internally tagged one: the message carries the rest
+/// of the path, which `read` joins to what it knows.
+pub(crate) fn within<E: serde::de::Error>(key: &str, error: impl fmt::Display) -> E {
+    let error = error.to_string();
+    if error.starts_with('.') || error.starts_with('[') {
+        E::custom(format!("{key}{error}"))
+    } else {
+        E::custom(format!("{key}: {error}"))
+    }
+}
+
+/// serde's words for a value of another type, with what was there.
+fn retold(message: String, value: Option<&Value>) -> String {
+    let expected =
+        (message.strip_prefix("invalid type: ")).and_then(|rest| rest.split_once(", expected "));
+    let Some((_, expected)) = expected else {
+        return message;
+    };
+    let was = match value {
+        None => return message,
+        Some(Value::Null) => "null",
+        Some(Value::Bool(_)) => "a boolean",
+        Some(Value::Number(_)) => "a number",
+        Some(Value::String(_)) => "a string",
+        Some(Value::Array(_)) => "an array",
+        Some(Value::Object(_)) => "an object",
+    };
+    format!("must be {expected} (was {was})")
 }
 
 impl fmt::Display for Issues {
@@ -48,7 +108,7 @@ pub fn read<T: DeserializeOwned>(mut value: Value) -> Result<T, Issues> {
         let mut path: Vec<String> = (error.path().iter())
             .filter_map(|segment| match segment {
                 Segment::Map { key } => Some(key.clone()),
-                Segment::Seq { index } => Some(index.to_string()),
+                Segment::Seq { index } => Some(format!("[{index}]")),
                 Segment::Enum { .. } | Segment::Unknown => None,
             })
             .collect();
@@ -58,7 +118,7 @@ pub fn read<T: DeserializeOwned>(mut value: Value) -> Result<T, Issues> {
             if path.last().map(String::as_str) != Some(key) {
                 path.push(key.to_string());
             }
-            issues.push(format!("{} must be removed", path.join(".")));
+            issues.push(format!("{} must be removed", spelled(&path)));
             if remove(&mut value, &path) {
                 continue;
             }
@@ -66,11 +126,17 @@ pub fn read<T: DeserializeOwned>(mut value: Value) -> Result<T, Issues> {
         }
         if let Some(key) = quoted_after(&message, "missing field `") {
             path.push(key.to_string());
-            issues.push(format!("{} is required", path.join(".")));
-        } else if path.is_empty() {
-            issues.push(message);
+            issues.push(format!("{} is required", spelled(&path)));
         } else {
-            issues.push(format!("{}: {message}", path.join(".")));
+            let message = retold(message, at(&value, &path));
+            let path = spelled(&path);
+            issues.push(if path.is_empty() {
+                message.trim_start_matches('.').to_string()
+            } else if message.starts_with('.') || message.starts_with('[') {
+                format!("{path}{message}")
+            } else {
+                format!("{path}: {message}")
+            });
         }
         return Err(Issues(issues));
     }
@@ -78,6 +144,18 @@ pub fn read<T: DeserializeOwned>(mut value: Value) -> Result<T, Issues> {
 
 fn quoted_after<'a>(message: &'a str, prefix: &str) -> Option<&'a str> {
     message.strip_prefix(prefix)?.split('`').next()
+}
+
+fn index(key: &str) -> Option<usize> {
+    key.strip_prefix('[')?.strip_suffix(']')?.parse().ok()
+}
+
+fn at<'a>(value: &'a Value, path: &[String]) -> Option<&'a Value> {
+    path.iter().try_fold(value, |at, key| match at {
+        Value::Object(map) => map.get(key),
+        Value::Array(items) => items.get(index(key)?),
+        _ => None,
+    })
 }
 
 /// Takes the key at `path` out of `value`; false when nothing is there.
@@ -89,7 +167,7 @@ fn remove(value: &mut Value, path: &[String]) -> bool {
     for parent in parents {
         let next = match at {
             Value::Object(map) => map.get_mut(parent),
-            Value::Array(items) => parent.parse::<usize>().ok().and_then(|i| items.get_mut(i)),
+            Value::Array(items) => index(parent).and_then(|i| items.get_mut(i)),
             _ => None,
         };
         let Some(next) = next else { return false };
@@ -137,7 +215,7 @@ mod tests {
             ),
             (
                 json!({ "inner": { "name": 3, "count": 1 } }),
-                Some("inner.name: invalid type: integer `3`, expected a string"),
+                Some("inner.name: must be a string (was a number)"),
             ),
         ];
         for (value, expected) in cases {

@@ -59,6 +59,7 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `ChainContent`: the type `chainContent` returns.
 - `checkCommands`: why a director's command list is refused before anything is staged, or undefined.
 - `CheckedPorts`: a node's `ports` as written, checked: a protocol port under its own name, and under any other only the adapter of the module of that name.
+- `checkedToken`: a client's bearer token as given, or a throw that never shows it when `isBearerToken` refuses it.
 - `ChildEnd`: schema and type: how a child ended, as `input.childEnded` carries it to its parent: status, output, error, and the tokens its tree spent.
 - `childrenToLookUp`: the children whose state a run's duties depend on, beside its parent's.
 - `ChildStatus`: how a child ended: `completed`, `failed` or `cancelled`.
@@ -189,6 +190,7 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `IntentEvent`: an intent event.
 - `IntentId`: id schema and type: one intent and its outcome.
 - `IntentKind`: the intent kinds.
+- `isBearerToken`: whether a string is in RFC 6750's `b64token` charset, which both ends of a hop hold a token to.
 - `isDecisionEvent`: guard for a decision event.
 - `isId`: whether a string is in the id character set.
 - `isIdempotent`: whether an intent's op is called again after a crash rather than recorded `interrupted`: a port's by `PORT_OPS`, a module's by its module.
@@ -230,6 +232,7 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `MAX_DEPTH`: the deepest any event or body may nest, 64 arrays and objects along one path.
 - `MAX_EVENT_BYTES`: the most bytes of JSON an event as stored may be, 262144.
 - `MediaType`: schema and type: a media type, `type/subtype`.
+- `MessagesView`: the messages a run sent its parent and children, in order: `RunState.messages`.
 - `Messaging`: the messaging port.
 - `Module`: a module as a director carries it: its name, version, shapes and state reducer.
 - `ModuleAdapter`: what a node is given under a module's name: one function per op, branded with the module's name by its `adapter(...)`.
@@ -311,7 +314,7 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `Problem`: schema and type: every refusal's body over HTTP, `{ error, detail? }`.
 - `problemOf`: the status and `Problem` that answer a node procedure's Failure over HTTP.
 - `Proof`: schema and type: `{ key, sig }`, a signature by a tagged key, on an event or anything else a key vouches for.
-- `PROTOCOL_VERSION`: this document's version, `"0.47.0"`.
+- `PROTOCOL_VERSION`: this document's version, `"0.48.0"`.
 - `PullRequest`: schema and type: what `inbox.pull` takes.
 - `PushDuty`: an input a node must push to a run: `{ runId, input, notBefore?, replaces? }`, `replaces` taking back an earlier push of its id first.
 - `pushInput`: checks a caller's input against the run's state, spills its large payloads or refuses it `too-large`, and pushes it, stamping `principal` when given.
@@ -370,6 +373,7 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `Secrets`: the secrets port.
 - `sendBytes`: a bytes call's or answer's bytes as WebSocket data frames, the empty one last, each sent once the socket holds no more than a frame unsent.
 - `SendReceipt`: schema and type: what `messaging.send` returns.
+- `SentMessage`: one message in `RunState.messages`.
 - `ServedDirectors`: what `POST /work/directors` answers: `{ since, executors }`, the claims one hub process heard, by credential.
 - `ServedExecutor`: one credential's claims as a hub heard them: `{ executorId, serves, pools?, scope?, directors?, previous?, claimedAt?, refusals }`.
 - `servedRange`: the part of a blob's content a `ByteRange` asks for, clamped to the content.
@@ -517,6 +521,7 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `Mismatch`: where and why an answer fails a row: `{ at, why, expected, actual }`.
 - `moduleAdapterCases`: the cases a module's adapter must pass, over a `ModuleFixture`.
 - `ModuleFixture`: the module and, per op, an input its adapter answers without error.
+- `MODULES`: the modules a conformance row names, by name.
 - `nodeLine`: the report's node line: the wiring the node rows ran against and how many passed, or that the roles are conformant and the wiring unproven.
 - `nodeStart`: starts a run as a node would, by a principal and under labels, for an executor's own tests.
 - `nodeTestee`: a conversation testee for port `node` over the node a `Wire` opens, its wiring named for the report.
@@ -548,6 +553,7 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `ScenarioDecision`: one scripted `decide`: the cause and state it must be given, and its commands or what it throws.
 - `ScenarioEvent`: an event as a scenario writes it: `{ seq, kind, actor, cause?, data }`.
 - `ScenarioExecutor`: an executor of a scenario: `{ resolves?, hash?, failUnresolved?, ports? }`.
+- `scenarioMisses`: says where an executor's `ScenarioAnswer` strays from what a scenario expects, one line each, none when it passes.
 - `ScenarioStep`: one step of a scenario: `run`, `push`, `answer`, `expire`, `await` or `stop`.
 - `ScenarioWorld`: a scenario as an executor testee is given it: all but `id`, `rule`, `rules`, `expect` and each run's `result`.
 - `scriptedDirector`: a director answering each cause by its key, `started`, an intent id or an input id.
@@ -575,6 +581,7 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `VectorCase`: what `vectorCases` gives per row: `{ name, run }`, `run` throwing when the judge answers otherwise.
 - `vectorCases`: each row of a pure-function vector file as a case that calls a judge with `given` and matches its answer with `answer` by `match`.
 - `withNode`: one conversation testee from two: rows of port `node` go to the node testee, every other row to the ports testee.
+- `worldOf`: what a scenario gives an executor testee (`ScenarioWorld`): the scenario without its id, its rules and what it expects.
 - `WorldStep`: a step of a `ScenarioWorld`: a `ScenarioStep`, a `run` without its `result`.
 
 ## `@corbits-experimental/core-protocol/conformance/bun`

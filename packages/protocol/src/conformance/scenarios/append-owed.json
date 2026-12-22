@@ -1,0 +1,75 @@
+{
+  "id": "append-owed",
+  "rule": "a run whose append was answered owed is released unfinished, its events standing",
+  "rules": ["exec.lease.release", "port.log.owed.released"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": []
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "fault": {
+        "logStore.append": "owed"
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 2
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      }
+    ],
+    "releases": [
+      {
+        "executor": "a",
+        "unfinished": true
+      }
+    ]
+  }
+}

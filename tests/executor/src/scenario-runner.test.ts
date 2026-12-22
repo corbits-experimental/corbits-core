@@ -74,7 +74,7 @@ test("runScenario throws `start seq <n>: <the refusal>` and makes no executor wh
   expect(await verdict(base, createExecutor, stores)).toBe("passes");
   const longer = scenario("ended-and-settled");
   expect(await verdict(longer, make, stores)).toBe(
-    "start seq 2: SequenceConflict",
+    "start seq 2: SequenceConflict [scenario.start.refused]",
   );
   expect(options).toEqual([]);
 });
@@ -143,7 +143,7 @@ test("runScenario records `decide <n> is not scripted: <cause>` for a `decide` c
 test("runScenario fails a scenario with `<n> decisions never asked for` when a decision is never taken by the end, though the results and the log are the expected ones [scenario.decision.never-taken][scenario.compare.problems]", async () => {
   const extra = { cause: { type: "input" }, commands: [] };
   expect(await verdict(decisions([started, outcome, extra]))).toBe(
-    "scenario invalid-output: 1 decisions never asked for",
+    "scenario invalid-output: 1 decisions never asked for [scenario.decision.never-taken]",
   );
 });
 
@@ -160,7 +160,7 @@ test.each([
       expect: { ...base.expect, calls: expected },
     });
     expect(said).toContain(
-      "scenario invalid-output: a called tools.run for i1, unscripted; ",
+      "scenario invalid-output: a called tools.run for i1, unscripted [scenario.call.unscripted]; ",
     );
     expect(said).toMatch(
       /; calls is not that set: expected .*, answered \[\{.*"intentId":"i1",.*"aborted":true\}\]$/u,

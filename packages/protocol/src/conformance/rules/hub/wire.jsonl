@@ -1,3 +1,3 @@
 {"id":"wire.http.range.http","says":"Over HTTP, `GET /runs/:id/blobs/:blob` `?offset&length` answers the raw bytes, or the range of them; 404 `no such blob`. The client: `bytes(runId).open(descriptor, range?)`.","role":"hub","level":"must","binds":"protocol"}
 {"id":"wire.http.bytes.headers.http","says":"Over HTTP, `GET /runs/:id/blobs/:blob`, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store` answers .","role":"hub","level":"must","binds":"protocol"}
-{"id":"wire.endpoint.judged.http","says":"Over HTTP,  answers . The client: `createHubClient(..)` throws.","role":"hub","level":"must","binds":"protocol"}
+{"id":"wire.endpoint.judged.http","says":"Over HTTP,  answers . The client: `createHubClient(..)` throws.","role":"hub","level":"must","binds":"reference"}

@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "agent-show.schema.json",
   "title": "agent/show.jsonl: what the model is shown of an inbound message: text, or text and media blocks",
+  "description": "The answer is a string where the message is text alone, else the list of blocks.",
   "type": "object",
   "properties": {
     "given": {

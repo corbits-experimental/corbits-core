@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "parse-appends.schema.json",
   "title": "parse/appends.jsonl: whether parseAppendRequest takes a value as an AppendRequest",
+  "description": "The answer is `accepted` or the code `shape`.",
   "type": "object",
   "properties": {
     "given": {

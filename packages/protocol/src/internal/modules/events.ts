@@ -2,7 +2,8 @@ import type { BlobEntry } from "../ports/blobs.ts";
 import { type, type Type } from "arktype";
 import type { Envelope } from "../events/envelope.ts";
 import type { PortResult } from "../events/intents.ts";
-import { INPUT_ID } from "../events/inputs.ts";
+import { INPUT_ID } from "../events/input-id.ts";
+
 import { type EventId, IntentId } from "../ids.ts";
 import { Sigs } from "../integrity/proof.ts";
 import { excluding, PrincipalId, Failure } from "../shapes/misc.ts";

@@ -39,6 +39,8 @@ interface ReceiveGiven {
   readonly inbox?: { readonly refused: string } | "unavailable";
   // `resolveRun` as a table: the run of the first recipient it lists.
   readonly routes?: Readonly<Record<string, RunId>>;
+  // Whom the application in front authenticates every sender as.
+  readonly sender?: string;
   // Posted again first, so a row sees what a re-post pushes.
   readonly reposted?: true;
 }
@@ -93,6 +95,7 @@ async function received(given: ReceiveGiven): Promise<unknown> {
   const { receive } = createMessagingHttp({
     inbox: inboxOf(given, pushed),
     blobs,
+    authenticate: () => given.sender,
     ...(given.routes === undefined ? {} : { resolveRun: routed(given.routes) }),
   });
   const post = () =>

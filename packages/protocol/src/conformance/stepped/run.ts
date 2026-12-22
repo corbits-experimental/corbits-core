@@ -59,12 +59,15 @@ export async function judge(
   if (step.saveAs !== undefined) play.m.scope.save(step.saveAs, outcome.answer);
 }
 
+// A timer may fire up to a millisecond before a finer clock says it is due.
+const TIMER_GRAIN_MS = 1;
+
 function timed(
   started: number,
   elapsed: CallStep["elapsed"] | undefined,
 ): void {
   const took = performance.now() - started;
-  if (elapsed?.min !== undefined && took < elapsed.min) {
+  if (elapsed?.min !== undefined && took < elapsed.min - TIMER_GRAIN_MS) {
     throw new Error(
       `answered in ${took.toFixed(0)} ms, before ${String(elapsed.min)}`,
     );

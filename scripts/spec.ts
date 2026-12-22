@@ -27,9 +27,11 @@ import { dirname, join, resolve } from "node:path";
 import { format, resolveConfig } from "prettier";
 import * as query from "./spec-cli.ts";
 import {
-  CONFORMANCE_PAGE,
-  conformancePage,
+  corpusPages,
+  owedProblems,
+  pruneOwed,
   shareLine,
+  subjectProblems,
 } from "./spec-conformance.ts";
 import { loadCorpus, type Corpus } from "./spec-corpus.ts";
 import { confirm } from "./spec-lock.ts";
@@ -53,8 +55,7 @@ async function formatted(path: string, text: string): Promise<string> {
 
 // Every page as it should read, by its path in the repository.
 async function pagesOf(corpus: Corpus): Promise<Map<string, string>> {
-  const pages = renderPages(corpus);
-  pages.set(CONFORMANCE_PAGE, conformancePage(corpus));
+  const pages = new Map([...renderPages(corpus), ...corpusPages(corpus)]);
   const done = [...pages].map(async ([page, text]) => {
     const path = join(PAGES, page);
     return [path, await formatted(join(root, path), text)] as const;
@@ -79,6 +80,7 @@ async function build(corpus: Corpus): Promise<void> {
     mkdirSync(dirname(at), { recursive: true });
     writeFileSync(at, text);
   }
+  pruneOwed(corpus);
   console.log(`spec: wrote ${pages.size} pages; ${shareLine(corpus)}`);
 }
 
@@ -93,7 +95,12 @@ function touched(): string[] {
 }
 
 async function check(corpus: Corpus): Promise<void> {
-  const problems = [...corpus.problems, ...corpus.stale];
+  const problems = [
+    ...corpus.problems,
+    ...corpus.stale,
+    ...owedProblems(corpus),
+    ...subjectProblems(corpus),
+  ];
   const pages = await pagesOf(corpus);
   for (const [path, text] of pages) {
     const at = join(root, path);

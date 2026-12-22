@@ -1,5 +1,6 @@
 //! The kernel's decision kinds (§3.1 to §3.4).
 
+pub use std::num::NonZero;
 use std::num::NonZeroU64;
 
 use serde::{Deserialize, Serialize};
@@ -7,7 +8,8 @@ use serde_json::Value;
 
 use super::kind::kernel_kinds;
 use super::shapes::{
-    present, Failure, InferenceSourceRef, ModuleRef, Ref, Sigs, TokenUsage, ToolCall, Trigger, Turn,
+    present, Failure, InboundMessage, InferenceSourceRef, ModuleRef, Ref, Sigs, TokenUsage,
+    ToolCall, Trigger, Turn,
 };
 use super::text::{BlobName, Id, InputId, IsoTime, Labels, Name, NonEmpty, Principal};
 
@@ -33,6 +35,7 @@ kernel_kinds! {
         "gate.cleared" => GateCleared(GateRef),
         "child.spawned" => ChildSpawned(ChildSpawned),
         "child.cancelRequested" => ChildCancelRequested(ChildRef),
+        "message.sent" => MessageSent(Box<MessageSent>),
         "turn.appended" => TurnAppended(TurnAppended),
         "turn.compacted" => TurnCompacted(TurnCompacted),
         "usage.recorded" => UsageRecorded(UsageRecorded),
@@ -221,6 +224,16 @@ pub struct ChildSpawned {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct ChildRef {
     pub child_run_id: Id,
+}
+
+/// A message to the run's parent (`to` is `parent`) or to a child, which
+/// the node pushes to its inbox under `messageId`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct MessageSent {
+    pub message_id: InputId,
+    pub to: Id,
+    pub message: InboundMessage,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -6,19 +6,29 @@
     "director.started.at",
     "director.cause.executor-appended",
     "exec.run",
-    "exec.decide.once"
+    "exec.decide.once",
+    "exec.resolve",
+    "exec.append.valid"
   ],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {
       "seq": 1,
       "kind": "run.started",
-      "actor": { "executorId": "node", "lease": 1 },
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
       "data": {
         "directorRef": "d",
-        "trigger": { "type": "manual", "payload": {} },
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        },
         "principal": "operator:p",
-        "labels": { "suite": "s" }
+        "labels": {
+          "suite": "s"
+        }
       }
     }
   ],
@@ -27,8 +37,16 @@
     "hash": "h1",
     "decisions": [
       {
-        "cause": { "type": "started", "at": "2026-01-01T00:00:00.000Z" },
-        "state": { "head": 2, "status": { "directorHash": "h1" } },
+        "cause": {
+          "type": "started",
+          "at": "2026-01-01T00:00:00.000Z"
+        },
+        "state": {
+          "head": 2,
+          "status": {
+            "directorHash": "h1"
+          }
+        },
         "commands": [
           {
             "type": "append",
@@ -37,7 +55,9 @@
               "data": {
                 "stepId": "s1",
                 "attempt": 1,
-                "input": { "ref": "text:in" }
+                "input": {
+                  "ref": "text:in"
+                }
               }
             }
           },
@@ -53,10 +73,17 @@
       {
         "cause": {
           "type": "outcome",
-          "event": { "seq": 5 },
-          "intent": { "seq": 4 }
+          "event": {
+            "seq": 5
+          },
+          "intent": {
+            "seq": 4
+          }
         },
-        "state": { "head": 5, "inFlight": [] },
+        "state": {
+          "head": 5,
+          "inFlight": []
+        },
         "commands": [
           {
             "type": "append",
@@ -65,67 +92,134 @@
               "data": {
                 "stepId": "s1",
                 "attempt": 1,
-                "output": { "ref": "text:out" }
+                "output": {
+                  "ref": "text:out"
+                }
               }
             }
           },
-          { "type": "complete", "output": { "ref": "text:out" } }
+          {
+            "type": "complete",
+            "output": {
+              "ref": "text:out"
+            }
+          }
         ]
       }
     ]
   },
-  "executors": { "a": {} },
-  "calls": { "i1": { "answer": { "ok": true, "output": { "tools": [] } } } },
-  "steps": [{ "run": "a", "result": { "status": "done", "head": 7 } }],
+  "executors": {
+    "a": {}
+  },
+  "calls": {
+    "i1": {
+      "answer": {
+        "ok": true,
+        "output": {
+          "tools": []
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 7
+      }
+    }
+  ],
   "expect": {
     "log": [
       {
         "seq": 2,
         "kind": "director.resolved",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 1,
-        "data": { "directorRef": "d", "directorHash": "h1" }
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
       },
       {
         "seq": 3,
         "kind": "step.started",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 1,
-        "data": { "stepId": "s1", "attempt": 1, "input": { "ref": "text:in" } }
+        "data": {
+          "stepId": "s1",
+          "attempt": 1,
+          "input": {
+            "ref": "text:in"
+          }
+        }
       },
       {
         "seq": 4,
         "kind": "intent.tools.list",
-        "actor": { "executorId": "a", "lease": 2 },
-        "data": { "intentId": "i1", "input": {} }
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "data": {
+          "intentId": "i1",
+          "input": {}
+        }
       },
       {
         "seq": 5,
         "kind": "outcome.tools.list",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 4,
         "data": {
           "intentId": "i1",
-          "result": { "ok": true, "output": { "tools": [] } }
+          "result": {
+            "ok": true,
+            "output": {
+              "tools": []
+            }
+          }
         }
       },
       {
         "seq": 6,
         "kind": "step.completed",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 5,
         "data": {
           "stepId": "s1",
           "attempt": 1,
-          "output": { "ref": "text:out" }
+          "output": {
+            "ref": "text:out"
+          }
         }
       },
       {
         "seq": 7,
         "kind": "run.completed",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 5,
-        "data": { "output": { "ref": "text:out" } }
+        "data": {
+          "output": {
+            "ref": "text:out"
+          }
+        }
       }
     ],
     "calls": [
@@ -140,11 +234,18 @@
           "intentId": "i1",
           "directorRef": "d",
           "principal": "operator:p",
-          "labels": { "suite": "s" }
+          "labels": {
+            "suite": "s"
+          }
         },
         "aborted": false
       }
     ],
-    "releases": [{ "executor": "a", "unfinished": false }]
+    "releases": [
+      {
+        "executor": "a",
+        "unfinished": false
+      }
+    ]
   }
 }

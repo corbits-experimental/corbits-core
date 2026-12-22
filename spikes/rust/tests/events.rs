@@ -31,7 +31,7 @@ fn every_golden_log_parses_and_writes_back_unchanged() {
 fn every_valid_vector_parses_and_writes_back() {
     for vector in support::vectors("parse/valid.jsonl") {
         if let Err(problem) = round_trips(&vector.given) {
-            panic!("{} ({:?}): {problem}", vector.name, vector.rule);
+            panic!("{} ({:?}): {problem}", vector.name, vector.rules);
         }
     }
 }

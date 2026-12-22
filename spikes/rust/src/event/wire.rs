@@ -2,7 +2,7 @@
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 
 use super::issues::{self, Issues};
 use super::kind::{classify, Class, KindOf};
@@ -10,6 +10,8 @@ use super::number::{read_integers, write_doubles};
 use super::port::{Issued, Op, PortResult, Recorded};
 use super::shapes::{BlobEntry, Proof, Sigs};
 use super::text::{Id, InputId, IsoTime, NonEmpty, Principal};
+use crate::json::object;
+
 use super::{
     Actor, Answer, Call, Decision, Event, Input, Intent, ModuleDecision, ModuleInput, NewEvent,
     Outcome, Payload, FORMAT,
@@ -65,6 +67,48 @@ pub fn parse_event(value: Value) -> Result<Event, ParseError> {
             "seq must be an integer of at least 1".into(),
         )),
     }
+}
+
+/// Every problem of a value that is not an event, one line each, or none:
+/// the envelope's keys are each read apart, so one wrong hides no other.
+pub fn event_issues(value: &Value) -> Vec<String> {
+    let Err(error) = parse_event(value.clone()) else {
+        return Vec::new();
+    };
+    let (ParseError::Shape(_), Value::Object(fields)) = (&error, value) else {
+        return vec![error.to_string()];
+    };
+    let mut plain = value.clone();
+    read_integers(&mut plain);
+    let mut issues = Vec::new();
+    // Each key alone beside stand-ins that are right, so its issue is its own.
+    let right = json!({
+        "v": FORMAT, "runId": "r", "seq": 1, "id": "e", "at": "1970-01-01T00:00:00.000Z",
+        "actor": { "executorId": "x", "lease": 1 }, "kind": "checkpoint", "data": {},
+    });
+    let keys = right.as_object().into_iter().flat_map(|right| right.keys());
+    for key in keys.filter(|key| !fields.contains_key(*key)) {
+        issues.push(format!("{key} is required"));
+    }
+    for (key, held) in plain.as_object().into_iter().flatten() {
+        let mut alone = right.clone();
+        alone[key.as_str()] = held.clone();
+        if let Err(found) = issues::read::<WireEvent>(alone) {
+            issues.extend(found.lines());
+        }
+    }
+    if let (Some(kind), Some(data)) = (
+        fields.get("kind").and_then(Value::as_str),
+        plain.get("data"),
+    ) {
+        if let Err(ParseError::Shape(found)) = parse_payload(kind, data.clone()) {
+            issues.push(found);
+        }
+    }
+    if issues.is_empty() {
+        issues.push(error.to_string());
+    }
+    issues
 }
 
 /// An event before the store assigns `seq`.
@@ -166,7 +210,7 @@ fn check_causation(payload: &Payload, caused: bool) -> Result<(), ParseError> {
 /// format takes has one spelling, so such an event writes back exactly as
 /// it was read; serde is more lenient than the format, taking a `null` for
 /// an absent key and an array for a struct, and those do not write back.
-fn writes_back(read: &Value, written: &impl Serialize) -> Result<(), ParseError> {
+pub(crate) fn writes_back(read: &Value, written: &impl Serialize) -> Result<(), ParseError> {
     let written = serde_json::to_value(written).expect("an event is always JSON");
     if written == *read {
         Ok(())
@@ -186,11 +230,25 @@ struct WireInput {
     blobs: Option<Vec<BlobEntry>>,
 }
 
-/// `parseNewInput`: the `{ kind, data }` of an input, its payload.
+/// `parseNewInput`: the `{ kind, data }` of an input, its payload. An
+/// `input.refused` is the executor's record and nothing anyone pushes.
 pub fn parse_new_input(mut value: Value) -> Result<Payload, ParseError> {
+    if nests_too_deep(&value) {
+        return Err(ParseError::Shape(format!(
+            "nests deeper than {MAX_DEPTH} arrays and objects"
+        )));
+    }
+    if value["kind"] == "input.refused" {
+        return Err(ParseError::Shape("input.refused is never pushed".into()));
+    }
     read_integers(&mut value);
     let read = value.clone();
     let wire: WireInput = serde_json::from_value(value).map_err(ParseError::shape)?;
+    if wire.blobs.as_ref().is_some_and(Vec::is_empty) {
+        return Err(ParseError::Shape(
+            "blobs must hold at least one entry".into(),
+        ));
+    }
     let payload = parse_payload(&wire.kind, wire.data.clone())?;
     if payload.class() != Class::Input {
         return Err(ParseError::Shape(format!(
@@ -365,15 +423,6 @@ pub(super) fn kind_of(payload: &Payload) -> String {
         Payload::ModuleDecision(d) => format!("{}:{}", d.module, d.name),
         Payload::ModuleInput(i) => format!("input.{}:{}", i.module, i.name),
     }
-}
-
-/// An object of the keys that have a value, in the order given.
-fn object<const N: usize>(pairs: [(&str, Option<Value>); N]) -> Value {
-    let map: Map<String, Value> = pairs
-        .into_iter()
-        .filter_map(|(key, value)| Some((key.to_string(), value?)))
-        .collect();
-    Value::Object(map)
 }
 
 fn data_of(payload: &Payload) -> Value {

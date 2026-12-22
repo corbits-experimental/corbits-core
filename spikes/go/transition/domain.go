@@ -2,6 +2,7 @@ package transition
 
 import (
 	"slices"
+	"strings"
 
 	"intx/event"
 	"intx/state"
@@ -186,6 +187,8 @@ func childrenAndTurns(s *state.Run, e event.Event, _ event.KindOf) error {
 		if _, ok := s.Children[d.ChildRunID]; ok {
 			return refuse(ChildNew, "child %s already spawned", d.ChildRunID)
 		}
+	case event.MessageSentData:
+		return message(s, d)
 	case event.ChildCancelRequestedData:
 		return childKnown(s, d.ChildRunID)
 	case event.InputChildEndedData:
@@ -199,6 +202,24 @@ func childrenAndTurns(s *state.Run, e event.Event, _ event.KindOf) error {
 		if d.FromSeq > d.ToSeq || d.ToSeq >= e.Seq {
 			return refuse(CompactionBehind, "range [%d, %d] is not behind seq %d", d.FromSeq, d.ToSeq, e.Seq)
 		}
+	}
+	return nil
+}
+
+// message: one goes to the parent that started the run or to a child it has
+// not heard the end of, under an id free of its other messages and of the
+// ids a node or a module's input would take in the receiver's inbox.
+func message(s *state.Run, d event.MessageSentData) error {
+	if d.To == event.ToParent {
+		if _, ok := s.Parent(); !ok {
+			return refuse(MessageReceiver, "message.sent to parent: no parent started this run")
+		}
+	} else if c, ok := s.Children[d.To]; !ok || c.Status != "" {
+		return refuse(MessageReceiver, "message.sent to %s, which is not a live child of this run", d.To)
+	}
+	sent := slices.ContainsFunc(s.Messages, func(m event.MessageSentData) bool { return m.MessageID == d.MessageID })
+	if sent || strings.HasPrefix(d.MessageID, event.NodeIDs) || strings.Contains(d.MessageID, ":") {
+		return refuse(MessageIDFree, "message id %s is sent already, a node's or a module's", d.MessageID)
 	}
 	return nil
 }

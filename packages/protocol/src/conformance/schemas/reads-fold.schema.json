@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "reads-fold.schema.json",
   "title": "reads/fold.jsonl: a run's state, or the views named, after its log, folded whole or onto the state of its first `from` events, runState.fold",
+  "description": "A run is `{ log?, length?, events }`: the first `length` events of the golden log `golden/<log>.jsonl`, then `events`; `from` folds that many events first and the rest onto that state, which must come to the same. `views` picks the parts of the state answered; absent, the whole of it. A set is a list of its members in order, a map an object, and a value the state does not have is absent.",
   "type": "object",
   "properties": {
     "given": {

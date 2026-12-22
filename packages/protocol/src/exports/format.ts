@@ -226,7 +226,11 @@ export {
 } from "../internal/modules/kinds.ts";
 export { type Module } from "../internal/modules/module.ts";
 export { isModuleKind, ModuleRef } from "../internal/modules/names.ts";
-export { type ChildView } from "../internal/projections/children.ts";
+export {
+  type ChildView,
+  type MessagesView,
+  type SentMessage,
+} from "../internal/projections/children.ts";
 export {
   type ConversationEntry,
   type ToolsView,

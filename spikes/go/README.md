@@ -1,6 +1,6 @@
 # Go spike
 
-Asks whether the protocol (0.44.0) can be implemented in another language
+Asks whether the protocol (0.48.0) can be implemented in another language
 from the spec (`.ai/docs/GUIDE.md` and the pages under
 `.ai/docs/spec/`) and its language-neutral fixtures, read in place:
 `packages/protocol/schema/protocol.schema.json` and the files
@@ -9,22 +9,27 @@ after each of their events, parse vectors, transition cases, the executor
 scenarios, the name vectors and the endpoint verdicts). Standard library
 only.
 
-| package               | what                                                                                     |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| `schema`              | the subset of JSON Schema the published schema uses, over RE2                            |
-| `event`               | the envelope, one struct per core kind, closed parsing and writing                       |
-| `name`                | names, patterns and access words: their refusals and matchers           |
-| `state`               | the reducer and fold (`RunState`)                                                        |
-| `transition`          | `validateTransition`, its rules a table of the transition rules' ids and codes                |
-| `port`                | the ports' requests and answers, and the driven ops' shapes the executor reads           |
-| `executor`            | director, commands and the executor, over port interfaces                                |
-| `memstore`            | memory log store, lease and inbox                                                        |
+| package               | what                                                                                      |
+| --------------------- | ----------------------------------------------------------------------------------------- |
+| `schema`              | the subset of JSON Schema the published schema uses, over RE2                             |
+| `jsonv`, `codec`      | JSON values, canonical JSON, and the JSON and CBOR codecs                                 |
+| `event`               | the envelope, one struct per core kind, closed parsing and writing                        |
+| `name`                | names, patterns and access words: their refusals and matchers                             |
+| `state`, `transition` | the reducer, its views and readers; `validateTransition`, a table of rules                |
+| `module`, `held`      | modules a director carries and their folds; the values a state still holds                |
+| `payload`, `blob`     | values spilled to blobs and put back, bytes listed and handed off, erasure                |
+| `integrity`, `crypt`  | chained and signed logs; Ed25519, and X25519 sealing                                      |
+| `port`                | the ports' interfaces, requests and answers                                               |
+| `executor`            | director, commands, registry and the executor, over port interfaces                       |
+| `node`                | the node: starts, forks, pushes, duties, settling, erasure and deletion                   |
+| `memstore`            | memory log store, lease, inbox and blobs                                                  |
+| `wire`, `door`        | operations, routes, frames and problems as values; who may call and append                |
 | `httpport`            | the executor operations and `work.identity` and `work.claim` over HTTP; the endpoint rule |
-| `weather`             | a hand-written director: a model call, a tool call, a reply                              |
-| `internal/fixture`    | reads the conformance files in place                                                     |
-| `internal/scenario`   | the executor scenarios' runner: scripted director, ports and lease, steps, matchers      |
-| `internal/weatherrun` | the weather director end to end on the memory stores                                     |
-| `cmd/*`               | `weatherlog` and `fold` write logs and states for the checks; `worker` claims from a hub |
+| `weather`             | a hand-written director: a model call, a tool call, a reply                               |
+| `internal/rows`       | answers the pure rows; `internal/talk` the conversations; `internal/scenario` scenarios   |
+| `internal/*`          | the fixtures read in place, scripted ports, the weather director end to end               |
+| `cmd/testee`          | the three as one testee, over stdin and stdout                                            |
+| `cmd/*`               | `weatherlog` and `fold` write logs and states for the checks; `worker` claims from a hub  |
 
 ## Build and test
 
@@ -38,6 +43,7 @@ go test -v ./internal/scenario   # one line per executor scenario
 From the repository root, with Go on the `PATH`:
 
 ```sh
+bun run conformance:spikes go        # every shared row, conversation and executor scenario
 bun spikes/go/check/check-log.ts     # Go executor logs through TS parseEvent, validateTransition, runState
 bun spikes/go/check/check-golden.ts  # Go and TS states equal after every event of every golden log
 bun spikes/go/check/interop.ts       # Go worker against the TS hub over HTTP, crash and takeover included
@@ -45,46 +51,33 @@ bun spikes/go/check/interop.ts       # Go worker against the TS hub over HTTP, c
 
 ## How far
 
-The goldens parse and round-trip, fold to the state in `states/` after
-every event and are legal event by event; every parse vector is accepted
-or refused as its file says, and every transition row is answered as its
-file says, the whole state or its code, and a refused one by its rule. A run's and a child's `pool` reach the
-status and children views. Every vector of `names/valid.jsonl`,
-`names/refused.jsonl` (by its reason), `names/words.jsonl` and
-`names/matches.jsonl` holds, and
-the published schema's `Name` agrees with the grammar on every name; every
-one of the 78 verdicts of `transport/endpoints.jsonl` holds, by its
-reason: `httpport.EndpointRefusal` is a grammar judged on the endpoint's
-string, nothing normalised, so `127.1` and `LOCALHOST` are not endpoints.
-The client refuses, before any request, an endpoint the rule refuses, and
-a `ws` or `wss` one the rule admits, since it speaks HTTP only.
+`bun run conformance:spikes go` asks this implementation every row of the
+corpus, through the runner that judges the TypeScript reference. Every pure
+row of the protocol, every conversation with the log store, lease, inbox,
+blobs, crypto and node, and every executor scenario passes. What it does not
+do is named in `../unsupported.json`: the SDK's directors, the WebAssembly
+host, adapters of outside services, the hub and its client, and the
+two-party example. A row outside that list that fails or is skipped fails
+the check.
 
-Every executor scenario in `conformance/scenarios/` passes, read at run
-time and run in parallel under `testing/synctest`: its `Wait` is the
-runner's rest, exactly (every goroutine blocked on another in the bubble),
-and lease renewal runs on the bubble's clock. None is skipped. The executor serves
-every driven port of PORT_OPS through one `Driven` interface over JSON,
-keeps sealed envelopes out of the log, and fails an unresolved run when
-`FailUnresolved` says so. Leases are integers; the executor appends its
-events bare, and any append the store refuses loses the run. A driven port's `Call` makes the call and returns
-an `Answer` to wait on, so the executor makes a batch's calls one after
-another in its intents' log order and only waits for them on goroutines of
-its own: the runner compares calls in the order they were made, with no
-reordering. Every number in an event is read as the double nearest it and
-written as `JSON.stringify` writes it. Modules, blobs, integrity and forks are not
-implemented, and no scenario needs them: media and attachments parse as
-their descriptors, and no blob operation is called.
+`httpport` speaks JSON over HTTP only: it refuses a `ws` or `wss` endpoint,
+and TLS is `net/http`'s, which a CA pool or a pinned key would be set on
+through `httpport.Options.HTTP`.
 
-Not implemented either: the node's side of the HTTP binding, so no door
-(`hub/executor-access.jsonl` is not consumed), no `lease.holder`, no
-sealing (a node's job) and no `/work/directors`; the client's `ca` and
-`pin` (TLS is `net/http`'s, which a CA pool or a pinned key would be set
-on through `httpport.Options.HTTP`); named children and access decisions,
-which belong to the SDK and the node. It has no CBOR codec and no WebSocket
-transport, so it speaks JSON over HTTP only. It
-reads, folds and judges `values.erased` and a child's `input.childEnded`,
-but has no erasure operation and pushes no child's end: a parent and its
-children run only on a node that does.
+Choices of this implementation, which the spec leaves open:
+
+- A scenario runs in a `testing/synctest` bubble, whose `Wait` is the
+  runner's rest, exactly (every goroutine blocked on another in the bubble),
+  and whose clock lease renewals run on. A bubble is only to be had inside a
+  test, so `cmd/testee executor` makes its process one (`scenario.Serve`).
+- A driven port's `Call` makes the call and returns an `Answer` to wait on,
+  so the executor makes a batch's calls in its intents' log order and only
+  waits for them on goroutines of its own.
+- An op hands over bytes beside its JSON, each at a JSON Pointer into it.
+- An input queued with data its kind does not take is pulled as an
+  `event.Misfit`, so the executor can record it refused.
+- Every number in an event is read as the double nearest it and written as
+  `JSON.stringify` writes it.
 
 The weather director runs to completion, and the TypeScript reference
 accepts the logs it, its recovery and its cancel leave and folds the same

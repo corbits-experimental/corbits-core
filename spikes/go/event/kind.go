@@ -38,6 +38,7 @@ const (
 	KindGateCleared          = "gate.cleared"
 	KindChildSpawned         = "child.spawned"
 	KindChildCancelRequested = "child.cancelRequested"
+	KindMessageSent          = "message.sent"
 	KindTurnAppended         = "turn.appended"
 	KindTurnCompacted        = "turn.compacted"
 	KindUsageRecorded        = "usage.recorded"
@@ -82,6 +83,7 @@ var kernel = map[string]kernelKind{
 	KindGateCleared:          {ClassDecision, decodeAs[GateClearedData]},
 	KindChildSpawned:         {ClassDecision, decodeAs[ChildSpawnedData]},
 	KindChildCancelRequested: {ClassDecision, decodeAs[ChildCancelRequestedData]},
+	KindMessageSent:          {ClassDecision, decodeAs[MessageSentData]},
 	KindTurnAppended:         {ClassDecision, decodeAs[TurnAppendedData]},
 	KindTurnCompacted:        {ClassDecision, decodeAs[TurnCompactedData]},
 	KindUsageRecorded:        {ClassDecision, decodeAs[UsageRecordedData]},
@@ -185,4 +187,11 @@ func classifyKernel(kind string) KindOf {
 		}
 	}
 	return KindOf{}
+}
+
+// AwaitsInput says whether a signal name is spelled as a module input's
+// kind, which a step awaiting that input would take for the input itself.
+func AwaitsInput(signalName string) bool {
+	k := Classify(signalName)
+	return k.Known && k.Module != "" && k.Class == ClassInput
 }

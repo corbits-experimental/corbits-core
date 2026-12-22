@@ -1,6 +1,6 @@
 # Reference: executor
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 `@corbits-experimental/core-executor`, the reference executor. These are facts of this TypeScript implementation; no other implementation is bound by them.
 
@@ -17,7 +17,7 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 **executor.imports** · MUST · ts — `@corbits-experimental/core-executor` imports `@corbits-experimental/core-protocol` and nothing else from the workspace.
 
 <a id="executor.create"></a>
-**executor.create** · MUST · unchecked — `createExecutor(options: ExecutorOptions): Executor`, the protocol's `ExecutorFactory` ([exec.factory](../roles/node.md#exec.factory)), returns `{ run(runId), stop() }`.
+**executor.create** · MUST · unchecked — `createExecutor(options: ExecutorOptions): Executor`, the protocol's `ExecutorFactory` ([exec.factory](protocol.md#exec.factory)), returns `{ run(runId), stop() }`.
 
 <a id="executor.no-start"></a>
 **executor.no-start** · MUST · unchecked — There is no `start`: a node starts a run with `startRun` ([run.start.order](../roles/node.md#run.start.order)) and then calls `run`.
@@ -58,7 +58,7 @@ Why: `<lease>-<seq>` is unique since a lease is the run's alone and a seq is the
 **executor.keeps.cold** · MUST · ts — A cold executor folds from 1.
 
 <a id="executor.keeps.envelopes"></a>
-**executor.keeps.envelopes** · MUST · rows — The executor also keeps, for the life of the process, the envelopes a seal returned until a delivery hands them over ([port.ops.transient](../roles/executor.md#port.ops.transient)); losing one is the retryable `envelope-lost` ([port.isolation.deliver.envelope-lost](../roles/isolation.md#port.isolation.deliver.envelope-lost)).
+**executor.keeps.envelopes** · MUST · rows — The executor also keeps, for the life of the process, the envelopes a seal returned until a delivery hands them over ([port.ops.transient](protocol.md#port.ops.transient)); losing one is the retryable `envelope-lost` ([port.isolation.deliver.envelope-lost](../roles/isolation.md#port.isolation.deliver.envelope-lost)).
 
 <a id="executor.blobs.filled"></a>
 **executor.blobs.filled** · MUST · ts — Given `ports.blobs`, the executor reads every run filled and fills each input it pulls ([input.fill](../roles/executor.md#input.fill)).
@@ -115,7 +115,7 @@ Why: A cancel can interrupt the calls in flight.
 **executor.linger.held** · MUST · unchecked — A run that lingers is held: nobody else is offered it meanwhile, and the node never settles it ([run.unserved.settles](../roles/node.md#run.unserved.settles)).
 
 <a id="executor.modules.refold"></a>
-**executor.modules.refold** · MUST · ts — The executor folds a run with `moduleFold` ([module.fold](../common/module.md#module.fold), [exec.resolve](../roles/executor.md#exec.resolve)) and refolds a kept state when the director's modules change.
+**executor.modules.refold** · MUST · ts — The executor folds a run with `moduleFold` ([module.fold](protocol.md#module.fold), [exec.resolve](../roles/executor.md#exec.resolve)) and refolds a kept state when the director's modules change.
 
 <a id="executor.without.snapshots"></a>
 **executor.without.snapshots** · MUST · unchecked — The executor has no snapshots or checkpoints: `checkpoint` events are markers for people, not for the executor, and its kept states are rebuilt from the log ([exec.keeps.rebuildable](../roles/executor.md#exec.keeps.rebuildable)).

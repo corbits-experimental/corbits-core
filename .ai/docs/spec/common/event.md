@@ -1,6 +1,6 @@
 # Every role: event
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -53,7 +53,36 @@ Example `parse/refused.jsonl#data-missing`:
 ```
 
 <a id="event.envelope.schema"></a>
-**event.envelope.schema** · MUST · unchecked — `Envelope` is the schema of the fields of [event.envelope](#event.envelope).
+**event.envelope.schema** · MUST · rows — `Envelope` is the schema of the fields of [event.envelope](#event.envelope).
+
+Example `parse/wire-shapes.jsonl#envelope-whole`:
+
+```json
+{
+  "given": {
+    "shape": "Envelope",
+    "value": {
+      "v": 1,
+      "runId": "r",
+      "seq": 1,
+      "id": "e",
+      "at": "2026-11-24T10:00:00.000Z",
+      "causationId": "c",
+      "actor": { "executorId": "x", "lease": 1 },
+      "prev": "p",
+      "proof": { "key": "k", "sig": "s" },
+      "blobs": [
+        {
+          "path": "/a",
+          "blob": "sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "size": 1
+        }
+      ]
+    }
+  },
+  "answer": "accepted"
+}
+```
 
 <a id="event.envelope.closed"></a>
 **event.envelope.closed** · MUST · rows — The envelope, `actor` and `proof` take exactly the keys named here.
@@ -105,7 +134,7 @@ Example `parse/refused.jsonl#no-causationid-on-a-kernel-outcome`:
 ```
 
 <a id="event.causation.cause"></a>
-**event.causation.cause** · MUST · ts — The cause a decision names is `run.started` itself for the `started` decision, the input or outcome event otherwise.
+**event.causation.cause** · MUST · rows — The cause a decision names is `run.started` itself for the `started` decision, the input or outcome event otherwise.
 
 <a id="event.causation.none"></a>
 **event.causation.none** · MUST · rows — `run.started`, `values.erased`, intents and inputs carry no `causationId`, and the format refuses one on them: `parseEvent`, a store and the JSON Schema refuse it.
@@ -196,9 +225,39 @@ Example `clock/instants.jsonl#a-timer-at`:
 ## event.depth
 
 <a id="event.depth.max"></a>
-**event.depth.max** · MUST · types
+**event.depth.max** · MUST · rows
 
 Type: [`MAX_DEPTH`](../../EXPORTS.md)
+
+Example `protocol/constants.jsonl#format-1`:
+
+```json
+{
+  "given": {},
+  "answer": {
+    "format": 1,
+    "maxDepth": 64,
+    "maxEventBytes": 262144,
+    "maxBlobBytes": 67108864,
+    "spillOverBytes": 16384,
+    "viewNames": [
+      "status",
+      "steps",
+      "conversation",
+      "inFlight",
+      "gates",
+      "signals",
+      "timers",
+      "children",
+      "messages",
+      "usage",
+      "isolation",
+      "tools"
+    ],
+    "headLength": "corbits-head-length"
+  }
+}
+```
 
 <a id="event.depth.parse"></a>
 **event.depth.parse** · MUST · rows — `parseEvent` refuses an event nested deeper than `MAX_DEPTH`, measuring it without recursion.
@@ -350,7 +409,153 @@ Example `parse/refused.jsonl#an-event-nesting-65-arrays-and-objects-deep`:
 ```
 
 <a id="event.depth.schema"></a>
-**event.depth.schema** · MUST · ts — JSON Schema bounds no depth; the vectors pin the bound (`parse/valid.jsonl` at 64, `parse/refused.jsonl` at 65).
+**event.depth.schema** · MUST · rows — JSON Schema bounds no depth; the vectors pin the bound (`parse/valid.jsonl` at 64, `parse/refused.jsonl` at 65).
+
+Example `parse/refused.jsonl#an-event-nesting-65-arrays-and-objects-deep`:
+
+```json
+{
+  "given": {
+    "v": 1,
+    "runId": "run-1",
+    "seq": 1,
+    "id": "e1",
+    "at": "2026-11-24T10:00:00.000Z",
+    "actor": { "executorId": "hub", "lease": 1 },
+    "kind": "run.started",
+    "data": {
+      "directorRef": "report",
+      "trigger": {
+        "type": "manual",
+        "payload": [
+          [
+            [
+              [
+                [
+                  [
+                    [
+                      [
+                        [
+                          [
+                            [
+                              [
+                                [
+                                  [
+                                    [
+                                      [
+                                        [
+                                          [
+                                            [
+                                              [
+                                                [
+                                                  [
+                                                    [
+                                                      [
+                                                        [
+                                                          [
+                                                            [
+                                                              [
+                                                                [
+                                                                  [
+                                                                    [
+                                                                      [
+                                                                        [
+                                                                          [
+                                                                            [
+                                                                              [
+                                                                                [
+                                                                                  [
+                                                                                    [
+                                                                                      [
+                                                                                        [
+                                                                                          [
+                                                                                            [
+                                                                                              [
+                                                                                                [
+                                                                                                  [
+                                                                                                    [
+                                                                                                      [
+                                                                                                        [
+                                                                                                          [
+                                                                                                            [
+                                                                                                              [
+                                                                                                                [
+                                                                                                                  [
+                                                                                                                    [
+                                                                                                                      [
+                                                                                                                        [
+                                                                                                                          [
+                                                                                                                            [
+                                                                                                                              [
+                                                                                                                                [
+                                                                                                                                  []
+                                                                                                                                ]
+                                                                                                                              ]
+                                                                                                                            ]
+                                                                                                                          ]
+                                                                                                                        ]
+                                                                                                                      ]
+                                                                                                                    ]
+                                                                                                                  ]
+                                                                                                                ]
+                                                                                                              ]
+                                                                                                            ]
+                                                                                                          ]
+                                                                                                        ]
+                                                                                                      ]
+                                                                                                    ]
+                                                                                                  ]
+                                                                                                ]
+                                                                                              ]
+                                                                                            ]
+                                                                                          ]
+                                                                                        ]
+                                                                                      ]
+                                                                                    ]
+                                                                                  ]
+                                                                                ]
+                                                                              ]
+                                                                            ]
+                                                                          ]
+                                                                        ]
+                                                                      ]
+                                                                    ]
+                                                                  ]
+                                                                ]
+                                                              ]
+                                                            ]
+                                                          ]
+                                                        ]
+                                                      ]
+                                                    ]
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      }
+    }
+  },
+  "answer": { "refused": { "code": "shape" } }
+}
+```
 
 ## event.integer
 
@@ -476,7 +681,7 @@ Example `parse/refused.jsonl#seq-0`:
 **event.number.exact** · MUST · rows — `9007199254740993` where the format takes any value is written back `9007199254740992`, and an implementation that keeps such a number exact (a decimal or a big integer) writes a log the others do not (scenario `payload-numbers-are-doubles`).
 
 <a id="event.number.string"></a>
-**event.number.string** · MUST · unchecked — A value that must survive beyond a double's precision travels as a string.
+**event.number.string** · MUST · unobservable — A value that must survive beyond a double's precision travels as a string.
 
 ## event.optional
 

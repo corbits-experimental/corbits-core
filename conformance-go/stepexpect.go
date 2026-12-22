@@ -13,7 +13,7 @@ import (
 )
 
 // The request operators, which an expectation may use too.
-var inputOperators = []string{"$literal", "$maybe", "$with", "$jcsSize", "$blobName", "$byteLength", "$slice", "$repeat", "$at", "$seal", "$open", "$sha256", "$asText"}
+var inputOperators = []string{"$literal", "$maybe", "$with", "$jcsSize", "$blobName", "$byteLength", "$slice", "$repeat", "$join", "$at", "$seal", "$open", "$sha256", "$asText"}
 
 // literal wraps a value the row holds so it is matched exactly.
 func literal(v any) any { return obj("$literal", v) }

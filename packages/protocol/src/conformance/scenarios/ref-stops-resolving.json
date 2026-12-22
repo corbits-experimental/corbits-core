@@ -4,17 +4,24 @@
   "rules": [
     "scenario.executor.stores",
     "scenario.call.hang",
-    "scenario.call.aborted"
+    "scenario.call.aborted",
+    "failure.codes"
   ],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {
       "seq": 1,
       "kind": "run.started",
-      "actor": { "executorId": "node", "lease": 1 },
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
       "data": {
         "directorRef": "d",
-        "trigger": { "type": "manual", "payload": {} }
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
       }
     }
   ],
@@ -23,7 +30,9 @@
     "hash": "h1",
     "decisions": [
       {
-        "cause": { "type": "started" },
+        "cause": {
+          "type": "started"
+        },
         "commands": [
           {
             "type": "issue",
@@ -38,53 +47,105 @@
   },
   "executors": {
     "a": {},
-    "b": { "resolves": false },
-    "c": { "resolves": false, "failUnresolved": true }
+    "b": {
+      "resolves": false
+    },
+    "c": {
+      "resolves": false,
+      "failUnresolved": true
+    }
   },
-  "calls": { "i1": { "hang": true } },
+  "calls": {
+    "i1": {
+      "hang": true
+    }
+  },
   "steps": [
-    { "run": "a", "result": { "status": "lost", "head": 3 } },
-    { "stop": "a" },
-    { "run": "b", "result": { "status": "unresolved", "head": 3 } },
-    { "run": "c", "result": { "status": "done", "head": 5 } }
+    {
+      "run": "a",
+      "result": {
+        "status": "lost",
+        "head": 3
+      }
+    },
+    {
+      "stop": "a"
+    },
+    {
+      "run": "b",
+      "result": {
+        "status": "unresolved",
+        "head": 3
+      }
+    },
+    {
+      "run": "c",
+      "result": {
+        "status": "done",
+        "head": 5
+      }
+    }
   ],
   "expect": {
     "log": [
       {
         "seq": 2,
         "kind": "director.resolved",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 1,
-        "data": { "directorRef": "d", "directorHash": "h1" }
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
       },
       {
         "seq": 3,
         "kind": "intent.tools.list",
-        "actor": { "executorId": "a", "lease": 2 },
-        "data": { "intentId": "i1", "input": {} }
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "data": {
+          "intentId": "i1",
+          "input": {}
+        }
       },
       {
         "seq": 4,
         "kind": "run.failed",
-        "actor": { "executorId": "c", "lease": 3 },
+        "actor": {
+          "executorId": "c",
+          "lease": 3
+        },
         "cause": 1,
         "data": {
           "error": {
             "code": "director-not-found",
-            "message": { "$text": ["d"] }
+            "message": {
+              "$text": ["d"]
+            }
           }
         }
       },
       {
         "seq": 5,
         "kind": "outcome.tools.list",
-        "actor": { "executorId": "c", "lease": 3 },
+        "actor": {
+          "executorId": "c",
+          "lease": 3
+        },
         "cause": 3,
         "data": {
           "intentId": "i1",
           "result": {
             "ok": false,
-            "error": { "message": "aborted", "code": "aborted" }
+            "error": {
+              "message": "aborted",
+              "code": "aborted"
+            }
           }
         }
       }

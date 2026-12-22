@@ -1,7 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
-import type {
-  ExecutorCredential,
-  Presented,
+import {
+  isBearerToken,
+  type ExecutorCredential,
+  type Presented,
 } from "@corbits-experimental/core-protocol";
 import {
   credentialRefusal,
@@ -37,10 +38,12 @@ type Answer = Caller | ExecutorCaller | Refused | undefined;
 // holder's next call.
 export type Authenticate = (presented: Presented) => Answer | Promise<Answer>;
 
-// The bearer token of an Authorization header.
+// The bearer token of an Authorization header; one outside the bearer
+// charset is no credential, whoever would vouch for it.
 export function bearer(header: string | null): string | undefined {
   const match = /^Bearer (.+)$/u.exec(header ?? "");
-  return match?.[1];
+  const token = match?.[1];
+  return token !== undefined && isBearerToken(token) ? token : undefined;
 }
 
 // Comparing fixed-length digests keeps the comparison constant-time even

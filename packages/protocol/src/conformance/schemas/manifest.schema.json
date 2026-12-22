@@ -84,6 +84,12 @@
               "type": "string"
             }
           },
+          "rules": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "row.schema.json#/$defs/citation" },
+            "description": "The rules a file read whole shows, as a row's `rules`: a golden log's states."
+          },
           "fixtures": {
             "type": "array",
             "description": "Committed files the rows name by path from the repository's root, each pinned by the hex SHA-256 of its bytes.",

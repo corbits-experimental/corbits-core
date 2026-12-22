@@ -4,6 +4,8 @@
 mod batch;
 mod call;
 mod cycle;
+mod lease;
+mod run;
 mod start;
 
 use std::collections::HashMap;
@@ -17,22 +19,33 @@ use tokio_util::sync::CancellationToken;
 
 pub use start::StartResult;
 
-use crate::director::Directors;
-use crate::event::{Actor, Id, Name, NewEvent, Payload, FORMAT};
-use crate::ports::driven::DrivenPorts;
+use crate::blobs::store::BlobStore;
+use crate::director::{Directors, Resolver};
+use crate::event::{Failure, Id, Name};
+use crate::ports::driven::{DrivenPorts, ModuleAdapter};
 use crate::ports::{Inbox, Lease, LogStore, PortError};
 use crate::time::{system_clock, Clock};
+
+/// Mints the ids of events and intents; each must be new to every log.
+pub type Ids = Arc<dyn Fn() -> Id + Send + Sync>;
 
 pub struct ExecutorOptions {
     pub executor_id: Name,
     pub log_store: Arc<dyn LogStore>,
     pub lease: Arc<dyn Lease>,
     pub inbox: Arc<dyn Inbox>,
+    /// The run's bytes and spilled values. Without one, a log that names a
+    /// value its state still holds is refused.
+    pub blobs: Option<Arc<dyn BlobStore>>,
     pub driven: DrivenPorts,
-    pub directors: Directors,
+    /// What serves each module's ops, by the module's name.
+    pub modules: HashMap<String, Arc<dyn ModuleAdapter>>,
+    pub directors: Arc<dyn Resolver>,
     pub lease_ttl_ms: u64,
     /// Stamps each event's `at`.
     pub clock: Clock,
+    /// Its own ids when none is given.
+    pub ids: Option<Ids>,
     /// Set only on a node that is the sole executor of its runs: a run whose
     /// ref it holds at no version is failed `director-not-found`, not left
     /// for another executor (§5.1 step 2).
@@ -53,10 +66,13 @@ impl ExecutorOptions {
             log_store,
             lease,
             inbox,
+            blobs: None,
             driven: DrivenPorts::default(),
-            directors: Directors::default(),
+            modules: HashMap::new(),
+            directors: Arc::new(Directors::default()),
             lease_ttl_ms: 30_000,
             clock: system_clock(),
+            ids: None,
             fail_unresolved: false,
         }
     }
@@ -76,12 +92,16 @@ pub enum RunOutcome {
     Lost,
     /// No director this executor holds decides it.
     Unresolved,
+    /// This executor cannot take the run as it stands: `refusal` says why.
+    Refused,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct RunResult {
     pub status: RunOutcome,
     pub head: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub refusal: Option<Failure>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -90,6 +110,9 @@ pub enum ExecutorError {
     Stopped,
     #[error("a port failed: {0}")]
     Port(#[from] PortError),
+    /// Code the executor was given, or its own, broke what it must keep.
+    #[error("{0}")]
+    Broken(String),
 }
 
 pub struct Executor {
@@ -97,9 +120,12 @@ pub struct Executor {
     halt: CancellationToken,
     /// Held shared by each `run` in progress, so `stop` can wait them out.
     running: RwLock<()>,
-    /// Sealed envelopes by hash, kept beside the log and never in it
-    ///.
-    envelopes: Mutex<HashMap<String, String>>,
+    /// Sealed envelopes by hash, kept beside the log and never in it.
+    envelopes: Arc<Mutex<HashMap<String, String>>>,
+    /// The state each run was left in, so the next `run` reads what is new.
+    states: Mutex<HashMap<Id, run::Kept>>,
+    /// Leases of its own it could not confirm released or renewed.
+    leases: Arc<Mutex<HashMap<Id, u64>>>,
     minted: AtomicU64,
     epoch: u128,
 }
@@ -114,7 +140,9 @@ impl Executor {
             options,
             halt: CancellationToken::new(),
             running: RwLock::new(()),
-            envelopes: Mutex::default(),
+            envelopes: Arc::default(),
+            states: Mutex::default(),
+            leases: Arc::default(),
             minted: AtomicU64::new(0),
             epoch,
         }
@@ -126,7 +154,7 @@ impl Executor {
         if self.halt.is_cancelled() {
             return Err(ExecutorError::Stopped);
         }
-        cycle::Cycle::open(self, run_id.clone()).await
+        self.take(run_id).await
     }
 
     /// Halts every run in progress, and returns once each has returned
@@ -136,12 +164,11 @@ impl Executor {
         let _halted = self.running.write().await;
     }
 
-    pub fn directors(&self) -> &Directors {
-        &self.options.directors
-    }
-
     /// An event or intent id no other executor mints.
     fn mint(&self) -> Id {
+        if let Some(ids) = &self.options.ids {
+            return ids();
+        }
         let n = self.minted.fetch_add(1, Ordering::Relaxed);
         // A name's `/` is no id character, and a name may be longer than an
         // id has room for beside the epoch and the counter.
@@ -151,46 +178,5 @@ impl Executor {
             .collect();
         Id::new(format!("{prefix}-{:x}-{n}", self.epoch))
             .expect("a name's characters, a hex number and a counter make an id")
-    }
-
-    /// The envelope of every event this executor appends to `run_id` under
-    /// `lease`.
-    fn stamp(&self, run_id: &Id, lease: u64) -> Stamp<'_> {
-        Stamp {
-            executor: self,
-            run_id: run_id.clone(),
-            actor: Actor {
-                executor_id: self.options.executor_id.clone(),
-                lease,
-            },
-        }
-    }
-}
-
-/// Fills an event's envelope: the run, a fresh id, the time and the actor.
-struct Stamp<'a> {
-    executor: &'a Executor,
-    run_id: Id,
-    actor: Actor,
-}
-
-impl Stamp<'_> {
-    fn event(&self, payload: Payload, causation_id: Option<Id>) -> NewEvent {
-        NewEvent {
-            v: FORMAT,
-            run_id: self.run_id.clone(),
-            id: self.executor.mint(),
-            at: (self.executor.options.clock)(),
-            causation_id,
-            actor: self.actor.clone(),
-            payload,
-            prev: None,
-            proof: None,
-            blobs: None,
-        }
-    }
-
-    fn mint(&self) -> Id {
-        self.executor.mint()
     }
 }

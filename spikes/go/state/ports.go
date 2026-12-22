@@ -57,6 +57,9 @@ func (s *Run) applyOutcome(d event.OutcomeData) {
 	switch k.Port + "." + k.Op {
 	case "inference.complete":
 		if result.OK {
+			if s.Usage.Inferences == 0 {
+				s.Usage.CycleTurns = 0
+			}
 			s.Usage.Inferences++
 			s.Usage.Attempts = 0
 		} else {

@@ -176,3 +176,23 @@ function tlsOptionRefusal(
   }
   return undefined;
 }
+
+// RFC 6750's `b64token`: what an `Authorization: Bearer` header may carry.
+const B64TOKEN = /^[A-Za-z0-9._~+/-]+=*$/u;
+
+// Whether `token` may be sent and taken as a bearer token. One outside the
+// charset would be cut, re-encoded or refused by whatever header, frame or
+// proxy carries it, each in its own way, so both ends refuse it first.
+export function isBearerToken(token: string): boolean {
+  return B64TOKEN.test(token);
+}
+
+// The token as a client may send it; one it may not throws a message that
+// never shows it. An empty one is none: a client whose own `fetch` carries
+// another credential gives it.
+export function checkedToken(token: string): string {
+  if (token === "" || isBearerToken(token)) return token;
+  throw new Error(
+    "the token is not a bearer token: it holds letters, digits and -._~+/, then any =, and at least one before them",
+  );
+}

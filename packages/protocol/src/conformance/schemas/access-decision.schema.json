@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "access-decision.schema.json",
   "title": "adapters/access-*.jsonl: a policy as the adapter takes it, a request and the run's principal, and the decision",
+  "description": "access.static and access.grants take their rules as the adapter does; access.cedar takes policies and the entity types its three words become. `request` is the port's input, `principal` the run's, `now` the clock an expiry or a time window is read against. The answer is the port's output, or its failure by code.",
   "type": "object",
   "properties": {
     "given": {

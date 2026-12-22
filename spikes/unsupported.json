@@ -1,0 +1,29 @@
+{
+  "the SDK's directors: another language writes its own": [
+    "agent/",
+    "workflow/"
+  ],
+  "the metered WebAssembly host the SDK runs functions in": ["wasm/"],
+  "adapters of model providers, messaging and access services": [
+    "adapters/",
+    "providers/",
+    "conversations/access.jsonl",
+    "conversations/inference.jsonl",
+    "conversations/isolation.jsonl",
+    "conversations/messaging.jsonl",
+    "conversations/module.jsonl",
+    "conversations/secrets.jsonl",
+    "conversations/sidecar-adapter.jsonl",
+    "conversations/sidecar.jsonl",
+    "conversations/tools.jsonl"
+  ],
+  "the hub, its client and the in-process runtime over it": [
+    "hub/connections.jsonl",
+    "hub/http-",
+    "hub/websocket.jsonl",
+    "conversations/client.jsonl",
+    "conversations/runtime.jsonl"
+  ],
+  "requests between parties, an example's code": ["party/"],
+  "judging a scenario runner, which only a runner answers": ["runner/"]
+}

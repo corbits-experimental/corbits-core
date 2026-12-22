@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "reads-apply-decision.schema.json",
   "title": "reads/apply-decision.jsonl: the state with a decision draft folded on as the next event, applyDecision",
+  "description": "A run is `{ log?, length?, events }`: the first `length` events of the golden log `golden/<log>.jsonl`, then `events`; The answer is the whole state.",
   "type": "object",
   "properties": {
     "given": {

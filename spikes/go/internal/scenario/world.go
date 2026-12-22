@@ -5,19 +5,21 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
+	"math"
 	"slices"
 	"sync"
 	"testing/synctest"
-	"time"
 
 	"intx/event"
 	"intx/executor"
+	"intx/internal/fixture"
 	"intx/port"
 )
 
 // world is what a scenario scripts around the executor: driven ports that
-// answer when told, and what the executor did to them and to the lease.
+// answer when told, and what the executor did to them and to its stores.
 // Nothing in it moves by wall time, so the executor only ever waits on the
 // world, and the world moves one step at a time once the executor rests.
 // It runs in a synctest bubble, whose Wait returns once every goroutine
@@ -25,83 +27,101 @@ import (
 // done all it can without the world.
 type world struct {
 	mu       sync.Mutex
+	ledger   *ledger
+	faults   faults
 	calls    []*call
-	releases []any
+	releases []map[string]any
+	order    []string
 	problems []string
 	scripts  map[string]Scripts
+	closed   chan struct{} // ends the calls that no abort ends
 }
 
 func newWorld(scripts map[string]Scripts) *world {
-	return &world{scripts: maps.Clone(scripts)}
+	w := &world{
+		scripts: maps.Clone(scripts), faults: faults{}, closed: make(chan struct{}),
+		releases: []map[string]any{}, order: []string{}, problems: []string{},
+	}
+	w.ledger = newLedger(w)
+	return w
 }
 
-func (w *world) problem(format string, args ...any) {
+func (w *world) locked(f func()) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	f()
+}
+
+// wrong records a problem, and did what was done, with the lock held.
+func (w *world) wrong(format string, args ...any) {
 	w.problems = append(w.problems, fmt.Sprintf(format, args...))
 }
 
-// settle rests, then answers each call due an answer at a rest, the
-// earliest made first, resting after each.
-func (w *world) settle() {
-	for {
-		synctest.Wait()
-		c := w.find(func(c *call) bool { return c.auto && !c.done })
-		if c == nil {
-			return
-		}
-		w.deliver(c)
-	}
+func (w *world) did(format string, args ...any) {
+	w.order = append(w.order, fmt.Sprintf(format, args...))
 }
 
-// answer answers the earliest held call of an intent.
-func (w *world) answer(intentID string) {
-	c := w.find(func(c *call) bool {
-		return c.intentID == intentID && !c.done && !c.auto && c.script != nil && !c.script.Hang
-	})
-	if c == nil {
-		w.problem("no held call of %s to answer", intentID)
-		return
-	}
-	w.deliver(c)
-}
+func (w *world) problem(format string, args ...any) { w.locked(func() { w.wrong(format, args...) }) }
 
-// find is the earliest call made that match holds for.
-func (w *world) find(match func(*call) bool) *call {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if i := slices.IndexFunc(w.calls, match); i >= 0 {
-		return w.calls[i]
-	}
-	return nil
-}
-
-// call is one driven port call, as the world saw it made.
+// call is one driven call, as the world saw it made.
 type call struct {
 	executor, port, op, intentID string
 	input, context               any
 	aborted, done, auto          bool
 	script                       *Script
-	answered                     chan Script
+	answered                     chan struct{}
 }
 
-// record is the call as a scenario writes it.
-func (c *call) record() map[string]any {
-	return map[string]any{
-		"executor": c.executor, "port": c.port, "op": c.op, "intentId": c.intentID,
-		"input": c.input, "context": c.context, "aborted": c.aborted,
+// settle rests, then answers each call due an answer at a rest, the one
+// whose intent is lowest in the log first, resting after each.
+func (w *world) settle() {
+	for {
+		synctest.Wait()
+		due := w.find(func(c *call) bool { return c.auto && !c.done })
+		if len(due) == 0 {
+			return
+		}
+		w.deliver(slices.MinFunc(due, func(a, b *call) int { return int(w.seqOf(a) - w.seqOf(b)) }))
 	}
 }
 
-// deliver answers c by its script, unless it has its answer already.
-func (w *world) deliver(c *call) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if c.done {
+func (w *world) seqOf(c *call) int64 {
+	if seq, ok := w.ledger.intents[c.intentID]; ok {
+		return seq
+	}
+	return math.MaxInt32
+}
+
+// answer answers the earliest held call of an intent.
+func (w *world) answer(intentID string) {
+	held := w.find(func(c *call) bool {
+		return c.intentID == intentID && !c.done && !c.auto && c.script != nil && !c.script.Hang
+	})
+	if len(held) == 0 {
+		w.problem("no held call of %s to answer [scenario.step.answer]", intentID)
 		return
 	}
-	c.done = true
-	c.answered <- *c.script
+	w.deliver(held[0])
+}
+
+// find is the calls made that match holds for, in the order made.
+func (w *world) find(match func(*call) bool) (found []*call) {
+	w.locked(func() {
+		for _, c := range w.calls {
+			if match(c) {
+				found = append(found, c)
+			}
+		}
+	})
+	return found
+}
+
+// deliver lets c answer by its script.
+func (w *world) deliver(c *call) {
+	w.locked(func() {
+		c.done = true
+		close(c.answered)
+	})
 }
 
 // driven is a driven port of the world, given to one executor.
@@ -110,65 +130,8 @@ type driven struct {
 	executor, port string
 }
 
-// Call makes a call, recorded as it is made, and answers it as the
-// scenario scripts its intent; a call whose ctx is done first answers
-// aborted at once, as every driven op must.
 func (d driven) Call(ctx context.Context, op string, input json.RawMessage, pc port.Context) executor.Answer {
-	c, err := d.w.made(d, op, input, pc)
-	if err != nil {
-		return func() (json.RawMessage, error) { return nil, err }
-	}
-	return func() (json.RawMessage, error) {
-		select {
-		case script := <-c.answered:
-			return script.result()
-		case <-ctx.Done():
-		}
-		d.w.mu.Lock()
-		defer d.w.mu.Unlock()
-		if c.done {
-			return (<-c.answered).result()
-		}
-		c.done, c.aborted = true, true
-		return nil, port.Aborted()
-	}
-}
-
-// made records a call and takes its script.
-func (w *world) made(d driven, op string, input json.RawMessage, pc port.Context) (*call, error) {
-	var in any
-	if err := json.Unmarshal(input, &in); err != nil {
-		return nil, err
-	}
-	pcJSON, err := asJSON(pc)
-	if err != nil {
-		return nil, err
-	}
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	c := &call{
-		executor: d.executor, port: d.port, op: op, intentID: pc.IntentID,
-		input: in, context: pcJSON, answered: make(chan Script, 1),
-	}
-	if scripts := w.scripts[pc.IntentID]; len(scripts) > 0 {
-		c.script, w.scripts[pc.IntentID] = &scripts[0], scripts[1:]
-		c.auto = !c.script.Hang && !c.script.Held
-	} else {
-		w.problems = append(w.problems, fmt.Sprintf("%s called %s.%s for %s, unscripted", d.executor, d.port, op, pc.IntentID))
-	}
-	w.calls = append(w.calls, c)
-	return c, nil
-}
-
-// result is the op's answer as its script gives it.
-func (s Script) result() (json.RawMessage, error) {
-	switch {
-	case s.Throws != nil:
-		return nil, errors.New(*s.Throws)
-	case s.Answer.OK:
-		return s.Answer.Output, nil
-	}
-	return nil, *s.Answer.Error
+	return d.w.call(ctx, call{executor: d.executor, port: d.port, op: op}, input, pc)
 }
 
 // ports are the driven ports given to an executor: those named, or every
@@ -185,61 +148,100 @@ func (w *world) ports(executorID string, given *[]string) map[string]executor.Dr
 	return out
 }
 
-// lease is one run's lease, the runner's own: its first lease is one more
-// than the greatest in the starting log, each acquire hands out the next,
-// and it is held until released or expired.
-type lease struct {
-	w      *world
-	clock  time.Time
-	mu     sync.Mutex
-	next   int64
-	holder int64            // the lease held, 0 when none is
-	by     map[int64]string // executor by lease
-}
-
-func newLease(w *world, clock time.Time, greatest int64) *lease {
-	return &lease{w: w, clock: clock, next: greatest, by: map[int64]string{}}
-}
-
-func (l *lease) Acquire(_ context.Context, req port.AcquireRequest) (port.AcquireResult, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.holder != 0 {
-		return port.AcquireResult{HeldBy: l.by[l.holder]}, nil
+// adapters are those of the modules given to an executor.
+func (w *world) adapters(executorID string, given map[string]AdapterScript) map[string]executor.Adapter {
+	out := map[string]executor.Adapter{}
+	for name, script := range given {
+		ops := script.Ops
+		if script.All {
+			ops = slices.Collect(maps.Keys(fixture.Module(name).Ops))
+		}
+		out[name] = executor.Adapter{}
+		for _, op := range ops {
+			out[name][op] = func(ctx context.Context, input json.RawMessage, pc port.Context) executor.Answer {
+				return w.call(ctx, call{executor: executorID, port: name, op: op}, input, pc)
+			}
+		}
 	}
-	l.next++
-	l.holder = l.next
-	l.by[l.holder] = req.ExecutorID
-	expires := l.clock.Add(time.Duration(req.TTLMs) * time.Millisecond)
-	return port.AcquireResult{OK: true, Lease: l.holder, ExpiresAt: event.FormatTime(expires)}, nil
+	return out
 }
 
-func (l *lease) Renew(_ context.Context, req port.RenewRequest) (port.RenewResult, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.holder != req.Lease {
-		return port.RenewResult{Error: string(port.LeaseLost)}, nil
+// call records a call as it is made, and answers it as the scenario
+// scripts its intent; one whose ctx is done first answers aborted at once,
+// as every driven op must, unless it is deaf.
+func (w *world) call(ctx context.Context, made call, input json.RawMessage, pc port.Context) executor.Answer {
+	c := &made
+	c.intentID, c.answered = pc.IntentID, make(chan struct{})
+	c.input, c.context = mustJSON(input), mustJSON(pc)
+	w.locked(func() {
+		named := fmt.Sprintf("%s called %s.%s for %s", c.executor, c.port, c.op, c.intentID)
+		if scripts := w.scripts[c.intentID]; len(scripts) > 0 {
+			c.script, w.scripts[c.intentID] = &scripts[0], scripts[1:]
+			c.auto = !c.script.Hang && !c.script.Held
+		} else {
+			w.wrong("%s, unscripted [scenario.call.unscripted]", named)
+		}
+		w.ledger.calling(c.executor, c.intentID, named)
+		w.calls = append(w.calls, c)
+		w.did("call %s", c.intentID)
+	})
+	return func() (executor.Output, error) {
+		select {
+		case <-c.answered:
+		case <-ctx.Done():
+			if w.abort(c) {
+				return executor.Output{}, port.Aborted()
+			}
+			select {
+			case <-c.answered:
+			case <-w.closed:
+				return executor.Output{}, port.Aborted()
+			}
+		}
+		out, err := c.script.result(ctx, pc.Bytes)
+		w.locked(func() {
+			if !c.aborted {
+				w.did("answer %s", c.intentID)
+			}
+		})
+		return out, err
 	}
-	expires := l.clock.Add(time.Duration(req.TTLMs) * time.Millisecond)
-	return port.RenewResult{OK: true, ExpiresAt: event.FormatTime(expires)}, nil
 }
 
-func (l *lease) Release(_ context.Context, req port.ReleaseRequest) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	by := l.by[req.Lease]
-	l.w.mu.Lock()
-	l.w.releases = append(l.w.releases, map[string]any{"executor": by, "unfinished": req.Unfinished})
-	l.w.mu.Unlock()
-	if l.holder == req.Lease {
-		l.holder = 0
+// abort records that c's ctx was done, and says whether that ends it.
+func (w *world) abort(c *call) (ends bool) {
+	w.locked(func() {
+		if c.done {
+			return
+		}
+		c.aborted = true
+		w.did("abort %s", c.intentID)
+		ends = c.script == nil || !c.script.Deaf
+		c.done = ends
+	})
+	return ends
+}
+
+// result is the op's answer as its script gives it.
+func (s Script) result(ctx context.Context, bytes port.BytesReader) (executor.Output, error) {
+	if s.Reads != nil {
+		var d port.BlobDescriptor
+		if err := json.Unmarshal(s.Reads, &d); err != nil {
+			return executor.Output{}, err
+		}
+		content, err := bytes.Open(ctx, d, nil)
+		if err == nil {
+			_, err = io.Copy(io.Discard, content)
+		}
+		if err != nil {
+			return executor.Output{}, err
+		}
 	}
-	return nil
-}
-
-// expire lets the lease go from its holder, as one that ran out would.
-func (l *lease) expire() {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.holder = 0
+	switch {
+	case s.Throws != nil:
+		return executor.Output{}, errors.New(*s.Throws)
+	case s.Answer.OK:
+		return expanded(s.Answer.Output)
+	}
+	return executor.Output{}, *s.Answer.Error
 }

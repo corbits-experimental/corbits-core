@@ -1,6 +1,6 @@
 # Every role: failure
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -9,7 +9,7 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 ## failure.codes
 
 <a id="failure.codes"></a>
-**failure.codes** · MUST · ts — `Failure.code` is an open string, but these codes are normative (type `FailureCode`).
+**failure.codes** · MUST · rows — `Failure.code` is an open string, but these codes are normative (type `FailureCode`).
 
 | code                         | produced by                                                                                                 | meaning                                                                                                                                   | retryable                              |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
@@ -52,3 +52,18 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 | `stale-version`              | secrets                                                                                                     | the credential version is no longer current; resolve again                                                                                | no                                     |
 | `start-failed`               | isolation                                                                                                   | the sidecar did not start or never reported its key                                                                                       | as the adapter says                    |
 | `sidecar-lost`               | isolation                                                                                                   | the sidecar died; its material and its calls in progress are gone                                                                         | yes, with a new sidecar                |
+
+Example `duties/unserved.jsonl#a-start-no-executor-took-within-its-bound-is-failed-schedule`:
+
+```json
+{
+  "given": {
+    "run": { "log": "start-deadline-exceeded", "length": 1, "events": [] },
+    "seen": { "held": false, "abandoned": { "waitedMs": 30000 } }
+  },
+  "answer": {
+    "append": [{ "kind": "run.failed", "code": "schedule-to-start-exceeded" }],
+    "ack": []
+  }
+}
+```

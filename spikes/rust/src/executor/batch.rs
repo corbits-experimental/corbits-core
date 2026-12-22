@@ -1,233 +1,322 @@
-//! Turning a cause and a director's commands into one atomic batch (§2.2, §5).
+//! One atomic batch (§2.2, §5): a cause's event and what the director
+//! decided on it, each judged against the state with those before it.
 
-use super::Stamp;
-use crate::director::{Cause, Command, Director, DirectorError};
-use crate::event::decision::{DirectorResolved, RunCancelled, RunCompleted, RunFailed};
-use crate::event::port::StopInput;
-use crate::event::text::Name;
-use crate::event::{Call, Decision, Event, Failure, Id, Input, Intent, Issued, NewEvent, Payload};
-use crate::fnv::fnv1a64;
-use crate::state::views::SidecarStatus;
-use crate::state::{reduce, RunState};
+use std::sync::Arc;
+
+use serde_json::{json, Value};
+
+use super::Executor;
+use crate::blobs::bytes::listing_bytes;
+use crate::blobs::spill::too_large;
+use crate::commands::commands_problem;
+use crate::director::{Command, Director};
+use crate::event::kind::{classify, KindOf};
+use crate::event::{
+    event_issues, parse_event, parse_new_event, Event, Failure, Id, NewEvent, NewInput, FORMAT,
+};
+use crate::json::object;
+use crate::modules::{reduce_with, Module};
+use crate::node::unserved::refused_input;
+use crate::state::RunState;
 use crate::transition::validate_transition;
 
-/// A batch being built: the events so far, and the run's state with them
-/// folded in, so each command is judged against what comes before it.
+/// What the executor broke, or code it was given: never the log's fault.
+pub(super) type Broken = String;
+
+/// Fills an event's envelope, and knows how it is folded.
+pub(super) struct Envelope<'a> {
+    pub executor: &'a Executor,
+    pub run_id: Id,
+    pub lease: u64,
+    pub modules: Vec<Arc<dyn Module>>,
+}
+
+pub(super) fn scoped(modules: &[Arc<dyn Module>]) -> Vec<&dyn Module> {
+    modules.iter().map(AsRef::as_ref).collect()
+}
+
+/// An event before its envelope.
+#[derive(Clone, Debug, Default)]
+pub(super) struct Draft {
+    pub kind: String,
+    /// As it is decided on: every value in its place.
+    pub data: Value,
+    /// As it is appended, when that is not the same: an input's spilled
+    /// values stay where the inbox had them.
+    pub stored: Option<Value>,
+    pub blobs: Option<Value>,
+    pub causation_id: Option<Id>,
+}
+
+impl Draft {
+    pub fn new(kind: impl Into<String>, data: Value) -> Self {
+        Self {
+            kind: kind.into(),
+            data,
+            ..Self::default()
+        }
+    }
+
+    pub fn caused_by(self, id: &Id) -> Self {
+        Self {
+            causation_id: Some(id.clone()),
+            ..self
+        }
+    }
+}
+
+/// Why an event is none the log can take.
+#[derive(Clone, Debug)]
+pub(super) enum Rejection {
+    Malformed(String),
+    TooLarge(String),
+    /// The transition rule it breaks.
+    Illegal(Failure),
+}
+
+impl Rejection {
+    pub fn message(&self) -> &str {
+        match self {
+            Rejection::Malformed(message) | Rejection::TooLarge(message) => message,
+            Rejection::Illegal(failure) => &failure.message,
+        }
+    }
+
+    /// The failure to record, a malformed event's under `malformed`.
+    fn failure(self, malformed: &str) -> Failure {
+        match self {
+            Rejection::Malformed(message) => Failure::new(malformed, message),
+            Rejection::TooLarge(message) => Failure::new("too-large", message),
+            Rejection::Illegal(failure) => failure,
+        }
+    }
+}
+
+struct Staged {
+    fresh: NewEvent,
+    event: Event,
+    state: RunState,
+}
+
 pub(super) struct Batch<'a> {
-    pub stamp: &'a Stamp<'a>,
-    pub director: &'a dyn Director,
-    pub state: RunState,
-    /// A changed director, recorded before anything decided under it (§3.1).
-    pub resolve: bool,
+    base: RunState,
+    envelope: &'a Envelope<'a>,
+    staged: Vec<Staged>,
+}
+
+/// A batch ready to append.
+pub(super) struct Ready {
     pub events: Vec<NewEvent>,
+    /// Each intent of it, with the state through it.
+    pub intents: Vec<(Event, RunState)>,
+    /// The state once it is appended.
+    pub after: RunState,
 }
 
-impl Batch<'_> {
-    /// The events of one batch: the cause's event, if it has one, and what
-    /// the director decided on it. Commands that cannot be carried out fail
-    /// the run in their place, except on a cancel, which wins.
-    pub fn build(
-        mut self,
-        cause_event: Option<NewEvent>,
-        cause: &Cause,
-        cause_id: &Id,
-    ) -> Vec<NewEvent> {
-        if let Some(event) = cause_event {
-            self.push(event);
+impl<'a> Batch<'a> {
+    pub fn new(base: RunState, envelope: &'a Envelope<'a>) -> Self {
+        Self {
+            base,
+            envelope,
+            staged: Vec::new(),
         }
-        // `decide` sees the change of director it decides under, and the
-        // change stays whatever it returns (§3.1).
-        if self.resolve {
-            self.resolution(cause_id);
-        }
-        let (resolved, at_resolution) = (self.events.len(), self.state.clone());
-        let cancel = matches!(cause, Cause::Input { event } if matches!(event.payload, Payload::Input(Input::Cancel(_))));
-        let decided = self
-            .director
-            .decide(&self.state, cause)
-            .map_err(|error| refusal(self.director, cause, error));
-        let staged = decided.and_then(|commands| self.stage(commands, cause_id, cancel));
-        if let Err(failure) = staged {
-            self.events.truncate(resolved);
-            self.state = at_resolution;
-            let end = if cancel {
-                Decision::RunCancelled(RunCancelled {})
-            } else {
-                Decision::RunFailed(RunFailed { error: failure })
-            };
-            self.decide(end, cause_id);
-        }
-        self.stop_sidecars();
-        self.events
     }
 
-    /// The batch a sole executor appends for a run whose director it holds
-    /// at no version: `run.failed`, caused by `run.started` (§5.1 step 2).
-    pub fn unresolved(mut self, started_id: &Id) -> Vec<NewEvent> {
-        if self.resolve {
-            self.resolution(started_id);
-        }
-        let reference = self.director.director_ref();
-        let error = Failure::new(
-            "director-not-found",
-            format!("no version of director {reference} is held by the node's only executor"),
-        );
-        self.decide(Decision::RunFailed(RunFailed { error }), started_id);
-        self.stop_sidecars();
-        self.events
+    pub fn state(&self) -> &RunState {
+        self.staged.last().map_or(&self.base, |last| &last.state)
     }
 
-    fn stage(
-        &mut self,
-        commands: Vec<Command>,
-        cause_id: &Id,
-        cancel: bool,
-    ) -> Result<(), Failure> {
-        // A cancel ignores every command but its appends, which are checked
-        // as any decision's (§3.6).
-        let commands: Vec<Command> = if cancel {
-            (commands.into_iter())
-                .filter(|c| matches!(c, Command::Append(_)))
-                .collect()
-        } else {
-            commands
+    pub fn ready(self) -> Ready {
+        let after = self.state().clone();
+        let events = self.staged.iter().map(|s| s.fresh.clone()).collect();
+        let intents = (self.staged.into_iter())
+            .filter(|s| s.event.payload.kind().starts_with("intent."))
+            .map(|s| (s.event, s.state));
+        Ready {
+            events,
+            intents: intents.collect(),
+            after,
+        }
+    }
+
+    pub fn add(&mut self, draft: Draft) -> Result<Result<Event, Rejection>, Broken> {
+        let Envelope {
+            executor,
+            run_id,
+            lease,
+            modules,
+        } = self.envelope;
+        let options = &executor.options;
+        let actor = json!({ "executorId": options.executor_id, "lease": lease });
+        let stored = draft.stored.unwrap_or_else(|| draft.data.clone());
+        let fresh = listing_bytes(object([
+            ("v", Some(json!(FORMAT))),
+            ("runId", Some(json!(run_id))),
+            ("id", Some(json!(executor.mint()))),
+            ("actor", Some(actor)),
+            ("at", Some(json!((options.clock)()))),
+            ("kind", Some(json!(draft.kind))),
+            ("data", Some(stored)),
+            ("causationId", draft.causation_id.map(|id| json!(id))),
+            ("blobs", draft.blobs),
+        ]));
+        let mut whole = fresh.clone();
+        whole["data"] = draft.data;
+        whole["seq"] = json!(self.state().head + 1);
+        let Ok(event) = parse_event(whole.clone()) else {
+            let issues = event_issues(&whole).join("; ");
+            return Ok(Err(Rejection::Malformed(issues)));
         };
-        check_commands(&commands)?;
-        for command in commands {
-            let (payload, causation) = match command {
-                Command::Append(decision) => (Payload::Decision(decision), Some(cause_id.clone())),
-                Command::Issue { input, intent_id } => {
-                    let intent = Intent {
-                        intent_id: intent_id.unwrap_or_else(|| self.stamp.mint()),
-                        call: Call::Kernel(input),
-                    };
-                    (Payload::Intent(intent), None)
-                }
-                Command::Complete { output } => (
-                    Payload::Decision(Decision::RunCompleted(RunCompleted { output })),
-                    Some(cause_id.clone()),
-                ),
-                Command::Fail { error } => (
-                    Payload::Decision(Decision::RunFailed(RunFailed { error })),
-                    Some(cause_id.clone()),
-                ),
-            };
-            let event = self.stamp.event(payload, causation);
-            validate_transition(&self.state, &self.as_logged(&event))
-                .map_err(|refusal| refusal.failure())?;
-            self.push(event);
+        if let Some(why) = too_large(&whole, options.blobs.as_ref().map(|_| 0), 0) {
+            return Ok(Err(Rejection::TooLarge(why)));
         }
-        if cancel {
-            self.decide(Decision::RunCancelled(RunCancelled {}), cause_id);
+        if let Err(refusal) = validate_transition(self.state(), &event) {
+            return Ok(Err(Rejection::Illegal(refusal.failure())));
         }
-        Ok(())
-    }
-
-    /// Records the director deciding, with the cause it first decides on.
-    fn resolution(&mut self, cause_id: &Id) {
-        let resolved = DirectorResolved {
-            director_ref: Name::new(self.director.director_ref())
-                .expect("a director's ref is a name (§1)"),
-            director_hash: self.director.hash().to_string(),
-            modules: None,
-        };
-        self.decide(Decision::DirectorResolved(resolved), cause_id);
-    }
-
-    /// The batch that ends a run ends with a stop of each live sidecar (§3.1).
-    fn stop_sidecars(&mut self) {
-        let ends = (self.events.iter())
-            .any(|e| matches!(&e.payload, Payload::Decision(d) if d.is_terminal()));
-        if !ends {
-            return;
-        }
-        let live: Vec<Id> = (self.state.isolation.iter())
-            .filter(|s| s.status == SidecarStatus::Live)
-            .map(|s| s.sidecar_id.clone())
-            .collect();
-        for sidecar_id in live {
-            let intent = Intent {
-                intent_id: Id::new(format!("stop-{}", fnv1a64(&sidecar_id)))
-                    .expect("stop- and a hash make an id"),
-                call: Call::Kernel(Issued::IsolationStop(StopInput { sidecar_id })),
-            };
-            self.push(self.stamp.event(Payload::Intent(intent), None));
-        }
-    }
-
-    fn decide(&mut self, decision: Decision, cause_id: &Id) {
-        let event = self
-            .stamp
-            .event(Payload::Decision(decision), Some(cause_id.clone()));
-        self.push(event);
-    }
-
-    fn as_logged(&self, event: &NewEvent) -> Event {
-        Event {
-            seq: self.state.head + 1,
+        let fresh = parse_new_event(fresh).map_err(|error| error.to_string())?;
+        let mut state = self.state().clone();
+        reduce_with(&mut state, &scoped(modules), &event)?;
+        self.staged.push(Staged {
+            fresh,
             event: event.clone(),
+            state,
+        });
+        Ok(Ok(event))
+    }
+
+    /// Adds an event the executor itself makes, which is always legal.
+    pub fn must(&mut self, draft: Draft) -> Result<Event, Broken> {
+        let kind = draft.kind.clone();
+        self.add(draft)?
+            .map_err(|rejection| format!("{kind} rejected: {}", rejection.message()))
+    }
+
+    /// The input as the run takes it, or an `input.refused` in its place.
+    pub fn stage_input(
+        &mut self,
+        input: &NewInput,
+        filled: &Value,
+    ) -> Result<Option<Event>, Broken> {
+        let taken = match input_problem(&self.envelope.modules, filled, self.state()) {
+            Some(failure) => Err(failure),
+            None => {
+                let draft = Draft {
+                    kind: input.kind().into(),
+                    data: filled["data"].clone(),
+                    stored: Some(input.data().clone()),
+                    blobs: input.as_value().get("blobs").cloned(),
+                    causation_id: None,
+                };
+                self.add(draft)?
+                    .map_err(|rejection| rejection.failure("invalid-request"))
+            }
+        };
+        match taken {
+            Ok(event) => Ok(Some(event)),
+            Err(failure) => {
+                let mut refused = refused_input(input, &failure);
+                self.must(Draft::new("input.refused", refused["data"].take()))?;
+                Ok(None)
+            }
         }
     }
 
-    fn push(&mut self, event: NewEvent) {
-        let logged = self.as_logged(&event);
-        reduce(&mut self.state, &logged);
-        self.events.push(event);
-    }
-}
-
-/// The failure a `decide` that gave no commands ends its run with.
-fn refusal(director: &dyn Director, cause: &Cause, error: DirectorError) -> Failure {
-    match error {
-        DirectorError::Threw(thrown) => Failure::new(
-            "director-error",
-            format!(
-                "director {} threw on {}: {thrown}",
-                director.director_ref(),
-                cause.describe()
-            ),
-        ),
-        DirectorError::Commands(invalid) => Failure::new("invalid-commands", invalid.to_string()),
-    }
-}
-
-/// `checkCommands`: why a list is refused before anything is staged.
-fn check_commands(commands: &[Command]) -> Result<(), Failure> {
-    let ends = (commands.iter())
-        .filter(|c| matches!(c, Command::Complete { .. } | Command::Fail { .. }))
-        .count();
-    if ends > 1 {
-        return Err(Failure::new(
-            "invalid-commands",
-            format!("{ends} complete or fail commands: at most one"),
-        ));
-    }
-    // The node alone fails a run no executor served (§3.1).
-    let node_code = commands.iter().find_map(|command| match command {
-        Command::Fail { error } => error
-            .code
-            .as_deref()
-            .filter(|code| matches!(*code, "schedule-to-start-exceeded" | "unserved-after-start")),
-        _ => None,
-    });
-    if let Some(code) = node_code {
-        return Err(Failure::new(
-            "invalid-commands",
-            format!("fail with code {code}, which the node gives"),
-        ));
-    }
-    let executors = commands.iter().find_map(|command| match command {
-        Command::Append(decision @ (Decision::RunStarted(_) | Decision::DirectorResolved(_))) => {
-            Some(decision)
+    /// Stages what the commands ask for, all of it or, with the failure to
+    /// record, none.
+    pub fn apply(
+        &mut self,
+        director: &dyn Director,
+        commands: &[Command],
+        cause_id: &Id,
+    ) -> Result<Option<Failure>, Broken> {
+        let mark = self.staged.len();
+        let commands: Vec<Value> = commands.iter().map(Command::to_json).collect();
+        let modules = scoped(&self.envelope.modules);
+        if let Some(why) = commands_problem(&commands, director.director_ref(), &modules) {
+            return Ok(Some(Failure::new("invalid-commands", why)));
         }
-        Command::Append(decision) if decision.is_terminal() => Some(decision),
-        _ => None,
-    });
-    match executors {
-        Some(decision) => Err(Failure::new(
-            "invalid-commands",
-            format!("append of {}, which the executor appends", decision.kind()),
-        )),
-        None => Ok(()),
+        for command in &commands {
+            let draft = self.draft(command, cause_id);
+            let Err(rejection) = self.add(draft)? else {
+                continue;
+            };
+            self.staged.truncate(mark);
+            let rejection = match rejection {
+                Rejection::Malformed(issues) if command["type"] == "issue" => {
+                    let text = |key: &str| command[key].as_str().unwrap_or_default();
+                    Rejection::Malformed(format!(
+                        "issue of {}.{}: {}",
+                        text("port"),
+                        text("op"),
+                        issues.replace("data.input.", "input.")
+                    ))
+                }
+                other => other,
+            };
+            return Ok(Some(rejection.failure("invalid-commands")));
+        }
+        Ok(None)
     }
+
+    fn draft(&self, command: &Value, cause_id: &Id) -> Draft {
+        let field = |key: &str| command.get(key).cloned();
+        let text = |key: &str| command[key].as_str().unwrap_or_default();
+        let intent_id = || {
+            let minted = || json!(self.envelope.executor.mint());
+            Some(field("intentId").unwrap_or_else(minted))
+        };
+        let draft = match text("type") {
+            // An intent names no cause: its batch says what it follows.
+            "issue" => {
+                let data = object([("intentId", intent_id()), ("input", field("input"))]);
+                return Draft::new(format!("intent.{}.{}", text("port"), text("op")), data);
+            }
+            "module" if text("kind").starts_with("intent.") => {
+                let data = object([
+                    ("intentId", intent_id()),
+                    ("key", field("key")),
+                    ("input", field("data")),
+                ]);
+                return Draft::new(text("kind"), data);
+            }
+            "module" => Draft::new(text("kind"), object([("data", field("data"))])),
+            "complete" => Draft::new("run.completed", object([("output", field("output"))])),
+            "fail" => Draft::new("run.failed", object([("error", field("error"))])),
+            _ => {
+                let event = &command["event"];
+                let kind = event["kind"].as_str().unwrap_or_default();
+                Draft::new(kind, event["data"].clone())
+            }
+        };
+        draft.caused_by(cause_id)
+    }
+}
+
+/// The first refusal of §3.6's order that needs no transition rule: the run
+/// has ended, an `input.refused` pushed, a module input the director's
+/// modules do not take.
+fn input_problem(modules: &[Arc<dyn Module>], input: &Value, state: &RunState) -> Option<Failure> {
+    let kind = input["kind"].as_str().unwrap_or_default();
+    if state.is_terminal() {
+        let run_id = state.status.run_id.as_deref().unwrap_or_default();
+        return Some(Failure::new("run-ended", format!("run {run_id} has ended")));
+    }
+    if kind == "input.refused" {
+        let message = "input.refused is the executor's record, never pushed";
+        return Some(Failure::new("invalid-request", message));
+    }
+    let KindOf::Module { module, name, .. } = classify(kind) else {
+        return None;
+    };
+    let Some(held) = modules.iter().find(|held| held.spec().name == module) else {
+        let message = format!("{kind}: the run declares no module {module}");
+        return Some(Failure::new("unknown-module", message));
+    };
+    let Some(shape) = held.spec().inputs.get(name) else {
+        let message = format!("{module} has no input {name}");
+        return Some(Failure::new("invalid-input", message));
+    };
+    let issues = shape.issues(&input["data"]["data"]);
+    (!issues.is_empty())
+        .then(|| Failure::new("invalid-input", format!("{kind}: {}", issues.join("; "))))
 }

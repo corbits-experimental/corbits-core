@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "reads-report.schema.json",
   "title": "reads/report.jsonl: a run's report within its tree, without its state, and whether it settles, runReport and isSettled",
+  "description": "A run is `{ log?, length?, events }`: the first `length` events of the golden log `golden/<log>.jsonl`, then `events`; `tree` is the run's descendants' logs, the run itself being the tree's first; `queued` is whether an input waits in its inbox. `settled` is whether a node's run returns with this report.",
   "type": "object",
   "properties": {
     "given": {

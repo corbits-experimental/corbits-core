@@ -94,6 +94,8 @@ export interface HandshakeGiven {
   readonly peer: CertificateGiven;
   readonly redirect?: CertificateGiven;
   readonly then?: CertificateGiven;
+  // The latest TLS version `peer` speaks.
+  readonly peerTls?: "1.1";
 }
 
 // codec/<id>.jsonl and transport/frames.jsonl: bytes, as lowercase hex.

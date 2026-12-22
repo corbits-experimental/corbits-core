@@ -3,6 +3,7 @@ import { instantMs } from "./clock.ts";
 import type { NewInput } from "./events/schema.ts";
 import type { RunId } from "./ids.ts";
 import type { Blobs } from "./ports/blobs.ts";
+import { TO_PARENT } from "./projections/children.ts";
 import type { RunState } from "./projections/run-state.ts";
 import type { StartDuty } from "./start.ts";
 import { isTerminal } from "./terminal.ts";
@@ -80,15 +81,58 @@ export function takenBack(run: RunState, runId: RunId): AckDuty[] {
   );
 }
 
+// The messages `sender` owes `receiver`, in the order sent, `to` how the
+// sender names it: each as an input under the message's own id, from the
+// sender's run and on behalf of whoever it runs for. One the receiver
+// already holds is left out.
+function messageDuties(
+  sender: RunState,
+  to: string,
+  receiver: { readonly runId: RunId; readonly state: RunState },
+): PushDuty[] {
+  const { runId: fromRunId = "", principal } = sender.status;
+  return sender.messages.flatMap((sent) => {
+    const inputId = sent.messageId;
+    if (sent.to !== to || receiver.state.inputIds.has(inputId)) return [];
+    const message = { ...sent.message, fromRunId };
+    const data = {
+      inputId,
+      message,
+      ...(principal === undefined ? {} : { principal }),
+    };
+    return [{ runId: receiver.runId, input: { kind: "input.message", data } }];
+  });
+}
+
+// What a live parent and its started child owe each other of the messages
+// they sent, the child's to it first; an ended child takes none.
+export function messagesBetween(
+  parent: RunState,
+  childRunId: RunId,
+  child: RunState,
+): PushDuty[] {
+  const { runId = "" } = parent.status;
+  const up = messageDuties(child, TO_PARENT, { runId, state: parent });
+  if (isTerminal(child)) return up;
+  const receiver = { runId: childRunId, state: child };
+  return [...up, ...messageDuties(parent, childRunId, receiver)];
+}
+
 // A child's end brings copies of the bytes its output names to its parent,
-// under names of the parent's; any other input brings
-// none.
-export function handOffEnd(
+// under names of the parent's, and so does a run's message to the run it is
+// for; any other input brings none.
+export function handOffInput(
   blobs: Pick<Blobs, "get" | "put"> | undefined,
-  parentRunId: RunId,
+  to: RunId,
   input: NewInput,
   signal?: AbortSignal,
 ): Promise<NewInput> {
-  if (input.kind !== "input.childEnded") return Promise.resolve(input);
-  return handOff(blobs, input.data.childRunId, parentRunId, input, signal);
+  const from =
+    input.kind === "input.childEnded"
+      ? input.data.childRunId
+      : input.kind === "input.message"
+        ? input.data.message.fromRunId
+        : undefined;
+  if (from === undefined) return Promise.resolve(input);
+  return handOff(blobs, from, to, input, signal);
 }

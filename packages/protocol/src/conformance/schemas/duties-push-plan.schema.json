@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "duties-push-plan.schema.json",
   "title": "duties/push-plan.jsonl: which owed pushes are pushed by `now` and when to look again, pushPlan",
+  "description": "`now` is in milliseconds since the epoch; absent, the node's inbox holds timed inputs back, so every input is pushed with its `notBefore`. Given, the inputs due by then are pushed without theirs, and `nextAt` is the earliest `notBefore` of the rest.",
   "type": "object",
   "properties": {
     "given": {

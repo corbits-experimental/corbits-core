@@ -1,0 +1,203 @@
+{
+  "id": "module-input",
+  "rule": "a module's input its director carries is a cause it is given; one of another module, of the wrong shape or with a key more is recorded refused and decided on by no one",
+  "rules": ["director.cause.module", "format.closed.input", "failure.codes"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": []
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "kind": "input.payments:receipt",
+            "data": {
+              "inputId": "payments:r2",
+              "data": {
+                "chargeId": "ch"
+              }
+            }
+          }
+        },
+        "commands": []
+      }
+    ],
+    "modules": ["payments"]
+  },
+  "executors": {
+    "a": {
+      "adapters": {
+        "payments": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 2
+      }
+    },
+    {
+      "push": {
+        "kind": "input.billing:paid",
+        "data": {
+          "inputId": "billing:p1",
+          "data": {}
+        }
+      }
+    },
+    {
+      "push": {
+        "kind": "input.payments:receipt",
+        "data": {
+          "inputId": "payments:r1",
+          "data": {
+            "chargeId": 1
+          }
+        }
+      }
+    },
+    {
+      "push": {
+        "kind": "input.payments:receipt",
+        "data": {
+          "inputId": "payments:r0",
+          "data": {
+            "chargeId": "ch"
+          },
+          "note": 1
+        }
+      }
+    },
+    {
+      "push": {
+        "kind": "input.payments:receipt",
+        "data": {
+          "inputId": "payments:r2",
+          "data": {
+            "chargeId": "ch"
+          }
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 6
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1",
+          "modules": [
+            {
+              "name": "payments",
+              "version": 1
+            }
+          ]
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "input.refused",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "billing:p1",
+          "kind": "input.billing:paid",
+          "code": "unknown-module",
+          "message": {
+            "$text": []
+          }
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "input.refused",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "payments:r1",
+          "kind": "input.payments:receipt",
+          "code": "invalid-input",
+          "message": {
+            "$text": []
+          }
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "input.refused",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "payments:r0",
+          "kind": "input.payments:receipt",
+          "code": "invalid-request",
+          "message": {
+            "$text": []
+          }
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "input.payments:receipt",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "payments:r2",
+          "data": {
+            "chargeId": "ch"
+          }
+        }
+      }
+    ],
+    "inbox": []
+  }
+}

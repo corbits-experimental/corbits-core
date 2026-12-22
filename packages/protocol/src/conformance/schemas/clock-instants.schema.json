@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "clock-instants.schema.json",
   "title": "clock/instants.jsonl: the instant an IsoTime names, in milliseconds since the epoch, instantMs",
+  "description": "The answer is an integer.",
   "type": "object",
   "properties": {
     "given": {

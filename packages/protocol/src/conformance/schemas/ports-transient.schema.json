@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ports-transient.schema.json",
   "title": "ports/transient.jsonl: what an executor keeps beside the log of a port's output, transientOf",
+  "description": "The answer is `envelopes`, a list of `[hash, envelope]`.",
   "type": "object",
   "properties": {
     "given": {

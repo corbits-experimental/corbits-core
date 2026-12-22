@@ -71,8 +71,22 @@ impl fmt::Display for NameRefusal {
     }
 }
 
+/// `value` without a URL's user information, since a value put where a name
+/// belongs may be an address with its password, and the message goes to
+/// logs. A word's own `@` names a pool, so a word is read so only when it is
+/// a URL.
+fn shown(grammar: &str, value: &str) -> String {
+    if grammar.starts_with("word") && !value.contains("://") {
+        return value.to_string();
+    }
+    let mut parts: Vec<&str> = value.split('@').collect();
+    let host = parts.pop().unwrap_or_default();
+    let kept = |part: &&str| format!("{}…@", &part[..part.rfind('/').map_or(0, |at| at + 1)]);
+    parts.iter().map(kept).chain([host.to_string()]).collect()
+}
+
 fn refused(grammar: &str, value: &str, reason: NameReason) -> NameRefusal {
-    let quoted = serde_json::to_string(value).unwrap_or_default();
+    let quoted = serde_json::to_string(&shown(grammar, value)).unwrap_or_default();
     NameRefusal {
         reason,
         message: format!("{quoted} is not a {grammar}: {}", reason.says()),
@@ -159,10 +173,11 @@ pub fn match_name(pattern: &str, name: &str) -> bool {
 }
 
 /// An access word read: `kind:value`, and a director word's pool.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct Word {
     pub kind: String,
     pub value: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub pool: Option<String>,
 }
 

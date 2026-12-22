@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kit-routed.schema.json",
+  "title": "adapters/kit-routed.jsonl: which of a node's inference adapters answers a request, kit.inference-routed",
+  "description": "Each adapter's reply is its name and the model it was asked for.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adapters", "source"],
+      "properties": {
+        "adapters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fallback": {
+          "type": "string"
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sourceId"],
+          "properties": {
+            "sourceId": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["answered"],
+          "properties": {
+            "answered": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["ok"]
+        },
+        {
+          "type": "object",
+          "required": ["refused"]
+        }
+      ]
+    }
+  }
+}

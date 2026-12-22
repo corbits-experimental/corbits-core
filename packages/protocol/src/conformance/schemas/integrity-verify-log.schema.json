@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "integrity-verify-log.schema.json",
   "title": "integrity/verify-log.jsonl: a whole log judged by a reader of the schemes given and, when given, only trusted keys, verifyLog; a refusal by the seq it names",
+  "description": "The events are as stored and unchecked: some are no valid event at all, and a verifier must not parse them first or it refuses at the wrong place. The answer has a signer a log event, null for an event with no proof, or `ok: false` and the seq refused.",
   "type": "object",
   "properties": {
     "given": {

@@ -49,6 +49,38 @@ fn civil_from_days(days: i64) -> (i64, i64, i64) {
     (year, month, day)
 }
 
+/// The inverse of `civil_from_days`.
+fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+    let year = if month <= 2 { year - 1 } else { year };
+    let era = year.div_euclid(400);
+    let yoe = year.rem_euclid(400);
+    let shifted = if month > 2 { month - 3 } else { month + 9 };
+    let doy = (153 * shifted + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// The milliseconds since 1970 of an instant, its fraction cut to three
+/// digits as `Date.parse` cuts it.
+pub fn instant_ms(at: &IsoTime) -> i64 {
+    let text = at.as_str();
+    let number = |range: std::ops::Range<usize>| text[range].parse::<i64>().unwrap_or_default();
+    let fraction: String = text[19..]
+        .chars()
+        .filter(char::is_ascii_digit)
+        .chain("000".chars())
+        .take(3)
+        .collect();
+    let days = days_from_civil(number(0..4), number(5..7), number(8..10));
+    let seconds = number(11..13) * 3600 + number(14..16) * 60 + number(17..19);
+    (days * 86_400 + seconds) * 1000 + fraction.parse::<i64>().unwrap_or_default()
+}
+
+/// The instant `ms` milliseconds after 1970.
+pub fn iso_ms(ms: i64) -> IsoTime {
+    iso(UNIX_EPOCH + std::time::Duration::from_millis(ms.max(0).unsigned_abs()))
+}
+
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
@@ -60,6 +92,7 @@ mod tests {
         let at = UNIX_EPOCH + Duration::from_millis(1_795_514_400_123);
         assert_eq!(iso(at).as_str(), "2026-11-24T10:00:00.123Z");
         assert_eq!(iso(UNIX_EPOCH).as_str(), "1970-01-01T00:00:00.000Z");
+        assert_eq!(instant_ms(&iso(at)), 1_795_514_400_123);
         let leap = UNIX_EPOCH + Duration::from_secs(951_782_400);
         assert_eq!(iso(leap).as_str(), "2000-02-29T00:00:00.000Z");
     }

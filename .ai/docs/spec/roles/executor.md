@@ -1,12 +1,11 @@
 # Role: executor
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 An executor drives a director over the ports: it holds a run's lease, appends to its log and calls its ports.
 
 ## Contents
 
-- [adapter](#adapter)
 - [hub](#hub)
 - [failure](#failure)
 - [op](#op)
@@ -14,7 +13,6 @@ An executor drives a director over the ports: it holds a run's lease, appends to
 - [sidecar](#sidecar)
 - [wire](#wire)
 - [blob](#blob)
-- [child](#child)
 - [command](#command)
 - [director-change](#director-change)
 - [director-version](#director-version)
@@ -36,43 +34,16 @@ An executor drives a director over the ports: it holds a run's lease, appends to
 - [timer](#timer)
 - [value](#value)
 
-## adapter
-
-<a id="adapter.inference.media.executor-keeps"></a>
-**adapter.inference.media.executor-keeps** · MUST · unchecked — The executor keeps small blobs it has read, so an image a conversation carries is not fetched from the store every turn.
-
-<a id="adapter.remote.transport-cases"></a>
-**adapter.remote.transport-cases** · MUST · ts — `createRemotePorts` passes the executor group of conformance against a hub on memory adapters through every transport and codec the hub ships (`transportCases` ([wire.transport.suite](node.md#wire.transport.suite)), in `tests/hub`).
-
-Why: the protocol may not depend on the hub.
-
-<a id="adapter.remote.failed-append"></a>
-**adapter.remote.failed-append** · MUST · unchecked — A failed call throws ([op.remote-error](#op.remote-error)); for an append that is the executor's crash-mid-append case (`executor.crash-mid-append`): the executor re-reads the head.
-
 ## hub
 
 <a id="hub.claim.shared"></a>
 **hub.claim.shared** · MAY · unchecked — Executors holding different directors, or different versions of one, share one hub ([director-version.claim.offered](hub.md#director-version.claim.offered), [exec.resolve.unresolved](#exec.resolve.unresolved)).
 
-<a id="hub.workers.refused"></a>
-**hub.workers.refused** · MUST · ts — The hub refusing a worker stops it: the worker stops claiming and its `stopped` rejects with an error that names the hub, the status and what to fix.
-
-Why: no retry fixes a refused token, a wrong path or a claim the hub calls `unfit` ([op.work.refused](#op.work.refused)).
-
-<a id="hub.workers.stopped"></a>
-**hub.workers.stopped** · MUST · unchecked — A process that awaits `stopped`, as `apps/worker` does, ends on it; one that does not leaves it to the runtime as an unhandled rejection.
-
-<a id="hub.workers.on-error"></a>
-**hub.workers.on-error** · MUST · ts — Everything else a worker carries on from and tells its `onError`, by default a line on stderr.
-
-<a id="hub.workers.retried"></a>
-**hub.workers.retried** · MUST · ts — A claim the hub could not answer and a run whose cycle threw are both tried again after `backoffMs`.
-
 <a id="hub.workers.run-refused"></a>
-**hub.workers.run-refused** · MUST · ts — A run this worker cannot run (`refused (<code>): ...`) the worker does not try again and the hub offers to another worker.
+**hub.workers.run-refused** · MUST · rows — A run this worker cannot run (`refused (<code>): ...`) the worker does not try again and the hub offers to another worker.
 
 <a id="hub.workers.refusal-unwritten"></a>
-**hub.workers.refusal-unwritten** · MUST · ts — A refusal writes nothing to a log: the run is as it was, its lease released unfinished if one was taken.
+**hub.workers.refusal-unwritten** · MUST · rows — A refusal writes nothing to a log: the run is as it was, its lease released unfinished if one was taken.
 
 Why: a log records what happened to a run, never why nothing is.
 
@@ -83,28 +54,8 @@ Why: a log records what happened to a run, never why nothing is.
 
 ## op
 
-<a id="op.remote-ports.signature"></a>
-**op.remote-ports.signature** · MUST · types
-
-Type: [`createRemotePorts`](../../EXPORTS.md), [`RemotePortsOptions`](../../EXPORTS.md)
-
-<a id="op.remote-ports.is-port"></a>
-**op.remote-ports.is-port** · MUST · ts — Each port of `createRemotePorts` is the `Pick` of its executor operations, makes the same requests and returns the same results, so it is the port.
-
-<a id="op.remote-ports.conforms"></a>
-**op.remote-ports.conforms** · MUST · ts — Each port of `createRemotePorts` passes its port's executor conformance group against a node running on conforming adapters.
-
-<a id="op.remote-error"></a>
-**op.remote-error** · MUST · ts — A non-2xx answer rejects with a `RemoteError { operation, status, problem? }` naming the operation and the status.
-
-<a id="op.remote-error.no-secret"></a>
-**op.remote-error.no-secret** · MUST · ts — A `RemoteError` never names the token or the request.
-
-<a id="op.remote-error.abort"></a>
-**op.remote-error.abort** · MUST · ts — A 499, or a call whose signal is aborted, rejects with an `AbortError`.
-
 <a id="op.identity.first"></a>
-**op.identity.first** · MUST · unchecked — An executor calls `work.identity` before it claims.
+**op.identity.first** · MUST · rows — An executor calls `work.identity` before it claims.
 
 <a id="op.work.refused"></a>
 **op.work.refused** · MUST · rows — An executor takes any 4xx answer to `work.identity` or a claim but 408 and 429 as the node refusing it, which no retry fixes (`conformance/work/claim-answers.jsonl`).
@@ -115,10 +66,10 @@ Type: [`createRemotePorts`](../../EXPORTS.md), [`RemotePortsOptions`](../../EXPO
 ## port
 
 <a id="port.log.owed.released"></a>
-**port.log.owed.released** · MUST · ts — The appender answered `owed: true` releases the run `unfinished`.
+**port.log.owed.released** · MUST · rows — The appender answered `owed: true` releases the run `unfinished`.
 
 <a id="port.ops.output.bytes-put"></a>
-**port.ops.output.bytes-put** · MUST · unchecked — The executor puts the bytes a port's output hands over into the run before it records the outcome.
+**port.ops.output.bytes-put** · MUST · rows — The executor puts the bytes a port's output hands over into the run before it records the outcome.
 
 <a id="port.ops.hydrate.recovery"></a>
 **port.ops.hydrate.recovery** · MAY · unchecked — Recovery, which calls only idempotent ops again ([intent.recovery.reissue](#intent.recovery.reissue)), may hydrate them from the state it holds.
@@ -132,25 +83,17 @@ Type: [`createRemotePorts`](../../EXPORTS.md), [`RemotePortsOptions`](../../EXPO
 <a id="port.inference.sent.compacted"></a>
 **port.inference.sent.compacted** · MUST · rows — A compaction in the run's `conversation` view shows as its `turn.compacted` ([conversation.compacted](../common/conversation.md#conversation.compacted)).
 
-<a id="port.ops.transient"></a>
-**port.ops.transient** · MUST · types
-
-Type: [`TransientStore`](../../EXPORTS.md)
-
-<a id="port.module.served"></a>
-**port.module.served** · MUST · unchecked — A module adapter is not a port of `Ports`: a module's ops are served by an adapter given under the module's name, beside the ports (`ExecutorOptions.ports.<module>`, and through it `@corbits-experimental/core-local`'s `ports`, a worker's `ports`).
-
 <a id="port.module.key"></a>
-**port.module.key** · MUST · ts — A module call's `key` is the intent's idempotency key as given, or else `<runId>/<intentId>`, the same on every attempt and recovery of a call.
+**port.module.key** · MUST · rows — A module call's `key` is the intent's idempotency key as given, or else `<runId>/<intentId>`, the same on every attempt and recovery of a call.
 
 <a id="port.module.key.default"></a>
-**port.module.key.default** · MUST · ts — A default key is never the same in two runs.
+**port.module.key.default** · MUST · rows — A default key is never the same in two runs.
 
 <a id="port.module.key.given"></a>
-**port.module.key.given** · MUST · ts — A key a director gives is shared by every run that gives it.
+**port.module.key.given** · MUST · rows — A key a director gives is shared by every run that gives it.
 
 <a id="port.module.invalid-output"></a>
-**port.module.invalid-output** · MUST · ts — A module adapter's output that does not fit the op's output shape is recorded `invalid-output`.
+**port.module.invalid-output** · MUST · rows — A module adapter's output that does not fit the op's output shape is recorded `invalid-output`.
 
 <a id="port.blobs.put.size"></a>
 **port.blobs.put.size** · MUST · rows — `put` states the content's `size` before its bytes when the sender knows it, and leaves it out for bytes still being made, a recording say.
@@ -158,36 +101,18 @@ Type: [`TransientStore`](../../EXPORTS.md)
 ## sidecar
 
 <a id="sidecar.spec.env-no-material"></a>
-**sidecar.spec.env-no-material** · MUST · unchecked — `env` never holds material.
+**sidecar.spec.env-no-material** · MUST · rows — `env` never holds material.
 
 ## wire
 
-<a id="wire.transport.client"></a>
-**wire.transport.client** · MUST · types
-
-Type: [`ClientTransport`](../../EXPORTS.md)
-
-<a id="wire.transport.remote-ports"></a>
-**wire.transport.remote-ports** · MUST · unchecked — `createRemotePorts` picks the transport the endpoint's scheme names, HTTP for `https:` and `http:`, WebSocket for `wss:` and `ws:`, unless it is given one, and JSON unless given a `codec`.
-
 <a id="wire.http.connection.reconnects"></a>
-**wire.http.connection.reconnects** · MUST · ts — A client whose connection closed reconnects and calls again.
+**wire.http.connection.reconnects** · MUST · rows — A client whose connection closed reconnects and calls again.
 
 <a id="wire.ws.connection"></a>
-**wire.ws.connection** · MUST · ts — One connection per client, opened at the first call and again at the first call after it closed.
+**wire.ws.connection** · MUST · rows — One connection per client, opened at the first call and again at the first call after it closed.
 
 <a id="wire.ws.connection.in-flight"></a>
-**wire.ws.connection.in-flight** · MUST · ts — A call in flight when the connection closes rejects.
-
-<a id="wire.endpoint.judged"></a>
-**wire.endpoint.judged** · MUST · ts — The client holds the rule, and judges the endpoint when it is made, before any call.
-
-Why: a node cannot see TLS a proxy ended in front of it.
-
-<a id="wire.endpoint.refusal"></a>
-**wire.endpoint.refusal** · MUST · types
-
-Type: [`endpointRefusal`](../../EXPORTS.md), [`EndpointOptions`](../../EXPORTS.md), [`EndpointRefusal`](../../EXPORTS.md)
+**wire.ws.connection.in-flight** · MUST · rows — A call in flight when the connection closes rejects.
 
 <a id="wire.endpoint.grammar"></a>
 **wire.endpoint.grammar** · MUST · rows — The endpoint is ASCII text judged as written, nothing normalised, so the string judged is the string dialed:
@@ -231,7 +156,18 @@ Example `transport/endpoints.jsonl#http-to-a-host-on-the-lan`:
 ```
 
 <a id="wire.endpoint.userinfo.message"></a>
-**wire.endpoint.userinfo.message** · MUST · ts — The `userinfo` message never repeats the endpoint.
+**wire.endpoint.userinfo.message** · MUST · rows — The `userinfo` message never repeats the endpoint.
+
+Example `transport/endpoint-messages.jsonl#a-password`:
+
+```json
+{
+  "given": { "endpoint": "https://user:hunter2@host.example/x" },
+  "answer": {
+    "$all": [{ "$text": [""] }, { "$not": { "$text": ["hunter2"] } }]
+  }
+}
+```
 
 <a id="wire.endpoint.insecure"></a>
 **wire.endpoint.insecure** · MUST · rows — `insecure: true` lifts `not-loopback` and no other reason.
@@ -269,7 +205,7 @@ Example `transport/endpoints.jsonl#0-0-0-0-is-the-unspecified-address-not-loopba
 Why: a resolver may send them off the machine.
 
 <a id="wire.endpoint.loopback.direct"></a>
-**wire.endpoint.loopback.direct** · MUST · ts — A loopback endpoint is dialed directly, never through a proxy the environment names.
+**wire.endpoint.loopback.direct** · MUST · rows — A loopback endpoint is dialed directly, never through a proxy the environment names.
 
 Why: a proxy would read the token in clear.
 
@@ -299,22 +235,12 @@ Why: one would carry the call, and maybe the credential, to an endpoint nobody j
 ## blob
 
 <a id="blob.spill.writer-inline"></a>
-**blob.spill.writer-inline** · MUST · ts — A writer appends every value of its own inline.
+**blob.spill.writer-inline** · MUST · rows — A writer appends every value of its own inline.
 
 Why: Only the node spills: only the node knows its threshold.
 
 <a id="blob.spill.input-as-pulled"></a>
-**blob.spill.input-as-pulled** · MUST · ts — An input a writer records is the node's, appended as pulled, its spilled values empty and named in its `blobs`, which the node leaves as they are.
-
-<a id="blob.bytes.hand-over"></a>
-**blob.bytes.hand-over** · MUST · types
-
-Type: [`bytes`](../../EXPORTS.md), [`ByteSource`](../../EXPORTS.md)
-
-## child
-
-<a id="child.serve.executor-options"></a>
-**child.serve.executor-options** · MUST · unchecked — An executor's options are a `DutyNode` as they stand.
+**blob.spill.input-as-pulled** · MUST · rows — An input a writer records is the node's, appended as pulled, its spilled values empty and named in its `blobs`, which the node leaves as they are.
 
 ## command
 
@@ -352,10 +278,10 @@ Type: [`bytes`](../../EXPORTS.md), [`ByteSource`](../../EXPORTS.md)
 ## director
 
 <a id="director.cause.module"></a>
-**director.cause.module** · MUST · ts — A director that carries a module is also given its causes (`ModuleCause`, part of `Cause`): the module's inputs and the outcomes of its ops.
+**director.cause.module** · MUST · rows — A director that carries a module is also given its causes (`ModuleCause`, part of `Cause`): the module's inputs and the outcomes of its ops.
 
 <a id="director.cause.module.none"></a>
-**director.cause.module.none** · MUST · ts — A director that carries no module is never given a module's cause.
+**director.cause.module.none** · MUST · rows — A director that carries no module is never given a module's cause.
 
 <a id="director.cause.executor-appended"></a>
 **director.cause.executor-appended** · MUST · rows — The decisions the executor appends for the director, `run.completed` and `run.failed` for `complete` and `fail`, and `run.cancelled`, name the cause's event as `causationId` too ([event.causation.cause](../common/event.md#event.causation.cause)).
@@ -397,24 +323,24 @@ Why: so what the inputs it refuses spilled waits for `eraseUnnamed`, `eraseRun` 
 **exec.cycle.no-log** · MUST · rows — A log with no `run.started` is `idle` at head 0.
 
 <a id="exec.cycle.format"></a>
-**exec.cycle.format** · MUST · ts — An event of a format the executor does not know is `refused`, `unsupported-format`: nothing is written and no lease is taken.
+**exec.cycle.format** · MUST · rows — An event of a format the executor does not know is `refused`, `unsupported-format`: nothing is written and no lease is taken.
 
 <a id="exec.cycle.blobs-absent"></a>
-**exec.cycle.blobs-absent** · MUST · ts — A run that has not ended whose state holds a value the executor's blob store does not hold (none is held with no blob store) is `refused`, `blobs-absent` ([reading.absent.not-driven](#reading.absent.not-driven)): nothing is written and no lease is taken.
+**exec.cycle.blobs-absent** · MUST · rows — A run that has not ended whose state holds a value the executor's blob store does not hold (none is held with no blob store) is `refused`, `blobs-absent` ([reading.absent.not-driven](#reading.absent.not-driven)): nothing is written and no lease is taken.
 
 <a id="exec.cycle.blobs-absent.message"></a>
-**exec.cycle.blobs-absent.message** · MUST · ts — The `blobs-absent` message names each such value's seq, path and blob.
+**exec.cycle.blobs-absent.message** · MUST · rows — The `blobs-absent` message names each such value's seq, path and blob.
 
 <a id="exec.cycle.absent.unheld"></a>
-**exec.cycle.absent.unheld** · MUST · unchecked — An absent value the state does not hold was erased once nothing needed it and is read as absent.
+**exec.cycle.absent.unheld** · MUST · rows — An absent value the state does not hold was erased once nothing needed it and is read as absent.
 
 <a id="exec.cycle.absent.ended"></a>
-**exec.cycle.absent.ended** · MUST · ts — An ended run reads as it is, absent values and all.
+**exec.cycle.absent.ended** · MUST · rows — An ended run reads as it is, absent values and all.
 
 Why: Nothing is decided on an ended run.
 
 <a id="exec.resolve"></a>
-**exec.resolve** · MUST · unchecked — The executor resolves `run.started.directorRef` and the hash the run is under with `directors`, and folds the run with the director's modules.
+**exec.resolve** · MUST · rows — The executor resolves `run.started.directorRef` and the hash the run is under with `directors`, and folds the run with the director's modules.
 
 <a id="exec.resolve.unresolved"></a>
 **exec.resolve.unresolved** · MUST · rows — A run that resolves to `undefined` and has not ended is `unresolved`: nothing is written and no lease is taken.
@@ -422,10 +348,10 @@ Why: Nothing is decided on an ended run.
 Why: An executor that has the director runs it.
 
 <a id="exec.resolve.unserved-module"></a>
-**exec.resolve.unserved-module** · MUST · ts — A director that carries a module none of `ports` serves (no adapter under its name, or one without an op the module has) is `refused`, with a `refusal` Failure coded `unserved-module`: nothing is written and no lease is taken.
+**exec.resolve.unserved-module** · MUST · rows — A director that carries a module none of `ports` serves (no adapter under its name, or one without an op the module has) is `refused`, with a `refusal` Failure coded `unserved-module`: nothing is written and no lease is taken.
 
 <a id="exec.resolve.unserved-module.message"></a>
-**exec.resolve.unserved-module.message** · MUST · ts — The `unserved-module` message is the sentence a node throws when it is built with such a director: `director "order" uses payments@1, and no "payments" adapter was given`.
+**exec.resolve.unserved-module.message** · MUST · rows — The `unserved-module` message is the sentence a node throws when it is built with such a director: `director "order" uses payments@1, and no "payments" adapter was given`.
 
 <a id="exec.resolve.fail-unresolved"></a>
 **exec.resolve.fail-unresolved** · MUST · rows — An executor given `failUnresolved`, which says of the run's ref that no version of it is held, instead fails the run once it has fenced (step 4), in one batch that decides nothing else ([log.append.cause-batch.unresolved](#log.append.cause-batch.unresolved)).
@@ -440,12 +366,12 @@ Why: An executor that has the director runs it.
 **exec.lease.renew** · MUST · rows — The executor renews the lease while it holds it.
 
 <a id="exec.lease.release"></a>
-**exec.lease.release** · MUST · ts — The executor releases the lease on return: clean when the cycle ended `done` or `idle` and no append it made was answered `owed`, `unfinished` otherwise.
+**exec.lease.release** · MUST · rows — The executor releases the lease on return: clean when the cycle ended `done` or `idle` and no append it made was answered `owed`, `unfinished` otherwise.
 
 Why: The next holder is then found by `lease.abandoned`.
 
 <a id="exec.fence.lost"></a>
-**exec.fence.lost** · MUST · ts — Its fence refused, the executor returns `lost` having written nothing.
+**exec.fence.lost** · MUST · rows — Its fence refused, the executor returns `lost` having written nothing.
 
 <a id="exec.recover.ended"></a>
 **exec.recover.ended** · MUST · rows — Once the run has ended an intent in flight is recorded `aborted` without a call.
@@ -488,7 +414,7 @@ Why: A slow inference never holds up a quick tool.
 **exec.cycle.ended.no-pull** · MUST · rows — Once the run has ended the executor pulls no input while a call is in flight; when the last outcome is recorded it pulls what is queued and records each `input.refused` `run-ended` ([input.ended.refused](#input.ended.refused), scenario `ended-waits-for-calls`).
 
 <a id="exec.append.valid"></a>
-**exec.append.valid** · MUST · unchecked — Every event the executor appends passes `parseEvent` and `validateTransition` against the state before it.
+**exec.append.valid** · MUST · rows — Every event the executor appends passes `parseEvent` and `validateTransition` against the state before it.
 
 <a id="exec.decide.invalid-transition"></a>
 **exec.decide.invalid-transition** · MUST · rows — A decision that does not pass fails the run with `invalid-transition`, its `rule` the id of the rule broken and its message the validator's.
@@ -507,10 +433,10 @@ Why: a director's bug never wedges a run or loses an outcome.
 **exec.decide.failure-batch** · MUST · rows — Each such failure of the run is appended in the cause's batch, caused by the cause, and none of the list's commands is.
 
 <a id="exec.module.command"></a>
-**exec.module.command** · MUST · ts — A module's command is checked against the module's shapes.
+**exec.module.command** · MUST · rows — A module's command is checked against the module's shapes.
 
 <a id="exec.module.served"></a>
-**exec.module.served** · MUST · ts — An `intent.<module>:<op>` is served by the adapter under the module's name, called with the call's `PortContext` and `key`, the intent's as given or `<runId>/<intentId>`.
+**exec.module.served** · MUST · rows — An `intent.<module>:<op>` is served by the adapter under the module's name, called with the call's `PortContext` and `key`, the intent's as given or `<runId>/<intentId>`.
 
 <a id="exec.dispatch.invalid-output"></a>
 **exec.dispatch.invalid-output** · MUST · rows — An output that fails its op's schema is recorded as a failed outcome with `invalid-output` naming the op and the field (`tools.run answered an output the protocol cannot record: result.content must be ...`).
@@ -570,27 +496,27 @@ Why: A store's brief outage does not keep the executor from its own run for the 
 **exec.keeps.rebuildable** · MUST · rows — The executor keeps nothing it cannot rebuild from the log: a fresh executor reaches the same place.
 
 <a id="exec.order.fence-first"></a>
-**exec.order.fence-first** · MUST · ts — Under a lease it acquired, the executor makes no non-empty append and starts no driven call before its fencing append is answered ok.
+**exec.order.fence-first** · MUST · rows — Under a lease it acquired, the executor makes no non-empty append and starts no driven call before its fencing append is answered ok.
 
 Why: so a stale holder's late append cannot land after the new holder acted.
 
 <a id="exec.order.call-open"></a>
-**exec.order.call-open** · MUST · unchecked — The executor starts a driven call only for an intent that is open in the log as the store holds it at that moment.
+**exec.order.call-open** · MUST · rows — The executor starts a driven call only for an intent that is open in the log as the store holds it at that moment.
 
 Why: so no call acts on a read made before the fence.
 
 <a id="exec.order.bytes-first"></a>
-**exec.order.bytes-first** · MUST · unchecked — The executor puts an output's bytes in the blob store before the append whose event names them.
+**exec.order.bytes-first** · MUST · rows — The executor puts an output's bytes in the blob store before the append whose event names them.
 
 Why: so no log names bytes nobody holds.
 
 <a id="exec.order.abort-after-end"></a>
-**exec.order.abort-after-end** · MUST · unchecked — The executor aborts the calls still in flight at the end only after the append of the terminal event is answered.
+**exec.order.abort-after-end** · MUST · rows — The executor aborts the calls still in flight at the end only after the append of the terminal event is answered.
 
 Why: so no effect is cut short by an end that never landed.
 
 <a id="exec.order.after-loss"></a>
-**exec.order.after-loss** · MUST · unchecked — After a refused append, a refused or unconfirmed renewal, or `stop()`, the executor makes no append, starts no call, acks nothing and releases nothing under that lease.
+**exec.order.after-loss** · MUST · rows — After a refused append, a refused or unconfirmed renewal, or `stop()`, the executor makes no append, starts no call, acks nothing and releases nothing under that lease.
 
 Why: so a holder that lost the run never writes over its successor.
 
@@ -600,19 +526,19 @@ Why: so a holder that lost the run never writes over its successor.
 Why: so a lapsed holder acts on nothing unfenced.
 
 <a id="exec.order.release-last"></a>
-**exec.order.release-last** · MUST · unchecked — The executor releases the lease only after its last append is answered and no call of its own is running.
+**exec.order.release-last** · MUST · rows — The executor releases the lease only after its last append is answered and no call of its own is running.
 
 Why: so no run is stranded with work its releaser still had in hand.
 
 <a id="exec.order.no-acquire"></a>
-**exec.order.no-acquire** · MUST · unchecked — A `run` that returns `idle`, `unresolved` or `refused` acquires no lease.
+**exec.order.no-acquire** · MUST · rows — A `run` that finds no log, or that returns `unresolved` or `refused` on the log as first read, acquires no lease.
 
 Why: so an executor that could drive the run is not kept from it.
 
 ## fork
 
 <a id="fork.recovered"></a>
-**fork.recovered** · MUST · ts — The executor that next holds the new run carries on from the cut: an intent in flight there is recovered.
+**fork.recovered** · MUST · rows — The executor that next holds the new run carries on from the cut: an intent in flight there is recovered.
 
 ## format
 
@@ -620,10 +546,10 @@ Why: so an executor that could drive the run is not kept from it.
 **format.closed.executor** · MUST · rows — The executor fails the command or the output that carried a key beyond the keys the format names (`invalid-commands`, `invalid-output`).
 
 <a id="format.closed.input"></a>
-**format.closed.input** · MUST · ts — The executor records an input that carried a key beyond the keys the format names as `input.refused`.
+**format.closed.input** · MUST · rows — The executor records an input that carried a key beyond the keys the format names as `input.refused`.
 
 <a id="format.unknown.executor"></a>
-**format.unknown.executor** · MUST · ts — An executor that meets a `v` it does not know answers `refused`, having written nothing and taken no lease.
+**format.unknown.executor** · MUST · rows — An executor that meets a `v` it does not know answers `refused`, having written nothing and taken no lease.
 
 Why: an executor that reads the format runs the run.
 
@@ -633,7 +559,7 @@ Why: an executor that reads the format runs the run.
 **gate.late-answer** · MUST · rows — An answer that comes before its gate opens or after it closes ([transition.gate-open](../common/transition.md#transition.gate-open)) is never appended as itself: the executor records it `input.refused`.
 
 <a id="gate.principal.actor"></a>
-**gate.principal.actor** · MUST · ts — The executor appends every input, so an input's envelope `actor` is the executor and never the person.
+**gate.principal.actor** · MUST · rows — The executor appends every input, so an input's envelope `actor` is the executor and never the person.
 
 ## input
 
@@ -778,38 +704,38 @@ Why: the call may have landed.
 **log.append.fencing.first** · MUST · rows — An executor sends a fencing append right after it acquires a lease, so the previous holder is fenced out before the new one has anything to write.
 
 <a id="log.append.cause-batch"></a>
-**log.append.cause-batch** · MUST · ts — An input or outcome event and the decision and intent events `decide` produced for it are appended in one atomic batch, so a log never holds a cause without its decision.
+**log.append.cause-batch** · MUST · rows — An input or outcome event and the decision and intent events `decide` produced for it are appended in one atomic batch, so a log never holds a cause without its decision.
 
 <a id="log.append.cause-batch.director-resolved"></a>
-**log.append.cause-batch.director-resolved** · MUST · ts — The batch that decides on `run.started` begins with `director.resolved`, and so does, after its cause, the first batch decided under a changed director.
+**log.append.cause-batch.director-resolved** · MUST · rows — The batch that decides on `run.started` begins with `director.resolved`, and so does, after its cause, the first batch decided under a changed director.
 
 <a id="log.append.cause-batch.unresolved"></a>
-**log.append.cause-batch.unresolved** · MUST · ts — The one decision appended without a cause in its batch is the `run.failed` of a run whose director a sole executor cannot resolve, caused by `run.started`.
+**log.append.cause-batch.unresolved** · MUST · rows — The one decision appended without a cause in its batch is the `run.failed` of a run whose director a sole executor cannot resolve, caused by `run.started`.
 
 ## module-version
 
 <a id="module-version.refused"></a>
-**module-version.refused** · MUST · ts — An executor whose director carries a module that does not read a version the run declares answers `refused`, `refusal = { code: "module-version", message }`, having written nothing and taken no lease.
+**module-version.refused** · MUST · rows — An executor whose director carries a module that does not read a version the run declares answers `refused`, `refusal = { code: "module-version", message }`, having written nothing and taken no lease.
 
 <a id="module-version.refused.message"></a>
-**module-version.refused.message** · MUST · ts — The `module-version` message names the module and both versions, and what to write when the run's is older: `director "order" carries payments@2, which reads 2, and the run was written under payments@1; add reads: [1] to payments`.
+**module-version.refused.message** · MUST · rows — The `module-version` message names the module and both versions, and what to write when the run's is older: `director "order" carries payments@2, which reads 2, and the run was written under payments@1; add reads: [1] to payments`.
 
 ## module
 
 <a id="module.key.given"></a>
-**module.key.given** · MUST · ts — A module's op is called with the intent's `key` as given, so two runs whose directors give the same key share the call.
+**module.key.given** · MUST · rows — A module's op is called with the intent's `key` as given, so two runs whose directors give the same key share the call.
 
 <a id="module.key.default"></a>
-**module.key.default** · MUST · ts — With no key the op is called with `<runId>/<intentId>`, the same on every attempt and recovery of the call and never shared by two runs.
+**module.key.default** · MUST · rows — With no key the op is called with `<runId>/<intentId>`, the same on every attempt and recovery of the call and never shared by two runs.
 
 <a id="module.key.recorded"></a>
-**module.key.recorded** · MUST · ts — The log records what the provider saw: the key on the intent is the key the op was called with, or none for the default.
+**module.key.recorded** · MUST · rows — The log records what the provider saw: the key on the intent is the key the op was called with, or none for the default.
 
 <a id="module.checked.command"></a>
-**module.checked.command** · MUST · unchecked — The executor checks a director's command against the module's shapes before it is appended (`invalid-commands`).
+**module.checked.command** · MUST · rows — The executor checks a director's command against the module's shapes before it is appended (`invalid-commands`).
 
 <a id="module.checked.output"></a>
-**module.checked.output** · MUST · unchecked — The executor checks an adapter's output against the module's shapes before it is recorded (`invalid-output`).
+**module.checked.output** · MUST · rows — The executor checks an adapter's output against the module's shapes before it is recorded (`invalid-output`).
 
 ## outcome
 
@@ -819,7 +745,7 @@ Why: the call may have landed.
 ## reading
 
 <a id="reading.absent.not-driven"></a>
-**reading.absent.not-driven** · MUST · ts — An executor refuses to drive a run that has not ended while its state holds a value that is absent.
+**reading.absent.not-driven** · MUST · rows — An executor refuses to drive a run that has not ended while its state holds a value that is absent.
 
 Why: so a log copied to a store without its blobs waits for them rather than being decided on without them.
 
@@ -829,7 +755,7 @@ Why: so a log copied to a store without its blobs waits for them rather than bei
 **run.unserved.code.director** · MUST · rows — An executor refuses a director's `fail` with either code as `invalid-commands`.
 
 <a id="run.failure.retry-after.adapter"></a>
-**run.failure.retry-after.adapter** · MUST · ts — An adapter's Failure asking for longer is recorded `invalid-output`.
+**run.failure.retry-after.adapter** · MUST · rows — An adapter's Failure asking for longer is recorded `invalid-output`.
 
 <a id="run.resolved.first"></a>
 **run.resolved.first** · MUST · rows — The first executor to hold a run whose log is only `run.started` decides `started`.
@@ -850,10 +776,10 @@ Why: A node cannot know the director's hash.
 ## value
 
 <a id="value.ref.writer"></a>
-**value.ref.writer** · MUST · unchecked — A conforming writer writes `text:` and `json:` refs only.
+**value.ref.writer** · MUST · unobservable — A conforming writer writes `text:` and `json:` refs only.
 
 <a id="value.too-large.intent"></a>
-**value.too-large.intent** · MUST · unchecked — The executor fails an intent whose output could not fit even with every payload spilled `too-large`, with the message `tooLarge` gives.
+**value.too-large.intent** · MUST · rows — The executor fails an intent whose output could not fit even with every payload spilled `too-large`, with the message `tooLarge` gives.
 
 <a id="value.too-large.command"></a>
-**value.too-large.command** · MUST · unchecked — The executor fails a command that would be too large the same way as an intent, before it appends.
+**value.too-large.command** · MUST · rows — The executor fails a command that would be too large the same way as an intent, before it appends.

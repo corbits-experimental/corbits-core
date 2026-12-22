@@ -1,0 +1,74 @@
+{
+  "id": "absent-value-ended",
+  "rule": "an ended run reads as it is though its trigger's payload is held nowhere",
+  "rules": ["exec.cycle.absent.ended"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": ""
+        }
+      },
+      "blobs": [
+        {
+          "path": "/trigger/payload",
+          "blob": "sha256-3427dd552aba15bf33df74a76c826a468200e1318471df1548ab3b57ddd2aaf7",
+          "size": 7
+        }
+      ]
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h1"
+      }
+    },
+    {
+      "seq": 3,
+      "kind": "run.completed",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {}
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": []
+  },
+  "blobs": {},
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 3
+      }
+    }
+  ],
+  "expect": {
+    "log": []
+  }
+}

@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "values-envelope-hashes.schema.json",
   "title": "values/envelope-hashes.jsonl: an envelope's hash, envelopeHash",
+  "description": "The answer is the hash itself.",
   "type": "object",
   "properties": {
     "given": {

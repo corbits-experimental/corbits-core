@@ -44,7 +44,7 @@ impl Director for Agent {
             Cause::Started { at } => {
                 let text = (state.status.trigger.as_ref())
                     .and_then(|trigger| trigger.payload.get("text")?.as_str())
-                    .ok_or_else(|| DirectorError::Threw("the trigger has no text".into()))?;
+                    .ok_or_else(|| DirectorError("the trigger has no text".into()))?;
                 Ok(ask(
                     state,
                     Some(user_turn(vec![text_block(text)], at.clone())),

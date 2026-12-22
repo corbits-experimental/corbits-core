@@ -8,9 +8,9 @@ import { outputMismatch } from "@corbits-experimental/core-tests-support";
 
 const root = join(import.meta.dir, "..", "..", "..");
 // The generated spec pages under .ai/docs/spec/ quote interfaces, not
-// programs, so none is here.
+// programs, so none is here. Nor is the root README: its example calls a
+// real model and the reader's own forecast service.
 const READMES = [
-  "README.md",
   join("packages", "local", "README.md"),
   join("packages", "worker", "README.md"),
 ];

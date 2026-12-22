@@ -8,17 +8,24 @@
     "exec.lease.busy",
     "exec.lost",
     "exec.lost.next-holder",
-    "log.append.fencing.first"
+    "log.append.fencing.first",
+    "failure.codes"
   ],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {
       "seq": 1,
       "kind": "run.started",
-      "actor": { "executorId": "node", "lease": 1 },
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
       "data": {
         "directorRef": "d",
-        "trigger": { "type": "manual", "payload": {} }
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
       }
     }
   ],
@@ -27,14 +34,20 @@
     "hash": "h1",
     "decisions": [
       {
-        "cause": { "type": "started" },
+        "cause": {
+          "type": "started"
+        },
         "commands": [
           {
             "type": "issue",
             "port": "tools",
             "op": "run",
             "input": {
-              "call": { "id": "c", "name": "t", "arguments": {} },
+              "call": {
+                "id": "c",
+                "name": "t",
+                "arguments": {}
+              },
               "grants": []
             },
             "intentId": "i1"
@@ -45,59 +58,126 @@
         "cause": {
           "type": "outcome",
           "event": {
-            "actor": { "executorId": "b" },
-            "data": { "result": { "error": { "code": "interrupted" } } }
+            "actor": {
+              "executorId": "b"
+            },
+            "data": {
+              "result": {
+                "error": {
+                  "code": "interrupted"
+                }
+              }
+            }
           }
         },
-        "commands": [{ "type": "complete" }]
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
       },
       {
         "cause": {
           "type": "outcome",
           "event": {
-            "actor": { "executorId": "a" },
-            "data": { "result": { "ok": true } }
+            "actor": {
+              "executorId": "a"
+            },
+            "data": {
+              "result": {
+                "ok": true
+              }
+            }
           }
         },
-        "commands": [{ "type": "complete" }]
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
       }
     ]
   },
-  "executors": { "a": {}, "b": {} },
+  "executors": {
+    "a": {},
+    "b": {}
+  },
   "calls": {
     "i1": {
       "answer": {
         "ok": true,
-        "output": { "result": { "callId": "c", "content": "late" } }
+        "output": {
+          "result": {
+            "callId": "c",
+            "content": "late"
+          }
+        }
       },
       "held": true
     }
   },
   "steps": [
-    { "run": "a", "result": { "status": "lost", "head": 3 } },
-    { "run": "b", "result": { "status": "busy", "head": 3 } },
-    { "expire": true },
-    { "run": "b", "result": { "status": "done", "head": 5 } },
-    { "answer": "i1" },
-    { "await": "a" }
+    {
+      "run": "a",
+      "result": {
+        "status": "lost",
+        "head": 3
+      }
+    },
+    {
+      "run": "b",
+      "result": {
+        "status": "busy",
+        "head": 3
+      }
+    },
+    {
+      "expire": true
+    },
+    {
+      "run": "b",
+      "result": {
+        "status": "done",
+        "head": 5
+      }
+    },
+    {
+      "answer": "i1"
+    },
+    {
+      "await": "a"
+    }
   ],
   "expect": {
     "log": [
       {
         "seq": 2,
         "kind": "director.resolved",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 1,
-        "data": { "directorRef": "d", "directorHash": "h1" }
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
       },
       {
         "seq": 3,
         "kind": "intent.tools.run",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "data": {
           "intentId": "i1",
           "input": {
-            "call": { "id": "c", "name": "t", "arguments": {} },
+            "call": {
+              "id": "c",
+              "name": "t",
+              "arguments": {}
+            },
             "grants": []
           }
         }
@@ -105,14 +185,19 @@
       {
         "seq": 4,
         "kind": "outcome.tools.run",
-        "actor": { "executorId": "b", "lease": 3 },
+        "actor": {
+          "executorId": "b",
+          "lease": 3
+        },
         "cause": 3,
         "data": {
           "intentId": "i1",
           "result": {
             "ok": false,
             "error": {
-              "message": { "$text": [] },
+              "message": {
+                "$text": []
+              },
               "code": "interrupted",
               "retryable": false
             }
@@ -122,7 +207,10 @@
       {
         "seq": 5,
         "kind": "run.completed",
-        "actor": { "executorId": "b", "lease": 3 },
+        "actor": {
+          "executorId": "b",
+          "lease": 3
+        },
         "cause": 4,
         "data": {}
       }
@@ -134,12 +222,21 @@
         "op": "run",
         "intentId": "i1",
         "input": {
-          "call": { "id": "c", "name": "t", "arguments": {} },
+          "call": {
+            "id": "c",
+            "name": "t",
+            "arguments": {}
+          },
           "grants": []
         },
         "aborted": false
       }
     ],
-    "releases": [{ "executor": "b", "unfinished": false }]
+    "releases": [
+      {
+        "executor": "b",
+        "unfinished": false
+      }
+    ]
   }
 }

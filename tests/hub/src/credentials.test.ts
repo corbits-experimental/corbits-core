@@ -80,7 +80,7 @@ test.each([
   [
     "an empty token",
     { operator: [{ id: "op", token: "" }] },
-    "tokens.operator[0]'s token must be a string that is not empty",
+    "tokens.operator[0]'s token must be a bearer token",
   ],
   [
     "a `sha256` that is not `sha256-` and 64 lowercase hex digits [hub.auth.tokens.digest]",

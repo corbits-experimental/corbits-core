@@ -52,7 +52,7 @@ a test a local runtime in one process. A node supplies the ports, holds the
 stores and leases, starts runs, carries out the duties the log asks of the
 world outside a run (starting children, passing cancels, firing timers),
 signs its events and authenticates its callers. It takes any executor a
-factory makes ([exec.factory](spec/roles/node.md#exec.factory)).
+factory makes ([exec.factory](spec/reference/protocol.md#exec.factory)).
 
 **Hub.** A node served over HTTP: a door that authenticates every call, a
 control plane that starts runs and routes inputs, and workers that claim runs
@@ -90,7 +90,7 @@ A reader in another language follows a short procedure
   the event names it by hash; the node decides what spills
   ([blob.spill.threshold](spec/roles/node.md#blob.spill.threshold)).
   Erasing a run removes those values and leaves the log, which records what
-  was erased ([erase.run.signature](spec/roles/node.md#erase.run.signature)).
+  was erased ([erase.run.signature](spec/reference/protocol.md#erase.run.signature)).
 - An **integrity scheme** chains each event to the one before it and, given a
   key, signs it. The node seals at its door; an executor sends its events
   bare ([integrity.seals.node-only](spec/roles/node.md#integrity.seals.node-only)).
@@ -231,8 +231,9 @@ There are no hand-written specification documents. The source of truth is:
   id, the role it binds, a level (`must` or `may`), whether it binds every
   implementation (`protocol`) or only describes this TypeScript one
   (`reference`), and its statement: one sentence, a cases table, a list of
-  steps, or the exported type that states it. It may carry a short `why`, and
-  `unchecked` when no check shows it yet, saying why.
+  steps, or the exported type that states it. It may carry a short `why`,
+  `unchecked` when no row shows it yet, saying what is missing, and
+  `unobservable` when no finite check could show it, saying why.
 - **Rows**: language-neutral data in `packages/protocol/src/conformance/`,
   each citing the rules it shows. The manifest lists every file.
 - **Checks in TypeScript**: suite cases and bun tests whose titles end with
@@ -246,12 +247,14 @@ There are no hand-written specification documents. The source of truth is:
 The pages under `.ai/docs/spec/` are generated from those and committed so
 they can be read on the web: one page per role (`roles/`), one per area of
 the rules every role keeps (`common/`), one per package for the reference
-facts (`reference/`), and [CONFORMANCE.md](spec/CONFORMANCE.md). Each rule
+facts (`reference/`), and [CONFORMANCE.md](spec/CONFORMANCE.md) with the two
+pages a testee is written from, [SUBJECTS.md](spec/SUBJECTS.md) and
+[CONVERSATIONS.md](spec/CONVERSATIONS.md). Each rule
 prints in full exactly once, under an anchor that is its id, and as a
 one-line link anywhere else. A rule's line reads
 `<id> · MUST|MAY · <grade> — <statement>`, where the grade says what checks
-it: `rows` (language-neutral data), `types` (an exported type states it),
-`ts` (TypeScript checks only) or `unchecked`.
+it: `rows` (language-neutral data), `unobservable`, `types` (an exported type
+states it), `ts` (TypeScript checks only) or `unchecked`.
 
 ## Finding and changing a rule
 
@@ -285,7 +288,9 @@ still resolves.
 
 A new requirement starts as a new rule record. If nothing checks it yet, give
 it `unchecked` with the reason; the gate refuses a `must` rule with neither a
-check, a type nor a reason.
+check, a type nor a reason. A protocol `must` rule that no row shows is also
+owed one: `spec/owed.txt` lists them, and the gate refuses a rule that joins
+the list unlisted, or one listed that a row now shows. The list only shrinks.
 
 ## Running conformance
 
@@ -295,14 +300,19 @@ for its answer to `given`, and match it against `answer`: a refusal by its
 code only, an object key by key, a list in the order its expectation declares.
 Write a report of one JSON line per row.
 
+[SUBJECTS.md](spec/SUBJECTS.md) says what each subject is given and answers,
+and [CONVERSATIONS.md](spec/CONVERSATIONS.md) what a testee that holds a
+conversation is asked over stdio: the calls, the fixtures and the faults.
+
 ```sh
 bun run conformance:rows                                     # the reference, in process
 bun run conformance:rows --testee "<your command>"           # another language over stdio
 bun run conformance:go                                       # the Go runner
+bun run conformance:spikes                                   # the Go and Rust implementations
 ```
 
 [CONFORMANCE.md](spec/CONFORMANCE.md) has the manifest's families, the full
 matching rule, the stdio protocol a testee speaks, and the portable share for
-each role: the fraction of its protocol `must` rules that language-neutral data
-shows rather than TypeScript alone. Raising that share is how the
+each role: the fraction of its observable protocol `must` rules that
+language-neutral data shows rather than TypeScript alone. Raising that share is how the
 specification becomes something any language can run.

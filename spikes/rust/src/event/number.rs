@@ -86,7 +86,7 @@ pub(crate) fn lease<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u64, D
 /// integer, `1.0` and `1e0` among them, as an integer, and one that is not
 /// as a double, so the typed reading takes the first wherever the format
 /// takes an integer and refuses the second there.
-pub(super) fn read_integers(value: &mut Value) {
+pub(crate) fn read_integers(value: &mut Value) {
     match value {
         Value::Number(number) => {
             let double = number.as_f64().unwrap_or(f64::NAN);
@@ -105,7 +105,7 @@ pub(super) fn read_integers(value: &mut Value) {
 /// Writes every whole double of `value` past the safe range as an integer,
 /// as `JSON.stringify` writes it: `9007199254740992`, not
 /// `9007199254740992.0`. One past `u64` is left a double.
-pub(super) fn write_doubles(value: &mut Value) {
+pub(crate) fn write_doubles(value: &mut Value) {
     match value {
         Value::Number(number) if number.is_f64() => {
             let double = number.as_f64().unwrap_or(f64::NAN);
@@ -139,7 +139,7 @@ fn whole(value: f64) -> Option<Number> {
 }
 
 #[allow(clippy::cast_possible_truncation, reason = "checked whole and safe")]
-fn safe_integer(value: f64) -> Option<i64> {
+pub(crate) fn safe_integer(value: f64) -> Option<i64> {
     (value.fract() == 0.0 && value.abs() <= MAX_SAFE).then_some(value as i64)
 }
 

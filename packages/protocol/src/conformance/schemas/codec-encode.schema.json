@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "codec-encode.schema.json",
   "title": "codec/cbor-encoded.jsonl: a value of the model and its one CBOR encoding",
+  "description": "`given` is the value itself. The answer is `{ hex }`, the only encoding allowed.",
   "type": "object",
   "properties": {
     "given": true,

@@ -1,0 +1,149 @@
+{
+  "id": "answer-by-a-person",
+  "rule": "an answer's envelope names the executor that appended it, its principal staying in the answer",
+  "rules": ["gate.principal.actor"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h1"
+      }
+    },
+    {
+      "seq": 3,
+      "kind": "gate.opened",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "gateId": "g",
+        "type": "approval",
+        "request": {
+          "amount": 5
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "ans"
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "gate.cleared",
+              "data": {
+                "gateId": "g"
+              }
+            }
+          },
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "push": {
+        "kind": "input.answer",
+        "data": {
+          "inputId": "ans",
+          "gateId": "g",
+          "answer": {
+            "decision": "approved",
+            "principal": "bob"
+          }
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 6
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 4,
+        "kind": "input.answer",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "ans",
+          "gateId": "g",
+          "answer": {
+            "decision": "approved",
+            "principal": "bob"
+          }
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "gate.cleared",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 4,
+        "data": {
+          "gateId": "g"
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 4,
+        "data": {}
+      }
+    ]
+  }
+}

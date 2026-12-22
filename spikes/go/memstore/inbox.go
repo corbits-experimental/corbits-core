@@ -1,24 +1,35 @@
 package memstore
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"sync"
 	"time"
 
+	"intx/event"
+	"intx/payload"
 	"intx/port"
 )
 
 // Inbox queues each run's inputs until they are acked.
 type Inbox struct {
 	mu     sync.Mutex
-	queues map[string][]port.NewInput
-	pushed map[string]chan struct{} // closed and replaced on each push
+	clock  func() time.Time
+	queues map[string][]queued
+	closed map[string]bool
+	wake   wake
 }
 
-// NewInbox is an empty inbox.
-func NewInbox() *Inbox {
-	return &Inbox{queues: map[string][]port.NewInput{}, pushed: map[string]chan struct{}{}}
+type queued struct {
+	input port.NewInput
+	due   time.Time
+}
+
+// NewInbox is an empty inbox that reads the time from clock, time.Now when
+// nil.
+func NewInbox(clock func() time.Time) *Inbox {
+	return &Inbox{clock: orNow(clock), queues: map[string][]queued{}, closed: map[string]bool{}}
 }
 
 // Push queues an input; an id still queued keeps the first.
@@ -28,55 +39,133 @@ func (in *Inbox) Push(ctx context.Context, req port.PushRequest) (port.PushResul
 	}
 	in.mu.Lock()
 	defer in.mu.Unlock()
-	id := req.Input.Data.ID()
-	q := in.queues[req.RunID]
-	if !slices.ContainsFunc(q, func(n port.NewInput) bool { return n.Data.ID() == id }) {
-		in.queues[req.RunID] = append(q, req.Input)
+	if in.closed[req.RunID] {
+		refused := (&port.RunClosed{RunID: req.RunID}).Failure()
+		return port.PushResult{Error: &refused}, nil
 	}
-	if ch, ok := in.pushed[req.RunID]; ok {
-		close(ch)
-		delete(in.pushed, req.RunID)
+	due := in.clock()
+	if req.NotBefore != "" {
+		at, err := event.ParseTime(req.NotBefore)
+		if err != nil {
+			return port.PushResult{}, err
+		}
+		due = at
+	}
+	q := in.queues[req.RunID]
+	if !slices.ContainsFunc(q, func(o queued) bool { return o.input.Data.ID() == req.Input.Data.ID() }) {
+		in.queues[req.RunID] = append(q, queued{req.Input, due})
+		in.wake.all()
 	}
 	return port.PushResult{OK: true}, nil
 }
 
-// Pull delivers up to Max queued inputs without removing them, waiting up
-// to WaitMs for one when none is queued.
+// due are the run's inputs that may be pulled, and how long until each of
+// the others.
+func (in *Inbox) due(runID string) (inputs []port.NewInput, after []time.Duration) {
+	now := in.clock()
+	for _, q := range in.queues[runID] {
+		if q.due.After(now) {
+			after = append(after, q.due.Sub(now))
+		} else {
+			inputs = append(inputs, q.input)
+		}
+	}
+	return inputs, after
+}
+
+// Pull delivers up to Max due inputs without removing them, waiting up to
+// WaitMs for one when none is.
 func (in *Inbox) Pull(ctx context.Context, req port.PullRequest) ([]port.NewInput, error) {
-	deadline := time.After(time.Duration(req.WaitMs) * time.Millisecond)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	deadline := time.Now().Add(ms(req.WaitMs))
 	for {
 		in.mu.Lock()
-		q := in.queues[req.RunID]
-		if len(q) > 0 || req.WaitMs == 0 {
-			out := slices.Clone(q[:min(len(q), req.Max)])
-			in.mu.Unlock()
-			return out, nil
-		}
-		ch, ok := in.pushed[req.RunID]
-		if !ok {
-			ch = make(chan struct{})
-			in.pushed[req.RunID] = ch
-		}
+		inputs, after := in.due(req.RunID)
+		closed, changed := in.closed[req.RunID], in.wake.changed()
 		in.mu.Unlock()
-		select {
-		case <-ch:
-		case <-deadline:
-			return []port.NewInput{}, nil
-		case <-ctx.Done():
-			return nil, ctx.Err()
+		left := time.Until(deadline)
+		if len(inputs) > 0 || closed || left <= 0 {
+			inputs = within(inputs[:min(len(inputs), req.Max)], req.MaxBytes, payload.OfInput)
+			return append([]port.NewInput{}, inputs...), nil
+		}
+		if err := sleep(ctx, changed, append(after, left)); err != nil {
+			return nil, err
 		}
 	}
 }
 
 // Ack forgets the inputs named.
 func (in *Inbox) Ack(ctx context.Context, req port.AckRequest) error {
+	return in.change(ctx, func() {
+		left := slices.DeleteFunc(in.queues[req.RunID], func(q queued) bool {
+			return slices.Contains(req.InputIDs, q.input.Data.ID())
+		})
+		if in.queues[req.RunID] = left; len(left) == 0 {
+			delete(in.queues, req.RunID)
+		}
+	})
+}
+
+func (in *Inbox) change(ctx context.Context, f func()) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	in.mu.Lock()
 	defer in.mu.Unlock()
-	in.queues[req.RunID] = slices.DeleteFunc(in.queues[req.RunID], func(n port.NewInput) bool {
-		return slices.Contains(req.InputIDs, n.Data.ID())
-	})
+	f()
 	return nil
+}
+
+// Waiting lists the runs with an input due, the one due longest first.
+func (in *Inbox) Waiting(ctx context.Context, req port.WaitingRequest) ([]port.Waiting, error) {
+	found := []port.Waiting{}
+	err := in.change(ctx, func() {
+		now := in.clock()
+		for id, queue := range in.queues {
+			if req.RunID != "" && id != req.RunID {
+				continue
+			}
+			first := slices.MinFunc(queue, func(a, b queued) int { return a.due.Compare(b.due) })
+			if !first.due.After(now) {
+				found = append(found, port.Waiting{RunID: id, WaitedMs: now.Sub(first.due).Milliseconds()})
+			}
+		}
+	})
+	slices.SortFunc(found, func(a, b port.Waiting) int {
+		return cmp.Or(cmp.Compare(b.WaitedMs, a.WaitedMs), cmp.Compare(a.RunID, b.RunID))
+	})
+	return found[:min(len(found), req.Limit)], err
+}
+
+// Listen waits for a push, or for a queued input to fall due.
+func (in *Inbox) Listen(ctx context.Context) error {
+	var after []time.Duration
+	var changed <-chan struct{}
+	err := in.change(ctx, func() {
+		for id := range in.queues {
+			_, later := in.due(id)
+			after = append(after, later...)
+		}
+		changed = in.wake.changed()
+	})
+	if err != nil {
+		return err
+	}
+	return sleep(ctx, changed, after)
+}
+
+// Delete empties a run's queue.
+func (in *Inbox) Delete(ctx context.Context, req port.HeadRequest) error {
+	return in.change(ctx, func() { delete(in.queues, req.RunID) })
+}
+
+// Close empties a run's queue and refuses every later push into it.
+func (in *Inbox) Close(ctx context.Context, req port.HeadRequest) error {
+	return in.change(ctx, func() {
+		in.closed[req.RunID] = true
+		delete(in.queues, req.RunID)
+		in.wake.all()
+	})
 }

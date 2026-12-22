@@ -1,6 +1,10 @@
 package event
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+)
 
 // Input is the data of an input event: every input carries its id.
 type Input interface {
@@ -87,3 +91,45 @@ func (d InputRefusedData) ID() string    { return d.InputID }
 
 // TimerInputID is the input id a timer fires with (§3.2).
 func TimerInputID(timerID string) string { return "_timer-" + timerID }
+
+// NodeIDs begins every id a node mints.
+const NodeIDs = "_"
+
+// FromRun is the run of its tree a message came from, or "".
+func (d InputMessageData) FromRun() string {
+	var m struct {
+		FromRunID string `json:"fromRunId"`
+	}
+	_ = json.Unmarshal(d.Message, &m)
+	return m.FromRunID
+}
+
+// Misfit is an input queued with data its kind does not take, as an inbox
+// may hold it for a writer that did not check. An executor pulls it all the
+// same, to record it refused; Why is what is wrong with it.
+type Misfit struct {
+	kind, inputID string
+	Raw           json.RawMessage
+	Why           error
+}
+
+func (d Misfit) Kind() string                 { return d.kind }
+func (d Misfit) ID() string                   { return d.inputID }
+func (d Misfit) MarshalJSON() ([]byte, error) { return d.Raw, nil }
+
+// DecodeInput decodes the data of an input as its kind, or as a Misfit
+// when it is not that. It fails for data with no id to refuse it by.
+func DecodeInput(kind string, data []byte) (Input, error) {
+	if Classify(kind).Class != ClassInput {
+		return nil, fmt.Errorf("%s is not an input kind", kind)
+	}
+	d, err := DecodeData(kind, data)
+	if in, ok := d.(Input); err == nil && ok {
+		return in, nil
+	}
+	var named struct{ InputID string }
+	if json.Unmarshal(data, &named) != nil || named.InputID == "" {
+		return nil, err
+	}
+	return Misfit{kind, named.InputID, slices.Clone(data), err}, nil
+}

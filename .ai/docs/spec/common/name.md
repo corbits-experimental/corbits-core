@@ -1,6 +1,6 @@
 # Every role: name
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -10,12 +10,10 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 - [name.same](#namesame)
 - [name.excludes](#nameexcludes)
 - [name.tree](#nametree)
-- [name.exported](#nameexported)
 - [name.pattern](#namepattern)
 - [name.holds-name](#nameholds-name)
 - [name.word](#nameword)
 - [name.refusal](#namerefusal)
-- [name.vectors](#namevectors)
 
 ## Procedures
 
@@ -93,13 +91,6 @@ Example `names/valid.jsonl#a-name-of-segments-which-groups-into-a-tree`:
 }
 ```
 
-## name.exported
-
-<a id="name.exported"></a>
-**name.exported** · MUST · types
-
-Type: [`Name`](../../EXPORTS.md), [`isName`](../../EXPORTS.md)
-
 ## name.pattern
 
 <a id="name.pattern.every"></a>
@@ -154,11 +145,6 @@ Example `names/refused.jsonl#an-in-segment-wildcard`:
 }
 ```
 
-<a id="name.pattern.tests"></a>
-**name.pattern.tests** · MUST · types
-
-Type: [`isPattern`](../../EXPORTS.md), [`matchName`](../../EXPORTS.md)
-
 <a id="name.pattern.refused-covers-nothing"></a>
 **name.pattern.refused-covers-nothing** · MUST · rows — A pattern or a name that is refused covers and is covered by nothing.
 
@@ -172,7 +158,16 @@ Example `names/matches.jsonl#a-refused-name-is-covered-by-nothing-not-even`:
 ```
 
 <a id="name.pattern.granted-only"></a>
-**name.pattern.granted-only** · MUST · unchecked — Patterns appear only where something is granted (an access rule).
+**name.pattern.granted-only** · MUST · rows — Patterns appear only where something is granted (an access rule).
+
+Example `names/refused.jsonl#a-name-is-no-pattern`:
+
+```json
+{
+  "given": { "grammar": "name", "value": "*" },
+  "answer": { "refused": { "code": "wildcard" } }
+}
+```
 
 ## name.holds-name
 
@@ -266,11 +261,6 @@ Example `names/matches.jsonl#a-pattern-without-covers-no-pooled-word`:
 }
 ```
 
-<a id="name.word.pattern-refusal"></a>
-**name.word.pattern-refusal** · MUST · types
-
-Type: [`wordPatternRefusal`](../../EXPORTS.md), [`matchWord`](../../EXPORTS.md)
-
 <a id="name.word.malformed-uncovered"></a>
 **name.word.malformed-uncovered** · MUST · rows — A request whose word is malformed is covered by no pattern.
 
@@ -284,11 +274,6 @@ Example `names/matches.jsonl#a-malformed-word-is-covered-by-no-pattern-not-even`
 ```
 
 ## name.refusal
-
-<a id="name.refusal.shape"></a>
-**name.refusal.shape** · MUST · types
-
-Type: [`NameRefusal`](../../EXPORTS.md), [`NameReason`](../../EXPORTS.md), [`nameRefusal`](../../EXPORTS.md), [`patternRefusal`](../../EXPORTS.md), [`wordPatternRefusal`](../../EXPORTS.md), [`parseWord`](../../EXPORTS.md)
 
 <a id="name.refusal.name"></a>
 **name.refusal.name** · MUST · rows — The first case that applies answers.
@@ -327,9 +312,6 @@ Example `names/refused.jsonl#an-empty-segment-before-length`:
 ```
 
 Why: length is measured on a string already wholly in `[a-z0-9-/]`, where characters, bytes and UTF-16 units agree.
-
-<a id="name.refusal.schema-verdict"></a>
-**name.refusal.schema-verdict** · MUST · ts — The `Name` schema gives a verdict, only `nameRefusal` a reason.
 
 <a id="name.refusal.pattern"></a>
 **name.refusal.pattern** · MUST · rows — The first case that applies answers.
@@ -380,12 +362,18 @@ Example `names/refused.jsonl#an-empty-name`:
 ```
 
 <a id="name.refusal.message-own"></a>
-**name.refusal.message-own** · MUST · unchecked — `message` is each implementation's own sentence, which no vector carries.
+**name.refusal.message-own** · MUST · unobservable — `message` is each implementation's own sentence, which no vector carries.
 
 <a id="name.refusal.message-no-secret"></a>
-**name.refusal.message-no-secret** · MUST · unchecked — A refusal's message never repeats a credential or a URL's user information.
+**name.refusal.message-no-secret** · MUST · rows — A refusal's message never repeats a credential or a URL's user information.
 
-## name.vectors
+Example `names/messages.jsonl#a-url-with-a-password`:
 
-<a id="name.vectors.pairs"></a>
-**name.vectors.pairs** · MUST · ts — The vectors in `names/` pin every rule, a row for each pair of reasons that can apply at once.
+```json
+{
+  "given": { "grammar": "name", "value": "https://user:hunter2@host/x" },
+  "answer": {
+    "$all": [{ "$text": [""] }, { "$not": { "$text": ["hunter2"] } }]
+  }
+}
+```

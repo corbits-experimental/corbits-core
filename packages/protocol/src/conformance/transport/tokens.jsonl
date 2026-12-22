@@ -1,0 +1,10 @@
+{"id":"letters-digits-and-marks","name":"a token of letters digits and marks is taken","rules":["wire.token.charset"],"given":"AZaz09-._~+/","answer":true}
+{"id":"padded","name":"a token of padded is taken","rules":["wire.token.charset"],"given":"dG9rZW4==","answer":true}
+{"id":"one-character","name":"a token of one character is taken","rules":["wire.token.charset"],"given":"a","answer":true}
+{"id":"empty","name":"a token of empty is refused","rules":["wire.token.charset"],"given":"","answer":false}
+{"id":"a-space","name":"a token of a space is refused","rules":["wire.token.charset"],"given":"two words","answer":false}
+{"id":"a-colon","name":"a token of a colon is refused","rules":["wire.token.charset"],"given":"user:pass","answer":false}
+{"id":"a-letter-outside-ascii","name":"a token of a letter outside ascii is refused","rules":["wire.token.charset"],"given":"tokén","answer":false}
+{"id":"padding-alone","name":"a token of padding alone is refused","rules":["wire.token.charset"],"given":"==","answer":false}
+{"id":"a-mark-after-the-padding","name":"a token of a mark after the padding is refused","rules":["wire.token.charset"],"given":"abc=d","answer":false}
+{"id":"a-line-break","name":"a token of a line break is refused","rules":["wire.token.charset"],"given":"abc\n","answer":false}

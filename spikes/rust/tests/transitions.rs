@@ -54,11 +54,7 @@ fn refuses_each_refused_row_by_its_rule() {
         let lines = support::transition_events(&row.given);
         let (_, refusal) = judge(&row.name, &lines);
         let refusal = refusal.unwrap_or_else(|| panic!("{}: accepted", row.name));
-        assert_eq!(
-            Some(refusal.rule.id()),
-            row.rule.as_deref(),
-            "{}: {refusal}",
-            row.name
-        );
+        let rule = format!("transition.{}", refusal.rule.id());
+        assert!(row.rules.contains(&rule), "{}: {refusal}", row.name);
     }
 }

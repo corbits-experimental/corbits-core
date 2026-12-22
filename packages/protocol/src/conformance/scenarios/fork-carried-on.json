@@ -1,0 +1,131 @@
+{
+  "id": "fork-carried-on",
+  "rule": "a log cut while a call was in flight, every event under the new run's own lease, is recovered by the executor that next holds it: the idempotent call is made again and the run goes on",
+  "rules": ["fork.recovered"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "cause": 1,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h1"
+      }
+    },
+    {
+      "seq": 3,
+      "kind": "intent.tools.list",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "intentId": "i1",
+        "input": {}
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": {
+            "data": {
+              "intentId": "i1"
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "calls": {
+    "i1": {
+      "answer": {
+        "ok": true,
+        "output": {
+          "tools": []
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 5
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 4,
+        "kind": "outcome.tools.list",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 3,
+        "data": {
+          "intentId": "i1",
+          "result": {
+            "ok": true,
+            "output": {
+              "tools": []
+            }
+          }
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 4,
+        "data": {}
+      }
+    ],
+    "calls": [
+      {
+        "port": "tools",
+        "op": "list",
+        "intentId": "i1",
+        "aborted": false
+      }
+    ]
+  }
+}

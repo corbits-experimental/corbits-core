@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Interchange protocol 0.47.0",
+  "title": "Interchange protocol 0.48.0",
   "$defs": {
     "Abandoned": {
       "type": "object",
@@ -1212,6 +1212,16 @@
         "intentId": { "$ref": "#/$defs/Id" }
       },
       "required": ["input", "intentId"],
+      "additionalProperties": false
+    },
+    "Data.message.sent": {
+      "type": "object",
+      "properties": {
+        "message": { "$ref": "#/$defs/InboundMessage" },
+        "messageId": { "type": "string", "minLength": 1 },
+        "to": { "$ref": "#/$defs/Id" }
+      },
+      "required": ["message", "messageId", "to"],
       "additionalProperties": false
     },
     "Data.outcome.access.decide": {
@@ -3255,6 +3265,59 @@
               "additionalProperties": false
             },
             "at": { "$ref": "#/$defs/IsoTime" },
+            "data": { "$ref": "#/$defs/Data.message.sent" },
+            "id": { "$ref": "#/$defs/Id" },
+            "kind": { "const": "message.sent" },
+            "runId": { "$ref": "#/$defs/Id" },
+            "seq": {
+              "type": "integer",
+              "maximum": 9007199254740991,
+              "minimum": 1
+            },
+            "v": { "type": "integer", "const": 1 },
+            "blobs": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/BlobEntry" }
+            },
+            "causationId": { "$ref": "#/$defs/Id" },
+            "prev": { "type": "string", "minLength": 1 },
+            "proof": { "$ref": "#/$defs/Proof" }
+          },
+          "required": [
+            "actor",
+            "at",
+            "data",
+            "id",
+            "kind",
+            "runId",
+            "seq",
+            "v"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "actor": {
+              "type": "object",
+              "properties": {
+                "executorId": {
+                  "type": "string",
+                  "description": "a name: lowercase letters, digits and -, in segments joined by /, at most 100 characters",
+                  "pattern": "^[a-z0-9-]+(?:[/][a-z0-9-]+)*$",
+                  "maxLength": 100
+                },
+                "lease": {
+                  "type": "integer",
+                  "maximum": 9007199254740991,
+                  "minimum": 1
+                }
+              },
+              "required": ["executorId", "lease"],
+              "additionalProperties": false
+            },
+            "at": { "$ref": "#/$defs/IsoTime" },
             "causationId": { "$ref": "#/$defs/Id" },
             "data": { "$ref": "#/$defs/Data.outcome.access.decide" },
             "id": { "$ref": "#/$defs/Id" },
@@ -5049,6 +5112,7 @@
         "correlationId": { "type": "string" },
         "date": { "type": "string" },
         "from": { "type": "string" },
+        "fromRunId": { "$ref": "#/$defs/Id" },
         "inReplyTo": {
           "type": "string",
           "pattern": "^[^<>\\t\\n\\v\\f\\r    -     　﻿]+$"
@@ -6188,6 +6252,45 @@
               "minItems": 1,
               "items": { "$ref": "#/$defs/BlobEntry" }
             },
+            "prev": { "type": "string", "minLength": 1 },
+            "proof": { "$ref": "#/$defs/Proof" }
+          },
+          "required": ["actor", "at", "data", "id", "kind", "runId", "v"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "actor": {
+              "type": "object",
+              "properties": {
+                "executorId": {
+                  "type": "string",
+                  "description": "a name: lowercase letters, digits and -, in segments joined by /, at most 100 characters",
+                  "pattern": "^[a-z0-9-]+(?:[/][a-z0-9-]+)*$",
+                  "maxLength": 100
+                },
+                "lease": {
+                  "type": "integer",
+                  "maximum": 9007199254740991,
+                  "minimum": 1
+                }
+              },
+              "required": ["executorId", "lease"],
+              "additionalProperties": false
+            },
+            "at": { "$ref": "#/$defs/IsoTime" },
+            "data": { "$ref": "#/$defs/Data.message.sent" },
+            "id": { "$ref": "#/$defs/Id" },
+            "kind": { "const": "message.sent" },
+            "runId": { "$ref": "#/$defs/Id" },
+            "v": { "type": "integer", "const": 1 },
+            "blobs": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/BlobEntry" }
+            },
+            "causationId": { "$ref": "#/$defs/Id" },
             "prev": { "type": "string", "minLength": 1 },
             "proof": { "$ref": "#/$defs/Proof" }
           },

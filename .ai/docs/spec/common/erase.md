@@ -1,6 +1,6 @@
 # Every role: erase
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -12,9 +12,21 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 ## erase.value-ref
 
 <a id="erase.value-ref"></a>
-**erase.value-ref** · MUST · types
+**erase.value-ref** · MUST · rows
 
 Type: [`ValueRef`](../../EXPORTS.md), [`ValuePosition`](../../EXPORTS.md)
+
+Example `parse/wire-shapes.jsonl#value-ref-whole`:
+
+```json
+{
+  "given": {
+    "shape": "ValueRef",
+    "value": { "seq": 1, "path": "/output/ref" }
+  },
+  "answer": "accepted"
+}
+```
 
 ## erase.record
 
@@ -60,4 +72,4 @@ Why: Bytes are one blob wherever they are listed, so the record covering them co
 ## erase.no-event-delete
 
 <a id="erase.no-event-delete"></a>
-**erase.no-event-delete** · MUST · unchecked — There is no way to delete one event.
+**erase.no-event-delete** · MUST · unobservable — There is no way to delete one event.

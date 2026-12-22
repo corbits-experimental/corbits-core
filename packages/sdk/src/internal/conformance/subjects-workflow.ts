@@ -7,6 +7,7 @@ import {
   type IntentEvent,
   type ToolDefinition,
 } from "@corbits-experimental/core-protocol";
+import { MODULES } from "@corbits-experimental/core-protocol/conformance";
 import type { NamedChild } from "../workflow/address.ts";
 import { loadWorkflow } from "../workflow/load.ts";
 import { refusedOf, type Subject } from "./subjects-common.ts";
@@ -21,6 +22,7 @@ interface RegistryGiven {
   readonly functions?: Readonly<Record<string, FunctionStub>>;
   readonly directors?: readonly NamedChild[];
   readonly tools?: readonly ToolDefinition[];
+  readonly modules?: readonly "payments"[];
 }
 
 interface Stored {
@@ -32,6 +34,7 @@ type Refused = { readonly refused: { readonly code: string } };
 
 function loaded(given: Stored): Director | Refused {
   const { functions = {}, directors, tools } = given.registry ?? {};
+  const modules = given.registry?.modules?.map((name) => MODULES[name]);
   const table = Object.fromEntries(
     Object.entries(functions).map(([name, written]) => [
       name,
@@ -43,6 +46,7 @@ function loaded(given: Stored): Director | Refused {
       functions: table,
       ...(directors ? { directors } : {}),
       ...(tools ? { tools } : {}),
+      ...(modules ? { modules } : {}),
     }),
   );
   return "value" in director ? director.value : director;

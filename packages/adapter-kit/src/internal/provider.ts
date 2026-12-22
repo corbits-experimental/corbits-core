@@ -10,6 +10,7 @@ import {
 import { Fault, framed, retryAfterMs } from "./fault.ts";
 import type { Fetch } from "./http.ts";
 import { mediaData, type MediaData } from "./media.ts";
+import { servedBy } from "./served.ts";
 import { sseData } from "./sse.ts";
 
 type Input = PortInput<"inference", "complete">;
@@ -177,6 +178,14 @@ export const malformed = (provider: string, message: string): Fault =>
     }),
   );
 
+// The output naming the model its reply says answered, when another did.
+function withServed(asked: Required<Input["source"]>, output: Output): Output {
+  const { turn } = output;
+  const answered = "model" in turn ? turn.model : undefined;
+  const served = servedBy(asked, answered);
+  return served === undefined ? output : { ...output, served };
+}
+
 // `inference.complete` for a provider that streams Server-Sent Events over
 // one POST: the model default, the network and truncated-stream Failures,
 // and the framing every such adapter shares. Anything unclassified is a body
@@ -225,7 +234,7 @@ export function providerCall(
     if (output === undefined) {
       throw new Fault(providerError("stream ended before the response did"));
     }
-    return output;
+    return withServed({ sourceId: input.source.sourceId, model }, output);
   };
 
   return (input, context, signal) =>

@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "inputs-cancel.schema.json",
   "title": "inputs/cancel.jsonl: the operator's input.cancel for a reason, cancelInput",
+  "description": "A run is `{ log?, length?, events }`: the first `length` events of the golden log `golden/<log>.jsonl`, then `events`; `inputId` is the id the input is to carry and `principal` the operator. The answer is `{ input }` or the refusal's code.",
   "type": "object",
   "properties": {
     "given": {

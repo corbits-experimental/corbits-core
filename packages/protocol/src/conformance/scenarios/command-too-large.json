@@ -1,0 +1,102 @@
+{
+  "id": "command-too-large",
+  "rule": "a command whose event would be too large fails the run too-large before anything of its list is appended",
+  "rules": ["value.too-large.command", "failure.codes"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "checkpoint",
+              "data": {
+                "message": "m"
+              }
+            }
+          },
+          {
+            "type": "append",
+            "event": {
+              "kind": "checkpoint",
+              "data": {
+                "message": {
+                  "$repeat": ["x", 262144]
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 3
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "run.failed",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "error": {
+            "code": "too-large",
+            "message": {
+              "$text": ["262144"]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

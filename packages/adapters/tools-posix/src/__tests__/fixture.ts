@@ -9,14 +9,18 @@ import {
 import { context, live } from "@corbits-experimental/core-protocol/conformance";
 import { createToolsPosix, type ToolsPosixOptions } from "../index.ts";
 
-const scratch = mkdtempSync(join(tmpdir(), "intx-tools-posix-"));
+// Each directory has a parent of its own, so a test file that removes what it
+// made (`afterAll(removeScratch)`) takes nothing from the file run after it.
+const scratches: string[] = [];
 export const removeScratch = (): void => {
-  rmSync(scratch, { recursive: true, force: true });
+  for (const scratch of scratches.splice(0)) {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 };
-let dirs = 0;
 export const freshDir = (): string => {
-  dirs += 1;
-  const dir = join(scratch, `w${String(dirs)}`);
+  const scratch = mkdtempSync(join(tmpdir(), "intx-tools-posix-"));
+  scratches.push(scratch);
+  const dir = join(scratch, "w");
   mkdirSync(dir);
   return dir;
 };

@@ -1,0 +1,153 @@
+{
+  "id": "child-end-is-a-cause",
+  "rule": "a child's end is a cause its parent's director decides on, read from the cause and from the children view",
+  "rules": ["child.end.cause"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h1"
+      }
+    },
+    {
+      "seq": 3,
+      "kind": "child.spawned",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "childRunId": "run-1-kid",
+        "directorRef": "k",
+        "input": {
+          "ref": "text:in"
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "kind": "input.childEnded",
+            "data": {
+              "childRunId": "run-1-kid",
+              "end": {
+                "status": "completed",
+                "output": {
+                  "ref": "text:out"
+                }
+              }
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "complete",
+            "output": {
+              "ref": "text:out"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 3
+      }
+    },
+    {
+      "push": {
+        "kind": "input.childEnded",
+        "data": {
+          "inputId": "_child-ee5a3396a9a0b0a5",
+          "childRunId": "run-1-kid",
+          "end": {
+            "status": "completed",
+            "output": {
+              "ref": "text:out"
+            }
+          }
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 5
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 4,
+        "kind": "input.childEnded",
+        "actor": {
+          "executorId": "a",
+          "lease": 4
+        },
+        "data": {
+          "inputId": "_child-ee5a3396a9a0b0a5",
+          "childRunId": "run-1-kid",
+          "end": {
+            "status": "completed",
+            "output": {
+              "ref": "text:out"
+            }
+          }
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "a",
+          "lease": 4
+        },
+        "cause": 4,
+        "data": {
+          "output": {
+            "ref": "text:out"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "id": "blob-held",
+  "rule": "a run whose spilled value the blob store holds is driven, its director given the value where it stood",
+  "rules": ["reading.absent.not-driven", "reader.blobs.fetch"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": ""
+        }
+      },
+      "blobs": [
+        {
+          "path": "/trigger/payload",
+          "blob": "sha256-3427dd552aba15bf33df74a76c826a468200e1318471df1548ab3b57ddd2aaf7",
+          "size": 7
+        }
+      ]
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "state": {
+          "status": {
+            "trigger": {
+              "type": "manual",
+              "payload": "hello"
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ]
+  },
+  "blobs": {
+    "sha256-3427dd552aba15bf33df74a76c826a468200e1318471df1548ab3b57ddd2aaf7": "000000000000000000000000000000002268656c6c6f22"
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 3
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {}
+      }
+    ]
+  }
+}

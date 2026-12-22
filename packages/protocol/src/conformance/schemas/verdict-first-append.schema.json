@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "verdict-first-append.schema.json",
   "title": "verdicts/first-append.jsonl: a start's first append, from the lease's answer and its events",
+  "description": "`lease` is what the lease store answered: `{ held: <lease> }`, `{ busy: true }` or `{ retired: true }`. `fresh` is whether the run has no log; `first` the events made, or why none were (`too-large`, `blob-not-held`), absent where none could be; `fork` whether they are a fork's. The answer is what the caller is told, the append with each event by its id, and how the lease is released.",
   "type": "object",
   "properties": {
     "given": {

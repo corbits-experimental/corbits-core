@@ -1,6 +1,6 @@
 # Every role: director
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -16,10 +16,18 @@ Why: so a director can see its own earlier decisions within one `decide` without
 
 ## director.registry
 
-<a id="director.registry.signature"></a>
-**director.registry.signature** · MUST · types
-
-Type: [`directorRegistry`](../../EXPORTS.md)
-
 <a id="director.registry.resolves"></a>
-**director.registry.resolves** · MUST · ts — `directorRegistry` resolves a run's ref and the hash it is under by `pickDirector` against `directors`, `previous` and, breadth first, every director they list, however deep (`reachable`), and `undefined` for any other.
+**director.registry.resolves** · MUST · rows — `directorRegistry` resolves a run's ref and the hash it is under by `pickDirector` against `directors`, `previous` and, breadth first, every director they list, however deep (`reachable`), and `undefined` for any other.
+
+Example `directors/registry.jsonl#held-by-ref`:
+
+```json
+{
+  "given": {
+    "directors": [{ "ref": "p", "hash": "p2" }],
+    "previous": [{ "ref": "p", "hash": "p1" }],
+    "asks": [{ "ref": "p" }]
+  },
+  "answer": ["p2"]
+}
+```

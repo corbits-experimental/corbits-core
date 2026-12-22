@@ -1,4 +1,5 @@
 import {
+  checkedToken,
   createClientTransportHttp,
   sizeOf,
   type BlobDescriptor,
@@ -22,7 +23,7 @@ export function byteRoutes(
   options: TransportOptions & { readonly token: string },
 ): ByteRoutes {
   const { base, fetch: send } = createClientTransportHttp(options);
-  const authorization = `Bearer ${options.token}`;
+  const authorization = `Bearer ${checkedToken(options.token)}`;
   return {
     put: (runId) => async (source, mediaType, signal) => {
       const size = sizeOf(source);

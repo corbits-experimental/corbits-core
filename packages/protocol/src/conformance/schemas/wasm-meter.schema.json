@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "wasm-meter.schema.json",
   "title": "wasm/fuel.jsonl: a library metered under function ABI 1 and called as the host calls it, handed its input's JSON text exactly (or, direct, its export called with no arguments), each call's answer or trap (`trap: <trap_message>`) and the fuel it spent; with shipped, also what the library as shipped answered and the fuel a second metered call spent",
+  "description": "`memory` is the memory the library imports. `shipped` calls the library unmetered too, and metered a second time: `again` is that fuel, which must be the same. The import `now` answers 1.",
   "type": "object",
   "properties": {
     "given": {

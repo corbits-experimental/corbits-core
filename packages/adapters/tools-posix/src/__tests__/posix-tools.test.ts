@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -12,7 +12,9 @@ import {
   posixTools,
   type ToolsPosixOptions,
 } from "../index.ts";
-import { freshDir, gitFree } from "./fixture.ts";
+import { freshDir, gitFree, removeScratch } from "./fixture.ts";
+
+afterAll(removeScratch);
 
 const toolCall = (name: string, args: Record<string, unknown>): ToolCall => ({
   id: "c1",

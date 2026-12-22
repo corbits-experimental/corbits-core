@@ -7,19 +7,15 @@ import (
 	"intx/state"
 )
 
-func input(s *state.Run, kind string, d event.Input, k event.KindOf) error {
+func input(s *state.Run, d event.Input) error {
 	id := d.ID()
 	if s.InputIDs[id] {
 		return refuse(InputIDUnused, "input %s is already in the log", id)
 	}
-	if err := partition(kind, id, k); err != nil {
+	if err := InputNames(d); err != nil {
 		return err
 	}
 	switch d := d.(type) {
-	case event.InputSignalData:
-		if awaitsInput(d.SignalName) {
-			return refuse(SignalNameFree, "input.signal named %s: that name is a module input's kind", d.SignalName)
-		}
 	case event.InputTimerData:
 		if want := event.TimerInputID(d.TimerID); id != want {
 			return refuse(TimerInputID, "input.timer must have input id %s", want)
@@ -29,6 +25,18 @@ func input(s *state.Run, kind string, d event.Input, k event.KindOf) error {
 		if !s.TimerHeld(d.TimerID) {
 			return refuse(TimerHeldUnfired, "input.timer: timer %s is not set or has fired", d.TimerID)
 		}
+	}
+	return nil
+}
+
+// InputNames refuses an input for how its id, or the signal it brings, is
+// spelled, whatever the state of its run.
+func InputNames(d event.Input) error {
+	if err := partition(d.Kind(), d.ID(), event.Classify(d.Kind())); err != nil {
+		return err
+	}
+	if signal, ok := d.(event.InputSignalData); ok && event.AwaitsInput(signal.SignalName) {
+		return refuse(SignalNameFree, "input.signal named %s: that name is a module input's kind", signal.SignalName)
 	}
 	return nil
 }
@@ -50,11 +58,4 @@ func partition(kind, id string, k event.KindOf) error {
 		return refuse(InputIDPartition, "%s has input id %s, which belongs to a timer", kind, id)
 	}
 	return nil
-}
-
-// awaitsInput says whether a signal name is spelled as a module input's
-// kind, which a step awaiting that input would take for the input itself.
-func awaitsInput(signalName string) bool {
-	k := event.Classify(signalName)
-	return k.Known && k.Module != "" && k.Class == event.ClassInput
 }

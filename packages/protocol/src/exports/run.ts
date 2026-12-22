@@ -71,6 +71,8 @@ export {
   type EndpointOptions,
   type EndpointReason,
   type EndpointRefusal,
+  checkedToken,
+  isBearerToken,
 } from "../internal/transport/endpoint.ts";
 export {
   decodeFrame,

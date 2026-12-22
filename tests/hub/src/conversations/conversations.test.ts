@@ -18,27 +18,30 @@ const HUB_FILES = new Set(
 );
 
 const targets = [
-  ["in process", typescriptHub(false)],
-  ["over a localhost socket", typescriptHub(true)],
+  ["in process", typescriptHub(false), false],
+  ["over a localhost socket", typescriptHub(true), true],
 ] as const;
 
 const played = await Promise.all(
-  targets.map(async ([how, target]) => ({
+  targets.map(async ([how, target, socket]) => ({
     how,
+    socket,
     lines: await runConversations(
-      hubTestee(target, "typescript-hub"),
+      hubTestee(target, "typescript-hub", socket),
       HUB_FILES,
     ),
   })),
 );
 
-for (const { how, lines } of played) {
+for (const { how, socket, lines } of played) {
   test(`there are hub conversations to play (${how})`, () => {
     expect(lines.length).toBeGreaterThan(0);
   });
   for (const line of lines) {
     test(`${line.row} (${how})`, () => {
-      expect(line).toMatchObject({ result: "pass" });
+      // A row that holds a connection has none to hold in process.
+      const skipped = !socket && line.reason === "requires socket";
+      expect(line).toMatchObject({ result: skipped ? "skipped" : "pass" });
     });
   }
 }

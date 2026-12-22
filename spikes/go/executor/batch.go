@@ -1,7 +1,7 @@
 package executor
 
 import (
-	"context"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"intx/event"
+	"intx/module"
+	"intx/payload"
 	"intx/state"
 	"intx/transition"
 )
@@ -17,60 +19,109 @@ import (
 // each is checked against the state before it and nothing is kept unless
 // the whole batch is appended.
 type batch struct {
-	r     *runner
-	cause string // the cause's event id: every decision's causationId
-	state *state.Run
-	// events, and the run's conversation as of each, which an intent's
-	// inference.complete is hydrated from.
-	events        []event.Event
-	conversations [][]state.Entry
+	r      *runner
+	state  *module.States
+	staged []staged
 	// err is an event the executor writes itself refused: a bug here or in
 	// the protocol, never the director's.
 	err error
 }
 
-func (r *runner) newBatch() *batch {
-	return &batch{r: r, state: r.st.Clone()}
+// staged is an event as the log is to store it, as the run's state folded
+// it, its spilled values in place, and the run's conversation after it,
+// which an intent's inference.complete is hydrated from.
+type staged struct {
+	stored, event event.Event
+	conversation  []state.Entry
 }
 
-// batchOf is a batch of events already checked.
-func (r *runner) batchOf(events ...event.Event) *batch {
-	b := r.newBatch()
-	for _, e := range events {
-		b.add(e)
-	}
-	return b
+// draft is an event before its envelope. An input is stored as it was
+// pulled, stored and blobs; anything else is stored as data.
+type draft struct {
+	data      event.Data
+	causation string
+	stored    event.Data
+	blobs     []event.BlobEntry
 }
 
-// decide decides cause, staged after the cause's event (none for started)
-// and appends the batch.
-func (r *runner) decide(ctx context.Context, cause Cause, causeEvent *event.Event) error {
-	b := r.newBatch()
-	causeID := r.st.Status.StartedID
-	if causeEvent != nil {
-		b.add(*causeEvent)
-		causeID = causeEvent.ID
+// rejected is an event the format or the transition rules refuse. Code is
+// empty for one the format does.
+type rejected struct{ code, rule, message string }
+
+// failure is the refusal under the code its writer gives a malformed event.
+func (r *rejected) failure(malformed string) event.Failure {
+	return event.Failure{Code: cmp.Or(r.code, malformed), Rule: r.rule, Message: r.message}
+}
+
+func (r *runner) newBatch() *batch { return &batch{r: r, state: r.st.Clone()} }
+
+// stage checks an event against the format, its size and the state before
+// it, and adds it as the format holds it.
+func (b *batch) stage(d draft) (event.Event, *rejected) {
+	e := b.r.newEvent(d.data, d.causation)
+	if d.stored == nil {
+		d.stored = d.data
 	}
-	b.decide(cause, causeID)
-	return r.commit(ctx, b)
+	stored := e
+	stored.Data, stored.Blobs = d.stored, d.blobs
+	stored.Blobs = listed(stored)
+	e.Seq, e.Blobs = b.state.Head+1, stored.Blobs
+	e, err := b.r.x.opts.Codec.Check(e)
+	if err != nil {
+		return e, &rejected{message: err.Error()}
+	}
+	if d.blobs == nil {
+		stored = e
+		stored.Seq = 0
+	}
+	var over *int
+	if b.r.x.opts.Ports.Blobs != nil {
+		over = new(int)
+	}
+	if large := payload.TooLarge(payload.Of(e), over, 0); large != "" {
+		return e, &rejected{code: "too-large", message: large}
+	}
+	var refusal *transition.Refusal
+	if errors.As(transition.Validate(b.state.Run, e), &refusal) {
+		return e, &rejected{"invalid-transition", refusal.Rule.ID, refusal.Message}
+	}
+	b.state.Apply(b.r.modules, e)
+	b.staged = append(b.staged, staged{stored, e, b.state.Conversation})
+	return e, nil
+}
+
+// must stages an event the executor writes itself, legal by construction.
+func (b *batch) must(d event.Data, causation string) event.Event {
+	e, why := b.stage(draft{data: d, causation: causation})
+	if why != nil && b.err == nil {
+		b.err = fmt.Errorf("the executor's own %s was refused: %s", d.Kind(), why.message)
+	}
+	return e
+}
+
+func (b *batch) truncate(n int) {
+	b.staged = b.staged[:n]
+	b.state = b.r.st.Clone()
+	for _, s := range b.staged {
+		b.state.Apply(b.r.modules, s.event)
+	}
 }
 
 // decide stages what the director decides on cause, after the
 // director.resolved its hash calls for (§3.1). Nothing is decided once the
 // run has ended. A cancel keeps only the decisions it appends and ends the
 // run (cancel wins); a batch that ends the run ends with the stops of its
-// live sidecars.
+// live sidecars. causeID is the cause's event, every decision's causationId.
 func (b *batch) decide(cause Cause, causeID string) {
 	if b.state.Ended() {
 		return
 	}
-	b.cause = causeID
-	b.resolve()
-	switch failure := b.decideOn(cause); {
+	b.resolve(causeID)
+	switch failure := b.decideOn(cause, causeID); {
+	case failure != nil && b.r.director == nil, failure != nil && !isCancel(cause):
+		b.must(event.RunFailedData{Error: *failure}, causeID)
 	case isCancel(cause):
-		b.must(event.RunCancelledData{})
-	case failure != nil:
-		b.must(event.RunFailedData{Error: *failure})
+		b.must(event.RunCancelledData{}, causeID)
 	}
 	if b.state.Ended() {
 		b.stopSidecars()
@@ -79,26 +130,31 @@ func (b *batch) decide(cause Cause, causeID string) {
 
 // decideOn stages the director's commands and returns the failure the run
 // ends with, if any; a list it cannot carry out is staged not at all.
-func (b *batch) decideOn(cause Cause) *event.Failure {
+func (b *batch) decideOn(cause Cause, causeID string) *event.Failure {
 	d := b.r.director
 	if d == nil {
 		ref := b.state.Status.DirectorRef
 		return &event.Failure{Code: "director-not-found", Message: fmt.Sprintf("no director resolves %s", ref)}
 	}
-	cmds, err := callDecide(d, b.state, cause)
+	cmds, err := safely(func() ([]Command, error) {
+		if m, ok := d.(ModuleReader); ok {
+			return m.DecideWith(b.state.Clone(), cause)
+		}
+		return d.Decide(b.state.Run.Clone(), cause)
+	})
 	if err != nil {
 		return &event.Failure{Code: "director-error", Message: fmt.Sprintf(
-			"director %s threw deciding on %s: %v", d.Ref(), causeName(cause), err)}
+			"director %s threw deciding %s: %v", d.Ref(), causeName(cause), err)}
 	}
 	if isCancel(cause) {
 		cmds = appendsOf(cmds)
 	}
-	return b.apply(cmds)
+	return b.apply(cmds, causeID)
 }
 
 // resolve stages director.resolved when the run is under another hash
 // than its director's, or, for a run nothing resolves, under none yet.
-func (b *batch) resolve() {
+func (b *batch) resolve(causeID string) {
 	s := b.state.Status
 	hash := ""
 	switch {
@@ -110,75 +166,86 @@ func (b *batch) resolve() {
 	if s.DirectorHash != nil && *s.DirectorHash == hash {
 		return
 	}
-	b.must(event.DirectorResolvedData{DirectorRef: s.DirectorRef, DirectorHash: hash})
+	b.must(event.DirectorResolvedData{DirectorRef: s.DirectorRef, DirectorHash: hash, Modules: module.Refs(b.r.modules)}, causeID)
 }
 
 // apply stages cmds, or none of them when one cannot be carried out.
-func (b *batch) apply(cmds []Command) *event.Failure {
-	if err := checkCommands(cmds); err != nil {
-		f := failureOf(err)
-		return &f
+func (b *batch) apply(cmds []Command, causeID string) *event.Failure {
+	if err := CheckCommands(cmds, b.r.modules); err != nil {
+		return new(failureOf(err))
 	}
-	mark := len(b.events)
+	mark := len(b.staged)
 	for _, c := range cmds {
-		if err := b.command(c); err != nil {
-			b.truncate(mark)
-			f := failureOf(err)
-			return &f
+		data, err := b.dataOf(c)
+		var f event.Failure
+		if err != nil {
+			f = failureOf(err)
+		} else {
+			cause := causeID
+			if event.Classify(data.Kind()).Class == event.ClassIntent {
+				cause = ""
+			}
+			_, why := b.stage(draft{data: data, causation: cause})
+			if why == nil {
+				continue
+			}
+			if issue, ok := c.(Issue); ok && why.code == "" {
+				// Named as the director wrote it, not by its path in the intent.
+				why.message = fmt.Sprintf("issue of %s.%s: %s", issue.Port, issue.Op, strings.ReplaceAll(why.message, "data.input.", "input."))
+			}
+			f = why.failure("invalid-commands")
 		}
+		b.truncate(mark)
+		return &f
 	}
 	return nil
 }
 
-func (b *batch) command(c Command) error {
+// dataOf is the event a command asks for.
+func (b *batch) dataOf(c Command) (event.Data, error) {
 	switch c := c.(type) {
 	case Append:
-		return b.append(c.Decision)
-	case Complete:
-		return b.stage(event.RunCompletedData{Output: c.Output}, b.cause)
-	case Fail:
-		return b.stage(event.RunFailedData{Error: c.Error}, b.cause)
-	case Issue:
-		return b.issue(c)
-	}
-	return invalidCommands("unknown command %T", c)
-}
-
-func (b *batch) append(d event.Data) error {
-	if draft, ok := d.(Draft); ok {
-		decoded, err := draft.decision()
-		if err != nil {
-			return invalidCommands("append of %s: %v", draft.Kind(), err)
+		d, ok := c.Decision.(Draft)
+		if !ok {
+			return c.Decision, nil
 		}
-		d = decoded
+		decoded, err := d.decision()
+		if err != nil {
+			return nil, invalidCommands("append of %s: %v", d.Kind(), err)
+		}
+		return decoded, nil
+	case Complete:
+		return event.RunCompletedData{Output: c.Output}, nil
+	case Fail:
+		return event.RunFailedData{Error: c.Error}, nil
+	case Issue:
+		input, err := json.Marshal(c.Input)
+		if err != nil {
+			return nil, invalidCommands("issue of %s.%s: %v", c.Port, c.Op, err)
+		}
+		return event.NewIntent(c.Port, c.Op, b.intentID(c.IntentID), input), nil
+	case Module:
+		data := map[string]any{"data": c.Data}
+		if event.Classify(c.Kind).Class == event.ClassIntent {
+			data = map[string]any{"intentId": b.intentID(c.IntentID), "input": c.Data}
+			if c.Key != "" {
+				data["key"] = c.Key
+			}
+		}
+		raw, err := json.Marshal(data)
+		if err != nil {
+			return nil, invalidCommands("%s: %v", c.Kind, err)
+		}
+		return event.DecodeData(c.Kind, raw)
 	}
-	return b.stage(d, b.cause)
+	return nil, invalidCommands("unknown command %T", c)
 }
 
-func (b *batch) issue(c Issue) error {
-	input, err := json.Marshal(c.Input)
-	if err != nil {
-		return invalidCommands("issue of %s.%s: %v", c.Port, c.Op, err)
+func (b *batch) intentID(given string) string {
+	if given == "" {
+		return b.r.x.opts.IDs()
 	}
-	id := c.IntentID
-	if id == "" {
-		id = b.r.x.opts.IDs()
-	}
-	err = b.stage(event.NewIntent(c.Port, c.Op, id, input), "")
-	var f event.Failure
-	if errors.As(err, &f) && f.Code == "invalid-commands" {
-		// Named as the director wrote it, not by its path in the intent.
-		f.Message = fmt.Sprintf("issue of %s.%s: %s", c.Port, c.Op, strings.ReplaceAll(f.Message, "data.input.", "input."))
-		return f
-	}
-	return err
-}
-
-// must stages an event the executor writes itself, legal by construction.
-func (b *batch) must(d event.Data) {
-	if err := b.stage(d, b.cause); err != nil && b.err == nil {
-		b.err = fmt.Errorf("the executor's own %s was refused: %w", d.Kind(), err)
-	}
+	return given
 }
 
 // stopSidecars ends a batch that ended the run with a stop of each live
@@ -186,51 +253,8 @@ func (b *batch) must(d event.Data) {
 func (b *batch) stopSidecars() {
 	for _, id := range b.state.LiveSidecars() {
 		input, _ := json.Marshal(map[string]string{"sidecarId": id})
-		if err := b.stage(event.NewIntent("isolation", "stop", "stop-"+fnv1a64(id), input), ""); err != nil && b.err == nil {
-			b.err = fmt.Errorf("the executor's own stop of sidecar %s was refused: %w", id, err)
-		}
+		b.must(event.NewIntent("isolation", "stop", "stop-"+fnv1a64(id), input), "")
 	}
-}
-
-// stage checks an event against the format and the state before it, and
-// adds it as the format holds it; a refusal is the event.Failure the run fails with.
-func (b *batch) stage(d event.Data, causation string) error {
-	e := b.r.newEvent(d, causation)
-	e.Seq = b.state.Head + 1
-	e, err := b.r.x.opts.Codec.Check(e)
-	if err != nil {
-		return invalidCommands("%v", err)
-	}
-	var refusal *transition.Refusal
-	if errors.As(transition.Validate(b.state, e), &refusal) {
-		return event.Failure{Code: "invalid-transition", Rule: refusal.Rule.ID, Message: refusal.Message}
-	}
-	b.add(e)
-	return nil
-}
-
-// add stages an event already checked.
-func (b *batch) add(e event.Event) {
-	e.Seq = b.state.Head + 1
-	b.state.Apply(e)
-	b.events = append(b.events, e)
-	b.conversations = append(b.conversations, b.state.Conversation)
-}
-
-func (b *batch) truncate(n int) {
-	b.events, b.conversations = b.events[:n], b.conversations[:n]
-	b.state = state.Fold(b.r.st, b.events)
-}
-
-// callDecide runs the director, turning a panic into an error: a director
-// that throws fails its run, never the executor.
-func callDecide(d Director, s *state.Run, c Cause) (cmds []Command, err error) {
-	defer func() {
-		if p := recover(); p != nil {
-			err = fmt.Errorf("panic: %v", p)
-		}
-	}()
-	return d.Decide(s.Clone(), c)
 }
 
 func isCancel(c Cause) bool {

@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "blobs-ranges.schema.json",
   "title": "blobs/ranges.jsonl: the range served of a content of size, servedRange",
+  "description": "`size` is the content's length in bytes, `range` what a reader asked for. The answer is the part of the content served, never past its end.",
   "type": "object",
   "properties": {
     "given": {

@@ -42,7 +42,8 @@ function fits(
   return undefined;
 }
 
-// What only a node pushes, through its inbox: a timer's firing, a child's end and a parent's cancel, and any id
+// What only a node pushes, through its inbox: a timer's firing, a child's end, a parent's cancel
+// and a message another run sent, and any id
 // in the nodes' partition. A caller's would fire a timer early, end a child
 // for its parent, or take the id the node's own input needs.
 function nodeOwned(input: NewInput): string | undefined {
@@ -50,6 +51,12 @@ function nodeOwned(input: NewInput): string | undefined {
   if (input.kind === "input.childEnded") return "a child's end";
   if (input.kind === "input.cancel" && input.data.origin === "parent") {
     return "a parent's cancel";
+  }
+  if (
+    input.kind === "input.message" &&
+    input.data.message.fromRunId !== undefined
+  ) {
+    return "a message with a fromRunId";
   }
   const { inputId } = input.data;
   return inputId.startsWith(NODE_IDS) ? `input id ${inputId}` : undefined;

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "blobs-listed.schema.json",
+  "title": "blobs/listed.jsonl: an event with each descriptor it holds listed in its `blobs`",
+  "description": "The answer is the whole event: its `blobs` lists each descriptor its data holds that was not listed yet, by JSON pointer from `data`.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event"],
+      "properties": {
+        "event": {
+          "type": "object"
+        }
+      }
+    },
+    "answer": {
+      "type": "object"
+    }
+  }
+}

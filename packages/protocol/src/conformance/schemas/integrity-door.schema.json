@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "integrity-door.schema.json",
+  "title": "integrity/door.jsonl: what the node's door in front of its log store asks of the store, and answers, under the conformance scheme fnv1a64",
+  "description": "requests: the appends the door is asked for, one after another; store: what the store answers each call the door makes, in turn, a read's events or an append's result, or rejects, as it does a malformed append. asked: the calls the door made of the store, in order, a read by its run and first seq, an append whole; answers: what the door answered each request.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requests", "store"],
+      "properties": {
+        "requests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["runId", "lease", "events"],
+            "properties": {
+              "runId": {
+                "type": "string"
+              },
+              "expectedSeq": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lease": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "events": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "store": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["read"],
+                "properties": {
+                  "read": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["append"],
+                "properties": {
+                  "append": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["ok", "head"],
+                        "properties": {
+                          "ok": {
+                            "const": true
+                          },
+                          "head": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "owed": {
+                            "const": true
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["ok", "error"],
+                        "properties": {
+                          "ok": {
+                            "const": false
+                          },
+                          "error": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["rejects"],
+                "properties": {
+                  "rejects": {
+                    "const": true
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asked", "answers"],
+      "properties": {
+        "asked": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["read"],
+                "properties": {
+                  "read": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["runId", "fromSeq"],
+                    "properties": {
+                      "runId": {
+                        "type": "string"
+                      },
+                      "fromSeq": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["append"],
+                "properties": {
+                  "append": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["runId", "lease", "events"],
+                    "properties": {
+                      "runId": {
+                        "type": "string"
+                      },
+                      "expectedSeq": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "lease": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "events": {
+                        "type": "array",
+                        "items": {
+                          "type": "object"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["ok", "head"],
+                "properties": {
+                  "ok": {
+                    "const": true
+                  },
+                  "head": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "owed": {
+                    "const": true
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["ok", "error"],
+                "properties": {
+                  "ok": {
+                    "const": false
+                  },
+                  "error": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["rejected"],
+                "properties": {
+                  "rejected": true
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

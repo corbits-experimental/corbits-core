@@ -1,0 +1,129 @@
+{
+  "id": "batch-under-a-changed-director",
+  "rule": "the first batch decided under a changed director begins, after its cause, with director.resolved",
+  "rules": [
+    "log.append.cause-batch.director-resolved",
+    "director-version.in-flight.moves",
+    "run.director-hash.resolved"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        },
+        "directorHash": "h0"
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h0"
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "s1"
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ]
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "s1",
+          "signalName": "n",
+          "signalId": "s1",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 5
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 3,
+        "kind": "input.signal",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "s1",
+          "signalName": "n",
+          "signalId": "s1",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 3,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 3,
+        "data": {}
+      }
+    ],
+    "order": {
+      "$contains": "log 3-5"
+    }
+  }
+}

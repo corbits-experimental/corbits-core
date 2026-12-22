@@ -19,6 +19,7 @@ import {
   type TransitionResult,
   type Verdict,
 } from "./transition-result.ts";
+import { checkMessages } from "./transition-messages.ts";
 import { checkUnserved, endsUnserved } from "./transition-unserved.ts";
 
 // The legal-transition rules. The executor runs this before every append;
@@ -186,7 +187,12 @@ export function signalNameProblem(input: {
 
 function checkInput(state: RunState, event: Event): Verdict {
   // A refusal records an input the run did not take; it spends no id.
-  if (event.kind === "input.refused" || !("inputId" in event.data)) return OK;
+  if (
+    event.kind === "input.refused" ||
+    !("inputId" in event.data) ||
+    event.data.inputId === undefined
+  )
+    return OK;
   const { inputId } = event.data;
   if (state.inputIds.has(inputId)) {
     return reject("input-id-unused", `input ${inputId} already appended`);
@@ -269,6 +275,7 @@ const CHECKS = [
   checkTimers,
   checkSignalsAndGates,
   checkChildrenAndTurns,
+  checkMessages,
 ];
 
 // The rule `event` breaks after `state`, by id (transition-rules.ts), or

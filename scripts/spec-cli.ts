@@ -97,6 +97,7 @@ export function show(corpus: Corpus, cite: string): Printed {
       : []),
     ...(rule.why ? [`why: ${plain(rule.why)}`] : []),
     ...(rule.unchecked ? [`unchecked: ${plain(rule.unchecked)}`] : []),
+    ...(rule.unobservable ? [`unobservable: ${plain(rule.unobservable)}`] : []),
     ...(rule.was ? [`was: ${rule.was.join(", ")}`] : []),
   ];
   const kinds = ["row", "scenario", "suite", "test", "guide"];

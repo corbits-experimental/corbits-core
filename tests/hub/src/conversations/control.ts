@@ -15,6 +15,8 @@
 //                                      (`inbox-pull`, ...): ok its answer;
 //                                      `bytes` (base64) its byte stream, as
 //                                      `blobs-put` takes them
+//   {"id","op":"store-calls"}          what the hub asked of its stores since
+//                                      this was last read
 //   {"id","op":"close"}                the hub stopped
 //
 // Usage: bun tests/hub/src/conversations/control.ts
@@ -66,6 +68,8 @@ export async function answer(
       if (stored === undefined) throw new Error(`no store call ${line.call}`);
       return stored.answer;
     }
+    case "store-calls":
+      return session.storeCalls();
     case "close":
       await session.close();
       return null;

@@ -15,7 +15,10 @@ import {
 import { cborCodec } from "../internal/codec/cbor.ts";
 import { CodecError, type Codec } from "../internal/codec/codec.ts";
 import { jsonCodec } from "../internal/codec/json.ts";
-import { endpointRefusal } from "../internal/transport/endpoint.ts";
+import {
+  endpointRefusal,
+  isBearerToken,
+} from "../internal/transport/endpoint.ts";
 import {
   decodeFrame,
   encodeFrame,
@@ -118,5 +121,6 @@ export const VALUE_SUBJECTS: Readonly<Record<string, Subject>> = {
     const reason = endpointRefusal(endpoint, options)?.reason;
     return reason === undefined ? "accepted" : refused(reason);
   },
+  "transport.token": isBearerToken,
   "transport.frame": frame,
 };

@@ -1,6 +1,6 @@
 # Every role: sidecar
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -19,14 +19,26 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 ## sidecar.spec
 
 <a id="sidecar.spec"></a>
-**sidecar.spec** · MUST · types
+**sidecar.spec** · MUST · rows
 
 Type: [`SidecarSpec`](../../EXPORTS.md)
+
+Example `parse/wire-shapes.jsonl#sidecar-spec-whole`:
+
+```json
+{
+  "given": {
+    "shape": "SidecarSpec",
+    "value": { "command": ["x"], "env": { "A": "b" }, "image": "i" }
+  },
+  "answer": "accepted"
+}
+```
 
 ## sidecar.wire
 
 <a id="sidecar.wire"></a>
-**sidecar.wire** · MUST · ts — The adapter and the sidecar talk over the sidecar's stdin and stdout, one JSON object per line (UTF-8, `\n`-terminated):
+**sidecar.wire** · MUST · rows — The adapter and the sidecar talk over the sidecar's stdin and stdout, one JSON object per line (UTF-8, `\n`-terminated):
 
 | direction          | message                                                                                            | meaning                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -41,12 +53,12 @@ Type: [`SidecarSpec`](../../EXPORTS.md)
 ## sidecar.key
 
 <a id="sidecar.key"></a>
-**sidecar.key** · MUST · unchecked — The sidecar generates its key pair at start, with a private key that never leaves it.
+**sidecar.key** · MUST · unobservable — The sidecar generates its key pair at start, with a private key that never leaves it.
 
 ## sidecar.hello-first
 
 <a id="sidecar.hello-first"></a>
-**sidecar.hello-first** · MUST · ts — The sidecar says `hello` before anything else.
+**sidecar.hello-first** · MUST · rows — The sidecar says `hello` before anything else.
 
 ## sidecar.deliver
 
@@ -54,7 +66,7 @@ Type: [`SidecarSpec`](../../EXPORTS.md)
 **sidecar.deliver.open** · MUST · rows — For each `deliver` the sidecar computes the `envelopeHash`, opens the envelope with `aad` = its own public key, keeps the plaintext in memory under `name`, replacing what that name held, and answers `delivered`.
 
 <a id="sidecar.deliver.not-env"></a>
-**sidecar.deliver.not-env** · MUST · ts — The sidecar never keeps the plaintext in its environment.
+**sidecar.deliver.not-env** · MUST · rows — The sidecar never keeps the plaintext in its environment.
 
 Why: children inherit its environment.
 
@@ -67,7 +79,7 @@ Why: children inherit its environment.
 ## sidecar.call
 
 <a id="sidecar.call.run"></a>
-**sidecar.call.run** · MUST · ts — For each `call` the sidecar runs the call's tool, telling it the call's `context`, and answers `result` with the same `id`, under the rules of `tools.run`.
+**sidecar.call.run** · MUST · rows — For each `call` the sidecar runs the call's tool, telling it the call's `context`, and answers `result` with the same `id`, under the rules of `tools.run`.
 
 <a id="sidecar.call.unknown-tool"></a>
 **sidecar.call.unknown-tool** · MUST · rows — A tool the sidecar does not run is a result with `isError: true` and `error.code = "not-found"`.
@@ -76,17 +88,17 @@ Why: children inherit its environment.
 **sidecar.call.concurrent** · MAY · unchecked — Calls may run at once.
 
 <a id="sidecar.call.id"></a>
-**sidecar.call.id** · MUST · ts — `id`, which the adapter chooses, tells the results of calls apart.
+**sidecar.call.id** · MUST · rows — `id`, which the adapter chooses, tells the results of calls apart.
 
 ## sidecar.stop
 
 <a id="sidecar.stop"></a>
-**sidecar.stop** · MUST · ts — On `stop`, or when its stdin closes, the sidecar discards what it holds and exits 0.
+**sidecar.stop** · MUST · rows — On `stop`, or when its stdin closes, the sidecar discards what it holds and exits 0.
 
 ## sidecar.ignores-unparsed
 
 <a id="sidecar.ignores-unparsed"></a>
-**sidecar.ignores-unparsed** · MUST · ts — The sidecar ignores lines it cannot parse.
+**sidecar.ignores-unparsed** · MUST · rows — The sidecar ignores lines it cannot parse.
 
 ## sidecar.material
 
@@ -94,14 +106,14 @@ Why: children inherit its environment.
 **sidecar.material.by-name** · MUST · rows — The sidecar runs the tools, and they read the material by the name it was delivered under.
 
 <a id="sidecar.material.only-tools"></a>
-**sidecar.material.only-tools** · MUST · unchecked — Nothing else is ever handed the material, through an environment, a file or another process.
+**sidecar.material.only-tools** · MUST · unobservable — Nothing else is ever handed the material, through an environment, a file or another process.
 
 ## sidecar.command
 
 <a id="sidecar.command"></a>
-**sidecar.command** · MUST · ts — A `command` in the spec is the sidecar itself: it speaks this protocol and runs the tools its author gave it.
+**sidecar.command** · MUST · rows — A `command` in the spec is the sidecar itself: it speaks this protocol and runs the tools its author gave it.
 
 ## sidecar.log
 
 <a id="sidecar.log.no-material"></a>
-**sidecar.log.no-material** · MUST · unchecked — The log holds the handle, the envelope's hash and the name, never the material ([log.append.no-secrets](log.md#log.append.no-secrets)).
+**sidecar.log.no-material** · MUST · rows — The log holds the handle, the envelope's hash and the name, never the material ([log.append.no-secrets](log.md#log.append.no-secrets)).

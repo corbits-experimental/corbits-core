@@ -1,6 +1,6 @@
 # Role: director
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 A director is the decision function a run executes: given the state and a cause, it answers commands and never touches a port.
 
@@ -24,26 +24,20 @@ A director is the decision function a run executes: given the state and a cause,
 ## blob
 
 <a id="blob.bytes.director-descriptors"></a>
-**blob.bytes.director-descriptors** · MUST · unchecked — A director sees only descriptors.
+**blob.bytes.director-descriptors** · MUST · unobservable — A director sees only descriptors.
 
 ## child
 
 <a id="child.end.cause"></a>
-**child.end.cause** · MUST · unchecked — Like any input, `input.childEnded` is a cause the parent's director decides on: a parent waiting on a child waits on nothing else, and reads the end from its cause or from the view.
+**child.end.cause** · MUST · rows — Like any input, `input.childEnded` is a cause the parent's director decides on: a parent waiting on a child waits on nothing else, and reads the end from its cause or from the view.
 
 ## director
-
-<a id="director.cause.module.handles"></a>
-**director.cause.module.handles** · MUST · ts — A director reads a module's causes through the module's handles (`outcome(cause)`, `read(cause)`) on the `cause` `decide` is given, with no annotation or cast.
-
-<a id="director.cause.module.switch"></a>
-**director.cause.module.switch** · MUST · unchecked — In a director that carries a module, a `switch` on `cause.type` still covers every cause.
 
 <a id="director.started.at"></a>
 **director.started.at** · MUST · rows — The `started` cause carries no event; its `at`, the `run.started` event's, is its "now".
 
 <a id="director.cause.no-recovered"></a>
-**director.cause.no-recovered** · MUST · unchecked — There is no `recovered` cause.
+**director.cause.no-recovered** · MUST · unobservable — There is no `recovered` cause.
 
 <a id="director.cause.outcome-intent"></a>
 **director.cause.outcome-intent** · MUST · rows — `outcome` carries the intent it answers.
@@ -54,29 +48,13 @@ Why: so a director never has to remember what it asked for.
 **director.intent-id.named** · MAY · unchecked — A director may name the `intentId` it issues.
 
 <a id="director.decide.pure"></a>
-**director.decide.pure** · MUST · unchecked — `decide` is pure: same `state` and `cause` give the same commands.
+**director.decide.pure** · MUST · unobservable — `decide` is pure: same `state` and `cause` give the same commands.
 
 <a id="director.decide.no-ports"></a>
-**director.decide.no-ports** · MUST · unchecked — `decide` must not call ports.
-
-<a id="director.tools.lists"></a>
-**director.tools.lists** · MUST · unchecked — `tools` lists the tools a director offers, what its runs may call.
-
-Why: so a node knows them before a run starts.
-
-<a id="director.tools.definitions-read"></a>
-**director.tools.definitions-read** · MUST · unchecked — The protocol reads only the definitions of a director's `tools`.
+**director.decide.no-ports** · MUST · unobservable — `decide` must not call ports.
 
 <a id="director.tools.carry-more"></a>
 **director.tools.carry-more** · MAY · unchecked — An element of `tools` may carry more than its definition (an SDK passes the tool objects it was given unchanged, handlers included).
-
-<a id="director.tools.definition-alone"></a>
-**director.tools.definition-alone** · MUST · ts — Neither `ref`, `hash` nor `decide` depends on what a tool carries beyond its definition.
-
-<a id="director.holds"></a>
-**director.holds** · MUST · unchecked — `directors` lists the directors a director **holds**: the children its runs start that it carries the code of (`child.spawned.directorRef`).
-
-Why: so whoever holds the director can run them too.
 
 <a id="director.unheld.named"></a>
 **director.unheld.named** · MAY · rows — A run may also start a child it does not hold, named in `child.spawned` only by its ref, a hash when the parent pins one, and its pool.
@@ -101,13 +79,37 @@ Why: so whoever holds the director can run them too.
 **gate.approval** · MUST · rows — An **approval** gate asks whether a call may run: it is answered with a `decision`, and `approved` lets `call` run while `denied` refuses it.
 
 <a id="gate.answer"></a>
-**gate.answer** · MUST · ts — An **answer** gate waits for the result of a call or step: its answer's `content` becomes that result.
+**gate.answer** · MUST · rows — An **answer** gate waits for the result of a call or step: its answer's `content` becomes that result.
 
 <a id="gate.step-alone"></a>
 **gate.step-alone** · MAY · unchecked — A gate may hold a step with no `call` (`stepId` alone).
 
 <a id="gate.opened"></a>
-**gate.opened** · MUST · unchecked — A director opens a gate with `gate.opened`, naming the `call` it holds back (a `ToolCall`), or the `stepId` it holds, both, or neither (it holds something of its own, such as an agent's next request), and a `request`.
+**gate.opened** · MUST · rows — A director opens a gate with `gate.opened`, naming the `call` it holds back (a `ToolCall`), or the `stepId` it holds, both, or neither (it holds something of its own, such as an agent's next request), and a `request`.
+
+Example `parse/valid.jsonl#a-gate-on-a-call`:
+
+```json
+{
+  "given": {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "id": "e3",
+    "at": "2026-11-24T10:00:00.000Z",
+    "causationId": "e1",
+    "actor": { "executorId": "a", "lease": 1 },
+    "kind": "gate.opened",
+    "data": {
+      "gateId": "g",
+      "type": "approval",
+      "request": "May it?",
+      "call": { "id": "c", "name": "t", "arguments": {} }
+    }
+  },
+  "answer": "accepted"
+}
+```
 
 <a id="gate.pending"></a>
 **gate.pending** · MUST · rows — A tool that needs an outside answer says so by returning a pending result (`ToolResult.pending`); the director then opens an `answer` gate for that call whose `request` is the pending result's `request`.
@@ -115,7 +117,7 @@ Why: so whoever holds the director can run them too.
 Why: the tool checks and reshapes what the person sees before they see it.
 
 <a id="gate.stops-waiting"></a>
-**gate.stops-waiting** · MUST · ts — A director that stops waiting clears the gate.
+**gate.stops-waiting** · MUST · rows — A director that stops waiting clears the gate.
 
 <a id="gate.cleared"></a>
 **gate.cleared** · MUST · rows — The director decides on the answer and clears the gate with `gate.cleared`.
@@ -143,7 +145,7 @@ Why: the tool checks and reshapes what the person sees before they see it.
 | a racer that settled, completed or failed, before this racer of the same race started                                   |                          |
 
 <a id="step.takes-input"></a>
-**step.takes-input** · MUST · ts — A step that takes an input (a workflow's `receive`) names it as `step.completed.inputId`, its data the step's output.
+**step.takes-input** · MUST · rows — A step that takes an input (a workflow's `receive`) names it as `step.completed.inputId`, its data the step's output.
 
 ## timer
 

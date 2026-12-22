@@ -1,6 +1,6 @@
 # Every role: op
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -20,7 +20,7 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 ## op.operations
 
 <a id="op.operations"></a>
-**op.operations** · MUST · ts — Each operation of the log store, the lease, the inbox, the blob store and of `work` has one caller, `OPERATIONS` says which and how it is carried, and `conformance/ports/operations.jsonl` publishes it, one row `{ operation, caller: "executor" | "node", kind: "unary" | "held" | "bytes-in" | "bytes-out" }` each.
+**op.operations** · MUST · rows — Each operation of the log store, the lease, the inbox, the blob store and of `work` has one caller, `OPERATIONS` says which and how it is carried, and `conformance/ports/operations.jsonl` publishes it, one row `{ operation, caller: "executor" | "node", kind: "unary" | "held" | "bytes-in" | "bytes-out" }` each.
 
 ## op.kind
 
@@ -73,26 +73,61 @@ Example `transport/frames.jsonl#an-answer-with-a-body`:
 ## op.claim
 
 <a id="op.claim.request"></a>
-**op.claim.request** · MUST · types — Each object in a `ClaimRequest` is closed, and a `DirectorId`'s `ref` and `hash` are both non-empty.
+**op.claim.request** · MUST · rows — Each object in a `ClaimRequest` is closed, and a `DirectorId`'s `ref` and `hash` are both non-empty.
 
 Type: [`ClaimRequest`](../../EXPORTS.md), [`DirectorId`](../../EXPORTS.md)
+
+Example `parse/wire-shapes.jsonl#claim-request-whole`:
+
+```json
+{
+  "given": {
+    "shape": "ClaimRequest",
+    "value": {
+      "format": 1,
+      "max": 0,
+      "waitMs": 0,
+      "directors": [{ "ref": "p", "hash": "h" }],
+      "previous": [{ "ref": "p", "hash": "g" }]
+    }
+  },
+  "answer": "accepted"
+}
+```
 
 ## op.start-request
 
 <a id="op.start-request"></a>
-**op.start-request** · MUST · types
+**op.start-request** · MUST · rows
 
 Type: [`StartRequest`](../../EXPORTS.md)
 
-<a id="op.start-request.builder"></a>
-**op.start-request.builder** · MUST · types
+Example `parse/wire-shapes.jsonl#start-request-whole`:
 
-Type: [`startRequest`](../../EXPORTS.md), [`StartOptions`](../../EXPORTS.md)
+```json
+{
+  "given": {
+    "shape": "StartRequest",
+    "value": {
+      "directorRef": "p",
+      "trigger": { "type": "manual", "payload": 1 },
+      "directorHash": "h",
+      "labels": { "team": "a" },
+      "pool": "g",
+      "principal": "u",
+      "runId": "r",
+      "scheduleToStartMs": 1,
+      "sigs": [{ "key": "ed25519-k", "sig": "s" }]
+    }
+  },
+  "answer": "accepted"
+}
+```
 
 ## op.started
 
 <a id="op.started"></a>
-**op.started** · MUST · types
+**op.started** · MUST · rows
 
 Type: [`Started`](../../EXPORTS.md)
 
@@ -104,27 +139,58 @@ Type: [`Started`](../../EXPORTS.md)
 ## op.erase-request
 
 <a id="op.erase-request"></a>
-**op.erase-request** · MUST · types
+**op.erase-request** · MUST · rows
 
 Type: [`EraseRequest`](../../EXPORTS.md)
+
+Example `parse/wire-shapes.jsonl#erase-request-whole`:
+
+```json
+{
+  "given": {
+    "shape": "EraseRequest",
+    "value": {
+      "values": [
+        {
+          "blob": "sha256-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        { "seq": 1, "path": "/a" }
+      ]
+    }
+  },
+  "answer": "accepted"
+}
+```
 
 ## op.runs-page
 
 <a id="op.runs-page"></a>
-**op.runs-page** · MUST · types
+**op.runs-page** · MUST · rows
 
 Type: [`RunsPage`](../../EXPORTS.md), [`RunRow`](../../EXPORTS.md)
 
 ## op.served-state
 
 <a id="op.served-state"></a>
-**op.served-state** · MUST · types
+**op.served-state** · MUST · rows
 
 Type: [`ServedState`](../../EXPORTS.md)
 
 ## op.problem
 
 <a id="op.problem"></a>
-**op.problem** · MUST · types
+**op.problem** · MUST · rows
 
 Type: [`Problem`](../../EXPORTS.md)
+
+Example `parse/wire-shapes.jsonl#problem-whole`:
+
+```json
+{
+  "given": {
+    "shape": "Problem",
+    "value": { "error": "not found", "detail": "d" }
+  },
+  "answer": "accepted"
+}
+```

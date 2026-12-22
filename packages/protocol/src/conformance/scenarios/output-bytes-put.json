@@ -1,0 +1,197 @@
+{
+  "id": "output-bytes-put",
+  "rule": "the bytes an op's output hands over are put into the run before the append whose event names them, its descriptor stating their size as counted and listed in its blobs",
+  "rules": [
+    "exec.order.bytes-first",
+    "port.ops.output.bytes-put",
+    "blob.bytes.put-first",
+    "blob.bytes.listed"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": [
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": [
+          {
+            "type": "issue",
+            "port": "tools",
+            "op": "run",
+            "input": {
+              "call": {
+                "id": "c",
+                "name": "t",
+                "arguments": {}
+              },
+              "grants": []
+            },
+            "intentId": "i1"
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "outcome",
+          "intent": {
+            "data": {
+              "intentId": "i1"
+            }
+          }
+        },
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ]
+  },
+  "blobs": {},
+  "executors": {
+    "a": {}
+  },
+  "calls": {
+    "i1": {
+      "answer": {
+        "ok": true,
+        "output": {
+          "result": {
+            "callId": "c",
+            "content": [
+              {
+                "type": "image",
+                "source": {
+                  "kind": "blob",
+                  "$bytes": "010203",
+                  "mediaType": "image/png"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 5
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 2,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 1,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "intent.tools.run",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "data": {
+          "intentId": "i1",
+          "input": {
+            "call": {
+              "id": "c",
+              "name": "t",
+              "arguments": {}
+            },
+            "grants": []
+          }
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "outcome.tools.run",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 3,
+        "data": {
+          "intentId": "i1",
+          "result": {
+            "ok": true,
+            "output": {
+              "result": {
+                "callId": "c",
+                "content": [
+                  {
+                    "type": "image",
+                    "source": {
+                      "kind": "blob",
+                      "blob": {
+                        "$text": ["sha256-"]
+                      },
+                      "mediaType": "image/png",
+                      "size": 3
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "blobs": [
+          {
+            "path": "/result/output/result/content",
+            "blob": {
+              "$text": ["sha256-"]
+            },
+            "size": 3,
+            "mediaType": "image/png"
+          }
+        ]
+      },
+      {
+        "seq": 5,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
+        "cause": 4,
+        "data": {}
+      }
+    ],
+    "order": {
+      "$subsequence": ["answer i1", "put", "log 4-5"]
+    }
+  }
+}

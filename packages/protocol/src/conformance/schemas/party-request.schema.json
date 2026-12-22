@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "party-request.schema.json",
+  "title": "party/request.jsonl: requests as a party of the row's Ed25519 keys makes them",
+  "description": "`keys` are the asking party's own key pairs and `asks` the requests, in order. The answer is each request's start.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["keys", "asks"],
+      "properties": {
+        "keys": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["publicKey", "privateKey"],
+            "properties": {
+              "publicKey": {
+                "type": "string"
+              },
+              "privateKey": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "asks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["to", "directorRef", "input", "until"],
+            "properties": {
+              "to": {
+                "type": "string",
+                "pattern": "^party-sha256-[0-9a-f]{64}$"
+              },
+              "directorRef": {
+                "type": "string"
+              },
+              "hash": {
+                "type": "string"
+              },
+              "input": true,
+              "until": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "answer": {
+      "type": "array"
+    }
+  }
+}

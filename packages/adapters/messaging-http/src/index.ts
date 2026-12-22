@@ -7,7 +7,10 @@ import type {
 import { receiveHttp, type ResolveRun } from "./internal/receive.ts";
 import { sendHttp } from "./internal/send.ts";
 
+import type { Authenticate } from "./internal/typed.ts";
+
 export type { ResolveRun } from "./internal/receive.ts";
+export type { Authenticate } from "./internal/typed.ts";
 
 export interface MessagingHttpOptions {
   inbox: Pick<Inbox, "push">;
@@ -21,6 +24,10 @@ export interface MessagingHttpOptions {
   headers?: Record<string, string>;
   // Routes a received message that names no `runId` of its own.
   resolveRun?: ResolveRun;
+  // Names who sent a message that says which input it is (`{ kind, data }`:
+  // an answer to a gate or a module's input). Without it every such message
+  // is refused 401, since an answer approves in its sender's name.
+  authenticate?: Authenticate;
 }
 
 export type MessagingHttp = Messaging & {

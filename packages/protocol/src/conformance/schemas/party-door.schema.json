@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "party-door.schema.json",
+  "title": "party/door.jsonl: whom a node's door, its `authenticate`, takes a POST for, or why it refuses",
+  "description": "table: the party ids the node deals with; versions: the hash each director ref starts under here; gates: the `gate.opened` event of each `<runId>/<gateId>`. A refusal is words, matched where a rule gives them.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["me", "table", "path", "body"],
+      "properties": {
+        "me": {
+          "type": "string",
+          "pattern": "^party-sha256-[0-9a-f]{64}$"
+        },
+        "table": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^party-sha256-[0-9a-f]{64}$"
+          }
+        },
+        "versions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "gates": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "path": {
+          "type": "string"
+        },
+        "body": {
+          "type": "object"
+        }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ok", "id"],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^party-sha256-[0-9a-f]{64}$"
+            },
+            "scope": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ok", "why"],
+          "properties": {
+            "ok": {
+              "const": false
+            },
+            "why": true
+          }
+        }
+      ]
+    }
+  }
+}

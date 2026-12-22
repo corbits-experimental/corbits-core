@@ -1,6 +1,6 @@
 # Every role: transition
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -53,6 +53,8 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 - [transition.child-new](#transitionchild-new)
 - [transition.child-known](#transitionchild-known)
 - [transition.child-ends-once](#transitionchild-ends-once)
+- [transition.message-receiver](#transitionmessage-receiver)
+- [transition.message-id-free](#transitionmessage-id-free)
 - [transition.compaction-behind](#transitioncompaction-behind)
 
 ## transition.seq-follows-head
@@ -334,7 +336,26 @@ Example `transitions/refused.jsonl#a-decision-with-no-cause`:
 ## transition.known-kind
 
 <a id="transition.known-kind"></a>
-**transition.known-kind** · MUST · ts — the kind is the kernel's or spelled as a module's (refused `unknown-kind`; judges any).
+**transition.known-kind** · MUST · rows — the kind is the kernel's or spelled as a module's (refused `unknown-kind`; judges any).
+
+Example `parse/refused.jsonl#an-unknown-kernel-kind`:
+
+```json
+{
+  "given": {
+    "v": 1,
+    "runId": "run-1",
+    "seq": 3,
+    "id": "e3",
+    "at": "2026-11-24T10:00:02.000Z",
+    "causationId": "e1",
+    "actor": { "executorId": "executor-a", "lease": 2 },
+    "kind": "checkpointed",
+    "data": { "message": "x" }
+  },
+  "answer": { "refused": { "code": "unknown-kind" } }
+}
+```
 
 ## transition.module-declared
 
@@ -1350,6 +1371,16 @@ Example `transitions/refused.jsonl#a-second-input-childended-for-a-child-that-ha
   "answer": { "refused": { "code": "child-ended" } }
 }
 ```
+
+## transition.message-receiver
+
+<a id="transition.message-receiver"></a>
+**transition.message-receiver** · MUST · rows — `to` is `parent` and the run's trigger names one, or a child the `children` view holds that has no status (refused `message-receiver`; judges `message.sent`).
+
+## transition.message-id-free
+
+<a id="transition.message-id-free"></a>
+**transition.message-id-free** · MUST · rows — `messageId` is no earlier message's, does not begin `_` and holds no colon (refused `message-id`; judges `message.sent`).
 
 ## transition.compaction-behind
 

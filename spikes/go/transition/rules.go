@@ -62,6 +62,8 @@ var (
 	ChildNew               = Rule{"child-new", "child-already-spawned"}
 	ChildKnown             = Rule{"child-known", "unknown-child"}
 	ChildEndsOnce          = Rule{"child-ends-once", "child-ended"}
+	MessageReceiver        = Rule{"message-receiver", "message-receiver"}
+	MessageIDFree          = Rule{"message-id-free", "message-id"}
 	CompactionBehind       = Rule{"compaction-behind", "compaction"}
 )
 

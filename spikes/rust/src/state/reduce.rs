@@ -9,7 +9,7 @@ use crate::event::decision::{
     StepFailed, StepStarted, TurnCompacted, UsageRecorded,
 };
 use crate::event::input::{Input, SignalInput};
-use crate::event::shapes::{Role, SourceUsage};
+use crate::event::shapes::{ContentBlock, Role, SourceUsage};
 use crate::event::{Answer, Call, Event, Id, Issued, Outcome, Payload, PortResult, Recorded};
 
 use super::views::{
@@ -20,6 +20,9 @@ use super::views::{
 /// Folds one event into `state`.
 pub fn reduce(state: &mut RunState, event: &Event) {
     state.head = event.seq;
+    if state.usage.resting && from_outside(&event.payload) {
+        state.usage.cycle_turns = 0;
+    }
     match &event.payload {
         Payload::Decision(decision) => decide(state, event, decision),
         Payload::Intent(intent) => {
@@ -35,6 +38,16 @@ pub fn reduce(state: &mut RunState, event: &Event) {
         Payload::ModuleDecision(_) => {}
     }
     state.status.open_gates = state.gates.len();
+}
+
+/// Whether the event brings the run something from outside its own tree: an
+/// input, and not one the run itself or its node caused.
+fn from_outside(payload: &Payload) -> bool {
+    match payload {
+        Payload::ModuleInput(_) | Payload::Input(Input::Signal(_)) => true,
+        Payload::Input(Input::Message(input)) => input.message.from_run_id.is_none(),
+        _ => false,
+    }
 }
 
 /// `fold(events, from?)`.
@@ -95,6 +108,7 @@ fn decide(state: &mut RunState, event: &Event, decision: &Decision) {
                 view.cancel_requested = true;
             }
         }
+        Decision::MessageSent(sent) => state.messages.push((**sent).clone()),
         Decision::ValuesErased(erased) => {
             // Only an erasure of every value marks the run erased (§3.7).
             if erased.values.is_none() {
@@ -104,7 +118,11 @@ fn decide(state: &mut RunState, event: &Event, decision: &Decision) {
         Decision::TurnAppended(appended) => {
             if appended.turn.role == Role::Assistant {
                 state.usage.assistant_turns += 1;
+                state.usage.cycle_turns += 1;
             }
+            state.usage.resting = appended.turn.role == Role::Assistant
+                && !(appended.turn.content.iter())
+                    .any(|block| matches!(block, ContentBlock::ToolCall { .. }));
             state.conversation.push(ConversationEntry {
                 seq: event.seq,
                 turn: appended.turn.clone(),
@@ -309,6 +327,9 @@ fn answer(state: &mut RunState, outcome: &Outcome) {
     };
     match (result, issued) {
         (PortResult::Ok(Recorded::InferenceComplete(_)), _) => {
+            if state.usage.inferences == 0 {
+                state.usage.cycle_turns = 0;
+            }
             state.usage.inferences += 1;
             state.usage.attempts = 0;
         }

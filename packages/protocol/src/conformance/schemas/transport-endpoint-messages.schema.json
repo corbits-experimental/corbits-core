@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "transport-endpoint-messages.schema.json",
+  "title": "transport/endpoint-messages.jsonl: the sentence an endpoint is refused with",
+  "description": "The answer is the sentence itself. A row says only what it must hold and what it must not (a secret the endpoint quotes).",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["endpoint"],
+      "properties": {
+        "endpoint": {
+          "type": "string"
+        }
+      }
+    },
+    "answer": true
+  }
+}

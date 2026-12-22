@@ -1,1 +1,1 @@
-{"id":"value.too-large.append.http","says":"Over HTTP, an executor's `log-store.append` answers `{ ok: false, error: \"TooLarge\", index }`.","role":"hub","level":"must","binds":"protocol","unchecked":"an executor's append holding an event too large even once spilled, in tests/hub/src/door.test.ts"}
+{"id":"value.too-large.append.http","says":"Over HTTP, an executor's `log-store.append` answers `{ ok: false, error: \"TooLarge\", index }`.","role":"hub","level":"must","binds":"protocol"}

@@ -1,21 +1,21 @@
 # Corbits Core
 
-Corbits Core provides all the components you need to take any agentic application from prototype to production in any environment. 
+Corbits Core provides all the components you need to take any agentic application from prototype to production in any environment.
 
 ## Current status
 
 Corbits Core is currently an experimental project. As such, the following things will keep improving:
 
 - README.md prose outside of this one is still generated
-- Language neutral spec conformance test coverage is still too low ([read more here](#protocol-specification-and-conformance-testing))
+- Every observable protocol rule is now checked by language-neutral data. The TypeScript implementation passes all of it; the Go and Rust spikes pass every row in their scope, which leaves out the hub, the SDK and the outside-service adapters ([read more here](#protocol-specification-and-conformance-testing))
 - Though the main goals and outcomes of the experiment have been achieved, the code still needs review, cleanup and further strengthening
-- Spikes (the C++, Go and Rust implementations of the protocol) are partial in nature and need lots of love
+- Spikes (the C++, Go and Rust implementations of the protocol) are partial in nature and need lots of love; the C++ one is outdated (protocol 0.44.0)
 - Examples, though minimalistic, are still not fully curated and edited
 - Documentation does not exist outside the human written [proposal documentation](#proposal-documentation)
 
 ## What can Core do for you?
 
-The philosophy behind Core is to *make the simple easy, while making the complex possible*, while getting out of your way as much as possible. This means that a simple agent can be written in just a few lines of code.
+The philosophy behind Core is to _make the simple easy, while making the complex possible_, while getting out of your way as much as possible. This means that a simple agent can be written in just a few lines of code.
 
 ### Capabilities
 
@@ -32,21 +32,21 @@ At its full capacity, Core offers you a way to implement the following propertie
 
 Because Core is a protocol first, it achieves some properties that set it apart from other agentic frameworks:
 
-* **Language neutral** - you can mix multiple programming languages and runtimes that all speak the same [protocol](#protocol)
-* **Deterministic replay** - a run is a fold over its log, so any run can be replayed exactly, for debugging or after a crash
-* **Forkable runs** - you can branch a run from any point in its history and try a different path
-* **Testable without infrastructure** - directors are pure functions, so you can test an agent's decisions without mocks, models or a network
-* **Swappable backends** - [ports](#ports) isolate every external dependency, so you can change model providers, stores or policy engines without touching agent code
-* **Verifiable conformance** - any implementation can run [the spec](#protocol-specification-and-conformance-testing) as a black box and show that it behaves like the reference
-* **Same agent, anywhere** - the same director runs in-process locally, on a hub or across workers, and the [C++ spike](spikes/cpp/) is sized for a microcontroller
-* **Safe evolution** - directors are versioned by hash, so long-running agents can upgrade without corrupting runs already in flight
-* **Erasure with integrity** - values can be erased from a run without breaking its log or its audit trail
+- **Language neutral** - you can mix multiple programming languages and runtimes that all speak the same [protocol](#protocol)
+- **Deterministic replay** - a run is a fold over its log, so any run can be replayed exactly, for debugging or after a crash
+- **Forkable runs** - you can branch a run from any point in its history and try a different path
+- **Testable without infrastructure** - directors are pure functions, so you can test an agent's decisions without mocks, models or a network
+- **Swappable backends** - [ports](#ports) isolate every external dependency, so you can change model providers, stores or policy engines without touching agent code
+- **Verifiable conformance** - any implementation can run [the spec](#protocol-specification-and-conformance-testing) as a black box and show that it behaves like the reference
+- **Same agent, anywhere** - the same director runs in-process locally, on a hub or across workers, and the [C++ spike](spikes/cpp/) is sized for a microcontroller
+- **Safe evolution** - directors are versioned by hash, so long-running agents can upgrade without corrupting runs already in flight
+- **Erasure with integrity** - values can be erased from a run without breaking its log or its audit trail
 
 ## Architecture
 
 ### Protocol
-Corbits Core is built around a **protocol-first and [language-neutral](#protocol-specification-and-conformance-testing) approach**. The protocol is **deterministic and replayable**, allowing for an implementation to be built in any programming language.
 
+Corbits Core is built around a **protocol-first and [language-neutral](#protocol-specification-and-conformance-testing) approach**. The protocol is **deterministic and replayable**, allowing for an implementation to be built in any programming language.
 
 It rests on the following ideas:
 
@@ -101,7 +101,7 @@ import { defineTool, runLocal } from "@corbits-experimental/core-local";
 import { createInferenceAnthropic } from "@corbits-experimental/core-adapter-inference-anthropic";
 import { type } from "arktype";
 // your own code that calls a weather forecasting service
-import { getForecast } from "./forecast.ts"; 
+import { getForecast } from "./forecast.ts";
 
 const weather = defineTool({
   name: "weather",
@@ -119,12 +119,14 @@ const agent = defineAgent({
 const result = await runLocal(agent, {
   input: "Do I need an umbrella in Lisbon?",
   ports: {
-    inference: createInferenceAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY! }),
+    inference: createInferenceAnthropic({
+      apiKey: process.env.ANTHROPIC_API_KEY!,
+    }),
   },
 });
 
 // e.g. "Yes, bring one: rain until evening."
-console.log(result.output);                    
+console.log(result.output);
 ```
 
 You can find more examples in the [`examples/`](examples/README.md) folder.
@@ -148,7 +150,7 @@ You can find more examples in the [`examples/`](examples/README.md) folder.
 ├── spikes/            ← spikes for implementations of the protocol in various programming languages
 │   ├── go/            ← the protocol in Go, written from the spec
 │   ├── rust/          ← the protocol in Rust, written from the spec
-│   └── cpp/           ← the protocol in C++20, sized for a microcontroller
+│   └── cpp/           ← the protocol in C++20, sized for a microcontroller (outdated: 0.44.0)
 ├── examples/
 └── tests/             ← boundary, replay, hub and end-to-end tests
 ```
@@ -189,7 +191,7 @@ Explicit linking between rules and tests allows maintainers to reason about prot
 
 If you look around the repository you'll notice that this is still work in progress.
 
-As of the time of writing this README, of the protocol's 2,126 MUST rules, 63.1% are checked by the language-neutral spec, 25.0% only by TypeScript tests, and 11.9% are still not covered. See [CONFORMANCE.md](.ai/docs/spec/CONFORMANCE.md) for the current per-role breakdown.
+As of the time of writing this README, all 1,615 of the protocol's observable MUST rules are checked by the language-neutral spec. Rules no finite test can observe, and rules that only describe this TypeScript implementation, are recorded as such and not counted. See [CONFORMANCE.md](.ai/docs/spec/CONFORMANCE.md) for the per-role breakdown.
 
 ## Running examples
 

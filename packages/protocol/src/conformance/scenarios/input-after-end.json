@@ -1,16 +1,27 @@
 {
   "id": "input-after-end",
   "rule": "an input still queued when the run ends is recorded input.refused run-ended, naming no rule even when it breaks one, after the terminal event, and acked",
-  "rules": ["input.ended.refused", "input.ended.acked", "input.refused.rule"],
+  "rules": [
+    "input.ended.refused",
+    "input.ended.acked",
+    "input.refused.rule",
+    "failure.codes"
+  ],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {
       "seq": 1,
       "kind": "run.started",
-      "actor": { "executorId": "node", "lease": 1 },
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
       "data": {
         "directorRef": "d",
-        "trigger": { "type": "manual", "payload": {} }
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
       }
     }
   ],
@@ -18,19 +29,40 @@
     "ref": "d",
     "hash": "h1",
     "decisions": [
-      { "cause": { "type": "started" }, "commands": [] },
+      {
+        "cause": {
+          "type": "started"
+        },
+        "commands": []
+      },
       {
         "cause": {
           "type": "input",
-          "event": { "data": { "inputId": "first" } }
+          "event": {
+            "data": {
+              "inputId": "first"
+            }
+          }
         },
-        "commands": [{ "type": "complete" }]
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
       }
     ]
   },
-  "executors": { "a": {} },
+  "executors": {
+    "a": {}
+  },
   "steps": [
-    { "run": "a", "result": { "status": "idle", "head": 2 } },
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 2
+      }
+    },
     {
       "push": {
         "kind": "input.signal",
@@ -59,25 +91,42 @@
         "data": {
           "inputId": "stray",
           "gateId": "no-such-gate",
-          "answer": { "decision": "approved" }
+          "answer": {
+            "decision": "approved"
+          }
         }
       }
     },
-    { "run": "a", "result": { "status": "done", "head": 6 } }
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 6
+      }
+    }
   ],
   "expect": {
     "log": [
       {
         "seq": 2,
         "kind": "director.resolved",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 1,
-        "data": { "directorRef": "d", "directorHash": "h1" }
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
       },
       {
         "seq": 3,
         "kind": "input.signal",
-        "actor": { "executorId": "a", "lease": 3 },
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
         "data": {
           "inputId": "first",
           "signalName": "n",
@@ -88,14 +137,20 @@
       {
         "seq": 4,
         "kind": "run.completed",
-        "actor": { "executorId": "a", "lease": 3 },
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
         "cause": 3,
         "data": {}
       },
       {
         "seq": 5,
         "kind": "input.refused",
-        "actor": { "executorId": "a", "lease": 3 },
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
         "data": {
           "inputId": "late",
           "kind": "input.signal",
@@ -106,7 +161,10 @@
       {
         "seq": 6,
         "kind": "input.refused",
-        "actor": { "executorId": "a", "lease": 3 },
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
         "data": {
           "inputId": "stray",
           "kind": "input.answer",

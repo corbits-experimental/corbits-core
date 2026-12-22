@@ -36,6 +36,8 @@ export interface ManifestFile {
   readonly subject?: string;
   readonly matching?: Matching;
   readonly requires?: readonly string[];
+  // The rules a file read whole shows, as a row's: a golden log's states.
+  readonly rules?: readonly string[];
   // Committed files the rows name by path from the repository's root, each
   // pinned by the hex SHA-256 of its bytes.
   readonly fixtures?: readonly {

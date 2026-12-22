@@ -1,6 +1,6 @@
 # Every role: wire
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -13,11 +13,6 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 - [wire.token](#wiretoken)
 
 ## wire.codec
-
-<a id="wire.codec.shape"></a>
-**wire.codec.shape** · MUST · types
-
-Type: [`Codec`](../../EXPORTS.md)
 
 <a id="wire.codec.model"></a>
 **wire.codec.model** · MUST · rows
@@ -39,7 +34,13 @@ Example `codec/cbor.jsonl#0-as-a-double-reads-as-0`:
 ```
 
 <a id="wire.codec.round-trip"></a>
-**wire.codec.round-trip** · MUST · ts — For every value `v` of the model, `jcs(decode(encode(v))) = jcs(v)`, JCS being the canonical JSON of [value.size.jcs](value.md#value.size.jcs).
+**wire.codec.round-trip** · MUST · rows — For every value `v` of the model, `jcs(decode(encode(v))) = jcs(v)`, JCS being the canonical JSON of [value.size.jcs](value.md#value.size.jcs).
+
+Example `codec/values.jsonl#`:
+
+```json
+{}
+```
 
 <a id="wire.codec.decode.refuses"></a>
 **wire.codec.decode.refuses** · MUST · rows
@@ -92,9 +93,6 @@ Example `codec/cbor.jsonl#cborcodec-decodes-24-written-in-one-byte`:
 { "given": { "hex": "1818" }, "answer": { "jcs": "24" } }
 ```
 
-<a id="wire.codec.suite"></a>
-**wire.codec.suite** · MUST · unchecked — `codecCases` holds any codec to the rule, round-tripping every value and every golden event.
-
 ## wire.media
 
 <a id="wire.media.said"></a>
@@ -121,27 +119,66 @@ Example `transport/frames.jsonl#a-call-frame-says-its-body-s-media-type-and-carr
 ## wire.transport
 
 <a id="wire.transport.call"></a>
-**wire.transport.call** · MUST · types — The bodies are the codec's bytes.
+**wire.transport.call** · MUST · rows — The bodies are the codec's bytes.
 
 Type: [`Call`](../../EXPORTS.md), [`Answer`](../../EXPORTS.md)
 
 ## wire.http
 
 <a id="wire.http.call"></a>
-**wire.http.call** · MUST · types — A call is `POST <endpoint><routeOf(operation)>`, `routeOf` giving `/work/<op>` for `work`'s operations and `/ports/<port>/<op>` for a port's, with `Content-Type: <mediaType>`, `Authorization: Bearer <token>` and the body.
+**wire.http.call** · MUST · rows — A call is `POST <endpoint><routeOf(operation)>`, `routeOf` giving `/work/<op>` for `work`'s operations and `/ports/<port>/<op>` for a port's, with `Content-Type: <mediaType>`, `Authorization: Bearer <token>` and the body.
 
 Type: [`routeOf`](../../EXPORTS.md)
 
+Example `protocol/routes.jsonl#log-store-append`:
+
+```json
+{
+  "given": { "operation": "log-store.append" },
+  "answer": "/ports/log-store/append"
+}
+```
+
 <a id="wire.http.answer"></a>
-**wire.http.answer** · MUST · ts — The answer is the response's status, its `Content-Type` and its body.
+**wire.http.answer** · MUST · rows — The answer is the response's status, its `Content-Type` and its body.
 
 <a id="wire.http.bytes"></a>
-**wire.http.bytes** · MUST · types
+**wire.http.bytes** · MUST · rows
 
 Type: [`HEAD_LENGTH`](../../EXPORTS.md), [`prefixed`](../../EXPORTS.md), [`headOff`](../../EXPORTS.md)
 
+Example `protocol/constants.jsonl#format-1`:
+
+```json
+{
+  "given": {},
+  "answer": {
+    "format": 1,
+    "maxDepth": 64,
+    "maxEventBytes": 262144,
+    "maxBlobBytes": 67108864,
+    "spillOverBytes": 16384,
+    "viewNames": [
+      "status",
+      "steps",
+      "conversation",
+      "inFlight",
+      "gates",
+      "signals",
+      "timers",
+      "children",
+      "messages",
+      "usage",
+      "isolation",
+      "tools"
+    ],
+    "headLength": "corbits-head-length"
+  }
+}
+```
+
 <a id="wire.http.bytes.streams"></a>
-**wire.http.bytes.streams** · MUST · ts — The request streams, so neither side holds a blob whole.
+**wire.http.bytes.streams** · MUST · unobservable — The request streams, so neither side holds a blob whole.
 
 ## wire.ws
 
@@ -218,7 +255,7 @@ Example `transport/frames.jsonl#a-call-of-blobs-put-its-body-the-put-s-head`:
 ```
 
 <a id="wire.ws.bytes.frame-max"></a>
-**wire.ws.bytes.frame-max** · MUST · ts — Each data frame is at most 64 KiB.
+**wire.ws.bytes.frame-max** · MUST · rows — Each data frame is at most 64 KiB.
 
 Why: so a reader with little room takes a whole blob a frame at a time.
 
@@ -235,7 +272,7 @@ Example `transport/frames.jsonl#the-empty-data-frame-that-ends-a-blob-s-bytes`:
 ```
 
 <a id="wire.ws.bytes.backpressure"></a>
-**wire.ws.bytes.backpressure** · MUST · ts — A sender sends the next data frame only once its socket holds no more than a frame unsent.
+**wire.ws.bytes.backpressure** · MUST · unobservable — A sender sends the next data frame only once its socket holds no more than a frame unsent.
 
 Why: so a slow reader holds it back rather than filling its buffer.
 
@@ -269,12 +306,18 @@ Example `transport/frames.jsonl#bytes-that-are-no-frame-are-refused-no-bytes-at-
 ## wire.tls
 
 <a id="wire.tls.version"></a>
-**wire.tls.version** · MUST · unchecked — A hop that is not loopback or in-process is TLS 1.2 or later.
+**wire.tls.version** · MUST · rows — A hop that is not loopback or in-process is TLS 1.2 or later.
 
 ## wire.token
 
 <a id="wire.token.charset"></a>
-**wire.token.charset** · MUST · unchecked — A bearer token is the RFC 6750 `b64token` charset (letters, digits and `-._~+/`, then any `=`).
+**wire.token.charset** · MUST · rows — A bearer token is the RFC 6750 `b64token` charset (letters, digits and `-._~+/`, then any `=`).
+
+Example `transport/tokens.jsonl#letters-digits-and-marks`:
+
+```json
+{ "given": "AZaz09-._~+/", "answer": true }
+```
 
 <a id="wire.token.entropy"></a>
-**wire.token.entropy** · MUST · unchecked — A bearer token holds at least 128 bits of entropy.
+**wire.token.entropy** · MUST · unobservable — A bearer token holds at least 128 bits of entropy.

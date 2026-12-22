@@ -60,6 +60,11 @@ type Executor struct {
 	stopped bool
 	running map[*runner]struct{}
 	wg      sync.WaitGroup
+	// states is each run's state as this executor last left it, and leases
+	// each lease it may still hold: one whose release or renewal the store
+	// did not confirm.
+	states map[string]kept
+	leases map[string]int64
 
 	envelopes envelopes
 }
@@ -75,7 +80,7 @@ func New(opts Options) *Executor {
 	if opts.LeaseTTL == 0 {
 		opts.LeaseTTL = 30 * time.Second
 	}
-	return &Executor{opts: opts, running: map[*runner]struct{}{}, envelopes: envelopes{byHash: map[string]string{}}}
+	return &Executor{opts: opts, running: map[*runner]struct{}{}, states: map[string]kept{}, leases: map[string]int64{}, envelopes: envelopes{byHash: map[string]string{}}}
 }
 
 // Run takes one run as far as it can go now.

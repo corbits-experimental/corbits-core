@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "protocol-failures.schema.json",
+  "title": "protocol/failures.jsonl: the Failure a refusal over HTTP is read back as",
+  "description": "`problem` is the body, absent when it is none. The answer is a Failure.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "problem"],
+      "properties": {
+        "status": {
+          "type": "integer"
+        },
+        "problem": {
+          "type": "object"
+        }
+      }
+    },
+    "answer": {
+      "type": "object"
+    }
+  }
+}

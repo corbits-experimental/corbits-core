@@ -1,6 +1,6 @@
 # Every role: director-change
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -9,4 +9,4 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 ## director-change.attributed
 
 <a id="director-change.attributed"></a>
-**director-change.attributed** · MUST · unchecked — Every decision in a log was made by the director the latest `director.resolved` before it names.
+**director-change.attributed** · MUST · unobservable — Every decision in a log was made by the director the latest `director.resolved` before it names.

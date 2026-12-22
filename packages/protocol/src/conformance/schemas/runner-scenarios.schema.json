@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "runner-scenarios.schema.json",
+  "title": "runner/scenarios.jsonl: what the runner of executor scenarios makes of a scripted executor",
+  "description": "`scenario` is a scenario as `scenario.schema.json` has it, and `acts` what each executor does in place of a real one: a list for each of its runs, each act an op of a port it was given or a use of its clock or ids. The answer is `passes`, `problems` (the rules of those the runner recorded), `differs` (the parts of `expect` that do not match), `saw` (what each act was answered) and `broken` (the rules a scenario that cannot run breaks).",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scenario", "acts"],
+      "properties": {
+        "scenario": {
+          "type": "object"
+        },
+        "acts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["do"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "answer": {
+      "type": "object"
+    }
+  }
+}

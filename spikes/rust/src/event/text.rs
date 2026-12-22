@@ -175,7 +175,9 @@ fn is_media_name(s: &str) -> bool {
     let b = s.as_bytes();
     (1..=127).contains(&b.len())
         && b[0].is_ascii_alphanumeric()
-        && b[1..].iter().all(|c| c.is_ascii_alphanumeric() || b"!#$&^_.+-".contains(c))
+        && b[1..]
+            .iter()
+            .all(|c| c.is_ascii_alphanumeric() || b"!#$&^_.+-".contains(c))
 }
 
 fn is_id(s: &str) -> bool {

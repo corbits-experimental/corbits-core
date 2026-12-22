@@ -1,5 +1,6 @@
 import type { ServerWebSocket } from "bun";
 import {
+  isBearerToken,
   decodeFrame,
   encodeFrame,
   kindOf,
@@ -151,7 +152,7 @@ function called(
   const { id, operation, mediaType, token, body } = frame;
   const abort = new AbortController();
   calls.set(id, abort);
-  const presented = token === "" ? {} : { token };
+  const presented = isBearerToken(token) ? { token } : {};
   const bytes =
     kindOf(operation) === "bytes-in" ? arriving(socket.data, id) : undefined;
   const call = { operation, mediaType, body, ...(bytes ? { bytes } : {}) };
@@ -211,7 +212,7 @@ function served(options: ServerTransportWebSocketOptions, handle: Handle) {
       perMessageDeflate: false,
       message: (socket, data) => {
         if (typeof data === "string") {
-          socket.close(1003, "frames are binary");
+          socket.close(1002, "frames are binary");
           return;
         }
         answer(socket, handle, new Uint8Array(data));

@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "agent-decide.schema.json",
   "title": "agent/decide.jsonl: the commands an agent built from its description decides for a cause on the state its log folds to (with the modules it carries), or the code its description is refused with",
+  "description": "The log is folded as an executor folds it, with the modules the agent carries, and `decide` is asked once with `cause`. The answer is its commands in order.",
   "type": "object",
   "properties": {
     "given": {

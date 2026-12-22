@@ -1,6 +1,6 @@
 # Every role: value
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -12,9 +12,15 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 ## value.ref
 
 <a id="value.ref.inline"></a>
-**value.ref.inline** · MUST · types — Values travel inline, as `text:<string>` for prose and `json:<JSON>` for anything structured.
+**value.ref.inline** · MUST · rows — Values travel inline, as `text:<string>` for prose and `json:<JSON>` for anything structured.
 
 Type: [`textRef`](../../EXPORTS.md), [`jsonRef`](../../EXPORTS.md)
+
+Example `values/refs-made.jsonl#text`:
+
+```json
+{ "given": { "text": "a \"b\"\nc" }, "answer": { "ref": "text:a \"b\"\nc" } }
+```
 
 <a id="value.ref.read"></a>
 **value.ref.read** · MUST · rows — `readRef(ref)` returns `Parsed<unknown>`, refusing any other scheme than `text:` and `json:`.
@@ -35,7 +41,7 @@ Example `values/refs.jsonl#a-text-ref`:
 ```
 
 <a id="value.ref.new-scheme"></a>
-**value.ref.new-scheme** · MUST · unchecked — A new scheme is a new prefix and a minor version.
+**value.ref.new-scheme** · MUST · unobservable — A new scheme is a new prefix and a minor version.
 
 <a id="value.ref.opaque"></a>
 **value.ref.opaque** · MUST · rows — The log carries a ref as an opaque string: the format takes any, nothing in the kernel reads one.
@@ -121,7 +127,23 @@ Example `erasure/positions.jsonl#input-childended-carries-its-values-at-end-outp
 ```
 
 <a id="value.positions.sigs"></a>
-**value.positions.sigs** · MUST · ts — `sigs` is in no position: it is never spilled, and erasing a run leaves it.
+**value.positions.sigs** · MUST · rows — `sigs` is in no position: it is never spilled, and erasing a run leaves it.
+
+Example `erasure/positions.jsonl#a-starts-sigs-are-no-position`:
+
+```json
+{
+  "given": {
+    "kind": "run.started",
+    "data": {
+      "directorRef": "p",
+      "trigger": { "type": "manual", "payload": 1 },
+      "sigs": [{ "key": "ed25519-k", "sig": "s" }]
+    }
+  },
+  "answer": ["/trigger/payload"]
+}
+```
 
 <a id="value.positions.module-slot"></a>
 **value.positions.module-slot** · MUST · rows — A module's slot is spilled whole, as opaque bytes: the kernel never reads into it.
@@ -190,12 +212,27 @@ Example `blobs/sizes.jsonl#an-escaped-letter-is-the-letter`:
 }
 ```
 
-<a id="value.size.functions"></a>
-**value.size.functions** · MUST · types
-
-Type: [`jcs`](../../EXPORTS.md), [`jcsBytes`](../../EXPORTS.md)
-
 ## value.too-large
 
 <a id="value.too-large"></a>
-**value.too-large** · MUST · ts — `tooLarge(event, over?, room?)` says why an event would be over `MAX_EVENT_BYTES` as stored, `undefined` when it is not: with a blob store (`over` given), once its payloads over `over` are spilled.
+**value.too-large** · MUST · rows — `tooLarge(event, over?, room?)` says why an event would be over `MAX_EVENT_BYTES` as stored, `undefined` when it is not: with a blob store (`over` given), once its payloads over `over` are spilled.
+
+Example `values/too-large.jsonl#at-the-limit`:
+
+```json
+{
+  "given": {
+    "event": {
+      "v": 1,
+      "runId": "r",
+      "id": "e",
+      "at": "2026-11-24T10:00:00.000Z",
+      "actor": { "executorId": "x", "lease": 1 },
+      "kind": "input.message",
+      "data": { "inputId": "i", "message": { "content": "" } }
+    },
+    "pad": { "path": "/data/message/content", "chars": 261976 }
+  },
+  "answer": "fits"
+}
+```

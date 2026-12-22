@@ -4,4 +4,4 @@ mod reduce;
 pub mod views;
 
 pub use reduce::{fold, reduce};
-pub use views::{RunState, RunStatus, StepPhase};
+pub use views::{ChildView, GateView, RunState, RunStatus, StepPhase, VIEW_NAMES};

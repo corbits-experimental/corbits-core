@@ -1,7 +1,8 @@
 import { kindOf } from "../ports/operations.ts";
+import { dial, type Held } from "./dial.ts";
 import { parseEndpoint } from "./endpoint.ts";
 import { DATA_FRAME_BYTES, decodeFrame, encodeFrame } from "./frames.ts";
-import { checkedEndpoint, pinCheck, type Tls } from "./http.ts";
+import { checkedEndpoint } from "./http.ts";
 import type {
   Answer,
   Call,
@@ -21,35 +22,8 @@ interface Incoming {
   readonly controller: ReadableStreamDefaultController<Uint8Array>;
 }
 
-type Held = Pick<TransportOptions, "ca" | "pin">;
-
 function abortError(): Error {
   return new DOMException("the call was aborted", "AbortError");
-}
-
-// A socket dialed to `endpoint`, its TLS held to `ca` and `pin` at every
-// connection, a reconnect's too, and open.
-async function dial(endpoint: string, { ca, pin }: Held): Promise<WebSocket> {
-  const check = pin === undefined ? undefined : await pinCheck(pin);
-  const tls: Tls = {
-    ...(ca === undefined ? {} : { ca }),
-    ...(check === undefined ? {} : { checkServerIdentity: check }),
-  };
-  const options: Bun.WebSocketOptions = {
-    ...(ca === undefined && check === undefined ? {} : { tls }),
-    perMessageDeflate: false,
-  };
-  const socket = new WebSocket(endpoint, options);
-  socket.binaryType = "arraybuffer";
-  await new Promise<void>((resolve, reject) => {
-    socket.addEventListener("open", () => {
-      resolve();
-    });
-    socket.addEventListener("error", () => {
-      reject(new Error(`no connection to ${endpoint}`));
-    });
-  });
-  return socket;
 }
 
 // A socket data frames go out on: `buffered` is what it holds unsent, and
@@ -146,7 +120,7 @@ class ClientTransportWebSocket implements ClientTransport {
 
   async call(call: Call, token: string, signal?: AbortSignal): Promise<Answer> {
     if (signal?.aborted) throw abortError();
-    const socket = await this.socket();
+    const socket = await this.live();
     this.next = (this.next + 1) % 0x1_0000_0000;
     const id = this.next;
     const bytesOut = kindOf(call.operation) === "bytes-out";
@@ -203,6 +177,19 @@ class ClientTransportWebSocket implements ClientTransport {
   async [Symbol.asyncDispose](): Promise<void> {
     const socket = await this.open?.catch(() => null);
     socket?.close();
+  }
+
+  // The socket, open. One the node has begun to close would take a call and
+  // lose it, so its end is waited for and the call goes out on the next.
+  private async live(): Promise<WebSocket> {
+    const socket = await this.socket();
+    if (socket.readyState === WebSocket.OPEN) return socket;
+    if (this.open !== undefined) {
+      await new Promise((resolve) => {
+        socket.addEventListener("close", resolve, { once: true });
+      });
+    }
+    return this.live();
   }
 
   private socket(): Promise<WebSocket> {

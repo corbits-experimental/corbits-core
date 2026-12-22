@@ -7,7 +7,9 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@corbits-experimental/core-adapter-crypto-webcrypto": "workspace:*",
     "@corbits-experimental/core-adapter-inbox-memory": "workspace:*",
+    "@corbits-experimental/core-adapter-integrity-sha256": "workspace:*",
     "@corbits-experimental/core-adapter-lease-memory": "workspace:*",
     "@corbits-experimental/core-adapter-log-store-memory": "workspace:*",
     "@corbits-experimental/core-client": "workspace:*",

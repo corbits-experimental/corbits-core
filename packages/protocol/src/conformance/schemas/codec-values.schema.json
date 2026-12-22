@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "codec-values.schema.json",
   "title": "codec/values.jsonl: a value of the model and its JCS after a round trip through each codec",
+  "description": "`given` is the value itself: encode it and decode it in the JSON codec and in the CBOR codec, and answer the JCS of what comes back, which must be the same from both.",
   "type": "object",
   "properties": {
     "given": true,

@@ -1,0 +1,72 @@
+{
+  "id": "blob-not-held",
+  "rule": "a run whose state holds a value the executor's blob store does not hold is refused blobs-absent, the message naming its seq, path and blob, nothing written and no lease taken",
+  "rules": [
+    "reading.absent.not-driven",
+    "exec.cycle.blobs-absent",
+    "exec.cycle.blobs-absent.message",
+    "exec.order.no-acquire"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": ""
+        }
+      },
+      "blobs": [
+        {
+          "path": "/trigger/payload",
+          "blob": "sha256-3427dd552aba15bf33df74a76c826a468200e1318471df1548ab3b57ddd2aaf7",
+          "size": 7
+        }
+      ]
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": []
+  },
+  "blobs": {},
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "refused",
+        "head": 0,
+        "refusal": {
+          "code": "blobs-absent",
+          "message": {
+            "$text": [
+              "seq 1",
+              "/trigger/payload",
+              "sha256-3427dd552aba15bf33df74a76c826a468200e1318471df1548ab3b57ddd2aaf7"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "log": [],
+    "releases": [],
+    "order": {
+      "$not": {
+        "$contains": "acquire"
+      }
+    }
+  }
+}

@@ -85,6 +85,9 @@ func (p *play) judge(o outcome, step *object) error {
 	return nil
 }
 
+// timerGrain is how early, in ms, a timer may fire by a finer clock.
+const timerGrain = 1
+
 // timed holds a call to its step's `elapsed` bounds, in ms.
 func timed(started time.Time, elapsed any) error {
 	bounds, ok := elapsed.(*object)
@@ -93,7 +96,7 @@ func timed(started time.Time, elapsed any) error {
 	}
 	took := float64(time.Since(started).Nanoseconds()) / 1e6
 	shown := jsString(math.Round(took))
-	if least, ok := bounds.at("min").(float64); ok && took < least {
+	if least, ok := bounds.at("min").(float64); ok && took < least-timerGrain {
 		return fmt.Errorf("answered in %s ms, before %s", shown, jsString(least))
 	}
 	if most, ok := bounds.at("max").(float64); ok && took > most {

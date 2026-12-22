@@ -23,6 +23,7 @@ const INPUTS: ReadonlySet<string> = new Set([
   "$byteLength",
   "$slice",
   "$repeat",
+  "$join",
   "$at",
   "$seal",
   "$open",

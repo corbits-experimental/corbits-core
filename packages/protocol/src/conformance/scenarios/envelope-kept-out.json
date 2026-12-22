@@ -5,17 +5,25 @@
     "intent.records-issued",
     "intent.differs-for-secrets",
     "exec.dispatch.redacted",
-    "executor.keeps.envelopes"
+    "executor.keeps.envelopes",
+    "log.append.no-secrets",
+    "sidecar.log.no-material"
   ],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {
       "seq": 1,
       "kind": "run.started",
-      "actor": { "executorId": "node", "lease": 1 },
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
       "data": {
         "directorRef": "d",
-        "trigger": { "type": "manual", "payload": {} }
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
       }
     }
   ],
@@ -24,7 +32,9 @@
     "hash": "h1",
     "decisions": [
       {
-        "cause": { "type": "started" },
+        "cause": {
+          "type": "started"
+        },
         "commands": [
           {
             "type": "issue",
@@ -43,7 +53,11 @@
       {
         "cause": {
           "type": "outcome",
-          "intent": { "data": { "intentId": "seal" } }
+          "intent": {
+            "data": {
+              "intentId": "seal"
+            }
+          }
         },
         "commands": [
           {
@@ -62,36 +76,73 @@
       {
         "cause": {
           "type": "outcome",
-          "intent": { "data": { "intentId": "deliver" } }
+          "intent": {
+            "data": {
+              "intentId": "deliver"
+            }
+          }
         },
-        "commands": [{ "type": "complete" }]
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
       }
     ]
   },
-  "executors": { "a": {} },
+  "executors": {
+    "a": {}
+  },
   "calls": {
     "seal": {
       "answer": {
         "ok": true,
-        "output": { "envelope": "CIPHERTEXT", "envelopeHash": "h1" }
+        "output": {
+          "envelope": "CIPHERTEXT",
+          "envelopeHash": "h1"
+        }
       }
     },
-    "deliver": { "answer": { "ok": true, "output": { "envelopeHash": "h1" } } }
+    "deliver": {
+      "answer": {
+        "ok": true,
+        "output": {
+          "envelopeHash": "h1"
+        }
+      }
+    }
   },
-  "steps": [{ "run": "a", "result": { "status": "done", "head": 7 } }],
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 7
+      }
+    }
+  ],
   "expect": {
     "log": [
       {
         "seq": 2,
         "kind": "director.resolved",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 1,
-        "data": { "directorRef": "d", "directorHash": "h1" }
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
       },
       {
         "seq": 3,
         "kind": "intent.secrets.seal",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "data": {
           "intentId": "seal",
           "input": {
@@ -105,36 +156,62 @@
       {
         "seq": 4,
         "kind": "outcome.secrets.seal",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 3,
         "data": {
           "intentId": "seal",
-          "result": { "ok": true, "output": { "envelopeHash": "h1" } }
+          "result": {
+            "ok": true,
+            "output": {
+              "envelopeHash": "h1"
+            }
+          }
         }
       },
       {
         "seq": 5,
         "kind": "intent.isolation.deliver",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "data": {
           "intentId": "deliver",
-          "input": { "sidecarId": "sc1", "envelopeHash": "h1", "name": "key" }
+          "input": {
+            "sidecarId": "sc1",
+            "envelopeHash": "h1",
+            "name": "key"
+          }
         }
       },
       {
         "seq": 6,
         "kind": "outcome.isolation.deliver",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 5,
         "data": {
           "intentId": "deliver",
-          "result": { "ok": true, "output": { "envelopeHash": "h1" } }
+          "result": {
+            "ok": true,
+            "output": {
+              "envelopeHash": "h1"
+            }
+          }
         }
       },
       {
         "seq": 7,
         "kind": "run.completed",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 6,
         "data": {}
       }

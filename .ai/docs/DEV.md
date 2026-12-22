@@ -30,6 +30,7 @@ The hook runs `bun run check` before every commit.
 | `bun run spec <show\|for\|role\|ls\|grep\|rows\|impact>` | Looks rules up: `show <id>`, `for <path>` (the rules that bind a file), `role <role>`, `ls <prefix>`, `grep <words>`, `rows <id>` (the data rows citing it), `impact <id\|path>`. `rename <old> <new>` renames a rule and keeps its old id.                                                                                                                              |
 | `bun run conformance:rows`                               | Runs the data rows (`packages/protocol/src/conformance/`, laid out by `manifest.json`, checked by `schemas/`) against the reference testees.                                                                                                                                                                                                                             |
 | `bun run conformance:go`                                 | Runs the same rows with the Go runner in `conformance-go/`.                                                                                                                                                                                                                                                                                                              |
+| `bun run conformance:spikes`                             | Builds the Go and Rust spikes and runs the same rows on each (needs Go and cargo). A row that fails, or is skipped without `spikes/unsupported.json` naming its family, fails.                                                                                                                                                                                           |
 | `bun run wasm`                                           | Rebuilds every example's WebAssembly library from its Rust (Rust, below).                                                                                                                                                                                                                                                                                                |
 | `bun run codegen:check`                                  | Checks the schema against two code generators (Code generation, below).                                                                                                                                                                                                                                                                                                  |
 
@@ -122,8 +123,9 @@ library under `examples/rust/<crate>`. Each built library is committed beside
 its sources as `examples/rust/<crate>/<crate>.wasm`, so the examples run
 without cargo. `rust-toolchain.toml` pins the compiler, since another
 version makes other bytes, and `.cargo/config.toml` holds the flags of
-function ABI 1. After changing a crate run `bun run wasm`, which builds them
-all into `target/` (ignored) and copies each library beside its sources; `bun
+function ABI 1. `scripts/wasm.ts` pins what else would vary, crate names and
+local paths, so every machine makes the same bytes. After changing a crate run `bun run wasm`, which builds them
+all into `target/wasm/` (ignored) and copies each library beside its sources; `bun
 run wasm --check` builds and compares instead, and `bun test` runs that
 check when `cargo` is installed. A new crate also gives its functions calls
 to make in `packages/sdk/src/__tests__/fuel.test.ts`, which checks that

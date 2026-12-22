@@ -50,20 +50,34 @@ function toPart(block: ContentBlock, media: MediaData): Json | string {
   return asText(block);
 }
 
+const isMedia = (part: Json | string): part is Json => typeof part !== "string";
+
 // The tool role has no error flag, so an error is marked inside the content.
-function toToolMessage(result: ToolResult): Json {
-  const text = result.content.map((part) => asText(part)).join("\n");
+// It takes only text, so media is named here and sent in the user message.
+function toToolMessage(result: ToolResult, media: MediaData): Json {
+  const text = result.content
+    .map((block) => {
+      const part = toPart(block, media);
+      return isMedia(part) ? `[${block.type} attached below]` : part;
+    })
+    .join("\n");
   const content = result.isError === true ? `<error>\n${text}\n</error>` : text;
   return { role: "tool", tool_call_id: result.callId, content };
 }
 
 function toUser(blocks: ContentBlock[], media: MediaData): Json[] {
-  const messages = blocks.flatMap((b) =>
-    b.type === "tool_result" ? [toToolMessage(b)] : [],
-  );
-  const parts = blocks.flatMap((b) =>
-    b.type === "tool_result" ? [] : [toPart(b, media)],
-  );
+  const results = blocks.filter((b) => b.type === "tool_result");
+  const messages = results.map((result) => toToolMessage(result, media));
+  const attached = results
+    .flatMap((result) => result.content)
+    .map((block) => toPart(block, media))
+    .filter((part) => isMedia(part));
+  const parts = [
+    ...attached,
+    ...blocks.flatMap((b) =>
+      b.type === "tool_result" ? [] : [toPart(b, media)],
+    ),
+  ];
   if (parts.length === 0) return messages;
   // Multimodal content must be typed parts; plain text collapses to a string.
   const content = parts.every((part) => typeof part === "string")
@@ -99,6 +113,23 @@ function toAssistant(blocks: ContentBlock[]): Json[] {
   return [message];
 }
 
+const hasResult = (turn: Turn | undefined): turn is Turn =>
+  turn?.content.some((b) => b.type === "tool_result") === true;
+
+// Each result of a parallel call is its own turn, and the API refuses a user
+// message between their tool messages, so adjacent results become one turn.
+function joinResults(turns: readonly Turn[]): Turn[] {
+  const joined: Turn[] = [];
+  for (const turn of turns) {
+    const last = joined.at(-1);
+    if (hasResult(last) && hasResult(turn)) {
+      const content = [...last.content, ...turn.content];
+      joined[joined.length - 1] = { ...last, content };
+    } else joined.push(turn);
+  }
+  return joined;
+}
+
 function toMessages(turn: Turn, media: MediaData): Json[] {
   if (turn.role === "user") return toUser(turn.content, media);
   if (turn.role === "assistant") return toAssistant(turn.content);
@@ -127,7 +158,7 @@ export function buildBody(input: Input, model: string, media: MediaData): Json {
       ...(systemPrompt === undefined
         ? []
         : [{ role: "system", content: systemPrompt }]),
-      ...input.turns.flatMap((turn) => toMessages(turn, media)),
+      ...joinResults(input.turns).flatMap((turn) => toMessages(turn, media)),
     ],
     stream: true,
     // Without it the stream carries no usage at all.

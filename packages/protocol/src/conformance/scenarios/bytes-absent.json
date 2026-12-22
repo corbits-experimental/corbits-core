@@ -4,7 +4,8 @@
   "rules": [
     "blob.bytes.absent",
     "executor.bytes.absent",
-    "scenario.call.reads"
+    "scenario.call.reads",
+    "failure.codes"
   ],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [

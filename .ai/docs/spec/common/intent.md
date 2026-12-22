@@ -1,13 +1,11 @@
 # Every role: intent
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
 - [intent.pair](#intentpair)
 - [intent.envelope-rejected](#intentenvelope-rejected)
-- [intent.port-ops](#intentport-ops)
-- [intent.port-names](#intentport-names)
 - [intent.driven-only](#intentdriven-only)
 
 ## intent.pair
@@ -56,17 +54,20 @@ Example `parse/refused.jsonl#an-isolation-deliver-holding-its-envelope`:
 }
 ```
 
-## intent.port-ops
-
-<a id="intent.port-ops"></a>
-**intent.port-ops** · MUST · unchecked — The `PortOps` table lists every `(port, op, issued, input, output, recorded, idempotent)`.
-
-## intent.port-names
-
-<a id="intent.port-names"></a>
-**intent.port-names** · MUST · unchecked — `PortName` names all eleven ports; `DrivenPortName` names the six with intents and `OpName<P>` the ops of one.
-
 ## intent.driven-only
 
 <a id="intent.driven-only"></a>
-**intent.driven-only** · MUST · ts — Ports that are not driven by intents (log store, lease, inbox, crypto, blobs) have no intent kinds.
+**intent.driven-only** · MUST · rows — Ports that are not driven by intents (log store, lease, inbox, crypto, blobs) have no intent kinds.
+
+Example `modules/commands.jsonl#a-port-that-is-not-driven`:
+
+```json
+{
+  "given": {
+    "commands": [
+      { "type": "issue", "port": "lease", "op": "acquire", "input": {} }
+    ]
+  },
+  "answer": { "why": { "$text": ["lease.acquire"] } }
+}
+```

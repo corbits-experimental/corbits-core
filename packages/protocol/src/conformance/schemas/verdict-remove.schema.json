@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "verdict-remove.schema.json",
   "title": "verdicts/{erase-run,delete-run,erase-values,erase-unnamed}.jsonl: a removal verdict from the facts its driver read",
+  "description": "`lease` is what the lease store answered: `{ held: <lease> }`, `{ busy: true }` or `{ retired: true }`. A run is `{ log?, length?, events }`: the first `length` events of the golden log `golden/<log>.jsonl`, then `events`; it is absent for an id with no log. `head` is the head the node read, `queued` the inputs waiting, `values` what eraseValues is asked to erase, `principal` who asked. The answer is `refused` (the code), `before` (the store calls made ahead of the append), `append` (at what head, which events, and the code answered if the append is refused) and `reconcile` (the calls after it), each absent when there is none.",
   "type": "object",
   "properties": {
     "given": {

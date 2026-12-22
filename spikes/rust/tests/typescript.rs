@@ -143,7 +143,7 @@ fn the_reference_judges_every_transition_case_as_this_crate_does() {
     agree("transitions", &transition_logs());
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 #[ignore = "needs bun"]
 async fn the_reference_accepts_and_folds_the_logs_this_executor_writes() {
     let mut logs = vec![(
@@ -152,12 +152,8 @@ async fn the_reference_accepts_and_folds_the_logs_this_executor_writes() {
     )];
     let mut strayed = Vec::new();
     for (name, scenario) in support::scenario::scenarios() {
-        let log = match &scenario {
-            Ok(scenario) => support::scenario::run(scenario).await,
-            Err(problem) => Err(format!("not read: {problem}")),
-        };
-        match log {
-            Ok(log) => logs.push((name, as_lines(&log))),
+        match support::scenario::run(&scenario).await {
+            Ok(answer) => logs.push((name, as_lines(&answer.events))),
             Err(problems) => strayed.push(format!("{name}: {problems}")),
         }
     }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "integrity-sha256.schema.json",
   "title": "integrity/sha256.jsonl: the sha256 scheme's bytes, links, seals and verdicts as values",
-  "description": "bytes: an event's bytes as UTF-8 text; link: an event's link; seal: a log's first events sealed, each one's prev and own link; verify: whether stored events continue from no head, and the index where not (its reason is words, never compared).",
+  "description": "bytes: an event's bytes as UTF-8 text; link: an event's link; seal: a log's first events sealed, each one's prev, own link and, given a signingKey, proof; verify: whether stored events continue from no head, and the index where not (its reason is words, never compared), proofs checked when crypto is true; verifyLog: a whole log judged by a reader of this scheme, of the trusted keys alone when given, and the seq where refused.",
   "type": "object",
   "properties": {
     "given": {
@@ -11,20 +11,47 @@
           "type": "object",
           "additionalProperties": false,
           "required": ["bytes"],
-          "properties": { "bytes": { "type": "object" } }
+          "properties": {
+            "bytes": {
+              "type": "object"
+            }
+          }
         },
         {
           "type": "object",
           "additionalProperties": false,
           "required": ["link"],
-          "properties": { "link": { "type": "object" } }
+          "properties": {
+            "link": {
+              "type": "object"
+            }
+          }
         },
         {
           "type": "object",
           "additionalProperties": false,
           "required": ["seal"],
           "properties": {
-            "seal": { "type": "array", "items": { "type": "object" } }
+            "seal": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "signingKey": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["publicKey", "privateKey"],
+              "properties": {
+                "publicKey": {
+                  "type": "string"
+                },
+                "privateKey": {
+                  "type": "string"
+                }
+              },
+              "description": "An Ed25519 pair the row owns: base64 of the raw public key and of the PKCS #8 private key."
+            }
           }
         },
         {
@@ -32,7 +59,34 @@
           "additionalProperties": false,
           "required": ["verify"],
           "properties": {
-            "verify": { "type": "array", "items": { "type": "object" } }
+            "verify": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "crypto": {
+              "const": true
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["verifyLog"],
+          "properties": {
+            "verifyLog": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "trusted": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         }
       ]

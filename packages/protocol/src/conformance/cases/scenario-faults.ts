@@ -29,11 +29,19 @@ export class Faults {
           const mode = this.modes.get(`${name}.${String(key)}`);
           if (mode === "rejects") return Promise.reject(unreachable());
           if (mode === "hangs") return hung(args.at(-1));
+          if (typeof mode === "object") return Promise.resolve(mode.result);
+          if (mode === "owed") return owing(op(...args));
           return op(...args);
         };
       },
     });
   }
+}
+
+// An append the store took, whose node then failed a duty it creates.
+async function owing(appended: unknown): Promise<unknown> {
+  const result = (await appended) as { ok: boolean };
+  return result.ok ? { ...result, owed: true } : result;
 }
 
 // Rejects once `signal` aborts, and never otherwise.

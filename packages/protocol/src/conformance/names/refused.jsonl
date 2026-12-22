@@ -13,7 +13,7 @@
 {"id":"a-space","name":"a space","rules":["name.refusal.name#character"],"given":{"grammar":"name","value":"a b"},"answer":{"refused":{"code":"character"}}}
 {"id":"a-letter-outside-ascii","name":"a letter outside ASCII","rules":["name.refusal.name#character"],"given":{"grammar":"name","value":"café"},"answer":{"refused":{"code":"character"}}}
 {"id":"a-in-a-name-2","name":"a * in a name","rules":["name.refusal.name#wildcard","name.excludes"],"given":{"grammar":"name","value":"coder*"},"answer":{"refused":{"code":"wildcard"}}}
-{"id":"a-name-is-no-pattern","name":"a name is no pattern","rules":["name.refusal.name#wildcard"],"given":{"grammar":"name","value":"*"},"answer":{"refused":{"code":"wildcard"}}}
+{"id":"a-name-is-no-pattern","name":"a name is no pattern","rules":["name.refusal.name#wildcard","name.pattern.granted-only"],"given":{"grammar":"name","value":"*"},"answer":{"refused":{"code":"wildcard"}}}
 {"id":"an-empty-segment-before-uppercase","name":"an empty segment before uppercase","rules":["name.refusal.name#empty-segment"],"given":{"grammar":"name","value":"A//b"},"answer":{"refused":{"code":"empty-segment"}}}
 {"id":"an-empty-segment-before-a-wildcard","name":"an empty segment before a wildcard","rules":["name.refusal.name#empty-segment"],"given":{"grammar":"name","value":"*//a"},"answer":{"refused":{"code":"empty-segment"}}}
 {"id":"an-empty-segment-before-a-character","name":"an empty segment before a character","rules":["name.refusal.name#empty-segment"],"given":{"grammar":"name","value":"a//_"},"answer":{"refused":{"code":"empty-segment"}}}

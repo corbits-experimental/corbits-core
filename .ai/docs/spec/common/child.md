@@ -1,6 +1,6 @@
 # Every role: child
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
@@ -109,37 +109,35 @@ Example `reads/readers.jsonl#parent-of-a-child`:
 
 ## child.message
 
-<a id="child.message.not-built"></a>
-**child.message.not-built** · MUST · rows — `message.sent` is not yet a kind of the format, and a log that holds one is refused like any unknown kind ([transition.known-kind](transition.md#transition.known-kind)) until a version adds it.
+<a id="child.message.sent"></a>
+**child.message.sent** · MUST · rows — A run speaks to its parent or to a live child of its own with a decision, `message.sent { messageId: InputId; to: "parent" | RunId; message: InboundMessage }`.
 
-Example `parse/refused.jsonl#a-message-sent-not-yet-a-kind-of-the-format-is-refused-like`:
+Example `parse/refused.jsonl#a-message-sent-to-no-run-id`:
 
 ```json
 {
   "given": {
     "v": 1,
-    "runId": "run-1",
-    "seq": 3,
-    "id": "e3",
-    "at": "2026-11-24T10:00:02.000Z",
-    "causationId": "e1",
-    "actor": { "executorId": "executor-a", "lease": 2 },
+    "runId": "run-p",
+    "seq": 4,
+    "id": "run-p-e4",
+    "at": "2026-11-24T10:00:04.000Z",
+    "causationId": "run-p-e1",
+    "actor": { "executorId": "executor-a", "lease": 1 },
     "kind": "message.sent",
-    "data": {
-      "messageId": "m1",
-      "to": "parent",
-      "message": { "content": "hi" }
-    }
+    "data": { "messageId": "m", "to": "no such run!", "message": {} }
   },
-  "answer": { "refused": { "code": "unknown-kind" } }
+  "answer": { "refused": { "code": "shape" } }
 }
 ```
 
-<a id="child.message.sent"></a>
-**child.message.sent** · MUST · unchecked — A run speaks to its parent or to a live child of its own with a decision, `message.sent { messageId: InputId; to: "parent" | RunId; message: InboundMessage }`.
-
 <a id="child.message.legal"></a>
-**child.message.legal** · MUST · unchecked — `message.sent` is a legal transition only when `to` is `"parent"` and `parentOf(state)` names one, or `to` is a child the `children` view holds that has no status.
+**child.message.legal** · MUST · rows — `message.sent` is a legal transition only when `to` is `"parent"` and `parentOf(state)` names one, or `to` is a child the `children` view holds that has no status.
 
 <a id="child.message.only"></a>
-**child.message.only** · MUST · unchecked — Nothing else in the tree is addressed: a sibling or a grandchild is reached through the runs between.
+**child.message.only** · MUST · rows — Nothing else in the tree is addressed: a sibling or a grandchild is reached through the runs between.
+
+<a id="child.message.id"></a>
+**child.message.id** · MUST · rows — `messageId` is no earlier `message.sent`'s of the run, does not begin `_` and holds no colon.
+
+Why: the receiver takes it as an input id, where a repeat is dropped and those two are a node's and a module's.

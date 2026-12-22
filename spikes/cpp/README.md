@@ -1,4 +1,9 @@
-# Corbits Core in C++20 (spike)
+# Corbits Core in C++20 (spike, outdated)
+
+> **Outdated.** This spike implements protocol 0.44.0 and has not been brought
+> up to the current one. It is not run by `bun run conformance:spikes`, and
+> what it says it passes was true of the corpus at 0.44.0. For a current
+> implementation in another language read `spikes/go` or `spikes/rust`.
 
 Protocol 0.44.0 in C++20, written from the spec (`.ai/docs/GUIDE.md` and
 the pages under `.ai/docs/spec/`). It is the third spike, after `spikes/rust` and

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "directors-registry.schema.json",
+  "title": "directors/registry.jsonl: the director, by its hash, a registry gives for each ref and hash asked, or null",
+  "description": "The registry is built of `directors`, the current ones, and `previous`, older versions; a director names in `directors` those it carries. The answer is a list, one hash or null for each of `asks`, or `{ threw: true }` where no registry takes those directors.",
+  "type": "object",
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["directors", "asks"],
+      "properties": {
+        "directors": {
+          "type": "array"
+        },
+        "previous": {
+          "type": "array"
+        },
+        "asks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ref"],
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "hash": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": ["string", "null"]
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["threw"],
+          "properties": {
+            "threw": {
+              "const": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

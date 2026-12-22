@@ -1,0 +1,4 @@
+{"id":"text","name":"prose is `text:` and the string as it is","rules":["value.ref.inline"],"given":{"text":"a \"b\"\nc"},"answer":{"ref":"text:a \"b\"\nc"}}
+{"id":"json","name":"anything structured is `json:` and its JSON","rules":["value.ref.inline"],"given":{"json":{"a":[1,"b"]}},"answer":{"ref":"json:{\"a\":[1,\"b\"]}"}}
+{"id":"null","name":"null is `json:null`","rules":["value.ref.inline"],"given":{"json":null},"answer":{"ref":"json:null"}}
+{"id":"a-string-as-json","name":"a string given as JSON keeps its quotes","rules":["value.ref.inline"],"given":{"json":"x"},"answer":{"ref":"json:\"x\""}}

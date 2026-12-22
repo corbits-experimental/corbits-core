@@ -1,6 +1,7 @@
 package scenario_test
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -9,8 +10,9 @@ import (
 	"intx/internal/scenario"
 )
 
-// TestScenarios runs every executor scenario the conformance folder holds,
-// read at run time; none is skipped.
+// TestScenarios plays every executor scenario the conformance folder holds,
+// read at run time, and compares the log, results, releases and queue it
+// left. The protocol's own runner, over cmd/testee, compares the rest.
 func TestScenarios(t *testing.T) {
 	codec, err := fixture.Codec()
 	if err != nil {
@@ -26,17 +28,21 @@ func TestScenarios(t *testing.T) {
 	for _, id := range ids {
 		t.Run(id, func(t *testing.T) {
 			t.Parallel()
-			s, err := scenario.Load(id)
+			raw, err := fixture.Scenario(id)
 			if err != nil {
 				t.Fatal(err)
 			}
+			var expected scenario.Expected
+			if err := json.Unmarshal(raw, &expected); err != nil {
+				t.Fatal(err)
+			}
 			synctest.Test(t, func(t *testing.T) {
-				problems, err := scenario.Run(s, codec)
+				seen, err := scenario.Play(t.Context(), raw, codec)
 				if err != nil {
-					t.Fatalf("%s: %v", s.Rule, err)
+					t.Fatal(err)
 				}
-				if len(problems) > 0 {
-					t.Fatalf("%s:\n  %s", s.Rule, strings.Join(problems, "\n  "))
+				if misses := expected.Misses(seen); len(misses) > 0 {
+					t.Fatalf("%s:\n  %s", expected.Rule, strings.Join(misses, "\n  "))
 				}
 			})
 		})

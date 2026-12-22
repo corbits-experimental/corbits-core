@@ -27,7 +27,7 @@ pub async fn completes() -> Vec<Event> {
     options.driven = DrivenPorts::default()
         .with("inference", Arc::new(ScriptedModel))
         .with("tools", Arc::new(EchoTools));
-    options.directors = Directors::new(vec![Arc::new(Agent)]);
+    options.directors = Arc::new(Directors::new(vec![Arc::new(Agent)]));
     let executor = Executor::new(options);
     let run_id = Id::new("run-completes").unwrap();
     let duty = RunStarted {

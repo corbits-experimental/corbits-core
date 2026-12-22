@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "integrity-chain-content.schema.json",
   "title": "integrity/chain-content.jsonl: what a chain covers of an event, chainContent",
+  "description": "The answer is the event as the scheme is given it to link: what is absent from the answer is not covered.",
   "type": "object",
   "properties": {
     "given": {

@@ -24,6 +24,26 @@ pub struct EndpointOptions<'a> {
     pub pin: Option<&'a str>,
 }
 
+impl<'a> EndpointOptions<'a> {
+    /// The options as a JSON configuration states them.
+    pub fn from_json(options: &'a serde_json::Value) -> Self {
+        let text = |key: &str| options.get(key).and_then(serde_json::Value::as_str);
+        Self {
+            insecure: options["insecure"] == true,
+            ca: text("ca"),
+            pin: text("pin"),
+        }
+    }
+}
+
+/// Whether a token can be sent as an HTTP bearer credential:
+/// `[A-Za-z0-9._~+/-]+=*`.
+pub fn is_bearer_token(token: &str) -> bool {
+    let body = token.trim_end_matches('=');
+    let takes = |b: u8| b.is_ascii_alphanumeric() || b"._~+/-".contains(&b);
+    !body.is_empty() && body.bytes().all(takes)
+}
+
 /// An endpoint the grammar admits, in its parts.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Endpoint<'a> {

@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "reads-held.schema.json",
   "title": "reads/held.jsonl: which values a run's state holds once its first `through` events are folded, heldValues",
+  "description": "A run is `{ log?, length?, events }`: the first `length` events of the golden log `golden/<log>.jsonl`, then `events`; `through` absent is every event. The answer is those of `values`, in their order, that the state still holds.",
   "type": "object",
   "properties": {
     "given": {

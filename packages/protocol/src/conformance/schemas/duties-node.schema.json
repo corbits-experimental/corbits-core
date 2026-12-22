@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "duties-node.schema.json",
   "title": "duties/node.jsonl: what a node owes a run, nodeDuties",
+  "description": "A run is `{ log?, length?, events }`: the first `length` events of the golden log `golden/<log>.jsonl`, then `events`; `runs` are the other runs the node can look up, by id. The answer is the children to start, the inputs to push and the inputs of the run to acknowledge.",
   "type": "object",
   "properties": {
     "given": {

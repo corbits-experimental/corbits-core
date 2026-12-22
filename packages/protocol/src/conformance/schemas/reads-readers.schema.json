@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "reads-readers.schema.json",
   "title": "reads/readers.jsonl: one reader over a run's state, its log or its tree; null where the reader answers nothing",
+  "description": "A run is `{ log?, length?, events }`: the first `length` events of the golden log `golden/<log>.jsonl`, then `events`; `tree` is the run's descendants' logs, the run itself being the tree's first. `reader` is `answers` (each gate's answer), `childrenToLookUp` (the ids of the children not known to have ended), `isTerminal`, `lastReply` (the words of the last assistant turn), `openGates` (over the tree), `parentOf`, `spawnOrder` (the children as spawned), `toolResults`, `totalUsage` (the run's own) or `treeUsage` (with its ended children's).",
   "type": "object",
   "properties": {
     "given": {

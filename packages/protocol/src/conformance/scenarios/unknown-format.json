@@ -1,0 +1,59 @@
+{
+  "id": "unknown-format",
+  "rule": "a log of a format the executor does not know is refused unsupported-format, nothing written and no lease taken",
+  "rules": [
+    "format.unknown.executor",
+    "exec.cycle.format",
+    "exec.order.no-acquire",
+    "failure.codes"
+  ],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      },
+      "v": 2
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h1",
+    "decisions": []
+  },
+  "executors": {
+    "a": {}
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "refused",
+        "head": 0,
+        "refusal": {
+          "code": "unsupported-format",
+          "message": "seq 1: format 2, and this reader reads up to 1"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "log": [],
+    "releases": [],
+    "order": {
+      "$not": {
+        "$contains": "acquire"
+      }
+    }
+  }
+}

@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "inputs-accept.schema.json",
   "title": "inputs/accept.jsonl: whether a node may push an input to a run, acceptInput",
+  "description": "A run is `{ log?, length?, events }`: the first `length` events of the golden log `golden/<log>.jsonl`, then `events`; The answer is `{ input }`, the input as pushed, or the refusal's code.",
   "type": "object",
   "properties": {
     "given": {

@@ -3,6 +3,7 @@ package transition_test
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"testing"
 
 	"intx/event"
@@ -96,8 +97,8 @@ func TestRefusedTransitionsNameTheirRule(t *testing.T) {
 			last := events[len(events)-1]
 			err = transition.Validate(accept(t, events[:len(events)-1]), last)
 			var refusal *transition.Refusal
-			if !errors.As(err, &refusal) || refusal.Rule.ID != row.Rule {
-				t.Fatalf("want a refusal by %s, got %v", row.Rule, err)
+			if !errors.As(err, &refusal) || !slices.Contains(row.Rules, "transition."+refusal.Rule.ID) {
+				t.Fatalf("want a refusal by %s, got %v", row.Rules, err)
 			}
 		})
 	}

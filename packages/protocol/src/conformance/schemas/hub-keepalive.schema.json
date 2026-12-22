@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "hub-keepalive.schema.json",
   "title": "hub/keepalive.jsonl: whether a stream quiet since `since` owes a keepalive at `now`, and when the next is owed, in milliseconds",
+  "description": "The answer is `{ due, at }`.",
   "type": "object",
   "properties": {
     "given": {

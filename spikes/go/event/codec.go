@@ -2,6 +2,7 @@ package event
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -73,7 +74,7 @@ func (c *Codec) parse(def string, raw []byte) (Event, error) {
 		return Event{}, &Invalid{Issues: []string{"an event must be an object"}}
 	}
 	if nestsTooDeep(v) {
-		return Event{}, &Invalid{Issues: []string{fmt.Sprintf("nests deeper than %d arrays and objects", MaxDepth)}}
+		return Event{}, tooDeep
 	}
 	if obj["v"] != json.Number(fmt.Sprint(Format)) {
 		seq, _ := obj["seq"].(json.Number)
@@ -119,6 +120,20 @@ func (c *Codec) CheckValue(def string, raw json.RawMessage) error {
 	return nil
 }
 
+var tooDeep = &Invalid{Issues: []string{fmt.Sprintf("nests deeper than %d arrays and objects", MaxDepth)}}
+
+// CheckDepth refuses a value that nests deeper than an event may.
+func CheckDepth(raw json.RawMessage) error {
+	v, err := schema.Decode(raw)
+	if err != nil {
+		return &Invalid{Issues: []string{err.Error()}}
+	}
+	if nestsTooDeep(v) {
+		return tooDeep
+	}
+	return nil
+}
+
 // MaxDepth is the deepest an event nests, arrays and objects along one path,
 // the event itself counted.
 const MaxDepth = 64
@@ -153,4 +168,16 @@ func nestsTooDeep(v any) bool {
 		}
 	}
 	return false
+}
+
+// ParseFailure is the failure of a log whose event at seq did not parse for
+// its format or its kind; ok is false for any other error.
+func ParseFailure(err error, seq int64) (f Failure, ok bool) {
+	if format, is := errors.AsType[*UnsupportedFormat](err); is {
+		return format.Failure(), true
+	}
+	if kind, is := errors.AsType[*UnknownKind](err); is {
+		return Failure{Code: "unknown-kind", Message: fmt.Sprintf("seq %d: %v", seq, kind)}, true
+	}
+	return Failure{}, false
 }

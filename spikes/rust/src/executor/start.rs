@@ -2,7 +2,7 @@
 
 use super::{Executor, ExecutorError};
 use crate::event::decision::RunStarted;
-use crate::event::{Decision, Id, Payload};
+use crate::event::{Actor, Decision, Id, NewEvent, Payload, FORMAT};
 use crate::ports::{
     AcquireRequest, AcquireResult, AppendError, AppendRequest, AppendResult, ReleaseRequest,
 };
@@ -31,9 +31,21 @@ impl Executor {
             AcquireResult::Held { .. } => return Ok(StartResult::Busy),
             AcquireResult::Retired { .. } => return Ok(StartResult::Deleted),
         };
-        let started = self
-            .stamp(run_id, lease)
-            .event(Payload::Decision(Decision::RunStarted(duty)), None);
+        let started = NewEvent {
+            v: FORMAT,
+            run_id: run_id.clone(),
+            id: self.mint(),
+            at: (options.clock)(),
+            causation_id: None,
+            actor: Actor {
+                executor_id: options.executor_id.clone(),
+                lease,
+            },
+            payload: Payload::Decision(Decision::RunStarted(duty)),
+            prev: None,
+            proof: None,
+            blobs: None,
+        };
         let append = AppendRequest {
             run_id: run_id.clone(),
             expected_seq: Some(0),
@@ -45,6 +57,7 @@ impl Executor {
             run_id: run_id.clone(),
             lease,
             unfinished: true,
+            retire: false,
         };
         options.lease.release(release).await?;
         Ok(match appended? {

@@ -1,9 +1,11 @@
 import {
+  createInferenceRouted,
   fetchJson,
   retryAfterMs,
   sseData,
   toolNameCodec,
 } from "@corbits-experimental/core-adapter-kit";
+import type { Inference } from "@corbits-experimental/core-protocol";
 import {
   portAnswer,
   replayTranscript,
@@ -82,9 +84,62 @@ const jsonCall = (wiring: TranscriptWiring): object => ({
     ),
 });
 
+interface RoutedGiven {
+  readonly adapters: readonly string[];
+  readonly fallback?: string;
+  readonly source: { readonly sourceId: string; readonly model?: string };
+}
+
+// An adapter whose reply says its own name and the model it was asked for.
+const saying = (name: string): Inference => ({
+  complete: ({ source }) =>
+    Promise.resolve({
+      ok: true,
+      output: {
+        turn: {
+          role: "assistant",
+          content: [{ type: "text", text: `${name} ${source.model ?? ""}` }],
+          at: "2026-01-01T00:00:00.000Z",
+        },
+        usage: {
+          input: 0,
+          output: 0,
+          cacheRead: 0,
+          cacheWrite: 0,
+          thinking: 0,
+        },
+        stopReason: "end",
+      },
+    }),
+});
+
+// Which of a node's inference adapters answers a request for `source`.
+async function routed(given: RoutedGiven): Promise<unknown> {
+  const { adapters, fallback, source } = given;
+  const port = createInferenceRouted({
+    adapters: Object.fromEntries(adapters.map((name) => [name, saying(name)])),
+    ...(fallback === undefined ? {} : { fallback: saying(fallback) }),
+  });
+  const context = {
+    runId: "run-1",
+    intentId: "i1",
+    directorRef: "p",
+    bytes: { open: () => Promise.reject(new Error("no bytes")) },
+  };
+  const result = await port.complete(
+    { source, turns: [], tools: [] },
+    context,
+    new AbortController().signal,
+  );
+  if (!result.ok) return portAnswer(result);
+  const [said] = result.output.turn.content;
+  return { answered: said?.type === "text" ? said.text : "" };
+}
+
 export const KIT_SUBJECTS: Readonly<Record<string, SubjectJudge>> = {
   "kit.sse-data": ssePayloads,
   "kit.tool-name": toolName,
   "kit.retry-after": retryAfter,
+  "kit.inference-routed": routed,
   "kit.fetch-json": (given: unknown) => replayTranscript(given, jsonCall),
 };

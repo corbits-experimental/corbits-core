@@ -1,6 +1,6 @@
 # Role: hub
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 A hub is a node served over HTTP: its door, its control plane and its workers.
 
@@ -28,7 +28,7 @@ A hub is a node served over HTTP: its door, its control plane and its workers.
 ## blob
 
 <a id="blob.bytes.put-first.http"></a>
-**blob.bytes.put-first.http** · MUST · ts — Over HTTP, `PUT /runs/:id/blobs`, the raw bytes answers 201 `BlobDescriptor`: the bytes put into the run, named by the hub. The client: `start`, `push` and `answer` of a value holding `bytes(..)`.
+**blob.bytes.put-first.http** · MUST · rows — Over HTTP, `PUT /runs/:id/blobs`, the raw bytes answers 201 `BlobDescriptor`: the bytes put into the run, named by the hub. The client: `start`, `push` and `answer` of a value holding `bytes(..)`.
 
 <a id="blob.bytes.not-held.http"></a>
 **blob.bytes.not-held.http** · MUST · rows — Over HTTP, an executor's `log-store.append` answers 409 `blob not held`. So does a start, an input or an answer naming bytes the run does not hold at the size it states.
@@ -60,7 +60,7 @@ A hub is a node served over HTTP: its door, its control plane and its workers.
 **erase.unnamed.http** · MUST · rows — Over HTTP, `POST /runs/:id/erase` `{ unnamed: true }` answers 204. The client: `erase(runId, { unnamed: true })`.
 
 <a id="erase.unnamed.fence.http"></a>
-**erase.unnamed.fence.http** · MUST · ts — Over HTTP, `POST /runs/:id/erase` `{ unnamed: true }` answers 409 `run busy`. The client: `erase(runId, { unnamed: true })`.
+**erase.unnamed.fence.http** · MUST · rows — Over HTTP, `POST /runs/:id/erase` `{ unnamed: true }` answers 409 `run busy`. The client: `erase(runId, { unnamed: true })`.
 
 <a id="erase.unnamed.no-except.http"></a>
 **erase.unnamed.no-except.http** · MUST · rows — Over HTTP, `POST /runs/:id/erase` `{ unnamed: true }` answers 400 `bad request`. The client: `erase(runId, { unnamed: true })`.
@@ -101,7 +101,7 @@ A hub is a node served over HTTP: its door, its control plane and its workers.
 **gate.answered-by.http** · MUST · rows — Over HTTP, `POST /runs/:id/gates/:gateId/answer` `GateAnswer` answers 202 (an `input.answer`). The client: `answer(gate, answer)`.
 
 <a id="gate.open-gates.http"></a>
-**gate.open-gates.http** · MUST · ts — Over HTTP, `GET /gates` `?runId&label.<name>` answers `OpenGate[]`: each a `GateView` with `runId`, `parentRunId?`, `directorRef`. The client: `gates({ runId?, labels? })`.
+**gate.open-gates.http** · MUST · rows — Over HTTP, `GET /gates` `?runId&label.<name>` answers `OpenGate[]`: each a `GateView` with `runId`, `parentRunId?`, `directorRef`. The client: `gates({ runId?, labels? })`.
 
 <a id="gate.check.refused.not-open.http"></a>
 **gate.check.refused.not-open.http** · MUST · rows — Over HTTP, `POST /runs/:id/gates/:gateId/answer`, the `detail` saying `no open gate` answers 404 `not found`. The client: `answer(gate, answer)`.
@@ -110,39 +110,27 @@ A hub is a node served over HTTP: its door, its control plane and its workers.
 **gate.check.refused.unfit.http** · MUST · rows — Over HTTP, `POST /runs/:id/gates/:gateId/answer` answers 400. The client: `answer(gate, answer)`.
 
 <a id="gate.open-gates.given.http"></a>
-**gate.open-gates.given.http** · MUST · ts — Over HTTP, `GET /gates` over `RunStates.live`, or `RunStates.tree` of `?runId` answers .
+**gate.open-gates.given.http** · MUST · rows — Over HTTP, `GET /gates` over `RunStates.live`, or `RunStates.tree` of `?runId` answers .
 
 ## hub
 
-<a id="hub.imports.protocol-only"></a>
-**hub.imports.protocol-only** · MUST · unchecked — The hub imports `@corbits-experimental/core-protocol` only; `apps/hub` wires the adapters.
-
 <a id="hub.state.projection"></a>
-**hub.state.projection** · MUST · unchecked — Every fact the hub serves is a projection of some run's log, read through the `logStore` port, or a fact of the `lease` and `inbox` ports.
+**hub.state.projection** · MUST · unobservable — Every fact the hub serves is a projection of some run's log, read through the `logStore` port, or a fact of the `lease` and `inbox` ports.
 
 <a id="hub.state.boot"></a>
-**hub.state.boot** · MUST · ts — On boot the hub has nothing; on request it folds.
-
-<a id="hub.state.kept"></a>
-**hub.state.kept** · MUST · unchecked — Folded states are kept by run id in the protocol's `runStates`, read with `readState` ([view.states.state](node.md#view.states.state), [view.read.at-head](node.md#view.read.at-head), [view.read.past-cached](node.md#view.read.past-cached)).
-
-<a id="hub.state.cap"></a>
-**hub.state.cap** · MUST · unchecked — The hub keeps the 10,000 runs it read most recently ([view.states.cap](node.md#view.states.cap), [view.states.cap.default](node.md#view.states.cap.default)).
-
-<a id="hub.state.dropped"></a>
-**hub.state.dropped** · MUST · unchecked — A run the hub has dropped is folded from the start the next time it is read, as is a run after any erase or delete of it, whatever its outcome ([erase.forget](node.md#erase.forget)).
+**hub.state.boot** · MUST · rows — On boot the hub has nothing; on request it folds.
 
 <a id="hub.state.no-database"></a>
-**hub.state.no-database** · MUST · unchecked — There is no hub database.
+**hub.state.no-database** · MUST · unobservable — There is no hub database.
 
 <a id="hub.start.requested"></a>
-**hub.start.requested** · MUST · rows — The hub starts a run with the protocol's `startRequested` over `startRun` ([run.start.requested](node.md#run.start.requested), [run.start.order](node.md#run.start.order), [run.start.no-fence](node.md#run.start.no-fence)).
+**hub.start.requested** · MUST · rows — The hub starts a run with the protocol's `startRequested` over `startRun` ([run.start.requested](../reference/protocol.md#run.start.requested), [run.start.order](node.md#run.start.order), [run.start.no-fence](node.md#run.start.no-fence)).
 
 <a id="hub.start.no-resolve"></a>
 **hub.start.no-resolve** · MUST · rows — The hub cannot resolve directors; the executor that first holds the run decides `started` ([run.resolved.first](executor.md#run.resolved.first), [run.resolved.batch](executor.md#run.resolved.batch)).
 
 <a id="hub.work.pull-only"></a>
-**hub.work.pull-only** · MUST · unchecked — The hub never pushes to an executor and never knows which process an executor is.
+**hub.work.pull-only** · MUST · unobservable — The hub never pushes to an executor and never knows which process an executor is.
 
 <a id="hub.work.no-key"></a>
 **hub.work.no-key** · MUST · rows — The hub seals what its executors append and spills it, so a worker holds no key.
@@ -156,14 +144,8 @@ A hub is a node served over HTTP: its door, its control plane and its workers.
 <a id="hub.claim.operator"></a>
 **hub.claim.operator** · MUST · rows — An operator that claims claims as a credential in no pool.
 
-<a id="hub.claim.pages"></a>
-**hub.claim.pages** · MUST · unchecked — A claim asks `inbox.waiting` and `lease.abandoned`, a page of each, the page doubling while what it could not offer fills one, until it has `max` runs or the stores have no more.
-
-<a id="hub.claim.no-live-visit"></a>
-**hub.claim.no-live-visit** · MUST · ts — A claim never visits the live runs, so it costs the same with ten live runs as with a million.
-
 <a id="hub.claim.any-process"></a>
-**hub.claim.any-process** · MUST · ts — A run started or sent an input through any hub process is offered at the next claim.
+**hub.claim.any-process** · MUST · rows — A run started or sent an input through any hub process is offered at the next claim.
 
 <a id="hub.claim.hold"></a>
 **hub.claim.hold** · MUST · rows — A run another claim offered in the last second is held back from the next ([op.claim.hold](node.md#op.claim.hold)).
@@ -177,18 +159,9 @@ Why: Workers claiming at once do not all take the same runs.
 **hub.claim.hold.wakes** · MUST · rows — A held claim looks again when a hold runs out.
 
 <a id="hub.claim.wait.bound"></a>
-**hub.claim.wait.bound** · MUST · ts — A held claim that passed over a run whose work has yet to wait out its bound ([run.unserved.wait](node.md#run.unserved.wait)) also looks again when it will have, as no store changes then.
+**hub.claim.wait.bound** · MUST · rows — A held claim that passed over a run whose work has yet to wait out its bound ([run.unserved.wait](node.md#run.unserved.wait)) also looks again when it will have, as no store changes then.
 
 Why: A run nobody serves ends on time while workers of other pools hold claims open.
-
-<a id="hub.listen.loop"></a>
-**hub.listen.loop** · MUST · unchecked — Each hub process runs one listen loop over its inbox and lease (`Inbox.listen`, `Lease.listen`, [port.inbox.listen](inbox.md#port.inbox.listen), [port.lease.listen](lease.md#port.lease.listen)), and every held claim looks again when it wakes.
-
-<a id="hub.listen.no-lost-change"></a>
-**hub.listen.no-lost-change** · MUST · unchecked — The loop starts its next listen before it wakes the claims, and a claim subscribes before it looks, so a change between the two is never lost.
-
-<a id="hub.listen.no-tick"></a>
-**hub.listen.no-tick** · MUST · unchecked — There is no recheck tick beside the loop.
 
 <a id="hub.served.window"></a>
 **hub.served.window** · MUST · rows — The hub keeps, per credential, the directors its claims named in the last 30 s (a claim naming none serves every ref the credential serves).
@@ -233,30 +206,25 @@ interface ClaimRefusal {
 ```
 
 <a id="hub.directors.one-process"></a>
-**hub.directors.one-process** · MUST · ts — The answer is advice from one process: each hub process answers from its own memory, so behind several, ask each and join the answers; none persists.
+**hub.directors.one-process** · MUST · rows — The answer is advice from one process: each hub process answers from its own memory, so behind several, ask each and join the answers; none persists.
 
 <a id="hub.directors.no-choosing"></a>
-**hub.directors.no-choosing** · MUST · unchecked — Choosing among executors by capability, preference or load is application code over this answer, not the hub's.
+**hub.directors.no-choosing** · MUST · unobservable — Choosing among executors by capability, preference or load is application code over this answer, not the hub's.
 
 <a id="hub.door.pull-wait-max"></a>
-**hub.door.pull-wait-max** · MUST · unchecked — The hub caps a pull's `waitMs` at 30 s ([op.pull.wait-cap](node.md#op.pull.wait-cap)).
+**hub.door.pull-wait-max** · MUST · rows — The hub caps a pull's `waitMs` at 30 s ([op.pull.wait-cap](node.md#op.pull.wait-cap)).
 
 <a id="hub.door.body-max"></a>
 **hub.door.body-max** · MUST · rows — A request body is at most 64 MiB (413 beyond it, [wire.http.too-large](node.md#wire.http.too-large)); a blob's bytes are bounded by `maxBlobBytes` instead ([port.blobs.max](node.md#port.blobs.max)).
 
 <a id="hub.blobs.sealed-as-stored"></a>
-**hub.blobs.sealed-as-stored** · MUST · unchecked — The hub's log store is behind `withSpill`, outside its seal ([blob.spill.before-seal](node.md#blob.spill.before-seal)), so no value the hub would have spilled stays in a log where no erasure reaches it, and what is sealed is what is stored.
+**hub.blobs.sealed-as-stored** · MUST · rows — The hub's log store is behind `withSpill`, outside its seal ([blob.spill.before-seal](node.md#blob.spill.before-seal)), so no value the hub would have spilled stays in a log where no erasure reaches it, and what is sealed is what is stored.
 
 <a id="hub.duties.on-append"></a>
-**hub.duties.on-append** · MUST · rows — After an accepted append that holds a `child.spawned`, a `child.cancelRequested`, a `timer.set` or a terminal event, and after it starts a run, the hub calls the protocol's `serveDuties` ([child.serve.signature](node.md#child.serve.signature)) on the run's folded state.
+**hub.duties.on-append** · MUST · rows — After an accepted append that holds a `child.spawned`, a `child.cancelRequested`, a `timer.set` or a terminal event, and after it starts a run, the hub calls the protocol's `serveDuties` ([child.serve.signature](../reference/protocol.md#child.serve.signature)) on the run's folded state.
 
 <a id="hub.duties.reads"></a>
-**hub.duties.reads** · MUST · unchecked — Serving a run's duties, the hub reads each run's state with `readState` and starts children with `startRun` under its own id `hub`.
-
-<a id="hub.duties.other-kinds"></a>
-**hub.duties.other-kinds** · MUST · unchecked — An append that holds no `child.spawned`, `child.cancelRequested`, `timer.set` or terminal event reads no state for a duty.
-
-Why: No other kind makes a duty.
+**hub.duties.reads** · MUST · rows — Serving a run's duties, the hub reads each run's state with `readState` and starts children with `startRun` under its own id `hub`.
 
 <a id="hub.duties.claim-again"></a>
 **hub.duties.claim-again** · MUST · rows — Every claim that looks at an abandoned run serves its duties again, before it asks whether its caller reaches the run.
@@ -264,10 +232,7 @@ Why: No other kind makes a duty.
 Why: they are the node's whoever claims: a child that ended in a pool whose workers then left still reports its end to its parent.
 
 <a id="hub.duties.claim-fails"></a>
-**hub.duties.claim-fails** · MUST · unchecked — If serving an abandoned run's duties at a claim fails too, the run is not offered and the next claim tries again.
-
-<a id="hub.duties.cause"></a>
-**hub.duties.cause** · MUST · ts — Neither `{ ok: true, head, owed: true }` ([port.log.owed.node](node.md#port.log.owed.node)) nor the claim's answer carries the cause, so the hub tells it to its `onError` with the run's id.
+**hub.duties.claim-fails** · MUST · rows — If serving an abandoned run's duties at a claim fails too, the run is not offered and the next claim tries again.
 
 <a id="hub.start.director-ref"></a>
 **hub.start.director-ref** · MUST · rows — Directors are resolved by `directorRef` on the executor side; to the hub (and the protocol) a `directorRef` is a name, refused 400 saying why when it is none (`r[run.start.requested.checks.director-ref]`).
@@ -292,7 +257,7 @@ Why: an id minted per delivery would append a retried post twice.
 **hub.inputs.cancel-closed** · MUST · rows — `POST /runs/:id/cancel` refuses any key `CancelRequest` does not name (400, `<key> must be removed`), so nothing a caller sends is dropped unseen.
 
 <a id="hub.sigs.door"></a>
-**hub.sigs.door** · MUST · unchecked — A hub whose `authenticate` is a door that checks `sigs` identifies the caller from them; any other stores a claim, which a reader checks for itself ([run.sigs.claim](node.md#run.sigs.claim)).
+**hub.sigs.door** · MUST · rows — A hub whose `authenticate` is a door that checks `sigs` identifies the caller from them; any other stores a claim, which a reader checks for itself ([run.sigs.claim](node.md#run.sigs.claim)).
 
 <a id="hub.erase.grant"></a>
 **hub.erase.grant** · MUST · rows — `POST /runs/:id/erase` and `DELETE /runs/:id` need an operator credential with `erase: true` (403 otherwise).
@@ -304,10 +269,10 @@ Why: an id minted per delivery would append a retried post twice.
 **hub.erase.no-executor** · MUST · rows — An executor makes neither `POST /runs/:id/erase` nor `DELETE /runs/:id`.
 
 <a id="hub.read.filled"></a>
-**hub.read.filled** · MUST · ts — A read of a run (its report, events, stream and views) puts back the values its blobs hold.
+**hub.read.filled** · MUST · rows — A read of a run (its report, events, stream and views) puts back the values its blobs hold.
 
 <a id="hub.runs.erased-filter"></a>
-**hub.runs.erased-filter** · MUST · ts — `?erased=true|false` lists only the runs erased whole, or only the others.
+**hub.runs.erased-filter** · MUST · rows — `?erased=true|false` lists only the runs erased whole, or only the others.
 
 <a id="hub.runs.erased-page"></a>
 **hub.runs.erased-page** · MAY · unchecked — A page of `?erased=true|false` may be short, or empty, and still carry a cursor.
@@ -349,31 +314,31 @@ export async function forget(
 Why: so a start's trigger can name bytes put first.
 
 <a id="hub.bytes.put"></a>
-**hub.bytes.put** · MUST · ts — `PUT /runs/:id/blobs` takes the raw bytes with their media type as `Content-Type` and their size as `Content-Length`, or sent chunked, counted as they come, and answers 201 the `BlobDescriptor` the run's values name it by, its size the bytes counted.
+**hub.bytes.put** · MUST · rows — `PUT /runs/:id/blobs` takes the raw bytes with their media type as `Content-Type` and their size as `Content-Length`, or sent chunked, counted as they come, and answers 201 the `BlobDescriptor` the run's values name it by, its size the bytes counted.
 
 <a id="hub.bytes.put.media-type"></a>
-**hub.bytes.put.media-type** · MUST · ts — A `PUT /runs/:id/blobs` whose `Content-Type` is no media type is 400.
+**hub.bytes.put.media-type** · MUST · rows — A `PUT /runs/:id/blobs` whose `Content-Type` is no media type is 400.
 
 <a id="hub.bytes.get"></a>
-**hub.bytes.get** · MUST · ts — `GET /runs/:id/blobs/:blob` answers the bytes as they stream, framed as the transport frames any body, the content's whole size as `Corbits-Blob-Size`.
+**hub.bytes.get** · MUST · rows — `GET /runs/:id/blobs/:blob` answers the bytes as they stream, framed as the transport frames any body, the content's whole size as `Corbits-Blob-Size`.
 
 <a id="hub.runs.row"></a>
 **hub.runs.row** · MUST · rows — Each `GET /runs` row is a `RunRow`: the run's `RunStatusView`, whose `openGates` says how many gates it waits on, with `head`, how far its log has gone, and `waitingOn` as its own report says.
 
 <a id="hub.feed.waits"></a>
-**hub.feed.waits** · MUST · ts — `GET /feed` is the listing of `GET /runs` as a stream: it sends each page of runs that changed, then waits as a run's stream does and sends the next, for as long as the client stays.
+**hub.feed.waits** · MUST · rows — `GET /feed` is the listing of `GET /runs` as a stream: it sends each page of runs that changed, then waits as a run's stream does and sends the next, for as long as the client stays.
 
 <a id="hub.view.named"></a>
 **hub.view.named** · MUST · rows — `GET /runs/:id/:view` answers one view of the state, named as the protocol's `VIEW_NAMES` names them.
 
 <a id="hub.read.not-whole-log"></a>
-**hub.read.not-whole-log** · MUST · unchecked — Neither `GET /runs/:id` nor `GET /runs/:id/:view` reads the whole log.
+**hub.read.not-whole-log** · MUST · rows — Neither `GET /runs/:id` nor `GET /runs/:id/:view` reads the whole log.
 
 <a id="hub.gates.run"></a>
 **hub.gates.run** · MUST · rows — `GET /runs/:id/gates` lists the run's open gates, each a `GateView` whose `request` is what to show the person.
 
 <a id="hub.gates.tree.no-run"></a>
-**hub.gates.tree.no-run** · MUST · ts — `GET /gates?runId=<id>` is 404 "no such run" for a run with no log.
+**hub.gates.tree.no-run** · MUST · rows — `GET /gates?runId=<id>` is 404 "no such run" for a run with no log.
 
 <a id="hub.answer.queued"></a>
 **hub.answer.queued** · MUST · rows — An answer to a gate with an answer to it already queued is 404 "not found", the `detail` saying `no open gate`.
@@ -384,19 +349,6 @@ Why: so a start's trigger can name bytes put first.
 <a id="hub.inputs.answer-same"></a>
 **hub.inputs.answer-same** · MUST · rows — An `input.answer` sent to `/runs/:id/inputs` is checked and stamped the same way as one sent to the answer route.
 
-<a id="hub.bodies.protocol"></a>
-**hub.bodies.protocol** · MUST · unchecked — Bodies are checked with the protocol's parsers and node procedures, never with the schema library itself:
-
-| body                       | checked with                                                    |
-| -------------------------- | --------------------------------------------------------------- |
-| a start, a cancel, a claim | `parse` with `StartRequest`, `CancelRequest` and `ClaimRequest` |
-| an input                   | `pushInput` with `acceptInput`, `cancelInput` or `answerInput`  |
-| a run id                   | `findRun`                                                       |
-| the ports                  | the request schemas and `parseAppendRequest`                    |
-
-<a id="hub.refusal.words"></a>
-**hub.refusal.words** · MUST · ts — A procedure's refusal answers as the protocol's `problemOf` says, its `detail` what to fix in the words `@corbits-experimental/core-local` throws for the same mistake.
-
 <a id="hub.refusal.unknown-module"></a>
 **hub.refusal.unknown-module** · MUST · rows — A module's input to a run whose director does not declare it is refused `run <id> declares no module <module>`.
 
@@ -404,7 +356,7 @@ Why: so a start's trigger can name bytes put first.
 **hub.answers.bad-request** · MUST · rows — A bad body, id or query is 400 "bad request" with the parser's message (`input: data.origin must be ...`).
 
 <a id="hub.answers.own"></a>
-**hub.answers.own** · MUST · ts
+**hub.answers.own** · MUST · rows
 
 | key            | when                                                   | answer | message                 |
 | -------------- | ------------------------------------------------------ | ------ | ----------------------- |
@@ -416,13 +368,13 @@ Why: so a start's trigger can name bytes put first.
 | `abandoned`    | a call the request abandoned                           | 499    | no body                 |
 
 <a id="hub.stream.from"></a>
-**hub.stream.from** · MUST · ts — The stream sends its frames, from `?from` (default 1), then waits.
+**hub.stream.from** · MUST · rows — The stream sends its frames, from `?from` (default 1), then waits.
 
 <a id="hub.stream.wakes"></a>
-**hub.stream.wakes** · MUST · unchecked — An append through this hub wakes the stream, and the stream re-reads every 500 ms for appends through another.
+**hub.stream.wakes** · MUST · rows — An append through this hub wakes the stream, and the stream re-reads every 500 ms for appends through another.
 
 <a id="hub.stream.head-last"></a>
-**hub.stream.head-last** · MUST · ts — The stream sends a `head` frame before it ends too.
+**hub.stream.head-last** · MUST · rows — The stream sends a `head` frame before it ends too.
 
 Why: a reader that folds up to each `head` only ever sees a state the run was in, never half an append.
 
@@ -430,10 +382,10 @@ Why: a reader that folds up to each `head` only ever sees a state the run was in
 **hub.stream.idle** · MUST · rows — The stream sends a comment line when idle for 15 s.
 
 <a id="hub.stream.ends"></a>
-**hub.stream.ends** · MUST · ts — The stream ends after the run's terminal event (an outcome logged after it is not sent), when the client goes away, or when the hub is disposed.
+**hub.stream.ends** · MUST · rows — The stream ends after the run's terminal event (an outcome logged after it is not sent), when the client goes away, or when the hub is disposed.
 
 <a id="hub.stream.past-end"></a>
-**hub.stream.past-end** · MUST · ts — A stream from past the end of a run that has ended sends its `head` and ends.
+**hub.stream.past-end** · MUST · rows — A stream from past the end of a run that has ended sends its `head` and ends.
 
 <a id="hub.events.actor"></a>
 **hub.events.actor** · MUST · rows — Each event's `actor.executorId` says which executor appended it: `hub` for `run.started`, the worker's id after.
@@ -450,13 +402,7 @@ Why: a reader that folds up to each `head` only ever sees a state the run was in
 Why: A configuration file need not hold the token.
 
 <a id="hub.auth.tokens.constant-time"></a>
-**hub.auth.tokens.constant-time** · MUST · unchecked — A presented token is compared in constant time with every configured digest.
-
-<a id="hub.auth.tokens.checked"></a>
-**hub.auth.tokens.checked** · MUST · ts — Rows are checked when the hub is created: a missing or malformed field, two rows with one secret, or two executors with one id stops it.
-
-<a id="hub.auth.tokens.error"></a>
-**hub.auth.tokens.error** · MUST · ts — The error that stops a hub being created names the row and what to change, never the secret.
+**hub.auth.tokens.constant-time** · MUST · unobservable — A presented token is compared in constant time with every configured digest.
 
 <a id="hub.auth.operator.recorded"></a>
 **hub.auth.operator.recorded** · MUST · rows — An operator's `id` is who the hub records as having started a run, sent an input, answered a gate or erased a run.
@@ -645,17 +591,8 @@ Example `hub/executor-access.jsonl#a-pool-does-not-widen-serves-a-credential-lis
 <a id="hub.auth.pools.spawn-any"></a>
 **hub.auth.pools.spawn-any** · MUST · rows — The runs of a credential that lists a pool spawn into any pool, as `spawns` allows their refs.
 
-<a id="hub.auth.pools.name.tokens"></a>
-**hub.auth.pools.name.tokens** · MUST · ts — A pool that is no name refuses the credential, from `tokens` when the hub is made.
-
-<a id="hub.auth.pools.name.authenticate"></a>
-**hub.auth.pools.name.authenticate** · MUST · ts — A pool that is no name refuses the credential, from `authenticate` when it answers.
-
 <a id="hub.auth.door"></a>
 **hub.auth.door** · MUST · rows — Every call an executor makes passes the door, the protocol's `executorRefusal(credential, call, facts)` ([op.door](node.md#op.door), [op.door.answers](node.md#op.door.answers)).
-
-<a id="hub.auth.door.facts"></a>
-**hub.auth.door.facts** · MUST · ts — The hub gathers the door's facts in one place: the run's `run.started` and head from its log, and the live lease from `lease.holder`.
 
 <a id="hub.auth.door.facts.inputs"></a>
 **hub.auth.door.facts.inputs** · MUST · rows — For an append that writes inputs, the door's facts are also the inbox's copies of them and the values its blobs hold.
@@ -762,26 +699,21 @@ Why: The hub pushed each to the inbox.
 **hub.auth.door.transitions** · MUST · rows — The run's transition rules hold over each event, its values put back, as the executor judged it (`r[op.door.answers.invalid-transition]`).
 
 <a id="hub.auth.blob.named"></a>
-**hub.auth.blob.named** · MUST · unchecked — A blob anyone puts, executor or operator, is named by the hub's store, on every hub, signing or not ([blob.bytes.node-names](node.md#blob.bytes.node-names)).
+**hub.auth.blob.named** · MUST · rows — A blob anyone puts, executor or operator, is named by the hub's store, on every hub, signing or not ([blob.bytes.node-names](node.md#blob.bytes.node-names)).
 
 Why: A log never names content its store holds under another name, and an event's proof vouches for the blobs it names.
 
 <a id="hub.auth.append.order"></a>
-**hub.auth.append.order** · MUST · ts — An append is taken in one order: authenticate the caller, parse the body (400), the door's rules (403, 404, 409, `LeaseLost`, `SequenceConflict`), the node's spilling and measuring (`TooLarge`), then the seal, and only then `logStore.append`.
+**hub.auth.append.order** · MUST · rows — An append is taken in one order: authenticate the caller, parse the body (400), the door's rules (403, 404, 409, `LeaseLost`, `SequenceConflict`), the node's spilling and measuring (`TooLarge`), then the seal, and only then `logStore.append`.
 
 <a id="hub.auth.append.refused-unsealed"></a>
-**hub.auth.append.refused-unsealed** · MUST · ts — Nothing a later step of an append would refuse is sealed, and nothing refused reaches the store.
+**hub.auth.append.refused-unsealed** · MUST · rows — Nothing a later step of an append would refuse is sealed, and nothing refused reaches the store.
 
 <a id="hub.auth.refusal.no-secret"></a>
 **hub.auth.refusal.no-secret** · MUST · rows — A refusal's `detail` never names a token, a digest or another executor's lease ([wire.token.never-shown](node.md#wire.token.never-shown)).
 
 <a id="hub.auth.one-credential"></a>
-**hub.auth.one-credential** · MUST · ts — Two processes presenting one credential are one executor to the door and to the lease: either may renew or release what the other holds.
-
-<a id="hub.auth.authenticate.presented"></a>
-**hub.auth.authenticate.presented** · MUST · ts — `authenticate` is given what the caller presented, whatever transport carried it: `{ token? }`, and on the operator API the HTTP `request` too.
-
-Why: It is the one place an application in front of the hub, which already knows its users from its own sessions, identifies the caller.
+**hub.auth.one-credential** · MUST · rows — Two processes presenting one credential are one executor to the door and to the lease: either may renew or release what the other holds.
 
 <a id="hub.auth.authenticate.caller"></a>
 **hub.auth.authenticate.caller** · MUST · rows — `authenticate` answers a `Caller`, `{ id, scope? }`, `id` the caller's principal id, who calls as an operator.
@@ -789,14 +721,8 @@ Why: It is the one place an application in front of the hub, which already knows
 <a id="hub.auth.authenticate.executor"></a>
 **hub.auth.authenticate.executor** · MUST · rows — `authenticate` answers an executor, `{ role: "executor", id, serves, spawns?, pools?, scope? }`, held to its credential as a configured one is.
 
-<a id="hub.auth.authenticate.broken"></a>
-**hub.auth.authenticate.broken** · MUST · ts — An executor `authenticate` answers that breaks the rules of a configured credential is a 500, told to `onError`.
-
 <a id="hub.auth.authenticate.refused.bare"></a>
-**hub.auth.authenticate.refused.bare** · MUST · ts — `authenticate` answering undefined is a bare 401 (`{ error: "unauthorized" }`): with no reason, nothing is said.
-
-<a id="hub.auth.authenticate.refused.reason"></a>
-**hub.auth.authenticate.refused.reason** · MUST · ts — `authenticate` answering `{ refused: string }` is a 401 whose `detail` is that reason (`the session expired`).
+**hub.auth.authenticate.refused.bare** · MUST · rows — `authenticate` answering undefined is a bare 401 (`{ error: "unauthorized" }`): with no reason, nothing is said.
 
 <a id="hub.auth.authenticate.every-call"></a>
 **hub.auth.authenticate.every-call** · MUST · rows — `authenticate` is asked on every call, so a credential it stops answering for is refused at its next call, on the same connection or any other ([wire.credential.every-call](node.md#wire.credential.every-call)).
@@ -805,7 +731,7 @@ Why: It is the one place an application in front of the hub, which already knows
 **hub.auth.authenticate.run-offered** · MUST · rows — A run held by an executor whose credential `authenticate` stopped answering for is offered to another once its lease runs out.
 
 <a id="hub.auth.no-sessions"></a>
-**hub.auth.no-sessions** · MUST · unchecked — The hub has no sessions, users or roles of its own.
+**hub.auth.no-sessions** · MUST · unobservable — The hub has no sessions, users or roles of its own.
 
 <a id="hub.auth.scope.starts"></a>
 **hub.auth.scope.starts** · MUST · rows — Every run a scoped caller starts carries its scope's labels, over any the body names.
@@ -833,72 +759,8 @@ Why: The ports reach every run.
 <a id="hub.auth.scope.tenancy"></a>
 **hub.auth.scope.tenancy** · MUST · rows — Tenancy is a scope: two tenants of one hub, each scoped to its `tenant` label, cannot start, read, answer or cancel each other's work (example `13-who-a-run-is-for/03-two-tenants-one-hub`).
 
-<a id="hub.shape.create"></a>
-**hub.shape.create** · MUST · unchecked — `packages/hub` exports `createHub(options: HubOptions): Hub`.
-
-<a id="hub.shape.options"></a>
-**hub.shape.options** · MUST · unchecked — `HubOptions = { ports: HubPorts; tokens?: HubTokens; authenticate?: Authenticate; transports?: ServerTransport[]; clock?; ids?; integrity?: IntegrityScheme; spill?: SpillOptions; maxBlobBytes?: number; onError?: (error: unknown, runId?: RunId) => void }`.
-
-<a id="hub.shape.options.credentials"></a>
-**hub.shape.options.credentials** · MUST · ts — `HubOptions` is given with `tokens`, `authenticate` or both.
-
-<a id="hub.shape.ports"></a>
-**hub.shape.ports** · MUST · unchecked — `HubPorts = Pick<Ports, "logStore" | "lease" | "inbox"> & Partial<Pick<Ports, "blobs">>`.
-
-<a id="hub.shape.ports.blobs"></a>
-**hub.shape.ports.blobs** · MUST · rows — With no `blobs`, the hub has one in memory; `spill` is its threshold ([blob.spill.threshold](node.md#blob.spill.threshold)); `maxBlobBytes` the most content one put takes, 64 MiB unless given ([port.blobs.max](node.md#port.blobs.max)).
-
-<a id="hub.shape.tokens"></a>
-**hub.shape.tokens** · MUST · rows — `HubTokens = { operator?: OperatorToken[]; executor?: ExecutorToken[] }`, `Secret = { token: string } | { sha256: string | [string, string] }`, `OperatorToken = Caller & Secret`, `ExecutorToken = ExecutorCredential & Secret`.
-
-<a id="hub.shape.authenticate"></a>
-**hub.shape.authenticate** · MUST · unchecked — `Authenticate = (presented: Presented) => Caller | ExecutorCaller | Refused | undefined | Promise<...>`, `Caller = { id: string; scope?: Labels; erase?: true }`, `ExecutorCaller = ExecutorCredential & { role: "executor" }` and `Refused = { refused: string }`.
-
-<a id="hub.shape.clock"></a>
-**hub.shape.clock** · MUST · rows — The clock stamps `run.started` and times the hold on an offered run and the refs claims named.
-
-<a id="hub.shape.ids"></a>
-**hub.shape.ids** · MUST · ts — `ids` mints run, event and input ids.
-
-<a id="hub.shape.integrity"></a>
-**hub.shape.integrity** · MUST · ts — With `integrity` the hub puts its log store behind `withIntegrity`, the node's door, which links and, when the scheme signs, proves every event the hub appends: a worker's, sent bare, its `run.started` and the children it starts.
-
-<a id="hub.shape.integrity.none"></a>
-**hub.shape.integrity.none** · MUST · rows — Without `integrity` the hub seals nothing; an executor's append that carries `prev` or `proof` is still refused ([integrity.seals.executor-refused](#integrity.seals.executor-refused)).
-
-<a id="hub.shape.on-error"></a>
-**hub.shape.on-error** · MUST · ts — Where the answer does not carry the cause (a 500, an append answered `owed`, a run a claim could not offer), the hub tells it to `onError`.
-
-Why: A hub only answers requests, so each of its failures is an answer.
-
-<a id="hub.shape.hub"></a>
-**hub.shape.hub** · MUST · unchecked — `Hub` is `{ fetch(input: Request | string, init?: RequestInit): Promise<Response>; handle: Handle; connect(token: string): { endpoint; token; fetch } } & AsyncDisposable`, its `fetch` shaped like the global one.
-
-<a id="hub.shape.transports"></a>
-**hub.shape.transports** · MUST · ts — `handle` is the node's one entry for a call of the binding ([wire.transport.hub](#wire.transport.hub)), which `fetch` hands every HTTP call and each of `transports`, served when the hub is made, every call it receives.
-
-<a id="hub.shape.connect"></a>
-**hub.shape.connect** · MUST · ts — `connect` gives what a client, a worker or remote ports in the same process take to reach the hub as `token`'s holder, its `fetch` the hub's, so its `endpoint`, `http://localhost`, names no socket.
-
-<a id="hub.shape.dispose"></a>
-**hub.shape.dispose** · MUST · ts — Disposing the hub ends the event streams and long polls it holds open and stops its transports.
-
-Why: so the server in front of it can stop.
-
 <a id="hub.shape.router"></a>
 **hub.shape.router** · MAY · unchecked — Hono is allowed as the router.
-
-<a id="hub.shape.ws"></a>
-**hub.shape.ws** · MUST · ts — `createServerTransportWebSocket({ port?, hostname?, tls?, maxUnreadBytes? })` is the WebSocket transport's node half: given to `transports`, it serves the binding on a socket of its own, and its `endpoint` names it once served.
-
-<a id="hub.shape.ws.defaults"></a>
-**hub.shape.ws.defaults** · MUST · ts — The WebSocket transport's socket is `localhost` and a port the system picks unless given; `wss:` with `tls: { cert, key }`.
-
-<a id="hub.shape.ws.unread"></a>
-**hub.shape.ws.unread** · MUST · ts — `maxUnreadBytes` bounds the bytes of puts one connection holds that the store has not read, past which the transport closes the connection ([wire.ws.closes](node.md#wire.ws.closes)).
-
-<a id="hub.shape.ws.unread.default"></a>
-**hub.shape.ws.unread.default** · MUST · unchecked — `maxUnreadBytes` is `MAX_BLOB_BYTES` unless given, and a hub given a larger `maxBlobBytes` gives its transport as much.
 
 <a id="hub.auth.door.no-retire"></a>
 **hub.auth.door.no-retire** · MUST · rows — An executor's release never retires a run's lease, even one it holds: a release with `retire` is 403 `forbidden`, retiring being the node's alone.
@@ -1003,7 +865,7 @@ Example `hub/executor-access.jsonl#a-claim-names-no-run-so-the-door-lets-it-thro
 ```
 
 <a id="hub.read.filled.http"></a>
-**hub.read.filled.http** · MUST · unchecked — Over HTTP, events, the stream, the report and the views, read filled (`filledLog`) answers .
+**hub.read.filled.http** · MUST · rows — Over HTTP, events, the stream, the report and the views, read filled (`filledLog`) answers .
 
 ## input
 
@@ -1014,7 +876,7 @@ Example `hub/executor-access.jsonl#a-claim-names-no-run-so-the-door-lets-it-thro
 **input.accept.refused.ended.http** · MUST · rows — Over HTTP, `POST /runs/:id/inputs`, `/cancel` answers 409 `run ended`.
 
 <a id="input.push.closed.http"></a>
-**input.push.closed.http** · MUST · ts — Over HTTP, an input that raced the erasure, refused by the run's closed inbox, answers 404 `no such run`.
+**input.push.closed.http** · MUST · rows — Over HTTP, an input that raced the erasure, refused by the run's closed inbox, answers 404 `no such run`.
 
 <a id="input.push.accept.http"></a>
 **input.push.accept.http** · MUST · rows — Over HTTP, `POST /runs/:id/inputs` (`acceptInput`), `/cancel` (`cancelInput`), `/gates/:gateId/answer` (`answerInput`) answers 202.
@@ -1028,7 +890,7 @@ Example `hub/executor-access.jsonl#a-claim-names-no-run-so-the-door-lets-it-thro
 ## op
 
 <a id="op.started.http"></a>
-**op.started.http** · MUST · ts — Over HTTP, `POST /runs` `StartRequest` answers 201 `{ runId }`. The client: `start(directorRef, { input \| trigger, runId?, hash?, labels?, sigs?, pool? })`.
+**op.started.http** · MUST · rows — Over HTTP, `POST /runs` `StartRequest` answers 201 `{ runId }`. The client: `start(directorRef, { input \| trigger, runId?, hash?, labels?, sigs?, pool? })`.
 
 <a id="op.operator.input-id.http"></a>
 **op.operator.input-id.http** · MUST · rows — Over HTTP, `POST /runs/:id/inputs` `NewInput`, its `inputId` required answers 202. The client: `push(runId, input)`, `send(runId, text)`.
@@ -1037,7 +899,7 @@ Example `hub/executor-access.jsonl#a-claim-names-no-run-so-the-door-lets-it-thro
 **op.runs-page.http** · MUST · rows — Over HTTP, `GET /runs` `?cursor&limit&order&live&erased&label.<name>` answers `RunsPage`: `{ runs: RunRow[], cursor? }`. The client: `runs({ cursor?, limit?, order?, live?, erased?, labels? })`; `eraseRuns(..)`, `deleteRuns(..)`.
 
 <a id="op.operator.feed.http"></a>
-**op.operator.feed.http** · MUST · ts — Over HTTP, `GET /feed` `?after&label.<name>` answers SSE, one `runs` frame per `RunsPage` of runs that changed. The client: `feed({ after?, labels?, signal? })`.
+**op.operator.feed.http** · MUST · rows — Over HTTP, `GET /feed` `?after&label.<name>` answers SSE, one `runs` frame per `RunsPage` of runs that changed. The client: `feed({ after?, labels?, signal? })`.
 
 <a id="op.operator.report.http"></a>
 **op.operator.report.http** · MUST · rows — Over HTTP, `GET /runs/:id` answers `RunReport`, its `state` a `ServedState`. The client: `state(runId)`; `run(runId, { signal? })`.
@@ -1046,7 +908,7 @@ Example `hub/executor-access.jsonl#a-claim-names-no-run-so-the-door-lets-it-thro
 **op.operator.stored.http** · MUST · rows — Over HTTP, `GET /runs/:id/events` `?from&limit&stored` answers `Event[]`, filled; with `stored`, as the log holds them. The client: `events(runId, { from?, limit?, stored? })`.
 
 <a id="op.operator.stream.http"></a>
-**op.operator.stream.http** · MUST · ts — Over HTTP, `GET /runs/:id/stream` `?from`, `Last-Event-ID` answers SSE, one `event` frame per log entry and a `head` frame per batch. The client: `stream(runId, { from?, signal? })`.
+**op.operator.stream.http** · MUST · rows — Over HTTP, `GET /runs/:id/stream` `?from`, `Last-Event-ID` answers SSE, one `event` frame per log entry and a `head` frame per batch. The client: `stream(runId, { from?, signal? })`.
 
 <a id="op.erase-request.http"></a>
 **op.erase-request.http** · MUST · rows — Over HTTP, `POST /runs/:id/erase` `EraseRequest?` answers 204: an ended run's values erased, those named, or blobs nothing names. The client: `erase(runId, values?)`.
@@ -1055,32 +917,26 @@ Example `hub/executor-access.jsonl#a-claim-names-no-run-so-the-door-lets-it-thro
 **op.operator.directors.http** · MUST · rows — Over HTTP, `POST /work/directors` answers `ServedDirectors`: what this hub process heard from its executors. The client: `directors()`.
 
 <a id="op.bytes.refused.stated-over.http"></a>
-**op.bytes.refused.stated-over.http** · MUST · ts — Over HTTP, `PUT /runs/:id/blobs`, its `Content-Length` over `maxBlobBytes`, before a byte is read answers 413.
+**op.bytes.refused.stated-over.http** · MUST · rows — Over HTTP, `PUT /runs/:id/blobs`, its `Content-Length` over `maxBlobBytes`, before a byte is read answers 413.
 
 <a id="op.bytes.refused.counted-over.http"></a>
-**op.bytes.refused.counted-over.http** · MUST · ts — Over HTTP, `PUT /runs/:id/blobs` sent chunked, once the bytes pass `maxBlobBytes` answers 413.
+**op.bytes.refused.counted-over.http** · MUST · rows — Over HTTP, `PUT /runs/:id/blobs` sent chunked, once the bytes pass `maxBlobBytes` answers 413.
 
 <a id="op.bytes.refused.no-such-blob.http"></a>
-**op.bytes.refused.no-such-blob.http** · MUST · ts — Over HTTP, `GET /runs/:id/blobs/:blob`, a blob the run does not hold answers 404 `no such blob`.
-
-<a id="op.operator.client-security.http"></a>
-**op.operator.client-security.http** · MUST · ts — Over HTTP, answers . The client: `createHubClient({ endpoint, insecure?, ca?, pin? })`.
+**op.bytes.refused.no-such-blob.http** · MUST · rows — Over HTTP, `GET /runs/:id/blobs/:blob`, a blob the run does not hold answers 404 `no such blob`.
 
 ## port
 
 <a id="port.blobs.put.ended.http"></a>
-**port.blobs.put.ended.http** · MUST · ts — Over HTTP, `PUT /runs/:id/blobs` sent chunked, kept only once the last chunk came answers .
+**port.blobs.put.ended.http** · MUST · rows — Over HTTP, `PUT /runs/:id/blobs` sent chunked, kept only once the last chunk came answers .
 
 <a id="port.blobs.get.range.http"></a>
-**port.blobs.get.range.http** · MUST · ts — Over HTTP, `GET /runs/:id/blobs/:blob` with `?offset&length`, that range of the bytes, clamped to the content answers . The client: `bytes(runId).open(descriptor, range)`.
+**port.blobs.get.range.http** · MUST · rows — Over HTTP, `GET /runs/:id/blobs/:blob` with `?offset&length`, that range of the bytes, clamped to the content answers . The client: `bytes(runId).open(descriptor, range)`.
 
 ## readers
 
 <a id="readers.report.unserved.http"></a>
 **readers.report.unserved.http** · MUST · rows — Over HTTP, `GET /runs/:id` answers . The client: `state(runId)`.
-
-<a id="readers.settled.run-stops.http"></a>
-**readers.settled.run-stops.http** · MUST · ts — Over HTTP, `GET /runs/:id`, its stream answers . The client: `run(runId, { signal? })`.
 
 <a id="readers.report.served"></a>
 **readers.report.served** · MUST · rows — `runReport` is what the hub serves at `GET /runs/:id`.
@@ -1097,13 +953,13 @@ Example `hub/executor-access.jsonl#a-claim-names-no-run-so-the-door-lets-it-thro
 **run.pool.offered.http** · MUST · rows — Over HTTP, `POST /work/claim` answers .
 
 <a id="run.unserved.when.claim.http"></a>
-**run.unserved.when.claim.http** · MUST · ts — Over HTTP, `POST /work/claim` answers .
+**run.unserved.when.claim.http** · MUST · rows — Over HTTP, `POST /work/claim` answers .
 
 <a id="run.unserved.when.routes.http"></a>
-**run.unserved.when.routes.http** · MUST · ts — Over HTTP, `POST /runs/:id/cancel`, `POST /runs/:id/erase` and `DELETE /runs/:id` settle the run they name. The client: `cancel(runId)`, `erase(runId)` and `delete(runId)`.
+**run.unserved.when.routes.http** · MUST · rows — Over HTTP, `POST /runs/:id/cancel`, `POST /runs/:id/erase` and `DELETE /runs/:id` settle the run they name. The client: `cancel(runId)`, `erase(runId)` and `delete(runId)`.
 
 <a id="run.sigs.too-large.http"></a>
-**run.sigs.too-large.http** · MUST · ts — Over HTTP, a start, a cancel, an answer or an input whose signatures leave an event no room answers 413 saying so, whatever the blob store.
+**run.sigs.too-large.http** · MUST · rows — Over HTTP, a start, a cancel, an answer or an input whose signatures leave an event no room answers 413 saying so, whatever the blob store.
 
 <a id="run.start.requested.http"></a>
 **run.start.requested.http** · MUST · rows — Over HTTP, `POST /runs` answers 201.
@@ -1123,7 +979,7 @@ Example `hub/executor-access.jsonl#a-claim-names-no-run-so-the-door-lets-it-thro
 **timer.queued** · MUST · rows — A node of many processes, the hub, queues the firing as soon as the `timer.set` is appended, and the inbox holds it back until its time by the inbox's clock.
 
 <a id="timer.outlives"></a>
-**timer.outlives** · MUST · ts — No process of a node of many processes holds a wakeup, and the firing outlives them all.
+**timer.outlives** · MUST · rows — No process of a node of many processes holds a wakeup, and the firing outlives them all.
 
 <a id="timer.taken-back.cleared"></a>
 **timer.taken-back.cleared** · MUST · rows — A node of many processes acks `_timer-<timerId>` for each `timer.cleared` an append holds, before it serves the append's duties.
@@ -1141,19 +997,10 @@ Why: the state cannot say which firings were queued.
 ## wire
 
 <a id="wire.http.range.http"></a>
-**wire.http.range.http** · MUST · ts — Over HTTP, `GET /runs/:id/blobs/:blob` `?offset&length` answers the raw bytes, or the range of them; 404 `no such blob`. The client: `bytes(runId).open(descriptor, range?)`.
+**wire.http.range.http** · MUST · rows — Over HTTP, `GET /runs/:id/blobs/:blob` `?offset&length` answers the raw bytes, or the range of them; 404 `no such blob`. The client: `bytes(runId).open(descriptor, range?)`.
 
 <a id="wire.http.bytes.headers.http"></a>
-**wire.http.bytes.headers.http** · MUST · ts — Over HTTP, `GET /runs/:id/blobs/:blob`, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store` answers .
-
-<a id="wire.endpoint.judged.http"></a>
-**wire.endpoint.judged.http** · MUST · ts — Over HTTP, answers . The client: `createHubClient(..)` throws.
-
-<a id="wire.transport.hub"></a>
-**wire.transport.hub** · MUST · ts — The hub's entry is `hub.handle`; its `fetch` serves the HTTP transport and hands each call to it, and `transports` adds others.
-
-<a id="wire.endpoint.loopback.in-process"></a>
-**wire.endpoint.loopback.in-process** · MUST · ts — In-process (`hub.connect`) is loopback.
+**wire.http.bytes.headers.http** · MUST · rows — Over HTTP, `GET /runs/:id/blobs/:blob`, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store` answers .
 
 ## event
 
@@ -1179,7 +1026,7 @@ Why: the state cannot say which firings were queued.
 ## value
 
 <a id="value.too-large.append.http"></a>
-**value.too-large.append.http** · MUST · unchecked — Over HTTP, an executor's `log-store.append` answers `{ ok: false, error: "TooLarge", index }`.
+**value.too-large.append.http** · MUST · rows — Over HTTP, an executor's `log-store.append` answers `{ ok: false, error: "TooLarge", index }`.
 
 ## director-version
 
@@ -1189,7 +1036,7 @@ Why: the state cannot say which firings were queued.
 ## format
 
 <a id="format.unknown.hub"></a>
-**format.unknown.hub** · MUST · ts — A hub answers the `unsupported-format` refusal as 409 `unsupported format`.
+**format.unknown.hub** · MUST · rows — A hub answers the `unsupported-format` refusal as 409 `unsupported format`.
 
 <a id="format.negotiated.hub"></a>
 **format.negotiated.hub** · MUST · rows — A hub refuses the claim of a worker that writes a format above the one it reads.

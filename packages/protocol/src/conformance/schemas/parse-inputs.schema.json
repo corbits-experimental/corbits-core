@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "parse-inputs.schema.json",
   "title": "parse/inputs.jsonl: whether parseNewInput takes a value as a NewInput",
+  "description": "The answer is `accepted` or the code `shape`.",
   "type": "object",
   "properties": {
     "given": {

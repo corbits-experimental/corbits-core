@@ -1,8 +1,8 @@
 {"id":"reading.fill","says":"`fillEvents(blobs, runId, events, signal?): Promise<{ events; absent: AbsentValue[] }>` puts back each spilled value whose blob is held, after reading its stored form and checking it hashes to its name.","role":"node","level":"must","binds":"protocol"}
 {"id":"reading.fill.hash","says":"`fillEvents` throws when a blob's stored form does not hash to its name.","role":"node","level":"must","binds":"protocol"}
 {"id":"reading.absent","says":"`fillEvents` lists each value it could not put back, or that a `values.erased` record covers whatever the store holds, `AbsentValue = { seq?; kind; path; blob }`, which stays empty.","role":"node","level":"must","binds":"protocol"}
-{"id":"reading.absent-values","type":"absentValues","role":"node","level":"must","binds":"protocol"}
-{"id":"reading.filled-log","type":["filledLog","LogReader"],"role":"node","level":"must","binds":"protocol"}
+{"id":"reading.absent-values","type":"absentValues","role":"node","level":"must","binds":"reference"}
+{"id":"reading.filled-log","type":["filledLog","LogReader"],"role":"node","level":"must","binds":"reference"}
 {"id":"reading.record-follows","says":"A record follows what it covers, so a read that stops before the run's head reads the rest of the log for records.","role":"node","level":"must","binds":"protocol"}
 {"id":"reading.refold","says":"A state a process kept folds again from the start when it next reads a record, so a value reads absent in every process of a node from the moment its record is appended.","role":"node","level":"must","binds":"protocol"}
 {"id":"reading.through","says":"A node reads states, views and streams through `filledLog`, and `readRun` lists what is absent.","role":"node","level":"must","binds":"protocol"}

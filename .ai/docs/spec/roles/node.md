@@ -1,12 +1,11 @@
 # Role: node
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 A node supplies the ports, holds the stores and leases, starts runs, carries out the duties the log asks of the world outside a run, and authenticates its callers.
 
 ## Contents
 
-- [adapter](#adapter)
 - [op](#op)
 - [port](#port)
 - [wire](#wire)
@@ -25,7 +24,6 @@ A node supplies the ports, holds the stores and leases, starts runs, carries out
 - [input](#input)
 - [integrity](#integrity)
 - [log](#log)
-- [module](#module)
 - [party](#party)
 - [readers](#readers)
 - [reading](#reading)
@@ -33,11 +31,6 @@ A node supplies the ports, holds the stores and leases, starts runs, carries out
 - [timer](#timer)
 - [value](#value)
 - [view](#view)
-
-## adapter
-
-<a id="adapter.access.allow-all.replaced"></a>
-**adapter.access.allow-all.replaced** · MUST · unchecked — A policy passed in replaces the default `allowAll`, so a list meant to keep allowing the rest ends with `allowAll`.
 
 ## op
 
@@ -105,22 +98,22 @@ Example `hub/executor-access.jsonl#an-append-with-no-events-the-fencing-append-p
 ```
 
 <a id="op.request.expected-seq-omitted"></a>
-**op.request.expected-seq-omitted** · MUST · ts — An `expectedSeq` an append with no events omits stays omitted.
+**op.request.expected-seq-omitted** · MUST · rows — An `expectedSeq` an append with no events omits stays omitted.
 
 <a id="op.answer.port-result"></a>
-**op.answer.port-result** · MUST · ts — An answer is the port's result.
+**op.answer.port-result** · MUST · rows — An answer is the port's result.
 
 <a id="op.answer.no-value"></a>
 **op.answer.no-value** · MUST · rows — An operation that returns nothing answers 204.
 
 <a id="op.answer.caller-gone"></a>
-**op.answer.caller-gone** · MUST · ts — A port call that rejected because the caller went away answers 499.
+**op.answer.caller-gone** · MUST · unobservable — A port call that rejected because the caller went away answers 499.
 
 <a id="op.pull.wait-cap"></a>
 **op.pull.wait-cap** · MAY · unchecked — A node may cap a pull's `waitMs` (the hub caps it at 30 s).
 
 <a id="op.pull.aborts"></a>
-**op.pull.aborts** · MUST · ts — A node aborts the port call when the call goes away.
+**op.pull.aborts** · MUST · rows — A node aborts the port call when the call goes away.
 
 <a id="op.token.unknown"></a>
 **op.token.unknown** · MUST · rows — A missing or unknown token answers 401.
@@ -129,28 +122,55 @@ Example `hub/executor-access.jsonl#an-append-with-no-events-the-fencing-append-p
 **op.token.not-allowed** · MUST · rows — A token not allowed the operation answers 403.
 
 <a id="op.append.answer"></a>
-**op.append.answer** · MUST · ts — An append's answer is the port's result and never carries the events as stored.
+**op.append.answer** · MUST · rows — An append's answer is the port's result and never carries the events as stored.
 
 <a id="op.request.over-limit"></a>
 **op.request.over-limit** · MAY · unchecked — A node may answer 413 to any other request over its limit (the hub's is 64 MiB).
 
 <a id="op.bytes.no-codec"></a>
-**op.bytes.no-codec** · MUST · unchecked — A blob's bytes never pass through a codec.
+**op.bytes.no-codec** · MUST · rows — A blob's bytes never pass through a codec.
+
+Example `transport/head-and-bytes.jsonl#one-chunk`:
+
+```json
+{
+  "given": { "head": "7b7d", "bytes": "010203", "chunk": 64 },
+  "answer": { "body": "7b7d010203", "head": "7b7d", "rest": "010203" }
+}
+```
 
 <a id="op.bytes.in"></a>
-**op.bytes.in** · MUST · types — A `bytes-in` call carries a blob's bytes: it is its head, encoded, then the raw bytes, framed as each transport frames them.
+**op.bytes.in** · MUST · rows — A `bytes-in` call carries a blob's bytes: it is its head, encoded, then the raw bytes, framed as each transport frames them.
 
 Type: [`PutBlobHead`](../../EXPORTS.md)
 
+Example `parse/wire-shapes.jsonl#put-blob-head-whole`:
+
+```json
+{
+  "given": { "shape": "PutBlobHead", "value": { "runId": "r", "size": 3 } },
+  "answer": "accepted"
+}
+```
+
 <a id="op.bytes.out"></a>
-**op.bytes.out** · MUST · types — A `bytes-out` answer carries a blob's bytes: it is its head, then the raw bytes, framed as each transport frames them.
+**op.bytes.out** · MUST · rows — A `bytes-out` answer carries a blob's bytes: it is its head, then the raw bytes, framed as each transport frames them.
 
 Type: [`BlobHead`](../../EXPORTS.md)
+
+Example `parse/wire-shapes.jsonl#blob-head-whole`:
+
+```json
+{
+  "given": { "shape": "BlobHead", "value": { "size": 3 } },
+  "answer": "accepted"
+}
+```
 
 Why: a reader takes the size before the first byte.
 
 <a id="op.bytes.refused"></a>
-**op.bytes.refused** · MUST · ts
+**op.bytes.refused** · MUST · rows
 
 | key             | when                                                          | answer                       | message        |
 | --------------- | ------------------------------------------------------------- | ---------------------------- | -------------- |
@@ -206,7 +226,7 @@ Example `hub/executor-access.jsonl#a-run-outside-a-credential-s-serves-is-no-suc
 ```
 
 <a id="op.door.operator-append"></a>
-**op.door.operator-append** · MUST · ts — A node that signs answers an operator's append of events 403 `forbidden`.
+**op.door.operator-append** · MUST · rows — A node that signs answers an operator's append of events 403 `forbidden`.
 
 Why: its door would prove them as the node's word.
 
@@ -287,7 +307,7 @@ Why: executors asking at once do not all take the same runs.
 **op.claim.wait** · MUST · rows — With `waitMs`, a claim with nothing to offer waits up to that long (the hub caps it at 30 s) and answers once a run it may offer this claimant has work, or empty at the deadline.
 
 <a id="op.claim.wait.reach"></a>
-**op.claim.wait.reach** · MUST · ts — A claim that waits never answers early for a run the claimant cannot reach.
+**op.claim.wait.reach** · MUST · rows — A claim that waits never answers early for a run the claimant cannot reach.
 
 <a id="op.claim.max-zero-no-wait"></a>
 **op.claim.max-zero-no-wait** · MUST · rows — `max: 0` never waits.
@@ -299,7 +319,7 @@ Why: executors asking at once do not all take the same runs.
 **op.operator** · MAY · unchecked — A node of this binding may also serve an operator (the hub does).
 
 <a id="op.operator.api"></a>
-**op.operator.api** · MUST · unchecked — The operator API is JSON over HTTP, and its bodies are protocol shapes, so a node and a client read the same ones:
+**op.operator.api** · MUST · rows — The operator API is JSON over HTTP, and its bodies are protocol shapes, so a node and a client read the same ones:
 
 ```
 POST /work/directors                 {} or no body         → ServedDirectors
@@ -333,27 +353,27 @@ Why: a retried post is appended once.
 **op.runs-page.query** · MUST · rows — `GET /runs` answers the rows in the order `listRuns` gives, `order=newest` its `newest`, `live=true` its `live`, and each `label.<name>=<value>` one of its `labels`.
 
 <a id="op.operator.report"></a>
-**op.operator.report** · MUST · ts — `GET /runs/:id` answers `runReport` of the run and its tree with the state as `ServedState`.
+**op.operator.report** · MUST · rows — `GET /runs/:id` answers `runReport` of the run and its tree with the state as `ServedState`.
 
 <a id="op.operator.gates-label"></a>
 **op.operator.gates-label** · MUST · rows — `GET /gates` keeps the runs that carry the `label.<name>` given.
 
 <a id="op.operator.stored"></a>
-**op.operator.stored** · MUST · ts — `?stored` answers the events as the log holds them, which is what a chain covers.
+**op.operator.stored** · MUST · rows — `?stored` answers the events as the log holds them, which is what a chain covers.
 
 Why: the events as stored are what a chain covers.
 
 <a id="op.operator.stream"></a>
-**op.operator.stream** · MUST · ts — The stream sends `id: <seq>`, `event: event`, `data: <Event>` per entry and, each time it has sent every event appended so far, `id: <seq>`, `event: head`, `data: <seq>`.
+**op.operator.stream** · MUST · rows — The stream sends `id: <seq>`, `event: event`, `data: <Event>` per entry and, each time it has sent every event appended so far, `id: <seq>`, `event: head`, `data: <seq>`.
 
 <a id="op.operator.stream.resume"></a>
-**op.operator.stream.resume** · MUST · ts — With `Last-Event-ID` and no `from` the stream starts after that seq.
+**op.operator.stream.resume** · MUST · rows — With `Last-Event-ID` and no `from` the stream starts after that seq.
 
 <a id="op.operator.feed"></a>
-**op.operator.feed** · MUST · ts — The feed sends `id: <cursor>`, `event: runs`, `data: <RunsPage>` per page of runs that changed, from `after` or `Last-Event-ID`.
+**op.operator.feed** · MUST · rows — The feed sends `id: <cursor>`, `event: runs`, `data: <RunsPage>` per page of runs that changed, from `after` or `Last-Event-ID`.
 
 <a id="op.problem-of"></a>
-**op.problem-of** · MUST · ts — `problemOf(failure): { status; body: Problem }` answers a node procedure's Failure with its message as `detail`:
+**op.problem-of** · MUST · rows — `problemOf(failure): { status; body: Problem }` answers a node procedure's Failure with its message as `detail`:
 
 | code                 | status | `error`            |
 | -------------------- | ------ | ------------------ |
@@ -374,8 +394,33 @@ Why: the events as stored are what a chain covers.
 | `too-large`          | 413    | too large          |
 | any other            | 500    | internal error     |
 
+Example `protocol/problems.jsonl#invalid-request`:
+
+```json
+{
+  "given": {
+    "failure": { "code": "invalid-request", "message": "why it was refused" }
+  },
+  "answer": {
+    "status": 400,
+    "body": { "error": "bad request", "detail": "why it was refused" }
+  }
+}
+```
+
 <a id="op.problem-of.internal"></a>
-**op.problem-of.internal** · MUST · ts — The last row of the table of `problemOf`, any other code, carries no `detail`.
+**op.problem-of.internal** · MUST · rows — The last row of the table of `problemOf`, any other code, carries no `detail`.
+
+Example `protocol/problems.jsonl#any-other-code`:
+
+```json
+{
+  "given": {
+    "failure": { "code": "port-error", "message": "password=hunter2" }
+  },
+  "answer": { "status": 500, "body": { "error": "internal error" } }
+}
+```
 
 Why: a cause that may describe the deployment is not sent.
 
@@ -383,12 +428,24 @@ Why: a cause that may describe the deployment is not sent.
 **op.problem.bad-body** · MUST · rows — A body that fails its schema is 400 "bad request" with the parser's message as `detail`.
 
 <a id="op.failure-of"></a>
-**op.failure-of** · MUST · ts — `failureOf(status, problem): Failure` reads a refusal back through the table: the code of the row whose status and `error` it is, none for a pair no row names (a 401, a 500), and `detail` as the message, or `<error> (<status>)` without one.
+**op.failure-of** · MUST · rows — `failureOf(status, problem): Failure` reads a refusal back through the table: the code of the row whose status and `error` it is, none for a pair no row names (a 401, a 500), and `detail` as the message, or `<error> (<status>)` without one.
+
+Example `protocol/failures.jsonl#invalid-request`:
+
+```json
+{
+  "given": {
+    "status": 400,
+    "problem": { "error": "bad request", "detail": "why" }
+  },
+  "answer": { "code": "invalid-request", "message": "why" }
+}
+```
 
 ## port
 
 <a id="port.log.owed.node"></a>
-**port.log.owed.node** · MUST · ts — A node that stores the events and then fails a duty they create answers `owed: true`, the events standing.
+**port.log.owed.node** · MUST · rows — A node that stores the events and then fails a duty they create answers `owed: true`, the events standing.
 
 <a id="port.lease.listen.node-only"></a>
 **port.lease.listen.node-only** · MUST · rows — `listen` is a node's, which runs one listen loop over its lease and inbox: never served over HTTP.
@@ -404,21 +461,16 @@ Why: a node runs one listen loop over its lease and inbox.
 Why: a decision's `matched` shows the default allowed it.
 
 <a id="port.integrity.unless-given"></a>
-**port.integrity.unless-given** · MUST · ts — No integrity scheme is applied unless given.
+**port.integrity.unless-given** · MUST · rows — No integrity scheme is applied unless given.
 
 <a id="port.module.no-duty"></a>
-**port.module.no-duty** · MUST · unchecked — A module adds no duty to a node: its deadlines are kernel timers its director sets, and its inputs arrive through the inbox like any other.
+**port.module.no-duty** · MUST · rows — A module adds no duty to a node: its deadlines are kernel timers its director sets, and its inputs arrive through the inbox like any other.
 
 <a id="port.blobs.max"></a>
-**port.blobs.max** · MUST · ts — `maxBlobBytes` is `MAX_BLOB_BYTES`, 64 MiB, unless the node is told otherwise.
+**port.blobs.max** · MUST · rows — `maxBlobBytes` is `MAX_BLOB_BYTES`, 64 MiB, unless the node is told otherwise.
 
 <a id="port.blobs.max.stated"></a>
-**port.blobs.max.stated** · MUST · ts — A put of over `maxBlobBytes` is refused before its bytes are read when it states its size.
-
-<a id="port.blobs.max.unstated"></a>
-**port.blobs.max.unstated** · MUST · ts — When a put states no size, the node passes its bytes to the store through `capped(bytes, max)`, which errors with `BlobTooLargeError` past the maximum.
-
-Why: No store need know the maximum.
+**port.blobs.max.stated** · MUST · rows — A put of over `maxBlobBytes` is refused before its bytes are read when it states its size.
 
 ## wire
 
@@ -426,13 +478,13 @@ Why: No store need know the maximum.
 **wire.codec.refused-400** · MUST · rows — A node answers a request its codec refuses 400.
 
 <a id="wire.media.same"></a>
-**wire.media.same** · MUST · ts — The answer comes back in the same media type its call said.
+**wire.media.same** · MUST · rows — The answer comes back in the same media type its call said.
 
 <a id="wire.media.unspoken"></a>
-**wire.media.unspoken** · MUST · ts — There is no negotiation: a node answers a media type it does not speak 415 with no body, and a client that sent it picks another.
+**wire.media.unspoken** · MUST · rows — There is no negotiation: a node answers a media type it does not speak 415 with no body, and a client that sent it picks another.
 
 <a id="wire.media.json"></a>
-**wire.media.json** · MUST · ts — Every node speaks JSON.
+**wire.media.json** · MUST · rows — Every node speaks JSON.
 
 <a id="wire.codec.cbor.profile"></a>
 **wire.codec.cbor.profile** · MUST · rows
@@ -454,30 +506,36 @@ Example `codec/cbor-encoded.jsonl#0`:
 ```
 
 <a id="wire.stored.json"></a>
-**wire.stored.json** · MUST · ts — What is signed, hashed or stored stays JSON whatever codec carried it: the sealed canonical form, a spilled blob's content, the sizes an event is held to and every vector file.
+**wire.stored.json** · MUST · rows — What is signed, hashed or stored stays JSON whatever codec carried it: the sealed canonical form, a spilled blob's content, the sizes an event is held to and every vector file.
 
-<a id="wire.transport.server"></a>
-**wire.transport.server** · MUST · types
+Example `values/too-large.jsonl#at-the-limit`:
 
-Type: [`ServerTransport`](../../EXPORTS.md), [`Presented`](../../EXPORTS.md), [`Handle`](../../EXPORTS.md)
-
-<a id="wire.transport.suite"></a>
-**wire.transport.suite** · MUST · ts
-
-| key            | when                                                                     | answer                                               |
-| -------------- | ------------------------------------------------------------------------ | ---------------------------------------------------- |
-| `held-woken`   | `transportCases`: a held pull, when an input is pushed while it waits    | answers with the input                               |
-| `held-aborted` | `transportCases`: a held call that is aborted                            | rejects with an `AbortError`                         |
-| `door-held`    | `transportCases`: a held call whose credential is revoked while it waits | refused 401, the door judging it again as it answers |
+```json
+{
+  "given": {
+    "event": {
+      "v": 1,
+      "runId": "r",
+      "id": "e",
+      "at": "2026-11-24T10:00:00.000Z",
+      "actor": { "executorId": "x", "lease": 1 },
+      "kind": "input.message",
+      "data": { "inputId": "i", "message": { "content": "" } }
+    },
+    "pad": { "path": "/data/message/content", "chars": 261976 }
+  },
+  "answer": "fits"
+}
+```
 
 <a id="wire.credential.every-call"></a>
-**wire.credential.every-call** · MUST · ts — The credential rides every call and passes the door every time: a node keeps no session, no verdict and nothing else of a connection.
+**wire.credential.every-call** · MUST · rows — The credential rides every call and passes the door every time: a node keeps no session, no verdict and nothing else of a connection.
 
 <a id="wire.credential.reconnect"></a>
-**wire.credential.reconnect** · MUST · ts — A client that reconnects, to the same node process or another on the same stores, is answered as any caller (`reconnect-anywhere`).
+**wire.credential.reconnect** · MUST · rows — A client that reconnects, to the same node process or another on the same stores, is answered as any caller (`reconnect-anywhere`).
 
 <a id="wire.credential.presented"></a>
-**wire.credential.presented** · MUST · ts — A node authenticates what was presented, never a connection.
+**wire.credential.presented** · MUST · rows — A node authenticates what was presented, never a connection.
 
 <a id="wire.http.unknown-operation"></a>
 **wire.http.unknown-operation** · MUST · rows — A path under `/ports/` or `/work/` that names no operation of the binding answers 404 "unknown operation".
@@ -486,13 +544,13 @@ Type: [`ServerTransport`](../../EXPORTS.md), [`Presented`](../../EXPORTS.md), [`
 **wire.http.too-large** · MUST · rows — A request whose `Content-Length` is over the node's limit answers 413 before it is read.
 
 <a id="wire.http.bytes.headers"></a>
-**wire.http.bytes.headers** · MUST · ts — An answer with bytes carries `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`.
+**wire.http.bytes.headers** · MUST · rows — An answer with bytes carries `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`.
 
 <a id="wire.http.connection.calls"></a>
-**wire.http.connection.calls** · MUST · ts — A connection carries any number of calls in turn, binding and operator calls alike, under any credentials, each judged on its own.
+**wire.http.connection.calls** · MUST · rows — A connection carries any number of calls in turn, binding and operator calls alike, under any credentials, each judged on its own.
 
 <a id="wire.http.connection.delimited"></a>
-**wire.http.connection.delimited** · MUST · ts — Every answer is delimited by `Content-Length` or chunked transfer coding, never by closing the connection.
+**wire.http.connection.delimited** · MUST · rows — Every answer is delimited by `Content-Length` or chunked transfer coding, never by closing the connection.
 
 Why: so a client knows where one answer ends without waiting for the next.
 
@@ -500,10 +558,10 @@ Why: so a client knows where one answer ends without waiting for the next.
 **wire.http.connection.kept** · MAY · unchecked — After a call the node keeps the connection for the next or closes it.
 
 <a id="wire.ws.cancel"></a>
-**wire.ws.cancel** · MUST · ts — A cancel abandons the call of that id, as a request that went away; its answer is not sent.
+**wire.ws.cancel** · MUST · rows — A cancel abandons the call of that id, as a request that went away; its answer is not sent.
 
 <a id="wire.ws.closes"></a>
-**wire.ws.closes** · MUST · ts
+**wire.ws.closes** · MUST · rows
 
 | key           | when                                                                                      | answer                        |
 | ------------- | ----------------------------------------------------------------------------------------- | ----------------------------- |
@@ -515,36 +573,26 @@ Why: so a client knows where one answer ends without waiting for the next.
 Why (`puts-unread`): no frame slows a client that sends faster than the store reads.
 
 <a id="wire.token.never-shown"></a>
-**wire.token.never-shown** · MUST · ts — Tokens and their digests appear in no log, answer or error.
+**wire.token.never-shown** · MUST · rows — Tokens and their digests appear in no log, answer or error.
 
 ## blob
-
-<a id="blob.store.every-node"></a>
-**blob.store.every-node** · MUST · ts — Every node has a blob store, `ports.blobs`, in memory (`createBlobsMemory()`) when it is given none.
-
-Why: so media and large values work with no configuration.
 
 <a id="blob.spill.over"></a>
 **blob.spill.over** · MUST · rows — Appending `run.started`, pushing an input, and taking any writer's append through `withSpill(store, blobs, spill?)`, the node spills every payload whose JCS is over `SpillOptions.over` bytes to the run's blobs.
 
 <a id="blob.spill.before-seal"></a>
-**blob.spill.before-seal** · MUST · ts — `withSpill` is the node's log store outside its seal: the node spills before it seals.
+**blob.spill.before-seal** · MUST · rows — `withSpill` is the node's log store outside its seal: the node spills before it seals.
 
 <a id="blob.spill.threshold"></a>
-**blob.spill.threshold** · MUST · types — `SpillOptions.over` is `SPILL_OVER_BYTES` unless given; 0 spills every payload.
+**blob.spill.threshold** · MUST · rows — `SpillOptions.over` is `SPILL_OVER_BYTES` unless given; 0 spills every payload.
 
 Type: [`SPILL_OVER_BYTES`](../../EXPORTS.md)
-
-<a id="blob.spill.events"></a>
-**blob.spill.events** · MUST · types
-
-Type: [`spillEvents`](../../EXPORTS.md)
 
 <a id="blob.one-run"></a>
 **blob.one-run** · MUST · rows — A blob belongs to one run, and no blob name is in two runs' logs (`blob-name-one-run`).
 
 <a id="blob.one-run.copy"></a>
-**blob.one-run.copy** · MUST · ts — Whatever passes from one run to another, a child's input, a child's end, a fork's prefix, is a copy the node puts into the receiving run and salts anew.
+**blob.one-run.copy** · MUST · rows — Whatever passes from one run to another, a child's input, a child's end, a fork's prefix, is a copy the node puts into the receiving run and salts anew.
 
 Why: so erasing one run never reaches into another and each run's copy is erased with its own run.
 
@@ -558,19 +606,19 @@ Why: so erasing one run never reaches into another and each run's copy is erased
 **blob.bytes.node-names** · MUST · rows — The node, not the writer, salts and names a blob.
 
 <a id="blob.bytes.listed"></a>
-**blob.bytes.listed** · MUST · ts — Each event lists every descriptor it holds in `blobs` with its `mediaType` (`listingBytes`).
+**blob.bytes.listed** · MUST · rows — Each event lists every descriptor it holds in `blobs` with its `mediaType` (`listingBytes`).
 
 <a id="blob.bytes.not-held"></a>
 **blob.bytes.not-held** · MUST · rows — A node refuses an event naming bytes its run does not hold at the size the descriptor states, `blob-not-held` (409 at the hub), writing nothing (`unheldBytes(blobs, runId, events)`).
 
 <a id="blob.hand-off.bytes"></a>
-**blob.hand-off.bytes** · MUST · ts — A child's input and a child's end that a run hands to another carry their bytes with them: the node copies each blob the value names into the receiving run before it appends (`handOff`), salted anew.
+**blob.hand-off.bytes** · MUST · rows — A child's input and a child's end that a run hands to another carry their bytes with them: the node copies each blob the value names into the receiving run before it appends (`handOff`), salted anew.
 
 <a id="blob.hand-off.names-copy"></a>
-**blob.hand-off.names-copy** · MUST · ts — The value the node hands over names the copy.
+**blob.hand-off.names-copy** · MUST · rows — The value the node hands over names the copy.
 
 <a id="blob.hand-off.spilled"></a>
-**blob.hand-off.spilled** · MUST · ts — A spilled value handed over is read filled from the sender and spilled again into the receiver.
+**blob.hand-off.spilled** · MUST · rows — A spilled value handed over is read filled from the sender and spilled again into the receiver.
 
 Why: so a value of 1 MB handed to a child and back costs, each way, one read of 1 MB and 16 bytes checked against its name and one write of as many hashed to a new name.
 
@@ -621,16 +669,6 @@ Example `parse/valid.jsonl#a-run-started-by-a-parent-with-no-step`:
 <a id="child.end.once"></a>
 **child.end.once** · MUST · rows — A child's end, pushed again, is appended once.
 
-<a id="child.duties.signature"></a>
-**child.duties.signature** · MUST · types
-
-Type: [`nodeDuties`](../../EXPORTS.md)
-
-<a id="child.duties.shape"></a>
-**child.duties.shape** · MUST · types
-
-Type: [`NodeDuties`](../../EXPORTS.md), [`PushDuty`](../../EXPORTS.md), [`AckDuty`](../../EXPORTS.md)
-
 <a id="child.duties.lookup"></a>
 **child.duties.lookup** · MUST · rows — `lookup(runId)` answers the state of the run's parent (`parentOf`) and of each child `childrenToLookUp(run)` names: every child listed without a status; an empty log, or none, is a run not yet started.
 
@@ -679,7 +717,7 @@ Example `duties/node.jsonl#a-spawned-child-not-yet-started-is-started`:
 **child.duties.forked** · MUST · rows — As a parent, a child whose log names another `parentRunId` but the same `stepId` and `directorRef` is the child of the run this one was forked from, owed nothing by this one.
 
 <a id="child.duties.stranger"></a>
-**child.duties.stranger** · MUST · ts — A child whose log exists with another trigger or another `directorRef` is not the parent's, and `nodeDuties` throws rather than report its end or cancel it.
+**child.duties.stranger** · MUST · rows — A child whose log exists with another trigger or another `directorRef` is not the parent's, and `nodeDuties` throws rather than report its end or cancel it.
 
 <a id="child.duties.report"></a>
 **child.duties.report** · MUST · rows — As a parent, an ended child is reported to a live parent.
@@ -764,13 +802,8 @@ Example `duties/node.jsonl#a-fired-timer-is-owed-nothing`:
 }
 ```
 
-<a id="child.serve.signature"></a>
-**child.serve.signature** · MUST · types
-
-Type: [`serveDuties`](../../EXPORTS.md)
-
 <a id="child.serve.order"></a>
-**child.serve.order** · MUST · ts — `serveDuties` reads the states `nodeDuties` needs, then does each row: `node.start(duty, signal)` for a `StartDuty`, then the duties of the run it started.
+**child.serve.order** · MUST · rows — `serveDuties` reads the states `nodeDuties` needs, then does each row: `node.start(duty, signal)` for a `StartDuty`, then the duties of the run it started.
 
 <a id="child.serve.push"></a>
 **child.serve.push** · MUST · rows — For a push, `node.ports.inbox.ack` of its input id first when it `replaces`, then `node.ports.inbox.push({ runId, input, notBefore }, signal)`, and for an `AckDuty`, `node.ports.inbox.ack` of its input id.
@@ -838,25 +871,42 @@ Example `duties/push-plan.jsonl#not-yet-due`:
 
 Why: a node driving runs by hand learns the children it started without reading the parent again, and a node on its own clock when to call again.
 
-<a id="child.serve.duty-node"></a>
-**child.serve.duty-node** · MUST · types
-
-Type: [`DutyNode`](../../EXPORTS.md)
-
-<a id="child.serve.duty-node.parts"></a>
-**child.serve.duty-node.parts** · MUST · types
-
-Type: [`DutyNode`](../../EXPORTS.md)
-
-Why: for a node that caches states or does more once a run exists.
-
 <a id="child.serve.again"></a>
 **child.serve.again** · MUST · rows — Calling `serveDuties` twice, or again after a crash, is harmless.
 
 <a id="child.message.pushed"></a>
-**child.message.pushed** · MUST · unchecked — The node that holds the sender then pushes to the receiver an `input.message` whose `inputId` is the sender's `messageId`, whose `principal` is the sender's run's `principal`, and whose message carries `fromRunId`, the sender's run id.
+**child.message.pushed** · MUST · rows — The node that holds the sender then pushes to the receiver an `input.message` whose `inputId` is the sender's `messageId`, whose `principal` is the sender's run's `principal`, and whose message carries `fromRunId`, the sender's run id.
 
 Why: a repeat is appended once, and the receiver reads who in its tree spoke.
+
+<a id="child.message.order"></a>
+**child.message.order** · MUST · rows — A run's messages to one receiver are pushed in the order sent, a child's before its end.
+
+<a id="child.message.ended"></a>
+**child.message.ended** · MUST · rows — A message to a run that has ended is not pushed.
+
+<a id="child.message.from-run"></a>
+**child.message.from-run** · MUST · rows — Only a node writes `fromRunId`: a sender's own is replaced by its run id, and an input from outside that carries one is refused.
+
+Example `parse/refused.jsonl#a-message-from-no-run-id`:
+
+```json
+{
+  "given": {
+    "v": 1,
+    "runId": "run-1",
+    "seq": 4,
+    "id": "e4",
+    "at": "2026-11-24T10:00:02.000Z",
+    "actor": { "executorId": "executor-a", "lease": 2 },
+    "kind": "input.message",
+    "data": { "inputId": "m-1", "message": { "fromRunId": "no run!" } }
+  },
+  "answer": { "refused": { "code": "shape" } }
+}
+```
+
+Why: so a receiver can trust which run spoke.
 
 ## decision
 
@@ -871,13 +921,30 @@ Why: the children of a run kept on an old version start on the versions that ver
 ## director-version
 
 <a id="director-version.in-flight.moves"></a>
-**director-version.in-flight.moves** · MUST · ts — A run in flight moves to a new version at its next cause, recorded, unless its node keeps the old version in `previous`; a product chooses by what it deploys.
+**director-version.in-flight.moves** · MUST · rows — A run in flight moves to a new version at its next cause, recorded, unless its node keeps the old version in `previous`; a product chooses by what it deploys.
 
 <a id="director-version.in-flight.stays"></a>
-**director-version.in-flight.stays** · MUST · ts — A run in flight whose node keeps the old version in `previous` stays on it.
+**director-version.in-flight.stays** · MUST · rows — A run in flight whose node keeps the old version in `previous` stays on it.
 
 <a id="director-version.children"></a>
-**director-version.children** · MUST · ts — The children of a run kept on an old version start on the versions that version carries.
+**director-version.children** · MUST · rows — The children of a run kept on an old version start on the versions that version carries.
+
+Example `directors/registry.jsonl#children-of-a-previous-version`:
+
+```json
+{
+  "given": {
+    "directors": [
+      { "ref": "a", "hash": "a2", "directors": [{ "ref": "b", "hash": "b2" }] }
+    ],
+    "previous": [
+      { "ref": "a", "hash": "a1", "directors": [{ "ref": "b", "hash": "b1" }] }
+    ],
+    "asks": [{ "ref": "b" }, { "ref": "b", "hash": "b1" }]
+  },
+  "answer": ["b2", "b1"]
+}
+```
 
 Why: a `child.spawned` carries the hash of the child director its parent's director holds ([decision.child-hash](../common/decision.md#decision.child-hash)), and the node starts the child with it ([decision.child-hash.started](#decision.child-hash.started)).
 
@@ -885,7 +952,7 @@ Why: a `child.spawned` carries the hash of the child director its parent's direc
 **director-version.sole.not-found** · MUST · rows — A node that is the sole executor (`failUnresolved`) fails a run whose ref it holds at no version with `director-not-found`.
 
 <a id="director-version.sole.other-hashes"></a>
-**director-version.sole.other-hashes** · MUST · ts — A node that is the sole executor refuses without writing a run whose ref it holds only at other hashes (`@corbits-experimental/core-local` throws that refusal from `run`).
+**director-version.sole.other-hashes** · MUST · rows — A node that is the sole executor refuses without writing a run whose ref it holds only at other hashes (`@corbits-experimental/core-local` throws that refusal from `run`).
 
 ## director
 
@@ -893,7 +960,7 @@ Why: a `child.spawned` carries the hash of the child director its parent's direc
 **director.tools.in-process** · MAY · unchecked — A node in the same process may run a tool by what it carries rather than be given it again, as `@corbits-experimental/core-local`'s runtime does.
 
 <a id="director.unheld.served"></a>
-**director.unheld.served** · MUST · unchecked — A child its parent does not hold is served by whoever serves its ref in its pool (a worker whose credential serves the ref and lists the pool), not by the parent's executor.
+**director.unheld.served** · MUST · rows — A child its parent does not hold is served by whoever serves its ref in its pool (a worker whose credential serves the ref and lists the pool), not by the parent's executor.
 
 ## erase
 
@@ -1014,11 +1081,6 @@ Example `verdicts/erase-run.jsonl#an-erase-retried-after-its-record-was-appended
 
 Why: the node reads its blobs through `withErasure`, which folds the run's records as its log grows.
 
-<a id="erase.run.signature"></a>
-**erase.run.signature** · MUST · types
-
-Type: [`eraseRun`](../../EXPORTS.md)
-
 <a id="erase.run.keeps-log"></a>
 **erase.run.keeps-log** · MUST · rows — Every event of a run `eraseRun` erased, with the chain over it, stays as it was, so a signed log still verifies.
 
@@ -1041,7 +1103,7 @@ Example `verdicts/erase-run.jsonl#an-erase-of-an-ended-run-holding-a-value-in-an
 Why: that value could not go.
 
 <a id="erase.run.inline-message"></a>
-**erase.run.inline-message** · MUST · ts — The `values-inline` message counts them, names the first and the node's spill threshold, and says to delete the run or spill every value (`spill: { over: 0 }`) from a run's first event.
+**erase.run.inline-message** · MUST · rows — The `values-inline` message counts them, names the first and the node's spill threshold, and says to delete the run or spill every value (`spill: { over: 0 }`) from a run's first event.
 
 <a id="erase.run.inputs"></a>
 **erase.run.inputs** · MUST · rows — `eraseRun` removes the run's undelivered inputs by closing its inbox (`inbox.close`), so an input pushed while it erased, or after, is refused rather than queued.
@@ -1103,10 +1165,10 @@ Why: a crash between them leaves a log without its content, never content withou
 <a id="erase.lease-held"></a>
 **erase.lease-held** · MUST · rows — `eraseRun` and `deleteRun` hold the run's lease for the change.
 
-<a id="erase.removed"></a>
-**erase.removed** · MUST · types
+<a id="erase.lease-ttl"></a>
+**erase.lease-ttl** · MUST · rows — A removal (`eraseRun`, `eraseValues`, `eraseUnnamed`, `deleteRun`) holds the run's lease for 30 s, whatever its `StartNode` gives for a start.
 
-Type: [`Removed`](../../EXPORTS.md)
+Why: Long enough for a removal, and short enough that a node that dies holding it does not keep the run from anyone for long.
 
 <a id="erase.refused"></a>
 **erase.refused** · MUST · rows
@@ -1147,9 +1209,6 @@ Example `verdicts/delete-run.jsonl#a-delete-of-an-id-with-no-log-deletes-what-wa
 ```
 
 Why: its lease is not retired, so the id may yet start a run, whose inputs and bytes a closed store would refuse.
-
-<a id="erase.forget"></a>
-**erase.forget** · MUST · ts — `eraseRun`, `deleteRun` and `eraseValues` are given the node's `states` and forget what the node kept of the run (`RunStates.forget`) after every attempt on it, whether it answers ok, refuses or throws.
 
 <a id="erase.delete-run.retires"></a>
 **erase.delete-run.retires** · MUST · rows — `deleteRun` first retires the run's lease.
@@ -1305,13 +1364,13 @@ Example `verdicts/erase-values.jsonl#on-a-run-that-has-not-ended-a-value-its-sta
 Why (`queued-bytes`): its executor would append them and find them not held.
 
 <a id="erase.values.copies"></a>
-**erase.values.copies** · MUST · ts — Each copy of a content is its own value: erasing one erases no other, and the caller names each.
+**erase.values.copies** · MUST · rows — Each copy of a content is its own value: erasing one erases no other, and the caller names each.
 
 <a id="erase.unnamed"></a>
 **erase.unnamed** · MUST · rows — `eraseUnnamed(node, runId, signal?): Promise<Removed>` deletes, under the run's lease, every blob of the run that no event and no queued input names.
 
 <a id="erase.unnamed.refused-input"></a>
-**erase.unnamed.refused-input** · MUST · unchecked — `eraseUnnamed` deletes the spilled values of an input an executor refused or acked unrecorded, which the input's queue entry named until then.
+**erase.unnamed.refused-input** · MUST · rows — `eraseUnnamed` deletes the spilled values of an input an executor refused or acked unrecorded, which the input's queue entry named until then.
 
 <a id="erase.unnamed.fence"></a>
 **erase.unnamed.fence** · MUST · rows — Before `eraseUnnamed` reads the names it sends a fencing append under its lease, `run-busy` when that is `LeaseLost`.
@@ -1335,16 +1394,16 @@ Why: there is no clock to tell it from one abandoned, and no erasure of values c
 **erase.unnamed.many-inputs** · MUST · rows — A run with more inputs queued than a node reads at once is refused `run-busy`.
 
 <a id="erase.own.with-spill"></a>
-**erase.own.with-spill** · MUST · ts — `withSpill` deletes the blobs it put for an append the store refused, whose retry spills anew under new names, and those of a spill that failed part way.
+**erase.own.with-spill** · MUST · rows — `withSpill` deletes the blobs it put for an append the store refused, whose retry spills anew under new names, and those of a spill that failed part way.
 
 <a id="erase.own.push-input"></a>
-**erase.own.push-input** · MUST · ts — `pushInput` deletes those it spilled for an input the inbox refused.
+**erase.own.push-input** · MUST · rows — `pushInput` deletes those it spilled for an input the inbox refused.
 
 <a id="erase.own.settling"></a>
-**erase.own.settling** · MUST · ts — A node settling a run deletes those the inputs it refuses had spilled.
+**erase.own.settling** · MUST · rows — A node settling a run deletes those the inputs it refuses had spilled.
 
 <a id="erase.unnamed.node-none"></a>
-**erase.unnamed.node-none** · MUST · unchecked — A node makes no unnamed blob of its own.
+**erase.unnamed.node-none** · MUST · unobservable — A node makes no unnamed blob of its own.
 
 <a id="erase.fence-first"></a>
 **erase.fence-first** · MUST · rows — Under the lease it acquired for `eraseRun`, `eraseValues`, `eraseUnnamed` or `deleteRun`, a node sends a fencing append to a run that has a log before reading it, answering `run-busy` and removing nothing if refused.
@@ -1375,61 +1434,8 @@ Why: so a reader in any language walks any value it takes on its stack.
 
 ## exec
 
-<a id="exec.factory"></a>
-**exec.factory** · MUST · unchecked — A node takes an `ExecutorFactory` and never needs to know which executor it makes.
-
-```ts
-type ExecutorFactory = (options: ExecutorOptions) => Executor;
-
-interface ExecutorOptions<P extends ExecutorPorts = ExecutorPorts> {
-  readonly executorId: ExecutorId;
-  readonly ports: P & CheckedPorts<P>;
-  readonly directors: (
-    ref: string,
-    hash?: string,
-  ) => Promise<Director | undefined>;
-  readonly failUnresolved?: (ref: string) => boolean; // only a node that is the sole executor
-  readonly clock?: Clock; // stamps `at`
-  readonly ids?: () => string; // mints event and intent ids
-  readonly leaseTtlMs?: number;
-  readonly lingerMs?: number; // how long a run at rest keeps its lease, waiting for an input
-}
-
-interface Executor {
-  run(runId: RunId): Promise<RunResult>;
-  stop(): Promise<void>;
-}
-
-// The storage ports' executor operations only: a remote
-// binding carries no more, and a node's own ports pass as they stand.
-type ExecutorPorts = {
-  readonly logStore: Pick<LogStore, "append" | "read" | "head">;
-  readonly lease: Pick<Lease, "acquire" | "renew" | "release">;
-  readonly inbox: Pick<Inbox, "pull" | "ack">;
-  readonly blobs?: Pick<Blobs, "put" | "get">;
-} & Partial<Pick<Ports, DrivenPortName>> &
-  ModulePorts; // { readonly [module: string]: unknown }
-
-// The ports as written, checked: a protocol port under its own name, and
-// under any other only the adapter of the module of that name.
-type CheckedPorts<P> = {
-  readonly [K in keyof P]: string extends K
-    ? unknown
-    : K extends keyof Ports
-      ? P[K]
-      : ModuleAdapter<K & string>;
-};
-
-type RunResult = {
-  readonly status: RunOutcome;
-  readonly head: number;
-  readonly refusal?: Failure; // with "refused": why
-};
-type RunOutcome = "done" | "idle" | "busy" | "lost" | "unresolved" | "refused";
-```
-
 <a id="exec.resolve.fail-unresolved.node"></a>
-**exec.resolve.fail-unresolved.node** · MUST · ts — A node sets `failUnresolved` only when no other executor serves its runs.
+**exec.resolve.fail-unresolved.node** · MUST · rows — A node sets `failUnresolved` only when no other executor serves its runs.
 
 ## fork
 
@@ -1447,11 +1453,6 @@ Example `verdicts/fork-cut.jsonl#compaction-failed-through-8`:
   "answer": { "refused": { "code": "invalid-request" } }
 }
 ```
-
-<a id="fork.signature"></a>
-**fork.signature** · MUST · types
-
-Type: [`forkRun`](../../EXPORTS.md), [`ForkRequest`](../../EXPORTS.md)
 
 <a id="fork.starts"></a>
 **fork.starts** · MUST · rows — `forkRun` starts run `runId` whose log is the first `through` events of `from`, appended at once at `expectedSeq: 0` under the new run's lease, as `startRun` does.
@@ -1494,7 +1495,7 @@ Example `verdicts/first-append.jsonl#a-fork-into-a-run-with-no-log-appends-the-p
 **fork.copy.bare** · MUST · rows — Each event is copied bare, without `seq`, `prev` and `proof`, under the new `runId` with its `id` and `at` kept.
 
 <a id="fork.copy.sealed"></a>
-**fork.copy.sealed** · MUST · ts — The node's door seals the copy afresh for the new run.
+**fork.copy.sealed** · MUST · rows — The node's door seals the copy afresh for the new run.
 
 <a id="fork.keeps-schedule"></a>
 **fork.keeps-schedule** · MUST · rows — A copied `run.started` keeps `scheduleToStartMs`.
@@ -1615,19 +1616,14 @@ Example `verdicts/first-append.jsonl#a-fork-into-a-run-that-has-a-log-still-send
 ```
 
 <a id="fork.children.not-copied"></a>
-**fork.children.not-copied** · MUST · ts — Children are not copied: the copy's `children` view names the original's child runs, which remain the original's.
+**fork.children.not-copied** · MUST · rows — Children are not copied: the copy's `children` view names the original's child runs, which remain the original's.
 
 ## format
 
 <a id="format.v.fork"></a>
-**format.v.fork** · MUST · unchecked — `forkRun` keeps each copied event's own `v`.
+**format.v.fork** · MUST · unobservable — `forkRun` keeps each copied event's own `v`.
 
 ## gate
-
-<a id="gate.check.signature"></a>
-**gate.check.signature** · MUST · types — A node checks an answer before it pushes it.
-
-Type: [`answerInput`](../../EXPORTS.md)
 
 <a id="gate.check.accepted"></a>
 **gate.check.accepted** · MUST · rows
@@ -1650,13 +1646,13 @@ Type: [`Accepted`](../../EXPORTS.md)
 Why: a node lists what waits on a person across a parent and its children, whose gates the parent's own `gates` view does not hold.
 
 <a id="gate.open-gates.given"></a>
-**gate.open-gates.given** · MUST · ts — Given its live runs (`RunStates.live`), `openGates` lists every gate a person may answer; given a run's tree (`RunStates.tree`), the gates of that run.
+**gate.open-gates.given** · MUST · rows — Given its live runs (`RunStates.live`), `openGates` lists every gate a person may answer; given a run's tree (`RunStates.tree`), the gates of that run.
 
 <a id="gate.principal.authenticated"></a>
 **gate.principal.authenticated** · MUST · rows — `principal` is the record of who answered: a node that takes an answer from a caller sets `principal` to the principal it authenticated, replacing whatever the caller sent.
 
 <a id="gate.principal.as-sent"></a>
-**gate.principal.as-sent** · MUST · ts — A node that authenticates no one leaves `principal` as sent.
+**gate.principal.as-sent** · MUST · rows — A node that authenticates no one leaves `principal` as sent.
 
 <a id="gate.principal.others"></a>
 **gate.principal.others** · MUST · rows — `input.cancel`'s `principal` is the same record of who cancelled, `input.message`'s and `input.signal`'s of who sent them, a module input's wrapper-level `principal` of who sent it, and `run.started`'s of who started the run, under the same rule.
@@ -1695,7 +1691,7 @@ Why: a run's inbox keeps one input per id.
 ## input
 
 <a id="input.message.typed"></a>
-**input.message.typed** · MUST · unchecked — A typed message is delivered as the input of its type: plain mail as `input.message`, an answer as `input.answer`, any other kind as an input of a module the run's director declares.
+**input.message.typed** · MUST · rows — A typed message is delivered as the input of its type: plain mail as `input.message`, an answer as `input.answer`, any other kind as an input of a module the run's director declares.
 
 <a id="input.principal"></a>
 **input.principal** · MUST · rows — On every input, `principal` is who the node authenticated the sender as, absent when it authenticated nobody, and `sigs` is what that principal signed.
@@ -1707,12 +1703,7 @@ Why: a run's inbox keeps one input per id.
 **input.id.from-source** · MUST · rows — An input from outside carries its id from its source, and a node does not make one up for it.
 
 <a id="input.id.node-mints"></a>
-**input.id.node-mints** · MUST · ts — A node mints the id only of an input it builds for a call that is decided on once whatever its id, an operator's cancel or a gate's answer.
-
-<a id="input.accept.signature"></a>
-**input.accept.signature** · MUST · types
-
-Type: [`acceptInput`](../../EXPORTS.md), [`Accepted`](../../EXPORTS.md)
+**input.id.node-mints** · MUST · rows — A node mints the id only of an input it builds for a call that is decided on once whatever its id, an operator's cancel or a gate's answer.
 
 <a id="input.accept.refused"></a>
 **input.accept.refused** · MUST · rows — The first case that applies answers.
@@ -1757,11 +1748,6 @@ Example `inputs/accept.jsonl#a-malformed-input`:
 Why (`ended`): nothing would ever take it.
 Why (`node-only`): only the node whose timer fired pushes one, through its inbox, so no caller fires a timer early.
 
-<a id="input.cancel-input.signature"></a>
-**input.cancel-input.signature** · MUST · rows
-
-Type: [`cancelInput`](../../EXPORTS.md)
-
 <a id="input.cancel-input.refused"></a>
 **input.cancel-input.refused** · MUST · rows — `cancelInput` is refused `invalid-request` (`reason must be non-empty`) for an empty reason and otherwise as `acceptInput` refuses it.
 
@@ -1769,15 +1755,7 @@ Type: [`cancelInput`](../../EXPORTS.md)
 **input.accept.unknown-module** · MUST · rows — `acceptInput` refuses a module input of a module the run does not declare with `unknown-module` (409 over HTTP) once the run has a `director.resolved`.
 
 <a id="input.accept.before-resolved"></a>
-**input.accept.before-resolved** · MUST · ts — Before its `director.resolved` the run declares nothing yet, so the input is accepted and queued, and the executor, which then knows the director, records it `input.refused` if the director does not carry its module.
-
-<a id="input.accept.same-words"></a>
-**input.accept.same-words** · MUST · ts — Every node refuses an input in the same words because each asks `acceptInput`.
-
-<a id="input.push.signature"></a>
-**input.push.signature** · MUST · types
-
-Type: [`pushInput`](../../EXPORTS.md), [`InputNode`](../../EXPORTS.md)
+**input.accept.before-resolved** · MUST · rows — Before its `director.resolved` the run declares nothing yet, so the input is accepted and queued, and the executor, which then knows the director, records it `input.refused` if the director does not carry its module.
 
 <a id="input.push.find-run"></a>
 **input.push.find-run** · MUST · rows — `pushInput` finds the run with `findRun(node, runId, signal?): Promise<Found>`, `Found = { ok: true; runId; state } | { ok: false; error }`:
@@ -1791,13 +1769,13 @@ Type: [`pushInput`](../../EXPORTS.md), [`InputNode`](../../EXPORTS.md)
 **input.push.accept** · MUST · rows — `pushInput` applies `accept` (`acceptInput`, `answerInput` or `cancelInput` over the run's state).
 
 <a id="input.push.answer-queued"></a>
-**input.push.answer-queued** · MUST · ts — `pushInput` refuses an answer to a gate that an answer among the run's first 100 queued inputs already answers (`not-found`, `no open gate <gate> on run <id>: an answer to it is already queued`, read with a `pull`, which removes nothing).
+**input.push.answer-queued** · MUST · rows — `pushInput` refuses an answer to a gate that an answer among the run's first 100 queued inputs already answers (`not-found`, `no open gate <gate> on run <id>: an answer to it is already queued`, read with a `pull`, which removes nothing).
 
 <a id="input.push.principal"></a>
 **input.push.principal** · MUST · rows — `pushInput` sets `principal` on the input when given (the caller the node authenticated; on an answer, the answer's `principal`).
 
 <a id="input.push.inbox-refusal"></a>
-**input.push.inbox-refusal** · MUST · ts — `pushInput` pushes what it accepted, answering the inbox's refusal when it refuses the input.
+**input.push.inbox-refusal** · MUST · rows — `pushInput` pushes what it accepted, answering the inbox's refusal when it refuses the input.
 
 <a id="input.push.closed"></a>
 **input.push.closed** · MUST · rows — `pushInput` answers `no-such-run` for an input whose run's inbox refuses it, or whose blob store refuses its spilled values, `run-closed` (the run was erased whole or deleted since it was read), keeping nothing of it.
@@ -1805,72 +1783,145 @@ Type: [`pushInput`](../../EXPORTS.md), [`InputNode`](../../EXPORTS.md)
 Why: the erasure closes the stores before it records ([erase.close-first](#erase.close-first)), so a push that read the run before the record is refused by the store rather than taken back after it.
 
 <a id="input.push.duties-closed"></a>
-**input.push.duties-closed** · MUST · ts — A node's duty push to a run whose inbox or blob store refuses it `run-closed` is done, pushing nothing.
+**input.push.duties-closed** · MUST · rows — A node's duty push to a run whose inbox or blob store refuses it `run-closed` is done, pushing nothing.
 
 <a id="input.push.spills-first"></a>
 **input.push.spills-first** · MUST · rows — With a blob store `pushInput` spills the input first, so the inbox holds it as stored.
 
 <a id="input.push.too-large"></a>
-**input.push.too-large** · MUST · unchecked — Without a blob store, an input that would make an event over `MAX_EVENT_BYTES` (its own size and 1 024 bytes for the envelope it will be given) is refused `too-large`, saying to give the node a blob store.
+**input.push.too-large** · MUST · rows — Without a blob store, an input that would make an event over `MAX_EVENT_BYTES` (its own size and 1 024 bytes for the envelope it will be given) is refused `too-large`, saying to give the node a blob store.
 
 <a id="input.push.sigs-too-large"></a>
-**input.push.sigs-too-large** · MUST · unchecked — Whatever the node, an input that would be over `MAX_EVENT_BYTES` with every payload spilled is refused `too-large`, saying that its `sigs` never leave the log.
-
-<a id="input.push.every-node"></a>
-**input.push.every-node** · MUST · ts — A local runtime and the hub both take every input with `pushInput`; [op.failure-of](#op.failure-of) says how each refusal answers over HTTP.
+**input.push.sigs-too-large** · MUST · rows — Whatever the node, an input that would be over `MAX_EVENT_BYTES` with every payload spilled is refused `too-large`, saying that its `sigs` never leave the log.
 
 ## integrity
 
 <a id="integrity.seals.node-only"></a>
-**integrity.seals.node-only** · MUST · ts — The node seals, at its door, and nothing else does.
+**integrity.seals.node-only** · MUST · rows — The node seals, at its door, and nothing else does.
+
+Example `integrity/door.jsonl#a-sealed-batch`:
+
+```json
+{
+  "given": {
+    "requests": [
+      {
+        "runId": "run-1",
+        "expectedSeq": 0,
+        "lease": 2,
+        "events": [
+          {
+            "v": 1,
+            "runId": "run-1",
+            "id": "e1",
+            "at": "2026-12-09T10:00:00.000Z",
+            "actor": { "executorId": "host", "lease": 2 },
+            "kind": "checkpoint",
+            "data": { "message": "e1" },
+            "prev": "fnv1a64-0000000000000000"
+          }
+        ]
+      }
+    ],
+    "store": []
+  },
+  "answer": {
+    "asked": [],
+    "answers": [{ "ok": false, "error": "ChainBroken" }]
+  }
+}
+```
 
 <a id="integrity.seals.store"></a>
-**integrity.seals.store** · MUST · ts — The node's log store is `withIntegrity` ([integrity.door.signature](#integrity.door.signature)) in front of the store, so every event the node admits is linked, and proven when its scheme signs, there, after the event the append's `expectedSeq` names.
+**integrity.seals.store** · MUST · rows — The node's log store is `withIntegrity` ([integrity.door.signature](../reference/protocol.md#integrity.door.signature)) in front of the store, so every event the node admits is linked, and proven when its scheme signs, there, after the event the append's `expectedSeq` names.
 
-Why: the node's log store is `withIntegrity` ([integrity.door.signature](#integrity.door.signature)) in front of the store.
+Why: the node's log store is `withIntegrity` ([integrity.door.signature](../reference/protocol.md#integrity.door.signature)) in front of the store.
 
 <a id="integrity.seals.all-appends"></a>
-**integrity.seals.all-appends** · MUST · ts — The node seals the hub's appends and every worker's alike, and a local runtime's (`createLocalRuntime({ integrity })`).
+**integrity.seals.all-appends** · MUST · rows — The node seals the hub's appends and every worker's alike, and a local runtime's (`createLocalRuntime({ integrity })`).
 
 <a id="integrity.key.one"></a>
-**integrity.key.one** · MUST · unchecked — A node that signs has one node key, and only the node's processes hold it: the hub, or the local runtime.
-
-<a id="integrity.door.signature"></a>
-**integrity.door.signature** · MUST · types
-
-Type: [`withIntegrity`](../../EXPORTS.md)
+**integrity.key.one** · MUST · unobservable — A node that signs has one node key, and only the node's processes hold it: the hub, or the local runtime.
 
 <a id="integrity.door.seals"></a>
-**integrity.door.seals** · MUST · ts — The door reads the event at `expectedSeq`, seals the batch with `scheme.seal` after it, and hands it to the store.
+**integrity.door.seals** · MUST · rows — The door reads the event at `expectedSeq`, seals the batch with `scheme.seal` after it, and hands it to the store.
 
 Why: written events never change.
 
 <a id="integrity.door.sealed"></a>
-**integrity.door.sealed** · MUST · ts — A batch in which any event carries `prev` or `proof` is `ChainBroken`, and nothing of it is written.
+**integrity.door.sealed** · MUST · rows — A batch in which any event carries `prev` or `proof` is `ChainBroken`, and nothing of it is written.
+
+Example `integrity/door.jsonl#a-sealed-batch`:
+
+```json
+{
+  "given": {
+    "requests": [
+      {
+        "runId": "run-1",
+        "expectedSeq": 0,
+        "lease": 2,
+        "events": [
+          {
+            "v": 1,
+            "runId": "run-1",
+            "id": "e1",
+            "at": "2026-12-09T10:00:00.000Z",
+            "actor": { "executorId": "host", "lease": 2 },
+            "kind": "checkpoint",
+            "data": { "message": "e1" },
+            "prev": "fnv1a64-0000000000000000"
+          }
+        ]
+      }
+    ],
+    "store": []
+  },
+  "answer": {
+    "asked": [],
+    "answers": [{ "ok": false, "error": "ChainBroken" }]
+  }
+}
+```
 
 Why: only the door seals, so an event proven for one run is never replayed into another.
 
 <a id="integrity.door.passes.fencing"></a>
-**integrity.door.passes.fencing** · MUST · ts — A fencing append passes to the store.
+**integrity.door.passes.fencing** · MUST · rows — A fencing append passes to the store.
+
+Example `integrity/door.jsonl#a-fencing-append`:
+
+```json
+{
+  "given": {
+    "requests": [{ "runId": "run-1", "lease": 2, "events": [] }],
+    "store": [{ "append": { "ok": true, "head": 2 } }]
+  },
+  "answer": {
+    "asked": [{ "append": { "runId": "run-1", "lease": 2, "events": [] } }],
+    "answers": [{ "ok": true, "head": 2 }]
+  }
+}
+```
 
 <a id="integrity.door.passes.malformed"></a>
-**integrity.door.passes.malformed** · MUST · ts — A malformed append passes to the store.
+**integrity.door.passes.malformed** · MUST · rows — A malformed append passes to the store.
 
 Why: the store refuses a malformed append in its own words.
 
 <a id="integrity.door.retry.sealed"></a>
-**integrity.door.retry.sealed** · MUST · ts — A retry of the same bare events is sealed again after the same head.
+**integrity.door.retry.sealed** · MUST · rows — A retry of the same bare events is sealed again after the same head.
 
 <a id="integrity.door.behind"></a>
-**integrity.door.behind** · MUST · ts — When the event at `expectedSeq` is not there the head is behind, and the store never sees the append's events: the door sends the store a fencing append with the request's lease instead.
+**integrity.door.behind** · MUST · rows — When the event at `expectedSeq` is not there the head is behind, and the store never sees the append's events: the door sends the store a fencing append with the request's lease instead.
 
 Why: another writer may put that event there before they would land.
 
 <a id="integrity.door.behind.answer"></a>
-**integrity.door.behind.answer** · MUST · ts — When the head is behind the door answers `LeaseLost` when the store does, and `SequenceConflict` otherwise, as the store would have.
+**integrity.door.behind.answer** · MUST · rows — When the head is behind the door answers `LeaseLost` when the store does, and `SequenceConflict` otherwise, as the store would have.
 
 <a id="integrity.door.answer"></a>
-**integrity.door.answer** · MUST · ts — An append's answer is the store's, `{ ok, head, owed? }` or an error: it never carries the events as sealed.
+**integrity.door.answer** · MUST · rows — An append's answer is the store's, `{ ok, head, owed? }` or an error: it never carries the events as sealed.
 
 ## log
 
@@ -1880,82 +1931,82 @@ Why: another writer may put that event there before they would land.
 Why: `deleteRun` retires the run's lease ([erase.delete-run.retires](#erase.delete-run.retires)).
 
 <a id="log.append.run-id-kept"></a>
-**log.append.run-id-kept** · MUST · unchecked — A run id is not a name to reuse, and the node keeps it after the run is deleted, so it should carry no personal data.
+**log.append.run-id-kept** · MUST · unobservable — A run id is not a name to reuse, and the node keeps it after the run is deleted, so it should carry no personal data.
 
 <a id="log.append.bounded.blobs"></a>
-**log.append.bounded.blobs** · MUST · ts — A value larger than `MAX_EVENT_BYTES` travels in the run's blobs.
+**log.append.bounded.blobs** · MUST · rows — A value larger than `MAX_EVENT_BYTES` travels in the run's blobs.
 
 <a id="log.append.bounded.too-large"></a>
-**log.append.bounded.too-large** · MUST · ts — With no blob store, what would be larger is refused `too-large` before it is written, saying to give the node one.
+**log.append.bounded.too-large** · MUST · rows — With no blob store, what would be larger is refused `too-large` before it is written, saying to give the node one.
 
 <a id="log.append.answers.chain-first"></a>
-**log.append.answers.chain-first** · MUST · ts — A node's door, `withIntegrity`, answers `ChainBroken` before any of the answers of [log.append.answers](log-store.md#log.append.answers).
+**log.append.answers.chain-first** · MUST · rows — A node's door, `withIntegrity`, answers `ChainBroken` before any of the answers of [log.append.answers](log-store.md#log.append.answers).
 
-<a id="log.read.follow"></a>
-**log.read.follow** · MUST · types
+Example `integrity/door.jsonl#chain-broken-before-the-stores-word`:
 
-Type: [`followEvents`](../../EXPORTS.md)
-
-<a id="log.read.follow.pages"></a>
-**log.read.follow.pages** · MUST · ts — `followEvents` yields the events from `fromSeq` (1 unless given) in pages of `limit`, then each as it is appended.
-
-<a id="log.read.follow.ends"></a>
-**log.read.follow.ends** · MUST · ts — `followEvents` ends after the terminal event (an outcome logged after it is not yielded) or once `signal` has fired, checked between reads so it ends rather than fails.
-
-<a id="log.read.follow.wait"></a>
-**log.read.follow.wait** · MUST · ts — When `followEvents` has read everything it calls `wait(): Promise<void>`, which the node resolves on its next append to the run, a poll, or `signal`, and reads again.
-
-<a id="log.read.follow.armed"></a>
-**log.read.follow.armed** · MUST · ts — `followEvents` arms `wait` before it checks the head, so an append in between is never missed.
-
-<a id="log.read.follow.no-chain"></a>
-**log.read.follow.no-chain** · MUST · unchecked — `followEvents` holds no promise chain per wait, so a run followed for hours costs no more than one followed for a second.
-
-## module
-
-<a id="module.ports.checked"></a>
-**module.ports.checked** · MUST · types
-
-Type: [`CheckedPorts`](../../EXPORTS.md)
-
-<a id="module.ports.no-compile"></a>
-**module.ports.no-compile** · MUST · unchecked — A misspelt port, a plain object or another module's adapter in a node's `ports` (`CheckedPorts<P>`) does not compile.
+```json
+{
+  "given": {
+    "requests": [
+      {
+        "runId": "run-1",
+        "expectedSeq": 9,
+        "lease": 1,
+        "events": [
+          {
+            "v": 1,
+            "runId": "run-1",
+            "id": "e1",
+            "at": "2026-12-09T10:00:00.000Z",
+            "actor": { "executorId": "host", "lease": 2 },
+            "kind": "checkpoint",
+            "data": { "message": "e1" },
+            "prev": "fnv1a64-0000000000000000"
+          }
+        ]
+      }
+    ],
+    "store": []
+  },
+  "answer": {
+    "asked": [],
+    "answers": [{ "ok": false, "error": "ChainBroken" }]
+  }
+}
+```
 
 ## party
 
 <a id="party.table.node"></a>
-**party.table.node** · MUST · ts — A node keeps a table of the party ids it deals with.
+**party.table.node** · MUST · rows — A node keeps a table of the party ids it deals with.
 
 <a id="party.run-id"></a>
-**party.run-id** · MUST · ts — A checking node requires the request's id as the run id and refuses a start under any other.
+**party.run-id** · MUST · rows — A checking node requires the request's id as the run id and refuses a start under any other.
 
 <a id="party.repeat"></a>
-**party.repeat** · MUST · ts — A repeat of a request is refused `run-exists` while the run's log is kept and `run-deleted` after it was deleted ([log.append.run-id-once](#log.append.run-id-once)), with nothing remembered by the application or the door.
+**party.repeat** · MUST · rows — A repeat of a request is refused `run-exists` while the run's log is kept and `run-deleted` after it was deleted ([log.append.run-id-once](#log.append.run-id-once)), with nothing remembered by the application or the door.
 
 Why: a node uses a run id once ([log.append.run-id-once](#log.append.run-id-once)).
 
 <a id="party.door"></a>
-**party.door** · MUST · ts — The door is the node's `authenticate`: it checks a start or an answer as a reader does and gives the party's id as the caller's, or refuses, saying why.
+**party.door** · MUST · rows — The door is the node's `authenticate`: it checks a start or an answer as a reader does and gives the party's id as the caller's, or refuses, saying why.
 
 <a id="party.door.version"></a>
-**party.door.version** · MUST · ts — The door refuses a start whose `directorHash` is not the hash of the director the node would start for its `directorRef`.
+**party.door.version** · MUST · rows — The door refuses a start whose `directorHash` is not the hash of the director the node would start for its `directorRef`.
 
 <a id="party.door.unknown-party"></a>
-**party.door.unknown-party** · MUST · ts — The door refuses a start or an answer whose party id its node's table does not hold, `it is from a party this node does not deal with`, after the signatures hold.
+**party.door.unknown-party** · MUST · rows — The door refuses a start or an answer whose party id its node's table does not hold, `it is from a party this node does not deal with`, after the signatures hold.
 
 <a id="party.door.retire"></a>
-**party.door.retire** · MUST · ts — A node retires a party's keys by dropping their row.
+**party.door.retire** · MUST · rows — A node retires a party's keys by dropping their row.
 
 <a id="party.limits.until"></a>
-**party.limits.until** · MUST · unchecked — `id.until` is judged against a time the node stamps.
+**party.limits.until** · MUST · unobservable — `id.until` is judged against a time the node stamps.
 
 <a id="party.limits.replay"></a>
-**party.limits.replay** · MUST · ts — The node that keeps a deleted run's id is the one that refuses its replay; a node whose lease store is wiped or replaced has forgotten it.
+**party.limits.replay** · MUST · rows — The node that keeps a deleted run's id is the one that refuses its replay; a node whose lease store is wiped or replaced has forgotten it.
 
 ## readers
-
-<a id="readers.report.every-node"></a>
-**readers.report.every-node** · MUST · ts — Every node reports a run with `runReport`, so a local runtime and the hub agree on it by construction.
 
 <a id="readers.report.unserved"></a>
 **readers.report.unserved** · MAY · unchecked — A node that knows which directors its executors serve may report a running run whose report is not settled, and whose tree has a director no executor serves, as `waitingOn: "executor"` (the hub does).
@@ -1964,44 +2015,34 @@ Why: a node uses a run id once ([log.append.run-id-once](#log.append.run-id-once
 **readers.report.unserved.addresses** · MUST · rows — A report of `waitingOn: "executor"` holds each such run's address in `unserved`, once per ref and pool.
 
 <a id="readers.report.presence-advice"></a>
-**readers.report.presence-advice** · MUST · unchecked — `"executor"` and `unserved` are for a person to read, and no node's `run` returns or branches on them.
+**readers.report.presence-advice** · MUST · unobservable — `"executor"` and `unserved` are for a person to read, and no node's `run` returns or branches on them.
 
 Why: Presence is advice: an executor may connect a moment later.
 
 ## reading
 
 <a id="reading.fill"></a>
-**reading.fill** · MUST · ts — `fillEvents(blobs, runId, events, signal?): Promise<{ events; absent: AbsentValue[] }>` puts back each spilled value whose blob is held, after reading its stored form and checking it hashes to its name.
+**reading.fill** · MUST · rows — `fillEvents(blobs, runId, events, signal?): Promise<{ events; absent: AbsentValue[] }>` puts back each spilled value whose blob is held, after reading its stored form and checking it hashes to its name.
 
 <a id="reading.fill.hash"></a>
-**reading.fill.hash** · MUST · ts — `fillEvents` throws when a blob's stored form does not hash to its name.
+**reading.fill.hash** · MUST · rows — `fillEvents` throws when a blob's stored form does not hash to its name.
 
 <a id="reading.absent"></a>
-**reading.absent** · MUST · ts — `fillEvents` lists each value it could not put back, or that a `values.erased` record covers whatever the store holds, `AbsentValue = { seq?; kind; path; blob }`, which stays empty.
-
-<a id="reading.absent-values"></a>
-**reading.absent-values** · MUST · types
-
-Type: [`absentValues`](../../EXPORTS.md)
-
-<a id="reading.filled-log"></a>
-**reading.filled-log** · MUST · types
-
-Type: [`filledLog`](../../EXPORTS.md), [`LogReader`](../../EXPORTS.md)
+**reading.absent** · MUST · rows — `fillEvents` lists each value it could not put back, or that a `values.erased` record covers whatever the store holds, `AbsentValue = { seq?; kind; path; blob }`, which stays empty.
 
 <a id="reading.record-follows"></a>
-**reading.record-follows** · MUST · ts — A record follows what it covers, so a read that stops before the run's head reads the rest of the log for records.
+**reading.record-follows** · MUST · rows — A record follows what it covers, so a read that stops before the run's head reads the rest of the log for records.
 
 <a id="reading.refold"></a>
 **reading.refold** · MUST · rows — A state a process kept folds again from the start when it next reads a record, so a value reads absent in every process of a node from the moment its record is appended.
 
 <a id="reading.through"></a>
-**reading.through** · MUST · ts — A node reads states, views and streams through `filledLog`, and `readRun` lists what is absent.
+**reading.through** · MUST · rows — A node reads states, views and streams through `filledLog`, and `readRun` lists what is absent.
 
 ## run
 
 <a id="run.principal.started"></a>
-**run.principal.started** · MUST · ts — On `run.started`, `principal` is who started the run, which a node stamps as it stamps an answer's `principal`.
+**run.principal.started** · MUST · rows — On `run.started`, `principal` is who started the run, which a node stamps as it stamps an answer's `principal`.
 
 <a id="run.labels.reserved"></a>
 **run.labels.reserved** · MUST · rows — A label beginning `run.` is the node's: a start naming one is refused `invalid-request`.
@@ -2021,7 +2062,7 @@ Why: a run's parent is read from its trigger: the `parentRunId` its tools are gi
 **run.lineage.root** · MUST · rows — A fork copies `run.started` whole (`fork.copies-started`), so every run of a lineage, its children, forks and their children, carries the root's `run.root`: one list by that label finds them all ([hub.runs.lineage](hub.md#hub.runs.lineage)).
 
 <a id="run.port-calls.told"></a>
-**run.port-calls.told** · MUST · ts — Every port call of the run is told its `principal` and `labels`.
+**run.port-calls.told** · MUST · rows — Every port call of the run is told its `principal` and `labels`.
 
 <a id="run.pool.offered"></a>
 **run.pool.offered** · MUST · rows — A node that holds runs for several executors offers a run in a pool only to one whose credential lists that pool, and a run with none to any that serves its ref.
@@ -2047,7 +2088,7 @@ Example `hub/executor-access.jsonl#a-pooled-run-is-no-such-run-to-a-credential-t
 ```
 
 <a id="run.pool.local"></a>
-**run.pool.local** · MUST · ts — A node that runs every run itself, as `@corbits-experimental/core-local` does, records `pool` and runs the run all the same.
+**run.pool.local** · MUST · rows — A node that runs every run itself, as `@corbits-experimental/core-local` does, records `pool` and runs the run all the same.
 
 <a id="run.unserved.no-bound"></a>
 **run.unserved.no-bound** · MUST · rows — A run without `scheduleToStartMs` waits however long, until a cancel is queued.
@@ -2159,7 +2200,7 @@ Example `duties/unserved.jsonl#a-lease-abandoned-with-nothing-pending-is-no-work
 ```
 
 <a id="run.unserved.wait"></a>
-**run.unserved.wait** · MUST · unchecked — The work's wait is counted on the stores' own clocks: since the run's lease was abandoned (`Lease.abandoned`'s `waitedMs`) for a start or an intent, and since the oldest such input was deliverable (`Inbox.waiting`'s) for an input.
+**run.unserved.wait** · MUST · rows — The work's wait is counted on the stores' own clocks: since the run's lease was abandoned (`Lease.abandoned`'s `waitedMs`) for a start or an intent, and since the oldest such input was deliverable (`Inbox.waiting`'s) for an input.
 
 Why: so nodes whose clocks differ agree.
 
@@ -2182,7 +2223,7 @@ Example `duties/unserved.jsonl#a-start-no-executor-took-within-its-bound-is-fail
 ```
 
 <a id="run.unserved.settle.lease"></a>
-**run.unserved.settle.lease** · MUST · rows — Settling, the node acquires the run's lease as a node, pulls the inputs due, and acks those that are stale, unrecorded.
+**run.unserved.settle.lease** · MUST · rows — Settling, the node acquires the run's lease as a node, for as long as it would for a start ([run.start.node.lease-ttl](#run.start.node.lease-ttl)), pulls the inputs due, and acks those that are stale, unrecorded.
 
 Example `duties/unserved.jsonl#a-timer-s-firing-the-run-no-longer-waits-on-is-stale-and-no`:
 
@@ -2206,7 +2247,7 @@ Example `duties/unserved.jsonl#a-timer-s-firing-the-run-no-longer-waits-on-is-st
 ```
 
 <a id="run.unserved.settle.judges-again"></a>
-**run.unserved.settle.judges-again** · MUST · ts — Under its lease the node judges again: the run's abandonment counts only while its lease is the one after the abandoned one, and an input's wait is read again once the stale ones are gone (`unservedVerdict`, vectors `conformance/duties/unserved.jsonl`).
+**run.unserved.settle.judges-again** · MUST · rows — Under its lease the node judges again: the run's abandonment counts only while its lease is the one after the abandoned one, and an input's wait is read again once the stale ones are gone (`unservedVerdict`, vectors `conformance/duties/unserved.jsonl`).
 
 <a id="run.unserved.end.cancelled"></a>
 **run.unserved.end.cancelled** · MUST · rows — If work has still waited past the bound and a cancel is queued, the node appends at the run's head the queued `input.cancel`, as it was pulled, then `run.cancelled` caused by it.
@@ -2370,7 +2411,7 @@ Example `duties/unserved.jsonl#an-intent-in-flight-under-no-lease-past-the-bound
 Why: an executor took the run and left it, and an intent it issued may have acted with no outcome in the log, so only work safe to do twice is done again.
 
 <a id="run.unserved.code.fork"></a>
-**run.unserved.code.fork** · MUST · unchecked — A fork whose prefix no executor ever took ends with `unserved-after-start`; it is true of the prefix.
+**run.unserved.code.fork** · MUST · rows — A fork whose prefix no executor ever took ends with `unserved-after-start`; it is true of the prefix.
 
 <a id="run.unserved.code.node-only"></a>
 **run.unserved.code.node-only** · MUST · rows — Only the node gives either code: a node's door refuses an executor's append of `run.failed` with one.
@@ -2379,10 +2420,10 @@ Why: an executor took the run and left it, and an intent it issued may have acte
 **run.unserved.race** · MUST · rows — An executor appending at the same head wins the same fence instead, and the node's append is then refused as a sequence conflict.
 
 <a id="run.unserved.when.claim"></a>
-**run.unserved.when.claim** · MUST · ts — A node settles a run on the path it offers work by (any claim), whether or not the claimant may take the run.
+**run.unserved.when.claim** · MUST · rows — A node settles a run on the path it offers work by (any claim), whether or not the claimant may take the run.
 
 <a id="run.unserved.when.routes"></a>
-**run.unserved.when.routes** · MUST · ts — A node settles a run on the routes that cancel, erase and delete the run they name ([hub.erase.settles](hub.md#hub.erase.settles)).
+**run.unserved.when.routes** · MUST · rows — A node settles a run on the routes that cancel, erase and delete the run they name ([hub.erase.settles](hub.md#hub.erase.settles)).
 
 <a id="run.unserved.when.never-read"></a>
 **run.unserved.when.never-read** · MUST · rows — A node never settles a run on a read.
@@ -2394,33 +2435,18 @@ Why: an executor took the run and left it, and an intent it issued may have acte
 **run.sigs.claim** · MUST · rows — `sigs` present is a claim, not a check: a node with no door that checks it stores what its caller sent.
 
 <a id="run.sigs.too-large"></a>
-**run.sigs.too-large** · MUST · ts — `sigs` that leave a `run.started` or an input over `MAX_EVENT_BYTES` are refused `too-large` saying so.
+**run.sigs.too-large** · MUST · rows — `sigs` that leave a `run.started` or an input over `MAX_EVENT_BYTES`, with the 1 024 bytes kept for the envelope it will be given, are refused `too-large` saying so.
 
 Why: no blob store makes room for them.
 
 <a id="run.start.alone"></a>
 **run.start.alone** · MUST · rows — A node starts a run by appending `run.started` alone, at `seq` 1, with `startRun(node: StartNode, duty: StartDuty, signal?): Promise<StartResult>`.
 
-<a id="run.start.node"></a>
-**run.start.node** · MUST · types
-
-Type: [`StartNode`](../../EXPORTS.md)
-
 <a id="run.start.node.stamps"></a>
-**run.start.node.stamps** · MUST · ts — A `StartNode` stamps `at` with the time now and mints the event's `id` as a UUID unless given.
+**run.start.node.stamps** · MUST · rows — A `StartNode` stamps `at` with the time now and mints the event's `id` as a UUID unless given.
 
 <a id="run.start.node.lease-ttl"></a>
 **run.start.node.lease-ttl** · MUST · rows — A `StartNode` holds the lease 5 s unless given.
-
-<a id="run.start.node.executor-options"></a>
-**run.start.node.executor-options** · MUST · types
-
-Type: [`StartNode`](../../EXPORTS.md), [`ExecutorOptions`](../../EXPORTS.md)
-
-<a id="run.start.duty"></a>
-**run.start.duty** · MUST · types
-
-Type: [`StartDuty`](../../EXPORTS.md)
 
 <a id="run.start.order"></a>
 **run.start.order** · MUST · rows — `startRun` acquires the run's lease as `executorId`, and only once the run is known to have no log spills the trigger's payload and appends at `expectedSeq: 0` with the lease.
@@ -2438,7 +2464,7 @@ Example `verdicts/first-append.jsonl#a-start-of-a-run-that-has-a-log-makes-nothi
 ```
 
 <a id="run.start.bare"></a>
-**run.start.bare** · MUST · ts — `startRun` appends `run.started` bare; a node that seals has `withIntegrity` as its `logStore`, which seals it.
+**run.start.bare** · MUST · rows — `startRun` appends `run.started` bare; a node that seals has `withIntegrity` as its `logStore`, which seals it.
 
 <a id="run.start.release"></a>
 **run.start.release** · MUST · rows — `startRun` releases the lease whatever happened, even once `signal` has fired.
@@ -2528,13 +2554,8 @@ Example `verdicts/first-append.jsonl#a-start-of-a-run-with-no-log-appends-its-ev
 }
 ```
 
-<a id="run.start.requested"></a>
-**run.start.requested** · MUST · types
-
-Type: [`startRequested`](../../EXPORTS.md)
-
 <a id="run.start.requested.checks"></a>
-**run.start.requested.checks** · MUST · ts
+**run.start.requested.checks** · MUST · rows
 
 | key            | when                                                                                         | answer            | message                                                                |
 | -------------- | -------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------- |
@@ -2545,10 +2566,10 @@ Type: [`startRequested`](../../EXPORTS.md)
 | `label-value`  | `startRequested` is given a label whose value is not 1 to 256 characters                     | `invalid-request` | `label <name> must have a value of 1 to 256 characters`                |
 
 <a id="run.start.requested.mints"></a>
-**run.start.requested.mints** · MUST · ts — `startRequested` mints a run id with `node.ids` when it is absent.
+**run.start.requested.mints** · MUST · rows — `startRequested` mints a run id with `node.ids` when it is absent.
 
 <a id="run.start.requested.answers"></a>
-**run.start.requested.answers** · MUST · ts — `startRequested` answers `NewRun = { ok: true; runId } | { ok: false; error }`, for what `startRun` returned:
+**run.start.requested.answers** · MUST · rows — `startRequested` answers `NewRun = { ok: true; runId } | { ok: false; error }`, for what `startRun` returned:
 
 | key         | when          | answer        | message                                       |
 | ----------- | ------------- | ------------- | --------------------------------------------- |
@@ -2558,7 +2579,7 @@ Type: [`startRequested`](../../EXPORTS.md)
 | `too-large` | `"too-large"` | `too-large`   |                                               |
 
 <a id="run.start.requested.too-large"></a>
-**run.start.requested.too-large** · MUST · ts — The `too-large` message of `startRequested` says why:
+**run.start.requested.too-large** · MUST · rows — The `too-large` message of `startRequested` says why:
 
 | node                                                                       | message                                                                                                                                                        |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2589,7 +2610,7 @@ Example `names/node-inputs.jsonl#a-timer-firing`:
 Why: The inbox keeps the first of two pushes of one input id.
 
 <a id="timer.local"></a>
-**timer.local** · MUST · ts — A node of one process, the local runtime, pushes each firing once its `notBefore` has passed by its own clock and wakes itself for the next.
+**timer.local** · MUST · rows — A node of one process, the local runtime, pushes each firing once its `notBefore` has passed by its own clock and wakes itself for the next.
 
 <a id="timer.local.clock"></a>
 **timer.local.clock** · MAY · ts — A node of one process can run on a clock it is given (a day of waits passed at once in a test) beside any inbox, whose clock it need not share.
@@ -2602,61 +2623,9 @@ Why: a firing is the node's own input, queued before the run let go of its timer
 ## value
 
 <a id="value.too-large.append"></a>
-**value.too-large.append** · MUST · ts — `withSpill` measures each event of an append with `tooLarge` before it spills anything, and answers one too large `{ ok: false, error: "TooLarge", index }`, the index of the first such event, writing nothing and putting no blob.
+**value.too-large.append** · MUST · rows — `withSpill` measures each event of an append with `tooLarge` before it spills anything, and answers one too large `{ ok: false, error: "TooLarge", index }`, the index of the first such event, writing nothing and putting no blob.
 
 ## view
-
-<a id="view.read.signature"></a>
-**view.read.signature** · MUST · types — A node reads a run's state from its store filled ([reading.fill](#reading.fill)).
-
-Type: [`readState`](../../EXPORTS.md)
-
-<a id="view.read.at-head"></a>
-**view.read.at-head** · MUST · ts — `readState` asks the head and returns `cached` itself when nothing was appended past it.
-
-<a id="view.read.past-cached"></a>
-**view.read.past-cached** · MUST · ts — When something was appended past it, `readState` reads only the events after `cached.head` and folds them onto it.
-
-<a id="view.read.deleted"></a>
-**view.read.deleted** · MUST · ts — A head below `cached.head` means the run was deleted, and `readState` folds from the start.
-
-<a id="view.read.once"></a>
-**view.read.once** · MUST · ts — A node that keeps the last state of each run it serves and passes it back reads each event once.
-
-<a id="view.states.signature"></a>
-**view.states.signature** · MUST · types
-
-Type: [`runStates`](../../EXPORTS.md), [`RunStates`](../../EXPORTS.md)
-
-<a id="view.states.state"></a>
-**view.states.state** · MUST · ts — `state` is `readState` from the state kept (the one with the furthest head when reads overlap).
-
-<a id="view.states.live"></a>
-**view.states.live** · MUST · ts — `live` folds every run the store lists as live.
-
-<a id="view.states.tree"></a>
-**view.states.tree** · MUST · ts — `tree` is the run and every descendant its parent does not yet see ended.
-
-<a id="view.states.forget"></a>
-**view.states.forget** · MUST · ts — `forget` drops the state kept of a run ([erase.forget](#erase.forget)).
-
-<a id="view.states.forget.in-flight"></a>
-**view.states.forget.in-flight** · MUST · ts — A read of the run under way when it is forgotten answers its caller and keeps nothing.
-
-Why: it may hold the content just erased.
-
-<a id="view.states.cap"></a>
-**view.states.cap** · MUST · ts — `RunStates` keeps up to `cap` runs and drops the least recently read past it.
-
-<a id="view.states.cap.default"></a>
-**view.states.cap.default** · MUST · ts — `cap` is 10 000 unless given.
-
-<a id="view.kept.signature"></a>
-**view.kept.signature** · MUST · types
-
-Type: [`keptStates`](../../EXPORTS.md), [`KeptStates`](../../EXPORTS.md)
-
-Why: so that what it keeps is forgotten as `RunStates`' is.
 
 <a id="view.order.spawned.readers"></a>
 **view.order.spawned.readers** · MUST · rows — `runReport`'s first child that has not ended, `treeUsage`'s rows, `childrenToLookUp` and `RunStates.tree` (each run before its children) all take the order spawned.

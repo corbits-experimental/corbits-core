@@ -40,7 +40,7 @@ const ledger = {
   events: { charged: type({ chargeId: "string", cents: "number" }) },
 } as const;
 
-const MODULES = {
+export const MODULES = {
   payments: defineModule(shapes),
   "payments-traps": defineModule({
     ...shapes,
@@ -59,7 +59,7 @@ const MODULES = {
   }),
 } as const;
 
-type Held = keyof typeof MODULES;
+export type Held = keyof typeof MODULES;
 
 // `module.read`: what `readRun` answers of a log holding the `modules`
 // named: its refusal, or the kernel's state, each held module's state,

@@ -1,13 +1,12 @@
 # Every role: view
 
-Generated from the rule records. Do not edit. Protocol 0.47.0.
+Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 ## Contents
 
 - [view.run-state](#viewrun-state)
 - [view.fold](#viewfold)
 - [view.state](#viewstate)
-- [view.ids](#viewids)
 - [view.names](#viewnames)
 - [view.status](#viewstatus)
 - [view.steps](#viewsteps)
@@ -17,10 +16,10 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 - [view.signals](#viewsignals)
 - [view.timers](#viewtimers)
 - [view.children](#viewchildren)
+- [view.messages](#viewmessages)
 - [view.isolation](#viewisolation)
 - [view.tools](#viewtools)
 - [view.usage](#viewusage)
-- [view.kinds](#viewkinds)
 - [view.head](#viewhead)
 - [view.data](#viewdata)
 - [view.order](#vieworder)
@@ -28,7 +27,7 @@ Generated from the rule records. Do not edit. Protocol 0.47.0.
 ## view.run-state
 
 <a id="view.run-state"></a>
-**view.run-state** · MUST · types — `runState` is the one fold every consumer reads a run with: a pure projection of the log with `init()`, an incremental `reduce(state, event)` and `fold(events, from?)`, giving `RunState`, what `Director.decide` receives.
+**view.run-state** · MUST · rows — `runState` is the one fold every consumer reads a run with: a pure projection of the log with `init()`, an incremental `reduce(state, event)` and `fold(events, from?)`, giving `RunState`, what `Director.decide` receives.
 
 Type: [`runState`](../../EXPORTS.md)
 
@@ -38,34 +37,51 @@ Type: [`runState`](../../EXPORTS.md)
 **view.fold.continues** · MUST · rows — `fold` continues `from`, a state already folded to some head, with the events after it (from `init()` without one).
 
 <a id="view.fold.linear"></a>
-**view.fold.linear** · MUST · ts — `fold` takes time linear in the events.
-
-<a id="view.fold.pure"></a>
-**view.fold.pure** · MUST · ts — `fold` never changes the state it is given.
+**view.fold.linear** · MUST · unobservable — `fold` takes time linear in the events.
 
 ## view.state
 
 <a id="view.state.holds"></a>
-**view.state.holds** · MUST · types
+**view.state.holds** · MUST · rows
 
 Type: [`RunState`](../../EXPORTS.md)
-
-## view.ids
-
-<a id="view.ids.has"></a>
-**view.ids.has** · MUST · types
-
-Type: [`IdSet`](../../EXPORTS.md)
-
-<a id="view.ids.constant-time"></a>
-**view.ids.constant-time** · MUST · ts — Adding to an `IdSet` takes constant time however many the run holds.
 
 ## view.names
 
 <a id="view.names"></a>
-**view.names** · MUST · types
+**view.names** · MUST · rows
 
 Type: [`VIEW_NAMES`](../../EXPORTS.md), [`ViewName`](../../EXPORTS.md)
+
+Example `protocol/constants.jsonl#format-1`:
+
+```json
+{
+  "given": {},
+  "answer": {
+    "format": 1,
+    "maxDepth": 64,
+    "maxEventBytes": 262144,
+    "maxBlobBytes": 67108864,
+    "spillOverBytes": 16384,
+    "viewNames": [
+      "status",
+      "steps",
+      "conversation",
+      "inFlight",
+      "gates",
+      "signals",
+      "timers",
+      "children",
+      "messages",
+      "usage",
+      "isolation",
+      "tools"
+    ],
+    "headLength": "corbits-head-length"
+  }
+}
+```
 
 Why: so a node serves each without a list of its own.
 
@@ -102,7 +118,7 @@ Why: so a list of runs shows which wait on a person.
 ## view.steps
 
 <a id="view.steps.shape"></a>
-**view.steps.shape** · MUST · types — The `steps` view is keyed by step id.
+**view.steps.shape** · MUST · rows — The `steps` view is keyed by step id.
 
 Type: [`StepView`](../../EXPORTS.md), [`StepPhase`](../../EXPORTS.md)
 
@@ -136,7 +152,7 @@ Type: [`StepView`](../../EXPORTS.md), [`StepPhase`](../../EXPORTS.md)
 ## view.signals
 
 <a id="view.signals.shape"></a>
-**view.signals.shape** · MUST · types — `awaited` holds `signal.awaited` data, `unmatched` `input.signal` data without its `inputId` and `sigs`, `observed` every signal id received.
+**view.signals.shape** · MUST · rows — `awaited` holds `signal.awaited` data, `unmatched` `input.signal` data without its `inputId` and `sigs`, `observed` every signal id received.
 
 Type: [`SignalsView`](../../EXPORTS.md)
 
@@ -158,7 +174,7 @@ Type: [`SignalsView`](../../EXPORTS.md)
 ## view.timers
 
 <a id="view.timers.shape"></a>
-**view.timers.shape** · MUST · types — The `timers` view is a `TimerView` per timer, in the order set.
+**view.timers.shape** · MUST · rows — The `timers` view is a `TimerView` per timer, in the order set.
 
 Type: [`TimerView`](../../EXPORTS.md)
 
@@ -171,17 +187,24 @@ Type: [`TimerView`](../../EXPORTS.md)
 ## view.children
 
 <a id="view.children.shape"></a>
-**view.children.shape** · MUST · types — The `children` view is keyed by child run id, a `ChildView` per spawned child.
+**view.children.shape** · MUST · rows — The `children` view is keyed by child run id, a `ChildView` per spawned child.
 
 Type: [`ChildView`](../../EXPORTS.md)
 
 <a id="view.children.holds"></a>
 **view.children.holds** · MUST · rows — A `ChildView` holds its input ref, whether the parent asked it to stop, from `input.childEnded` its terminal status, output ref, `error` and `usage` ([child.end.view](child.md#child.end.view)), and the seq of its `child.spawned`.
 
+## view.messages
+
+<a id="view.messages"></a>
+**view.messages** · MUST · rows — The `messages` view holds each `message.sent` of the run, `{ messageId, to, message }`, in the order sent.
+
+Type: [`MessagesView`](../../EXPORTS.md), [`SentMessage`](../../EXPORTS.md)
+
 ## view.isolation
 
 <a id="view.isolation.shape"></a>
-**view.isolation.shape** · MUST · types — The `isolation` view is folded from `isolation.*` intents and outcomes alone.
+**view.isolation.shape** · MUST · rows — The `isolation` view is folded from `isolation.*` intents and outcomes alone.
 
 Type: [`IsolationView`](../../EXPORTS.md), [`SidecarView`](../../EXPORTS.md)
 
@@ -212,7 +235,7 @@ Why: so a director that lists its tools once reads them from the state from then
 ## view.usage
 
 <a id="view.usage.shape"></a>
-**view.usage.shape** · MUST · types
+**view.usage.shape** · MUST · rows
 
 Type: [`UsageView`](../../EXPORTS.md)
 
@@ -229,30 +252,22 @@ Type: [`UsageView`](../../EXPORTS.md)
 **view.usage.resting** · MUST · rows — `resting` is whether the last `turn.appended` is an assistant turn without a `tool_call` block.
 
 <a id="view.usage.cycle"></a>
-**view.usage.cycle** · MUST · rows — `cycleTurns` counts assistant `turn.appended` since the cycle began: at the run's first ok `outcome.inference.complete`, and again at any input but `input.answer`, `input.timer`, `input.childEnded`, `input.cancel` and `input.refused` that arrives while `resting`.
+**view.usage.cycle** · MUST · rows — `cycleTurns` counts assistant `turn.appended` since the cycle began: at the run's first ok `outcome.inference.complete`, and again at any input but `input.answer`, `input.timer`, `input.childEnded`, `input.cancel`, `input.refused` and a message with a `fromRunId` that arrives while `resting`.
 
 Why: so a director bounds the turns one answer takes without bounding a conversation: turns carried in are not the run's own, a message mid-cycle continues it, and a run woken by its children's ends cannot loop unbounded.
-
-## view.kinds
-
-<a id="view.kinds.table"></a>
-**view.kinds.table** · MUST · unchecked — Each row lists every key of the state but `head` that an event of the kind changes somewhere in the golden logs or the accepted transition cases.
-
-<a id="view.kinds.covered"></a>
-**view.kinds.covered** · MUST · ts — A test fails while a kind has no such event.
 
 ## view.head
 
 <a id="view.head"></a>
-**view.head** · MUST · ts — Every event sets `head` to its seq.
+**view.head** · MUST · rows — Every event sets `head` to its seq.
 
 ## view.data
 
 <a id="view.data.states"></a>
-**view.data.states** · MUST · ts — `states/<log>.jsonl` holds the state after every event of each golden log.
+**view.data.states** · MUST · rows — `states/<log>.jsonl` holds the state after every event of each golden log.
 
 <a id="view.data.json"></a>
-**view.data.json** · MUST · ts — A state compares as a JSON value: the order of an object's keys is not significant, an optional key that is absent is left out, never written `null`, and `inputIds`, `intentIds` and `signals.observed` are records of each id to `true`.
+**view.data.json** · MUST · rows — A state compares as a JSON value: the order of an object's keys is not significant, an optional key that is absent is left out, never written `null`, and `inputIds`, `intentIds` and `signals.observed` are records of each id to `true`.
 
 ## view.order
 

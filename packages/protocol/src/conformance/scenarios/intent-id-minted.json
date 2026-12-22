@@ -1,16 +1,22 @@
 {
   "id": "intent-id-minted",
   "rule": "an issue that names no intentId is recorded under an id the executor mints, and its outcome is caused by that intent",
-  "rules": ["intent.pair"],
+  "rules": ["intent.pair", "failure.codes"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {
       "seq": 1,
       "kind": "run.started",
-      "actor": { "executorId": "node", "lease": 1 },
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
       "data": {
         "directorRef": "d",
-        "trigger": { "type": "manual", "payload": {} }
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
       }
     }
   ],
@@ -19,53 +25,102 @@
     "hash": "h1",
     "decisions": [
       {
-        "cause": { "type": "started" },
+        "cause": {
+          "type": "started"
+        },
         "commands": [
           {
             "type": "issue",
             "port": "messaging",
             "op": "send",
-            "input": { "message": { "to": "x" } }
+            "input": {
+              "message": {
+                "to": "x"
+              }
+            }
           }
         ]
       },
       {
-        "cause": { "type": "outcome", "intent": { "seq": 3 } },
-        "commands": [{ "type": "complete" }]
+        "cause": {
+          "type": "outcome",
+          "intent": {
+            "seq": 3
+          }
+        },
+        "commands": [
+          {
+            "type": "complete"
+          }
+        ]
       }
     ]
   },
-  "executors": { "a": { "ports": [] } },
-  "steps": [{ "run": "a", "result": { "status": "done", "head": 5 } }],
+  "executors": {
+    "a": {
+      "ports": []
+    }
+  },
+  "steps": [
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 5
+      }
+    }
+  ],
   "expect": {
     "log": [
       {
         "seq": 2,
         "kind": "director.resolved",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 1,
-        "data": { "directorRef": "d", "directorHash": "h1" }
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
       },
       {
         "seq": 3,
         "kind": "intent.messaging.send",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "data": {
-          "intentId": { "$text": [] },
-          "input": { "message": { "to": "x" } }
+          "intentId": {
+            "$text": []
+          },
+          "input": {
+            "message": {
+              "to": "x"
+            }
+          }
         }
       },
       {
         "seq": 4,
         "kind": "outcome.messaging.send",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 3,
         "data": {
-          "intentId": { "$text": [] },
+          "intentId": {
+            "$text": []
+          },
           "result": {
             "ok": false,
             "error": {
-              "message": { "$text": ["messaging"] },
+              "message": {
+                "$text": ["messaging"]
+              },
               "code": "port-error"
             }
           }
@@ -74,7 +129,10 @@
       {
         "seq": 5,
         "kind": "run.completed",
-        "actor": { "executorId": "a", "lease": 2 },
+        "actor": {
+          "executorId": "a",
+          "lease": 2
+        },
         "cause": 4,
         "data": {}
       }
