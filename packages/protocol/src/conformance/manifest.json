@@ -2271,27 +2271,27 @@
       "fixtures": [
         {
           "path": "examples/rust/clock/clock.wasm",
-          "sha256": "ed664660c0541c6b4b70216aa13ab4c5a0e08ce80f6949aee62263601bcd9094"
+          "sha256": "27263a118bf3d71fae6f52825b27cf57d8d7ce6b242a7e523b68040dd41be74a"
         },
         {
           "path": "examples/rust/orders/orders.wasm",
-          "sha256": "ca19bdc9b07af77bb21fe8391254bed1735d69466a6bf9d65823005fbf00d1c3"
+          "sha256": "dae425bcf9633b20687a733762632c7ab89d441c6d143bc04f9ff7c716c325ad"
         },
         {
           "path": "examples/rust/runaway/runaway.wasm",
-          "sha256": "0646b06ee8d8f0ceaa9ea32f44e55ed3ea55fc998704a1989affa74da91e6aed"
+          "sha256": "fa5947b1d8ad3e3339bc6c0556ea04dba6884b6140ee2072b24ec23dd0561ba9"
         },
         {
           "path": "examples/rust/stock/stock.wasm",
-          "sha256": "a9a7d829768f607924548d8c1b21790aa67eee0adf4316798df34dd16f4500f0"
+          "sha256": "68752838c5a86373605f0f44e4badf584f402539286e44b60e3198c09bbe1ec4"
         },
         {
           "path": "examples/rust/support/support.wasm",
-          "sha256": "e5ecda8003cab532d75198fd6ee9c571dff9b782b53a9db6b856fc711daf100b"
+          "sha256": "e790682c1a795bf51c1d2aab644ae3500d4bb32a2bdecf8cbc13d9bdd003cc69"
         },
         {
           "path": "examples/rust/tagline/tagline.wasm",
-          "sha256": "d44456d27a6eed63968e91eaab798dda0f2b64ee8b809d7457d2dab94e060f46"
+          "sha256": "54e6f32f19d0b202db95aa79565eebcd6fc1eb9da06e58ec1c1036b264c2cf8a"
         }
       ]
     },

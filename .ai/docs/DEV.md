@@ -123,8 +123,9 @@ library under `examples/rust/<crate>`. Each built library is committed beside
 its sources as `examples/rust/<crate>/<crate>.wasm`, so the examples run
 without cargo. `rust-toolchain.toml` pins the compiler, since another
 version makes other bytes, and `.cargo/config.toml` holds the flags of
-function ABI 1. After changing a crate run `bun run wasm`, which builds them
-all into `target/` (ignored) and copies each library beside its sources; `bun
+function ABI 1. `scripts/wasm.ts` pins what else would vary, crate names and
+local paths, so every machine makes the same bytes. After changing a crate run `bun run wasm`, which builds them
+all into `target/wasm/` (ignored) and copies each library beside its sources; `bun
 run wasm --check` builds and compares instead, and `bun test` runs that
 check when `cargo` is installed. A new crate also gives its functions calls
 to make in `packages/sdk/src/__tests__/fuel.test.ts`, which checks that
