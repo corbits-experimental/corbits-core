@@ -2,7 +2,6 @@
   "id": "ended-and-settled",
   "rule": "a run that has ended with nothing in flight is done, with nothing written and nothing decided",
   "rules": [
-    "scenario.start.checked",
     "scenario.start.legal",
     "scenario.start.append",
     "scenario.start.holders",

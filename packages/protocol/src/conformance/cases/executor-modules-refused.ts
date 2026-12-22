@@ -49,7 +49,7 @@ export const moduleRefusedCases: readonly Case<
   },
   {
     name: "a module's command that does not fit the module's shapes fails the run invalid-commands, its message naming the kind and the field, and nothing of the list is appended",
-    rules: ["exec.module.command"],
+    rules: ["module.checked.command"],
     run: async (make, fixture) => {
       const stores = await fixture.stores();
       const runId = fresh("run");

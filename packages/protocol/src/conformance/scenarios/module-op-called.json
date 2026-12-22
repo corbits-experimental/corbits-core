@@ -3,8 +3,6 @@
   "rule": "a module's op is served by the adapter given under the module's name, called with its input as issued and, when its intent names none, the key <runId>/<intentId>, which the log does not record, and its outcome is a cause the director is given",
   "rules": [
     "exec.module.served",
-    "port.module.key",
-    "port.module.key.default",
     "module.key.default",
     "module.key.recorded",
     "module.declared.ref",

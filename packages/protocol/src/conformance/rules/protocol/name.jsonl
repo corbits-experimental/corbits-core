@@ -1,6 +1,5 @@
-{"id":"name.grammar","says":"A name is segments of `[a-z0-9-]+` joined by `/`, 1 to 100 characters, with no empty segment.","role":"any","level":"must","binds":"protocol"}
+{"id":"name.grammar","says":"A name is segments of `[a-z0-9-]+` joined by `/`, 1 to 100 characters, with no empty segment.","role":"any","level":"must","binds":"protocol","why":"no case or Unicode folding decides what a name covers, and `*`, `:` and `@` are left to patterns and access words."}
 {"id":"name.same","says":"Two names are the same name when their bytes are.","role":"any","level":"must","binds":"protocol"}
-{"id":"name.excludes","says":"A name never holds uppercase, `_`, `.`, `*`, `:` or `@`.","why":"no case or Unicode folding decides what a name covers, and `*`, `:` and `@` are left to patterns and access words.","role":"any","level":"must","binds":"protocol"}
 {"id":"name.tree","says":"`/` groups names into a tree (`billing/refund`), which a pattern can cover.","role":"any","level":"must","binds":"protocol"}
 {"id":"name.exported","type":["Name","isName"],"role":"any","level":"must","binds":"reference"}
 {"id":"name.pattern.every","says":"`*` covers every name.","role":"any","level":"must","binds":"protocol"}

@@ -1,11 +1,7 @@
 {
   "id": "timer-cleared",
   "rule": "a timer's firing that loses to timer.cleared is acked unrecorded, never decided on",
-  "rules": [
-    "timer.stale.unheld",
-    "input.pulled#stale-firing",
-    "scenario.end.read"
-  ],
+  "rules": ["input.pulled#stale-firing", "scenario.end.read"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {

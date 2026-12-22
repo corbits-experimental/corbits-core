@@ -23,14 +23,11 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 <a id="client.create.fetch"></a>
 **client.create.fetch** · MUST · ts — `fetch` is the global one unless given.
 
-<a id="client.create.in-process"></a>
-**client.create.in-process** · MUST · ts — A hub in the same process is reached with `hub.connect(token)`, which gives `endpoint`, `token` and `fetch`.
-
 <a id="client.refusal.hub-error"></a>
 **client.refusal.hub-error** · MUST · ts — A refusal rejects with a `HubError` carrying the `status`, the `error` and the `detail`, whose message is the `detail` (`no such run <id>`).
 
 <a id="client.refusal.failure"></a>
-**client.refusal.failure** · MUST · ts — A `HubError` carries `failure`, the `Failure` a `LocalError` carries for the same mistake, read back from the status and `error` with the protocol's `failureOf` ([op.failure-of.client](protocol.md#op.failure-of.client)).
+**client.refusal.failure** · MUST · ts — A `HubError` carries `failure`, the `Failure` a `LocalError` carries for the same mistake, read back from the status and `error` with the protocol's `failureOf`.
 
 Why: The same mistake reads the same as from `@corbits-experimental/core-local`, `failure.code` included.
 
@@ -79,9 +76,6 @@ Why: The report the hub serves reads a run whose tree has an input waiting in th
 <a id="hub.state.kept"></a>
 **hub.state.kept** · MUST · unchecked — Folded states are kept by run id in the protocol's `runStates`, read with `readState` ([view.states.state](protocol.md#view.states.state), [view.read.at-head](protocol.md#view.read.at-head), [view.read.past-cached](protocol.md#view.read.past-cached)).
 
-<a id="hub.state.cap"></a>
-**hub.state.cap** · MUST · unchecked — The hub keeps the 10,000 runs it read most recently ([view.states.cap](protocol.md#view.states.cap), [view.states.cap.default](protocol.md#view.states.cap.default)).
-
 <a id="hub.state.dropped"></a>
 **hub.state.dropped** · MUST · unchecked — A run the hub has dropped is folded from the start the next time it is read, as is a run after any erase or delete of it, whatever its outcome ([erase.forget](protocol.md#erase.forget)).
 
@@ -102,9 +96,6 @@ Why: A worker wired wrongly is refused at its first claim, before it holds a run
 <a id="hub.listen.no-lost-change"></a>
 **hub.listen.no-lost-change** · MUST · unchecked — The loop starts its next listen before it wakes the claims, and a claim subscribes before it looks, so a change between the two is never lost.
 
-<a id="hub.listen.poll-interval"></a>
-**hub.listen.poll-interval** · MUST · unchecked — A store that cannot say when it changes listens by polling (every 250 ms for the durable stores, [port.lease.listen.polling](../roles/lease.md#port.lease.listen.polling)).
-
 <a id="hub.listen.no-tick"></a>
 **hub.listen.no-tick** · MUST · unchecked — There is no recheck tick beside the loop.
 
@@ -115,9 +106,6 @@ Why: A worker wired wrongly is refused at its first claim, before it holds a run
 **hub.duties.other-kinds** · MUST · unchecked — An append that holds no `child.spawned`, `child.cancelRequested`, `message.sent`, `timer.set` or terminal event reads no state for a duty.
 
 Why: No other kind makes a duty.
-
-<a id="hub.duties.cause"></a>
-**hub.duties.cause** · MUST · ts — Neither `{ ok: true, head, owed: true }` ([port.log.owed.node](../roles/node.md#port.log.owed.node)) nor the claim's answer carries the cause, so the hub tells it to its `onError` with the run's id.
 
 <a id="hub.erase-runs.loop"></a>
 **hub.erase-runs.loop** · MUST · ts — `eraseRuns({ labels, cancel? })` in `@corbits-experimental/core-client` lists the runs carrying `labels` not yet erased, erases each ended one, and lists again until none is left, answering `{ erased, refused }`.
@@ -191,9 +179,6 @@ Why: It is the one place an application in front of the hub, which already knows
 <a id="hub.auth.authenticate.refused.reason"></a>
 **hub.auth.authenticate.refused.reason** · MUST · ts — `authenticate` answering `{ refused: string }` is a 401 whose `detail` is that reason (`the session expired`).
 
-<a id="hub.auth.authenticate.reason-message"></a>
-**hub.auth.authenticate.reason-message** · MUST · ts — The client's `HubError` carries the reason of a 401 as its message.
-
 <a id="hub.shape.create"></a>
 **hub.shape.create** · MUST · unchecked — `packages/hub` exports `createHub(options: HubOptions): Hub`.
 
@@ -228,7 +213,7 @@ Why: It is the one place an application in front of the hub, which already knows
 **hub.shape.integrity.none** · MUST · rows — Without `integrity` the hub seals nothing; an executor's append that carries `prev` or `proof` is still refused ([integrity.seals.executor-refused](../roles/hub.md#integrity.seals.executor-refused)).
 
 <a id="hub.shape.on-error"></a>
-**hub.shape.on-error** · MUST · ts — Where the answer does not carry the cause (a 500, an append answered `owed`, a run a claim could not offer), the hub tells it to `onError`.
+**hub.shape.on-error** · MUST · ts — Where the answer does not carry the cause (a 500, an append answered `owed`, a run a claim could not offer), the hub tells it to `onError`, with the run's id where there is one.
 
 Why: A hub only answers requests, so each of its failures is an answer.
 
@@ -239,7 +224,7 @@ Why: A hub only answers requests, so each of its failures is an answer.
 **hub.shape.hub** · MUST · unchecked — `Hub` is `{ fetch(input: Request | string, init?: RequestInit): Promise<Response>; handle: Handle; connect(token: string): { endpoint; token; fetch } } & AsyncDisposable`, its `fetch` shaped like the global one.
 
 <a id="hub.shape.transports"></a>
-**hub.shape.transports** · MUST · ts — `handle` is the node's one entry for a call of the binding ([wire.transport.hub](protocol.md#wire.transport.hub)), which `fetch` hands every HTTP call and each of `transports`, served when the hub is made, every call it receives.
+**hub.shape.transports** · MUST · ts — `hub.handle` is the node's one entry for a call of the binding, which `fetch` hands every HTTP call and each of `transports`, served when the hub is made, every call it receives.
 
 <a id="hub.shape.connect"></a>
 **hub.shape.connect** · MUST · ts — `connect` gives what a client, a worker or remote ports in the same process take to reach the hub as `token`'s holder, its `fetch` the hub's, so its `endpoint`, `http://localhost`, names no socket.
@@ -281,14 +266,14 @@ Why: no retry fixes a refused token, a wrong path or a claim the hub calls `unfi
 ## op
 
 <a id="op.operator.client-security.http"></a>
-**op.operator.client-security.http** · MUST · ts — Over HTTP, answers . The client: `createHubClient({ endpoint, insecure?, ca?, pin? })`.
+**op.operator.client-security.http** · MUST · ts — `createHubClient({ endpoint, insecure?, ca?, pin? })` throws for plain HTTP to a host that is not loopback, unless `insecure`.
 
 ## readers
 
 <a id="readers.settled.run-stops.http"></a>
-**readers.settled.run-stops.http** · MUST · ts — Over HTTP, `GET /runs/:id`, its stream answers . The client: `run(runId, { signal? })`.
+**readers.settled.run-stops.http** · MUST · ts — Over HTTP, the client's `run(runId, { signal? })` reads `GET /runs/:id` and its stream until the report is settled.
 
 ## wire
 
 <a id="wire.endpoint.judged.http"></a>
-**wire.endpoint.judged.http** · MUST · ts — Over HTTP, answers . The client: `createHubClient(..)` throws.
+**wire.endpoint.judged.http** · MUST · ts — `createHubClient(..)` throws for an endpoint the client refuses, before any request.

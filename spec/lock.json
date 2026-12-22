@@ -532,10 +532,6 @@
     "fingerprint": "f5b8701f39533f60",
     "checks": []
   },
-  "adapter.convention.codes": {
-    "fingerprint": "3384ef658df35fba",
-    "checks": []
-  },
   "adapter.convention.factory": {
     "fingerprint": "f904c91ac4eabfd2",
     "checks": []
@@ -554,7 +550,20 @@
       "packages/adapters/secrets-infisical/src/secrets-infisical.test.ts#… is classified and names neither token nor value",
       "packages/adapters/secrets-vault/src/secrets-vault.test.ts#… is classified and names neither token nor value",
       "packages/protocol/src/conformance/providers/inference/failures.jsonl#anthropic-401-quoting-key",
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-401-quoting-key"
+      "packages/protocol/src/conformance/providers/inference/failures.jsonl#anthropic-status-400",
+      "packages/protocol/src/conformance/providers/inference/failures.jsonl#anthropic-status-401",
+      "packages/protocol/src/conformance/providers/inference/failures.jsonl#anthropic-status-403",
+      "packages/protocol/src/conformance/providers/inference/failures.jsonl#anthropic-status-404",
+      "packages/protocol/src/conformance/providers/inference/failures.jsonl#anthropic-status-500",
+      "packages/protocol/src/conformance/providers/inference/failures.jsonl#anthropic-status-529",
+      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-401-quoting-key",
+      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-network-lost",
+      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-status-400",
+      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-status-401",
+      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-status-403",
+      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-status-404",
+      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-status-500",
+      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-status-529"
     ]
   },
   "adapter.convention.tool-codes": {
@@ -567,7 +576,7 @@
       "packages/adapters/crypto-webcrypto/src/crypto-webcrypto.test.ts#an envelope `seal` makes opens by the specified recipe alone: an ephemeral X25519 key pair, the shared secret with the recipient's key run through HKDF-SHA256 with salt the ephemeral public key's raw bytes and info `intx-seal-v1` to an AES-256-GCM key, a 12-byte iv, random so that two seals of one plaintext differ, and `aad` (UTF-8) as additional data"
     ]
   },
-  "adapter.factories": { "fingerprint": "881666d47ee87296", "checks": [] },
+  "adapter.factories": { "fingerprint": "5bf11d3a815da112", "checks": [] },
   "adapter.factories.notation": {
     "fingerprint": "11f53e49760aeeda",
     "checks": []
@@ -636,7 +645,7 @@
     ]
   },
   "adapter.inference.base-url": {
-    "fingerprint": "83606e938c9b3038",
+    "fingerprint": "b8f2ebf3fe6a17ec",
     "checks": [
       "packages/protocol/src/conformance/providers/anthropic/stream.jsonl#base-url-and-text-reply",
       "packages/protocol/src/conformance/providers/openai/stream.jsonl#base-url-and-text-reply"
@@ -715,26 +724,6 @@
       "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-truncated"
     ]
   },
-  "adapter.inference.key-private": {
-    "fingerprint": "d381973706902de3",
-    "checks": [
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#anthropic-401-quoting-key",
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#anthropic-status-400",
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#anthropic-status-401",
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#anthropic-status-403",
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#anthropic-status-404",
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#anthropic-status-500",
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#anthropic-status-529",
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-401-quoting-key",
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-network-lost",
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-status-400",
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-status-401",
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-status-403",
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-status-404",
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-status-500",
-      "packages/protocol/src/conformance/providers/inference/failures.jsonl#openai-status-529"
-    ]
-  },
   "adapter.inference.media.absent": {
     "fingerprint": "7aaccc9d8993ace3",
     "checks": [
@@ -750,10 +739,6 @@
       "packages/protocol/src/conformance/providers/openai/request.jsonl#maps-history-tools-and-options",
       "packages/protocol/src/conformance/providers/openai/request.jsonl#tool-result-media-sent-after-it"
     ]
-  },
-  "adapter.inference.media.executor-keeps": {
-    "fingerprint": "fd4b90e46cb58da8",
-    "checks": []
   },
   "adapter.inference.media.marker": {
     "fingerprint": "6a1c9f721de9c2e2",
@@ -1338,12 +1323,7 @@
       "packages/protocol/src/conformance/adapters/messaging-http-receive.jsonl#accepted-and-pushed",
       "packages/protocol/src/conformance/adapters/messaging-http-receive.jsonl#message-id-percent-encoded",
       "packages/protocol/src/conformance/adapters/messaging-http-receive.jsonl#repost-pushes-same-input",
-      "packages/protocol/src/conformance/adapters/messaging-http-receive.jsonl#resolved-run-sha-id"
-    ]
-  },
-  "adapter.messaging.input-id.mail": {
-    "fingerprint": "1d36a1713bead241",
-    "checks": [
+      "packages/protocol/src/conformance/adapters/messaging-http-receive.jsonl#resolved-run-sha-id",
       "packages/protocol/src/conformance/adapters/messaging-mail-receive.jsonl#message-id-colon-encoded",
       "packages/protocol/src/conformance/adapters/messaging-mail-receive.jsonl#message-id-percent-encoded",
       "packages/protocol/src/conformance/adapters/messaging-mail-receive.jsonl#mime-parsed-ids-bare",
@@ -1355,12 +1335,6 @@
     "fingerprint": "55deee0c762c52f8",
     "checks": [
       "packages/adapters/messaging-mail/src/messaging-mail.test.ts#messaging-mail sends a message as MIME and reads it back the same: ids bare in the message and `<id>` on the wire, `replyTo` as Reply-To, `payload` as a `payload.json` part, attachments as MIME parts, put into the run anew as they arrive"
-    ]
-  },
-  "adapter.messaging.mail.absent": {
-    "fingerprint": "b1109332613d57db",
-    "checks": [
-      "packages/adapters/messaging-mail/src/messaging-mail.test.ts#attachment bytes the run does not hold fail messaging-mail's `send` `absent`, and nothing is sent"
     ]
   },
   "adapter.messaging.mail.imap": {
@@ -1410,7 +1384,13 @@
     ]
   },
   "adapter.no-opinion": { "fingerprint": "145a154d96a33db8", "checks": [] },
-  "adapter.package": { "fingerprint": "852053160982b722", "checks": [] },
+  "adapter.package": {
+    "fingerprint": "852053160982b722",
+    "checks": [
+      "tests/boundaries/src/boundaries.test.ts#an adapter importing another adapter fails",
+      "tests/boundaries/src/boundaries.test.ts#an adapter importing the adapter kit passes"
+    ]
+  },
   "adapter.remote.failed-append": {
     "fingerprint": "9fa69d4ee59c7a74",
     "checks": []
@@ -1728,6 +1708,7 @@
   "blob.bytes.absent": {
     "fingerprint": "fe9152df9331e5d7",
     "checks": [
+      "packages/adapters/messaging-mail/src/messaging-mail.test.ts#attachment bytes the run does not hold fail messaging-mail's `send` `absent`, and nothing is sent",
       "packages/protocol/src/conformance/providers/anthropic/request.jsonl#media-not-held-absent",
       "packages/protocol/src/conformance/providers/http-messaging/send.jsonl#attachment-not-held-absent",
       "packages/protocol/src/conformance/providers/openai/request.jsonl#media-not-held-absent",
@@ -1865,7 +1846,7 @@
     ]
   },
   "blob.entry.refused": {
-    "fingerprint": "9073b14520dad6dd",
+    "fingerprint": "c30ee4902c47d50a",
     "checks": [
       "packages/protocol/src/conformance/conversations/log-store-delete.jsonl#not-stored-form"
     ]
@@ -2024,6 +2005,7 @@
   "child.duties.idempotent": {
     "fingerprint": "dcdd83ade56a2a87",
     "checks": [
+      "packages/protocol/src/conformance/conversations/node-duties.jsonl#serve-reports-a-childs-end-again",
       "packages/protocol/src/conformance/duties/node.jsonl#a-cancel-the-child-already-holds-is-owed-no-more",
       "packages/protocol/src/conformance/duties/node.jsonl#a-child-s-end-the-parent-took-is-owed-no-more",
       "packages/protocol/src/conformance/duties/node.jsonl#a-fired-timer-is-owed-nothing",
@@ -2118,12 +2100,6 @@
       "packages/protocol/src/conformance/names/node-inputs.jsonl#a-long-child-end"
     ]
   },
-  "child.end.once": {
-    "fingerprint": "d89b4c2a6fad1a59",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-duties.jsonl#a-childs-terminal-event-pushes-input-child-ended-to-its-parent-once"
-    ]
-  },
   "child.end.view": {
     "fingerprint": "e7d7b374a6244aa6",
     "checks": [
@@ -2147,25 +2123,6 @@
       "packages/protocol/src/conformance/hub/http-duties.jsonl#messages-both-ways-in-a-tree",
       "packages/protocol/src/conformance/parse/refused.jsonl#a-message-from-no-run-id",
       "packages/protocol/src/conformance/parse/valid.jsonl#a-message-from-a-run"
-    ]
-  },
-  "child.message.id": {
-    "fingerprint": "104a5cd5de7af51d",
-    "checks": [
-      "packages/protocol/src/conformance/transitions/refused.jsonl#a-message-under-a-modules-id",
-      "packages/protocol/src/conformance/transitions/refused.jsonl#a-message-under-a-nodes-id",
-      "packages/protocol/src/conformance/transitions/refused.jsonl#a-message-under-an-id-sent-before"
-    ]
-  },
-  "child.message.legal": {
-    "fingerprint": "c0fcee344877e151",
-    "checks": [
-      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-message-to-a-live-child",
-      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-message-to-the-parent",
-      "packages/protocol/src/conformance/transitions/refused.jsonl#a-message-from-a-child-to-its-sibling",
-      "packages/protocol/src/conformance/transitions/refused.jsonl#a-message-to-a-child-that-ended",
-      "packages/protocol/src/conformance/transitions/refused.jsonl#a-message-to-a-grandchild",
-      "packages/protocol/src/conformance/transitions/refused.jsonl#a-message-to-a-parent-the-run-has-none-of"
     ]
   },
   "child.message.only": {
@@ -2253,12 +2210,6 @@
       "packages/protocol/src/conformance/reads/readers.jsonl#parent-of-a-top-run"
     ]
   },
-  "child.serve.again": {
-    "fingerprint": "cc9fbe53d113003e",
-    "checks": [
-      "packages/protocol/src/conformance/conversations/node-duties.jsonl#serve-reports-a-childs-end-again"
-    ]
-  },
   "child.serve.duty-node": { "fingerprint": "bf6b9c6cee7d6a13", "checks": [] },
   "child.serve.duty-node.parts": {
     "fingerprint": "bf6b9c6cee7d6a13",
@@ -2320,12 +2271,6 @@
       "tests/hub/src/answers.test.ts#a client given no `fetch` calls the global one, and a refusal rejects with a `HubError` carrying the `status`, the `error` and the `detail`, its message the `detail`"
     ]
   },
-  "client.create.in-process": {
-    "fingerprint": "9cabd38b96deef60",
-    "checks": [
-      "tests/hub/src/routes.test.ts#a client made from `hub.connect(token)` reaches a hub in the same process: `state` resolves the run's `RunReport<ServedState>`, `events` its events, `view` the view it names, and a view that is none is 404 `no such view`"
-    ]
-  },
   "client.create.signature": {
     "fingerprint": "175d9f4c06395a48",
     "checks": []
@@ -2344,15 +2289,17 @@
     ]
   },
   "client.refusal.failure": {
-    "fingerprint": "f3f8f574d8b53cbd",
+    "fingerprint": "15febd8e3ff8883f",
     "checks": [
-      "tests/e2e/src/nodes-agree.test.ts#a call the hub refuses throws a `HubError` whose `failure` is the `Failure`, code and message, that the `LocalError` of `@corbits-experimental/core-local` carries for the same mistake, and whose message is the same words; `client.run` given `{ ref }` runs the director the ref names"
+      "tests/e2e/src/nodes-agree.test.ts#a call the hub refuses throws a `HubError` whose `failure` is the `Failure`, code and message, that the `LocalError` of `@corbits-experimental/core-local` carries for the same mistake, and whose message is the same words; `client.run` given `{ ref }` runs the director the ref names",
+      "tests/hub/src/routes.test.ts#the client rejects with the hub's refusal as `failureOf` reads it, and `answer(undefined, ...)` is refused with `no open gate to answer`"
     ]
   },
   "client.refusal.hub-error": {
     "fingerprint": "da5b564d06b1cb47",
     "checks": [
       "tests/hub/src/answers.test.ts#a client given no `fetch` calls the global one, and a refusal rejects with a `HubError` carrying the `status`, the `error` and the `detail`, its message the `detail`",
+      "tests/hub/src/callers.test.ts#authenticate answering { refused } is a 401 whose detail is that reason, which the client's HubError carries as its message, and answering undefined is a bare 401 that says nothing",
       "tests/hub/src/routes.test.ts#the client rejects with the hub's refusal as `failureOf` reads it, and `answer(undefined, ...)` is refused with `no open gate to answer`"
     ]
   },
@@ -2405,12 +2352,6 @@
   "client.stream.retry-wait": {
     "fingerprint": "ad3f7fe6d45bbd8e",
     "checks": []
-  },
-  "command.empty": {
-    "fingerprint": "cec1369c41d8984b",
-    "checks": [
-      "packages/protocol/src/conformance/scenarios/decision-waits.json#decision-waits"
-    ]
   },
   "command.issue.closed": {
     "fingerprint": "d78a154a3cba7245",
@@ -2524,7 +2465,10 @@
   },
   "conversation.compacted.stays": {
     "fingerprint": "46bc33a7ddea2b54",
-    "checks": []
+    "checks": [
+      "packages/protocol/src/conformance/hub/http-runs.jsonl#compaction-hides-nothing",
+      "tests/local/src/agent-model.test.ts#compaction of a conversation is an event appended after the others, which rewrites none: the log read whole still holds every event from before it, and the run's chain verifies as before"
+    ]
   },
   "conversation.kinds": {
     "fingerprint": "c2ae82b0a58324b1",
@@ -2548,18 +2492,6 @@
       "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-run-step-starts-by-appending-step-started-and-child-spawne"
     ]
   },
-  "decision.child-hash.sdk": {
-    "fingerprint": "1efbf95c0cdbb3be",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-run-step-starts-by-appending-step-started-and-child-spawne"
-    ]
-  },
-  "decision.child-hash.started": {
-    "fingerprint": "2c549db21cb01a62",
-    "checks": [
-      "packages/protocol/src/conformance/duties/node.jsonl#a-spawned-child-is-owed-a-start-carrying-the-parent-s-principal-labels-and-its-spawn"
-    ]
-  },
   "decision.signals-gates-children": {
     "fingerprint": "f018249bd6658351",
     "checks": [
@@ -2580,6 +2512,8 @@
   "director-change.event": {
     "fingerprint": "c1e5d2c327d62a86",
     "checks": [
+      "packages/protocol/src/conformance/cases/executor-release.ts#the first batch decided under a changed director, one an executor resolves under another hash than the log's last `director.resolved`, begins, after its cause, with `director.resolved`, and the decisions in it name that cause, the input event, as theirs",
+      "packages/protocol/src/conformance/scenarios/batch-under-a-changed-director.json#batch-under-a-changed-director",
       "packages/protocol/src/conformance/scenarios/changed-hash.json#changed-hash"
     ]
   },
@@ -2622,18 +2556,6 @@
       "packages/protocol/src/conformance/hub/http-work.jsonl#a-run-is-offered-only-if-pick-director-resolves-it"
     ]
   },
-  "director-version.claim.names": {
-    "fingerprint": "6d01af2750f08cc7",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-wire-bodies.jsonl#work-claim-naming-what-it-serves-directors-and-previous-each"
-    ]
-  },
-  "director-version.claim.offered": {
-    "fingerprint": "314676b71f8a45e8",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-work.jsonl#a-run-is-offered-only-if-pick-director-resolves-it"
-    ]
-  },
   "director-version.directors.one-hash": {
     "fingerprint": "539ff30c665da68a",
     "checks": [
@@ -2651,17 +2573,11 @@
     ]
   },
   "director-version.in-flight.moves": {
-    "fingerprint": "70700bc9eb3c1cb7",
+    "fingerprint": "d40a5ea39e5e608f",
     "checks": [
       "packages/protocol/src/conformance/scenarios/batch-under-a-changed-director.json#batch-under-a-changed-director",
       "packages/protocol/src/conformance/scenarios/previous-version-kept.json#previous-version-kept",
-      "tests/local/src/versions.test.ts#a run in flight whose node does not keep its version in `previous` moves to the current version at its next cause, recorded"
-    ]
-  },
-  "director-version.in-flight.stays": {
-    "fingerprint": "80f78d6276d3c09d",
-    "checks": [
-      "packages/protocol/src/conformance/scenarios/previous-version-kept.json#previous-version-kept",
+      "tests/local/src/versions.test.ts#a run in flight whose node does not keep its version in `previous` moves to the current version at its next cause, recorded",
       "tests/local/src/versions.test.ts#a run in flight whose node keeps its version in `previous` stays on it"
     ]
   },
@@ -2678,13 +2594,6 @@
       "packages/protocol/src/__tests__/versions.test.ts#a registry holds several hashes of one ref in `previous`, and resolves a child's hash to the version the old parent carries in its `directors`, so the children of a run kept on an old version start on the versions that version carries"
     ]
   },
-  "director-version.resolve": {
-    "fingerprint": "b7744225b0e517de",
-    "checks": [
-      "packages/protocol/src/conformance/scenarios/resolved-under-start-hash.json#resolved-under-start-hash",
-      "tests/executor/src/scenario-guards.test.ts#a director resolved under another hash than the run's is reported"
-    ]
-  },
   "director-version.sole.not-found": {
     "fingerprint": "a4efb054a31e6451",
     "checks": [
@@ -2692,7 +2601,7 @@
     ]
   },
   "director-version.sole.other-hashes": {
-    "fingerprint": "2fd0e5e83fcf3471",
+    "fingerprint": "692f222444660872",
     "checks": [
       "packages/protocol/src/conformance/conversations/runtime.jsonl#a-ref-held-only-at-another-hash",
       "tests/local/src/versions.test.ts#a sole executor refuses, writing nothing, a run whose ref it holds only at other hashes, and `@corbits-experimental/core-local` throws that refusal from `run`"
@@ -2773,7 +2682,12 @@
     "fingerprint": "cbf37a9820d5a5fb",
     "checks": [".ai/docs/GUIDE.md#director.decide.pure"]
   },
-  "director.holds": { "fingerprint": "f4f9afe42cee34da", "checks": [] },
+  "director.holds": {
+    "fingerprint": "f4f9afe42cee34da",
+    "checks": [
+      "packages/sdk/src/__tests__/workflow-define.test.ts#a workflow's directors lists each held director its steps and loops start, once"
+    ]
+  },
   "director.intent-id.honoured": {
     "fingerprint": "5b50e0d39782cb61",
     "checks": [
@@ -2788,7 +2702,8 @@
     "fingerprint": "36a7051876b71e8b",
     "checks": [
       "packages/protocol/src/conformance/scenarios/recover-idempotent.json#recover-idempotent",
-      "packages/protocol/src/conformance/scenarios/recover-not-idempotent.json#recover-not-idempotent"
+      "packages/protocol/src/conformance/scenarios/recover-not-idempotent.json#recover-not-idempotent",
+      "packages/protocol/src/conformance/scenarios/second-executor-fenced.json#second-executor-fenced"
     ]
   },
   "director.registry.resolves": {
@@ -2853,7 +2768,7 @@
     ]
   },
   "ending.after": {
-    "fingerprint": "e2bd024aa0c11434",
+    "fingerprint": "a36a51f5070c026f",
     "checks": [
       "packages/protocol/src/conformance/scenarios/ended-with-calls-in-flight.json#ended-with-calls-in-flight"
     ]
@@ -2929,7 +2844,7 @@
     ]
   },
   "erase.bytes.read-absent.http": {
-    "fingerprint": "e66a81ca9e6f2fc7",
+    "fingerprint": "31160e40c8091189",
     "checks": [
       "packages/protocol/src/conformance/hub/http-erasure-faults.jsonl#a-byte-read-between-the-record-and-the-delete-answers-the"
     ]
@@ -2937,12 +2852,15 @@
   "erase.close-first": {
     "fingerprint": "916b0c0a76debc7f",
     "checks": [
+      "packages/protocol/src/conformance/conversations/node-erase.jsonl#push-racing-erase",
       "packages/protocol/src/conformance/conversations/node-remove.jsonl#erase-run-resumes-after-blobs-close",
       "packages/protocol/src/conformance/conversations/node-remove.jsonl#erase-run-resumes-after-inbox-close",
       "packages/protocol/src/conformance/conversations/node-remove.jsonl#erase-run-resumes-after-its-record-fails",
       "packages/protocol/src/conformance/conversations/node-remove.jsonl#erase-run-whole",
       "packages/protocol/src/conformance/hub/http-erasure-faults.jsonl#an-erase-whose-close-fails-records-nothing",
-      "packages/protocol/src/conformance/verdicts/erase-run.jsonl#an-erase-of-an-ended-run-whose-values-all-left-their-events"
+      "packages/protocol/src/conformance/hub/http-erasure.jsonl#an-erase-takes-the-runs-queued-inputs",
+      "packages/protocol/src/conformance/verdicts/erase-run.jsonl#an-erase-of-an-ended-run-whose-values-all-left-their-events",
+      "tests/hub/src/races.test.ts#an input pushed while its run is erased whole leaves nothing queued or put, and is answered no-such-run, as is every later one"
     ]
   },
   "erase.covered.reads-absent": {
@@ -2953,7 +2871,7 @@
     ]
   },
   "erase.covered.reads-absent.http": {
-    "fingerprint": "a6b6853e0e17cb4e",
+    "fingerprint": "934609a18c7b3660",
     "checks": [
       "packages/protocol/src/conformance/hub/http-erasure-faults.jsonl#after-a-record-with-no-values-which-covers-every-value-at-or",
       "packages/protocol/src/conformance/hub/http-erasure.jsonl#an-erase-takes-the-runs-queued-inputs"
@@ -2982,19 +2900,6 @@
       "tests/hub/src/run-ids.test.ts#`deleteRun` first retires the run's lease: a delete that dies half way leaves a run no one starts, the next delete removes the log that was left, and one after it answers no-such-run; a fork under the deleted id is refused `run-deleted` (`run <id> was deleted: a run id is used once`) as a start is"
     ]
   },
-  "erase.delete-run.id-once": {
-    "fingerprint": "caf42552117028d5",
-    "checks": [
-      "packages/protocol/src/conformance/conversations/node-remove.jsonl#delete-run-whole",
-      "packages/protocol/src/conformance/hub/http-run-ids.jsonl#a-deleted-runs-id-starts-no-run-again"
-    ]
-  },
-  "erase.delete-run.id-once.http": {
-    "fingerprint": "00862188936c0d3a",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-run-ids.jsonl#a-deleted-runs-id-starts-no-run-again"
-    ]
-  },
   "erase.delete-run.live-retires-nothing": {
     "fingerprint": "9978d34b68c9902d",
     "checks": [
@@ -3020,21 +2925,6 @@
     "fingerprint": "693380c44fcf957b",
     "checks": [
       ".ai/docs/GUIDE.md#erase.delete-run.order",
-      "packages/protocol/src/conformance/conversations/node-remove.jsonl#delete-run-resumes-after-its-retire-fails",
-      "packages/protocol/src/conformance/conversations/node-remove.jsonl#delete-run-whole",
-      "packages/protocol/src/conformance/hub/http-erasure.jsonl#a-delete-takes-the-runs-queued-inputs",
-      "packages/protocol/src/conformance/verdicts/delete-run.jsonl#a-delete-of-an-ended-run-retires-its-lease-first-then"
-    ]
-  },
-  "erase.delete-run.order.http": {
-    "fingerprint": "d816a401040aaa3b",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-erasure.jsonl#a-delete-takes-the-runs-queued-inputs"
-    ]
-  },
-  "erase.delete-run.retires": {
-    "fingerprint": "bafa90ab727dec73",
-    "checks": [
       "packages/protocol/src/conformance/conversations/node-fence.jsonl#delete-fences-before-it-reads",
       "packages/protocol/src/conformance/conversations/node-remove.jsonl#delete-run-resumes-after-blobs-close",
       "packages/protocol/src/conformance/conversations/node-remove.jsonl#delete-run-resumes-after-inbox-close",
@@ -3042,12 +2932,13 @@
       "packages/protocol/src/conformance/conversations/node-remove.jsonl#delete-run-resumes-after-log-store-delete",
       "packages/protocol/src/conformance/conversations/node-remove.jsonl#delete-run-stale-retire",
       "packages/protocol/src/conformance/conversations/node-remove.jsonl#delete-run-whole",
+      "packages/protocol/src/conformance/hub/http-erasure.jsonl#a-delete-takes-the-runs-queued-inputs",
       "packages/protocol/src/conformance/verdicts/delete-run.jsonl#a-delete-of-an-ended-run-retires-its-lease-first-then",
       "tests/hub/src/run-ids.test.ts#`deleteRun` first retires the run's lease: a delete that dies half way leaves a run no one starts, the next delete removes the log that was left, and one after it answers no-such-run; a fork under the deleted id is refused `run-deleted` (`run <id> was deleted: a run id is used once`) as a start is"
     ]
   },
-  "erase.delete-run.retires.http": {
-    "fingerprint": "9115db37444daa62",
+  "erase.delete-run.order.http": {
+    "fingerprint": "d816a401040aaa3b",
     "checks": [
       "packages/protocol/src/conformance/hub/http-erasure.jsonl#a-delete-takes-the-runs-queued-inputs"
     ]
@@ -3071,7 +2962,8 @@
       "packages/protocol/src/conformance/conversations/node-fence.jsonl#delete-refused-fence",
       "packages/protocol/src/conformance/conversations/node-fence.jsonl#erase-fences-before-it-reads",
       "packages/protocol/src/conformance/conversations/node-fence.jsonl#erase-refused-fence",
-      "packages/protocol/src/conformance/conversations/node-fence.jsonl#unnamed-refused-fence"
+      "packages/protocol/src/conformance/conversations/node-fence.jsonl#unnamed-refused-fence",
+      "tests/hub/src/races.test.ts#an erasure of the unnamed fences the log first: a holder whose lease ran out cannot name a blob between its read and its delete"
     ]
   },
   "erase.forget": {
@@ -3082,20 +2974,14 @@
       "tests/local/src/erase-in-flight.test.ts#a module state read before its run was erased is not kept past the erase"
     ]
   },
-  "erase.lease-held": {
-    "fingerprint": "57df7c88a101d199",
+  "erase.lease-ttl": {
+    "fingerprint": "17ec68f4d9c91c7a",
     "checks": [
+      "packages/protocol/src/conformance/conversations/node-fence.jsonl#a-removal-holds-the-lease-30-s",
       "packages/protocol/src/conformance/conversations/node-fence.jsonl#delete-fences-before-it-reads",
       "packages/protocol/src/conformance/conversations/node-fence.jsonl#erase-fences-before-it-reads"
     ]
   },
-  "erase.lease-ttl": {
-    "fingerprint": "17ec68f4d9c91c7a",
-    "checks": [
-      "packages/protocol/src/conformance/conversations/node-fence.jsonl#a-removal-holds-the-lease-30-s"
-    ]
-  },
-  "erase.no-event-delete": { "fingerprint": "311d9db784a4fce3", "checks": [] },
   "erase.own.push-input": {
     "fingerprint": "a2192ee16b567f70",
     "checks": [
@@ -3230,16 +3116,6 @@
       "tests/local/src/blobs.test.ts#the `values-inline` refusal of `eraseRun` counts the values kept in events, names the first and the node's spill threshold, and says to delete the run or spill every value (`spill: { over: 0 }`)"
     ]
   },
-  "erase.run.inputs": {
-    "fingerprint": "88cb7eed3de59b83",
-    "checks": [
-      "packages/protocol/src/conformance/conversations/node-erase.jsonl#push-racing-erase",
-      "packages/protocol/src/conformance/conversations/node-remove.jsonl#erase-run-whole",
-      "packages/protocol/src/conformance/hub/http-erasure.jsonl#an-erase-takes-the-runs-queued-inputs",
-      "packages/protocol/src/conformance/verdicts/erase-run.jsonl#an-erase-of-an-ended-run-whose-values-all-left-their-events",
-      "tests/hub/src/races.test.ts#an input pushed while its run is erased whole leaves nothing queued or put, and is answered no-such-run, as is every later one"
-    ]
-  },
   "erase.run.keeps-log": {
     "fingerprint": "4a18960c2c643ad2",
     "checks": [
@@ -3320,13 +3196,6 @@
       "packages/protocol/src/conformance/erasure/unnamed.jsonl#an-erasure-of-what-nothing-names-removes-an-upload-no-event"
     ]
   },
-  "erase.unnamed.fence": {
-    "fingerprint": "c244f926657e91db",
-    "checks": [
-      "packages/protocol/src/conformance/conversations/node-fence.jsonl#unnamed-refused-fence",
-      "tests/hub/src/races.test.ts#an erasure of the unnamed fences the log first: a holder whose lease ran out cannot name a blob between its read and its delete"
-    ]
-  },
   "erase.unnamed.fence.http": {
     "fingerprint": "6e40f5e6f227f73b",
     "checks": [
@@ -3345,13 +3214,6 @@
     "fingerprint": "fd505a387d919a11",
     "checks": [
       "packages/protocol/src/conformance/erasure/unnamed.jsonl#an-erasure-of-what-nothing-names-on-a-run-with-more-inputs"
-    ]
-  },
-  "erase.unnamed.no-except": {
-    "fingerprint": "48e038f5da09b1b6",
-    "checks": [
-      "packages/protocol/src/conformance/conversations/blobs-node.jsonl#delete-closed",
-      "packages/protocol/src/conformance/erasure/unnamed.jsonl#an-erasure-of-what-nothing-names-on-a-store-that-does-not"
     ]
   },
   "erase.unnamed.no-except.http": {
@@ -3548,12 +3410,6 @@
       "packages/protocol/src/conformance/hub/http-blobs.jsonl#a-start-nesting-deeper-than-64-is-400-before-it-is-read"
     ]
   },
-  "event.depth.body.http": {
-    "fingerprint": "40d871e6a5931f50",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-blobs.jsonl#a-start-nesting-deeper-than-64-is-400-before-it-is-read"
-    ]
-  },
   "event.depth.max": {
     "fingerprint": "c1fdcad91a0aaac6",
     "checks": [
@@ -3592,14 +3448,6 @@
       "packages/protocol/src/conformance/parse/refused.jsonl#seq-0",
       "packages/protocol/src/conformance/parse/refused.jsonl#seq-1-5",
       "packages/protocol/src/conformance/parse/shapes.jsonl#a-new-event-at-a-date"
-    ]
-  },
-  "event.envelope.closed": {
-    "fingerprint": "928e8b28fd18a3ab",
-    "checks": [
-      "packages/protocol/src/conformance/parse/refused.jsonl#an-unknown-envelope-key",
-      "packages/protocol/src/conformance/parse/refused.jsonl#an-unknown-key-in-actor",
-      "packages/protocol/src/conformance/parse/refused.jsonl#an-unknown-key-in-proof"
     ]
   },
   "event.envelope.schema": {
@@ -3855,12 +3703,6 @@
       "packages/protocol/src/conformance/codec/json.jsonl#integers-spelled-3-0-and-3e0-are-written-back-3-without-a"
     ]
   },
-  "event.number.double": {
-    "fingerprint": "64f1ebdd61723447",
-    "checks": [
-      "packages/protocol/src/conformance/scenarios/payload-numbers-are-doubles.json#payload-numbers-are-doubles"
-    ]
-  },
   "event.number.exact": {
     "fingerprint": "b920305f061addff",
     "checks": [
@@ -3965,11 +3807,13 @@
     ]
   },
   "exec.cycle.blobs-absent": {
-    "fingerprint": "0dacb46c84c8435a",
+    "fingerprint": "b8b964ed873d8308",
     "checks": [
       "packages/protocol/src/conformance/cases/executor-versions.ts#a run that has not ended whose log names a value the executor's blob store does not hold, or that it has no blob store for, is refused blobs-absent, the message naming the value's seq, path and blob, with nothing written and no lease taken, and runs once the blob is there",
+      "packages/protocol/src/conformance/scenarios/blob-held.json#blob-held",
       "packages/protocol/src/conformance/scenarios/blob-not-held.json#blob-not-held",
-      "packages/protocol/src/conformance/scenarios/no-blob-store.json#no-blob-store"
+      "packages/protocol/src/conformance/scenarios/no-blob-store.json#no-blob-store",
+      "tests/local/src/erase-values.test.ts#a value the live run's state holds whose blob was lost stops the run blobs-absent, with the message `run <id> names values its blob store does not hold: seq <n> <path> <blob>`, one entry for each value"
     ]
   },
   "exec.cycle.blobs-absent.message": {
@@ -3987,9 +3831,10 @@
     ]
   },
   "exec.cycle.ended.no-pull": {
-    "fingerprint": "89e9052d3d3257e6",
+    "fingerprint": "3212edd74544e26e",
     "checks": [
-      "packages/protocol/src/conformance/scenarios/ended-waits-for-calls.json#ended-waits-for-calls"
+      "packages/protocol/src/conformance/scenarios/ended-waits-for-calls.json#ended-waits-for-calls",
+      "packages/protocol/src/conformance/scenarios/input-after-end.json#input-after-end"
     ]
   },
   "exec.cycle.format": {
@@ -4026,7 +3871,7 @@
     ]
   },
   "exec.decide.invalid-commands": {
-    "fingerprint": "d0063d3bed3fea30",
+    "fingerprint": "45cb1b4d856e2859",
     "checks": [
       "packages/protocol/src/conformance/scenarios/invalid-commands-executor-kind.json#invalid-commands-executor-kind",
       "packages/protocol/src/conformance/scenarios/invalid-commands-input-schema.json#invalid-commands-input-schema",
@@ -4046,6 +3891,7 @@
   "exec.decide.once": {
     "fingerprint": "fb3abb3c398515ff",
     "checks": [
+      "packages/protocol/src/conformance/scenarios/cancel-wins.json#cancel-wins",
       "packages/protocol/src/conformance/scenarios/run-to-its-end.json#run-to-its-end"
     ]
   },
@@ -4123,13 +3969,6 @@
     "fingerprint": "3a0f7535b5f6653a",
     "checks": [".ai/docs/GUIDE.md#exec.factory"]
   },
-  "exec.fence.lost": {
-    "fingerprint": "f2fa87c5f0311ad8",
-    "checks": [
-      "packages/protocol/src/conformance/cases/executor-fencing.ts#an executor whose fence the store refuses, its lease already passed, returns lost having written nothing",
-      "packages/protocol/src/conformance/scenarios/fence-refused.json#fence-refused"
-    ]
-  },
   "exec.fence.reads-on": {
     "fingerprint": "432866ce2b38aad1",
     "checks": [
@@ -4203,23 +4042,11 @@
     "fingerprint": "ab2a696d1e4e4d4b",
     "checks": [
       "packages/protocol/src/conformance/cases/executor-fencing.ts#an executor whose fence the store refuses, its lease already passed, returns lost having written nothing",
+      "packages/protocol/src/conformance/scenarios/fence-refused.json#fence-refused",
       "packages/protocol/src/conformance/scenarios/renewal-refused.json#renewal-refused",
       "packages/protocol/src/conformance/scenarios/renewal-unanswered.json#renewal-unanswered",
       "packages/protocol/src/conformance/scenarios/renewal-unconfirmed-kept.json#renewal-unconfirmed-kept",
       "packages/protocol/src/conformance/scenarios/second-executor-fenced.json#second-executor-fenced"
-    ]
-  },
-  "exec.lost.next-holder": {
-    "fingerprint": "4259708521d78fb5",
-    "checks": [
-      "packages/protocol/src/conformance/scenarios/second-executor-fenced.json#second-executor-fenced"
-    ]
-  },
-  "exec.module.command": {
-    "fingerprint": "6b5f5b8d764bdb1f",
-    "checks": [
-      "packages/protocol/src/conformance/cases/executor-modules-refused.ts#a module's command that does not fit the module's shapes fails the run invalid-commands, its message naming the kind and the field, and nothing of the list is appended",
-      "packages/protocol/src/conformance/scenarios/module-command-misshapen.json#module-command-misshapen"
     ]
   },
   "exec.module.served": {
@@ -4238,7 +4065,7 @@
     ]
   },
   "exec.order.after-loss": {
-    "fingerprint": "a61fbf14a13582b8",
+    "fingerprint": "bc56652390ab5d48",
     "checks": [
       "packages/protocol/src/conformance/scenarios/append-refused.json#append-refused",
       "packages/protocol/src/conformance/scenarios/fence-refused.json#fence-refused",
@@ -4262,6 +4089,7 @@
     "checks": [
       ".ai/docs/GUIDE.md#exec.order.fence-first",
       "packages/protocol/src/conformance/scenarios/batches.json#batches",
+      "packages/protocol/src/conformance/scenarios/second-executor-fenced.json#second-executor-fenced",
       "tests/executor/src/scenario-guards.test.ts#an append, and a call, under a lease the store has not yet fenced with are reported"
     ]
   },
@@ -4324,7 +4152,8 @@
     "fingerprint": "bbe983f1502eadf7",
     "checks": [
       "packages/protocol/src/conformance/scenarios/resolved-under-start-hash.json#resolved-under-start-hash",
-      "packages/protocol/src/conformance/scenarios/run-to-its-end.json#run-to-its-end"
+      "packages/protocol/src/conformance/scenarios/run-to-its-end.json#run-to-its-end",
+      "tests/executor/src/scenario-guards.test.ts#a director resolved under another hash than the run's is reported"
     ]
   },
   "exec.resolve.fail-unresolved": {
@@ -4370,7 +4199,7 @@
     ]
   },
   "exec.run": {
-    "fingerprint": "23b7e21e33433e4b",
+    "fingerprint": "90a0d05d20749dd2",
     "checks": [
       ".ai/docs/GUIDE.md#exec.run",
       "packages/protocol/src/conformance/scenarios/run-to-its-end.json#run-to-its-end",
@@ -4510,7 +4339,7 @@
     ]
   },
   "executor.keeps.state.busy": {
-    "fingerprint": "31dfb330a298de79",
+    "fingerprint": "0ace80c65e417ce6",
     "checks": [
       "tests/executor/src/kept.test.ts#a run the executor finds busy keeps the state it kept of it: the run after reads on from the head it kept"
     ]
@@ -4655,7 +4484,7 @@
     "fingerprint": "531a762719e02c79",
     "checks": []
   },
-  "failure.codes.owners": { "fingerprint": "1f65562a1c353c63", "checks": [] },
+  "failure.codes.owners": { "fingerprint": "1b60fc8ab88584d8", "checks": [] },
   "failure.interrupted.caller": {
     "fingerprint": "4b58bf9488ebbdec",
     "checks": []
@@ -5046,7 +4875,7 @@
     ]
   },
   "fixture.vector": { "fingerprint": "a5de2a01c25c09fa", "checks": [] },
-  "fixture.vector.files": { "fingerprint": "a25b0c17365c39fb", "checks": [] },
+  "fixture.vector.files": { "fingerprint": "2eb341ce33288386", "checks": [] },
   "fixture.vector.judged": { "fingerprint": "2805814004caff47", "checks": [] },
   "fixture.vector.no-message": {
     "fingerprint": "f28c6658452620c0",
@@ -5619,7 +5448,10 @@
       "packages/protocol/src/conformance/parse/inputs.jsonl#a-structured-answer-of-an-array-of-non-blocks",
       "packages/protocol/src/conformance/parse/inputs.jsonl#an-input-refused-to-push",
       "packages/protocol/src/conformance/parse/refused.jsonl#an-outcome-result-with-both-output-and-error",
+      "packages/protocol/src/conformance/parse/refused.jsonl#an-unknown-envelope-key",
       "packages/protocol/src/conformance/parse/refused.jsonl#an-unknown-key-in-a-nested-shape",
+      "packages/protocol/src/conformance/parse/refused.jsonl#an-unknown-key-in-actor",
+      "packages/protocol/src/conformance/parse/refused.jsonl#an-unknown-key-in-proof",
       "packages/protocol/src/conformance/parse/shapes.jsonl#a-cancel-request-with-a-stray-key"
     ]
   },
@@ -5719,27 +5551,6 @@
     "checks": []
   },
   "format.unfrozen": { "fingerprint": "60045ec9fbce2497", "checks": [] },
-  "format.unknown.executor": {
-    "fingerprint": "6162ab588c32dbc6",
-    "checks": [
-      "packages/protocol/src/conformance/cases/executor-versions.ts#a log in a format the executor does not read is refused unsupported-format, with nothing written and no lease taken",
-      "packages/protocol/src/conformance/scenarios/unknown-format.json#unknown-format"
-    ]
-  },
-  "format.unknown.hub": {
-    "fingerprint": "abe26e3547fdcfb7",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-node.jsonl#a-format-it-does-not-read",
-      "tests/hub/src/format.test.ts#a hub answers a log in a format it does not read 409 `unsupported format`, not as a fault"
-    ]
-  },
-  "format.unknown.no-state": {
-    "fingerprint": "91073281a013efc6",
-    "checks": [
-      "packages/protocol/src/conformance/reads/read-run.jsonl#a-log-that-turns-newer",
-      "tests/hub/src/format.test.ts#a hub answers a log in a format it does not read 409 `unsupported format`, not as a fault"
-    ]
-  },
   "format.unknown.parse": {
     "fingerprint": "ae1003b8e6e4405f",
     "checks": [
@@ -5778,15 +5589,8 @@
     "fingerprint": "5a1d4082c67e7deb",
     "checks": []
   },
-  "format.v.store": {
-    "fingerprint": "70d627052d3896c5",
-    "checks": [
-      "packages/protocol/src/conformance/conversations/log-store-append.jsonl#seq-and-kept",
-      "packages/protocol/src/conformance/integrity/sha256.jsonl#link-covers-the-format"
-    ]
-  },
   "format.v.writer": {
-    "fingerprint": "9fe6088c9ecbc54b",
+    "fingerprint": "4228b2dd45759614",
     "checks": [
       "packages/protocol/src/conformance/conversations/node-fork.jsonl#fork-copies-blobs",
       "packages/protocol/src/conformance/conversations/node-start.jsonl#start-appends-run-started-alone",
@@ -5887,7 +5691,7 @@
     ]
   },
   "gate.open-gates.given.http": {
-    "fingerprint": "4749ebd7a012c7e5",
+    "fingerprint": "b2acdf812119399f",
     "checks": [
       "packages/protocol/src/conformance/hub/http-node.jsonl#gates-across-the-runs-and-of-one-tree",
       "tests/hub/src/gates.test.ts#the open gates of every live run, or of one run's tree, are listed with their parent and director, and `GET /gates?runId=<id>` is 404 `no such run` for a run with no log"
@@ -5917,13 +5721,6 @@
       "packages/protocol/src/conformance/transitions/accepted.jsonl#an-answer-to-an-open-gate-lands"
     ]
   },
-  "gate.principal.actor": {
-    "fingerprint": "b65b902044bdb756",
-    "checks": [
-      "packages/protocol/src/conformance/scenarios/answer-by-a-person.json#answer-by-a-person",
-      "tests/local/src/inputs.test.ts#a node that authenticates no one leaves an answer's `principal` as sent, and the input's envelope `actor` is the executor that appended it, never the person"
-    ]
-  },
   "gate.principal.as-sent": {
     "fingerprint": "2a183c4d38ece57a",
     "checks": [
@@ -5942,7 +5739,10 @@
   "gate.principal.others": {
     "fingerprint": "f86561826a9a1955",
     "checks": [
+      "packages/protocol/src/__tests__/run-identity.test.ts#startRequested writes the principal and labels its request names on run.started, and the run's status carries them",
       "packages/protocol/src/conformance/hub/http-inputs.jsonl#a-modules-input-is-pushed-with-the-authenticated-principal",
+      "packages/protocol/src/conformance/hub/http-node.jsonl#a-start-is-stamped-by-the-node",
+      "packages/protocol/src/conformance/hub/http-node.jsonl#a-start-is-stamped-over-what-the-caller-says",
       "tests/hub/src/routes.test.ts#inputs and cancel reach the run's inbox, the hub minting input ids and stamping who sent them"
     ]
   },
@@ -6006,12 +5806,6 @@
       "tests/hub/src/gates.test.ts#an answer is pushed to the run's inbox as `input.answer { inputId, gateId, answer }`, its `inputId` one the hub minted and `answer.principal` the principal id of the token's holder, replacing the `principal` the body sent"
     ]
   },
-  "hub.answer.queued": {
-    "fingerprint": "6b486ac4c84944ed",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-gates.jsonl#an-answer-is-202-queued-once-and-gates-lists-open-gates"
-    ]
-  },
   "hub.answers.bad-request": {
     "fingerprint": "7f490223f2d535a4",
     "checks": [
@@ -6055,7 +5849,7 @@
     ]
   },
   "hub.auth.authenticate.caller": {
-    "fingerprint": "de1c2efa288e5f60",
+    "fingerprint": "b46f4b6653c23507",
     "checks": [
       "packages/protocol/src/conformance/hub/http-access.jsonl#authenticate-answers-a-caller-who-starts-as-an-operator"
     ]
@@ -6077,12 +5871,6 @@
     "fingerprint": "fbad21328e612cb6",
     "checks": [
       "tests/hub/src/authenticate.test.ts#`authenticate` is given what the caller presented: on the operator API `{ token }` and the HTTP `request`, and on a call of the binding, over HTTP or over WebSocket, `{ token }` alone, `{}` when none was sent"
-    ]
-  },
-  "hub.auth.authenticate.reason-message": {
-    "fingerprint": "c4aafaae5ba9580d",
-    "checks": [
-      "tests/hub/src/callers.test.ts#authenticate answering { refused } is a 401 whose detail is that reason, which the client's HubError carries as its message, and answering undefined is a bare 401 that says nothing"
     ]
   },
   "hub.auth.authenticate.reason-public": {
@@ -6169,15 +5957,6 @@
       "packages/protocol/src/conformance/hub/http-door.jsonl#a-non-holder-neither-appends-fences-nor-renews"
     ]
   },
-  "hub.auth.door.live-lease.holds": {
-    "fingerprint": "2c19a45fda02ced2",
-    "checks": [
-      "packages/protocol/src/conformance/hub/executor-access.jsonl#the-holder-calls-blobs-put",
-      "packages/protocol/src/conformance/hub/executor-access.jsonl#the-holder-calls-inbox-ack",
-      "packages/protocol/src/conformance/hub/executor-access.jsonl#the-holder-calls-inbox-pull",
-      "packages/protocol/src/conformance/hub/http-door.jsonl#a-non-holder-neither-releases-takes-nor-pulls"
-    ]
-  },
   "hub.auth.door.no-retire": {
     "fingerprint": "60716a756ebb0e9a",
     "checks": [
@@ -6223,12 +6002,6 @@
     "fingerprint": "2b5e6d84690e5bb4",
     "checks": [
       "packages/protocol/src/conformance/hub/http-work.jsonl#an-append-is-held-to-the-runs-transition-rules"
-    ]
-  },
-  "hub.auth.erase.caller": {
-    "fingerprint": "5b8883248ab59b5d",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-authenticate.jsonl#erase-and-delete-need-erase-on-the-row-or-the-authenticated-caller"
     ]
   },
   "hub.auth.executor.calls": {
@@ -6299,7 +6072,7 @@
     ]
   },
   "hub.auth.operator.calls": {
-    "fingerprint": "7e92b1a063abe8c7",
+    "fingerprint": "c923599da82ea777",
     "checks": []
   },
   "hub.auth.operator.recorded": {
@@ -6427,8 +6200,9 @@
     ]
   },
   "hub.auth.scope.starts": {
-    "fingerprint": "5f58a1948b6a0b20",
+    "fingerprint": "02cad118ac2800ae",
     "checks": [
+      "packages/protocol/src/conformance/hub/http-operator.jsonl#a-starts-labels-carry-the-callers-scope-over-them",
       "packages/protocol/src/conformance/hub/operator-access.jsonl#a-run-a-scoped-operator-token-starts-carries-its-scope"
     ]
   },
@@ -6577,19 +6351,13 @@
     ]
   },
   "hub.claim.pages": { "fingerprint": "ab86639b5cc75737", "checks": [] },
-  "hub.claim.pool.trusted": {
-    "fingerprint": "1bedce268803889a",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-pools.jsonl#a-pooled-run-goes-only-to-a-credential-listing-the-pool"
-    ]
-  },
   "hub.claim.reach": {
     "fingerprint": "85459b02d75877ec",
     "checks": [
       "packages/protocol/src/conformance/hub/http-operator.jsonl#a-claim-offers-only-the-runs-a-credential-reaches"
     ]
   },
-  "hub.claim.shared": { "fingerprint": "e5b95ab07c004f2d", "checks": [] },
+  "hub.claim.shared": { "fingerprint": "6242c13fd8a5c179", "checks": [] },
   "hub.claim.unfit.detail": {
     "fingerprint": "7a537721d19f98e1",
     "checks": [
@@ -6648,12 +6416,6 @@
       "packages/protocol/src/conformance/hub/http-node.jsonl#a-pull-waits-at-most-30-s"
     ]
   },
-  "hub.duties.cause": {
-    "fingerprint": "e963c8966baa4062",
-    "checks": [
-      "tests/hub/src/work.test.ts#an append stands when its duties fail and is answered owed without the cause, which the hub tells its `onError` with the run id, as it does when a claim serves them again"
-    ]
-  },
   "hub.duties.claim-again": {
     "fingerprint": "93569ac0399cad84",
     "checks": [
@@ -6668,7 +6430,7 @@
     ]
   },
   "hub.duties.on-append": {
-    "fingerprint": "6aa7f59b0a9702cc",
+    "fingerprint": "d1992e33e68a42bb",
     "checks": [
       "packages/protocol/src/conformance/hub/http-append.jsonl#a-duty-that-fails-leaves-the-events-standing",
       "packages/protocol/src/conformance/hub/http-duties.jsonl#a-cancel-the-parent-requests-is-pushed-to-the-child",
@@ -6698,8 +6460,9 @@
     ]
   },
   "hub.erase.grant": {
-    "fingerprint": "9f2922b5aca77103",
+    "fingerprint": "530b5754892784dc",
     "checks": [
+      "packages/protocol/src/conformance/hub/http-authenticate.jsonl#erase-and-delete-need-erase-on-the-row-or-the-authenticated-caller",
       "packages/protocol/src/conformance/hub/http-erasure.jsonl#an-operator-credential-without-erase-may-not-delete",
       "packages/protocol/src/conformance/hub/http-erasure.jsonl#an-operator-credential-without-erase-may-not-erase"
     ]
@@ -6728,7 +6491,7 @@
   },
   "hub.erase.spill-all": { "fingerprint": "675de4d9a222ff16", "checks": [] },
   "hub.events.actor": {
-    "fingerprint": "6a31a9af7aa28879",
+    "fingerprint": "ec62ac0f7afdaba6",
     "checks": [
       "packages/protocol/src/conformance/hub/http-access.jsonl#starting-a-run-writes-exactly-run-started-as-the-hub",
       "packages/protocol/src/conformance/hub/http-operator.jsonl#each-events-actor-says-who-appended-it"
@@ -6765,28 +6528,12 @@
       "packages/protocol/src/conformance/hub/http-gates.jsonl#an-input-answer-sent-to-inputs-is-stamped-the-same"
     ]
   },
-  "hub.inputs.cancel-closed": {
-    "fingerprint": "9e2a9e423ff54e46",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-inputs.jsonl#a-cancel-refuses-a-key-cancel-request-does-not-name"
-    ]
-  },
-  "hub.inputs.input-id-message": {
-    "fingerprint": "ac07002e603303d6",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-inputs.jsonl#an-input-naming-no-input-id-is-400-and-given-none"
-    ]
-  },
   "hub.listen.loop": { "fingerprint": "ab2c18d4aa8700d4", "checks": [] },
   "hub.listen.no-lost-change": {
     "fingerprint": "e1ff018b81d42859",
     "checks": []
   },
   "hub.listen.no-tick": { "fingerprint": "68a4507638fdf55a", "checks": [] },
-  "hub.listen.poll-interval": {
-    "fingerprint": "c97fa2481bac79c4",
-    "checks": []
-  },
   "hub.problem.default-words": {
     "fingerprint": "509ed71ca7e0ac48",
     "checks": [
@@ -6811,7 +6558,7 @@
     ]
   },
   "hub.read.filled.http": {
-    "fingerprint": "721d44aa89230f3c",
+    "fingerprint": "5a33ae9f3a7e98ad",
     "checks": [
       "packages/protocol/src/conformance/hub/http-stream.jsonl#an-input-spilled-streams-filled"
     ]
@@ -6911,7 +6658,8 @@
   "hub.shape.connect": {
     "fingerprint": "b5cf18a136513a81",
     "checks": [
-      "tests/hub/src/operations.test.ts#`connect(token)` answers `{ endpoint, token, fetch }`, its `fetch` the hub's and its `endpoint`, `http://localhost`, naming no socket: a call made with them reaches the hub in the same process as the token's holder"
+      "tests/hub/src/operations.test.ts#`connect(token)` answers `{ endpoint, token, fetch }`, its `fetch` the hub's and its `endpoint`, `http://localhost`, naming no socket: a call made with them reaches the hub in the same process as the token's holder",
+      "tests/hub/src/routes.test.ts#a client made from `hub.connect(token)` reaches a hub in the same process: `state` resolves the run's `RunReport<ServedState>`, `events` its events, `view` the view it names, and a view that is none is 404 `no such view`"
     ]
   },
   "hub.shape.create": { "fingerprint": "cf1e1e7969ecb0fd", "checks": [] },
@@ -6943,7 +6691,7 @@
     ]
   },
   "hub.shape.on-error": {
-    "fingerprint": "b7a2a0eb088714dc",
+    "fingerprint": "5ee1e13b96fd001a",
     "checks": [
       "tests/hub/src/unfit.test.ts#a hub tells stderr the cause of a 500, which its answer does not carry",
       "tests/hub/src/work.test.ts#an append stands when its duties fail and is answered owed without the cause, which the hub tells its `onError` with the run id, as it does when a claim serves them again"
@@ -6979,9 +6727,10 @@
     ]
   },
   "hub.shape.transports": {
-    "fingerprint": "b71d6f3307e73759",
+    "fingerprint": "21523ce8a2abacdc",
     "checks": [
-      "tests/hub/src/transport.test.ts#a WebSocket transport made with `createServerTransportWebSocket()` and given to `transports` is served when the hub is made, on `localhost` and a port the system picks unless given a `hostname`, its `endpoint` naming that socket once served and not before; a call it receives is answered as the same call handed to the hub's `handle` is"
+      "tests/hub/src/transport.test.ts#a WebSocket transport made with `createServerTransportWebSocket()` and given to `transports` is served when the hub is made, on `localhost` and a port the system picks unless given a `hostname`, its `endpoint` naming that socket once served and not before; a call it receives is answered as the same call handed to the hub's `handle` is",
+      "tests/hub/src/wire-http.test.ts#a call POSTed to the hub's `fetch` is handed to `hub.handle`, and the answer is the response's status, its `Content-Type` and its body: a value, a refusal and an answer with no body are each read by the HTTP client as `handle` answered the same call, and a transport given to `transports` hands its calls to the same entry"
     ]
   },
   "hub.shape.ws": {
@@ -7019,12 +6768,6 @@
       "packages/protocol/src/conformance/hub/http-access.jsonl#a-director-ref-is-a-name-the-hub-starts-whatever-it-names"
     ]
   },
-  "hub.start.labels-scope": {
-    "fingerprint": "5d971452848d1bf4",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-operator.jsonl#a-starts-labels-carry-the-callers-scope-over-them"
-    ]
-  },
   "hub.start.no-resolve": {
     "fingerprint": "fd5cef1b46b8c308",
     "checks": [
@@ -7049,12 +6792,6 @@
       "packages/protocol/src/conformance/hub/http-access.jsonl#starting-a-run-writes-exactly-run-started-as-the-hub"
     ]
   },
-  "hub.start.reserved-label": {
-    "fingerprint": "8325e297042a8e77",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-erasure.jsonl#a-start-naming-run-root-is-refused"
-    ]
-  },
   "hub.start.retry": {
     "fingerprint": "8a80e9d88436074c",
     "checks": [
@@ -7068,11 +6805,10 @@
       "tests/hub/src/work.test.ts#a hub process holds nothing at boot and folds on request: its next claim offers a run another hub process started, and offers it again once another hub process took an input for it"
     ]
   },
-  "hub.state.cap": { "fingerprint": "6bb02973fa13c64b", "checks": [] },
   "hub.state.dropped": { "fingerprint": "7a62ef2edcce9c06", "checks": [] },
   "hub.state.kept": { "fingerprint": "8d22dc5b928d309c", "checks": [] },
   "hub.state.no-database": { "fingerprint": "93e84d100bd7d1a7", "checks": [] },
-  "hub.state.projection": { "fingerprint": "f03662fe7b42f912", "checks": [] },
+  "hub.state.projection": { "fingerprint": "80586b9e99b3b187", "checks": [] },
   "hub.stream.ends": {
     "fingerprint": "691edfca5b292be5",
     "checks": [
@@ -7117,13 +6853,6 @@
     "fingerprint": "3e51e0fd663752c4",
     "checks": [
       "packages/protocol/src/conformance/hub/http-stream.jsonl#woken-by-another-process"
-    ]
-  },
-  "hub.view.named": {
-    "fingerprint": "f58ad54c797c6c39",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-operator.jsonl#each-named-view-is-200-and-a-view-that-is-none-404",
-      "tests/hub/src/routes.test.ts#a client made from `hub.connect(token)` reaches a hub in the same process: `state` resolves the run's `RunReport<ServedState>`, `events` its events, `view` the view it names, and a view that is none is 404 `no such view`"
     ]
   },
   "hub.work.no-key": {
@@ -7228,23 +6957,12 @@
       "packages/protocol/src/conformance/hub/operator-access.jsonl#an-operator-s-input-whose-id-begins-which-only-the-node"
     ]
   },
-  "id.node-prefix.words": {
-    "fingerprint": "823e9b6715757d2e",
-    "checks": [
-      "packages/protocol/src/conformance/hub/executor-access.jsonl#a-child-s-end-the-hub-pushed-is-appended",
-      "packages/protocol/src/conformance/hub/executor-access.jsonl#a-parent-s-cancel-the-hub-pushed-is-appended",
-      "packages/protocol/src/conformance/hub/executor-access.jsonl#a-timer-s-firing-the-hub-queued-is-appended",
-      "packages/protocol/src/conformance/hub/http-duties.jsonl#a-cancel-the-parent-requests-is-pushed-to-the-child",
-      "packages/protocol/src/conformance/hub/http-duties.jsonl#a-childs-terminal-event-pushes-input-child-ended-to-its-parent-once",
-      "packages/protocol/src/conformance/names/node-inputs.jsonl#a-child-end",
-      "packages/protocol/src/conformance/names/node-inputs.jsonl#a-parent-cancel",
-      "packages/protocol/src/conformance/names/node-inputs.jsonl#a-timer-firing"
-    ]
-  },
   "id.principal.not-actor": {
     "fingerprint": "09e0ef2352f40f23",
     "checks": [
-      "packages/protocol/src/conformance/hub/http-access.jsonl#a-run-is-started-by-the-authenticated-caller-whatever-principal-it-names"
+      "packages/protocol/src/conformance/hub/http-access.jsonl#a-run-is-started-by-the-authenticated-caller-whatever-principal-it-names",
+      "packages/protocol/src/conformance/scenarios/answer-by-a-person.json#answer-by-a-person",
+      "tests/local/src/inputs.test.ts#a node that authenticates no one leaves an answer's `principal` as sent, and the input's envelope `actor` is the executor that appended it, never the person"
     ]
   },
   "id.schema.edges": {
@@ -7346,12 +7064,6 @@
       "packages/protocol/src/conformance/scenarios/sidecars-stopped-on-cancel.json#sidecars-stopped-on-cancel"
     ]
   },
-  "input.cancel.decided-once": {
-    "fingerprint": "85e10db94e2a63c7",
-    "checks": [
-      "packages/protocol/src/conformance/scenarios/cancel-wins.json#cancel-wins"
-    ]
-  },
   "input.cancel.no-new-work": {
     "fingerprint": "f83c9d96db99e07c",
     "checks": [
@@ -7379,13 +7091,6 @@
     "checks": [
       "packages/protocol/src/conformance/scenarios/input-after-end.json#input-after-end",
       "tests/local/src/modules.test.ts#an input queued for a run that ends without waiting is recorded refused and acked"
-    ]
-  },
-  "input.ended.refused": {
-    "fingerprint": "b0e78442f4bc2b62",
-    "checks": [
-      "packages/protocol/src/conformance/scenarios/ended-waits-for-calls.json#ended-waits-for-calls",
-      "packages/protocol/src/conformance/scenarios/input-after-end.json#input-after-end"
     ]
   },
   "input.envelope-added": {
@@ -7420,6 +7125,7 @@
     "fingerprint": "bbb0af5a7726e280",
     "checks": [
       "packages/protocol/src/conformance/cases/executor-modules.ts#a provider's event pushed twice under its one id is appended and folded once",
+      "packages/protocol/src/conformance/hub/http-duties.jsonl#a-childs-terminal-event-pushes-input-child-ended-to-its-parent-once",
       "packages/protocol/src/conformance/scenarios/input-once.json#input-once"
     ]
   },
@@ -7448,7 +7154,15 @@
     "fingerprint": "7048c18f668df6c5",
     "checks": [
       "packages/protocol/src/conformance/duties/node.jsonl#a-timer-set-is-owed-its-firing-at-its-time",
-      "packages/protocol/src/conformance/duties/node.jsonl#an-ended-parent-s-live-child-is-owed-a-cancel-it-never-asked"
+      "packages/protocol/src/conformance/duties/node.jsonl#an-ended-parent-s-live-child-is-owed-a-cancel-it-never-asked",
+      "packages/protocol/src/conformance/hub/executor-access.jsonl#a-child-s-end-the-hub-pushed-is-appended",
+      "packages/protocol/src/conformance/hub/executor-access.jsonl#a-parent-s-cancel-the-hub-pushed-is-appended",
+      "packages/protocol/src/conformance/hub/executor-access.jsonl#a-timer-s-firing-the-hub-queued-is-appended",
+      "packages/protocol/src/conformance/hub/http-duties.jsonl#a-cancel-the-parent-requests-is-pushed-to-the-child",
+      "packages/protocol/src/conformance/hub/http-duties.jsonl#a-childs-terminal-event-pushes-input-child-ended-to-its-parent-once",
+      "packages/protocol/src/conformance/names/node-inputs.jsonl#a-child-end",
+      "packages/protocol/src/conformance/names/node-inputs.jsonl#a-parent-cancel",
+      "packages/protocol/src/conformance/names/node-inputs.jsonl#a-timer-firing"
     ]
   },
   "input.id.non-empty": {
@@ -7524,7 +7238,7 @@
     ]
   },
   "input.principal": {
-    "fingerprint": "bfcb8be89e1fee2f",
+    "fingerprint": "43607e299bd1e50b",
     "checks": [
       "packages/protocol/src/conformance/hub/http-inputs.jsonl#a-cancel-and-an-answer-keep-their-sigs-beside-the-caller"
     ]
@@ -7554,6 +7268,7 @@
   "input.push.answer-queued": {
     "fingerprint": "8e1f101c84208c0c",
     "checks": [
+      "packages/protocol/src/conformance/hub/http-gates.jsonl#an-answer-is-202-queued-once-and-gates-lists-open-gates",
       "packages/protocol/src/conformance/hub/http-node.jsonl#a-gate-is-answered-once",
       "tests/local/src/inputs.test.ts#a second answer to a gate already answered is refused until the run takes the first"
     ]
@@ -7594,7 +7309,7 @@
     ]
   },
   "input.push.find-run.http": {
-    "fingerprint": "400c87f91c84754a",
+    "fingerprint": "451a4e979e569a6f",
     "checks": [
       "packages/protocol/src/conformance/hub/http-access.jsonl#an-unknown-run-is-404-a-bad-body-or-id-is-400"
     ]
@@ -7619,12 +7334,6 @@
     ]
   },
   "input.push.signature": { "fingerprint": "c0d4802663483aa8", "checks": [] },
-  "input.push.sigs-too-large": {
-    "fingerprint": "ef856b9e352f1e42",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-node.jsonl#signatures-that-leave-no-room"
-    ]
-  },
   "input.push.spills-first": {
     "fingerprint": "1383b79f31f06241",
     "checks": [
@@ -7682,22 +7391,17 @@
     ]
   },
   "integrity.covers.content": {
-    "fingerprint": "d966f2bae3daef93",
+    "fingerprint": "c774e07cf0061fce",
     "checks": [
       "packages/protocol/src/conformance/cases/integrity-door.ts#withIntegrity seals events that carry no `seq` before it appends them, and `seq` is the store's: the store numbers the sealed events, and they verify under any `seq`, which no scheme covers",
+      "packages/protocol/src/conformance/cases/integrity.ts#verify finds an edited, a reformatted, a removed and a reordered event",
       "packages/protocol/src/conformance/integrity/chain-content.jsonl#a-sealed-event-s-chain-content",
       "packages/protocol/src/conformance/integrity/sha256.jsonl#bytes-canonical-without-seq-and-proof",
-      "packages/protocol/src/conformance/integrity/sha256.jsonl#link-without-seq-and-proof",
-      "packages/protocol/src/conformance/integrity/verify-log.jsonl#an-edited-event"
-    ]
-  },
-  "integrity.covers.format": {
-    "fingerprint": "11e4943aeff19912",
-    "checks": [
-      "packages/protocol/src/conformance/cases/integrity.ts#verify finds an edited, a reformatted, a removed and a reordered event",
       "packages/protocol/src/conformance/integrity/sha256.jsonl#link-covers-the-format",
       "packages/protocol/src/conformance/integrity/sha256.jsonl#link-covers-the-format-v1",
-      "packages/protocol/src/conformance/integrity/sha256.jsonl#verify-last-event-format-edited"
+      "packages/protocol/src/conformance/integrity/sha256.jsonl#link-without-seq-and-proof",
+      "packages/protocol/src/conformance/integrity/sha256.jsonl#verify-last-event-format-edited",
+      "packages/protocol/src/conformance/integrity/verify-log.jsonl#an-edited-event"
     ]
   },
   "integrity.covers.order": {
@@ -7731,7 +7435,7 @@
     ]
   },
   "integrity.covers.seq": {
-    "fingerprint": "332658a4d6db0c57",
+    "fingerprint": "bc85f7d6e8088aad",
     "checks": [
       "packages/protocol/src/conformance/cases/integrity-door.ts#withIntegrity seals events that carry no `seq` before it appends them, and `seq` is the store's: the store numbers the sealed events, and they verify under any `seq`, which no scheme covers",
       "packages/protocol/src/conformance/integrity/door.jsonl#events-given-without-seq",
@@ -7756,11 +7460,13 @@
     "fingerprint": "97e2fd9f7ada3e47",
     "checks": [
       "packages/protocol/src/conformance/cases/integrity-door.ts#withIntegrity answers an append as the store does, `{ ok, head }`, with `owed` when the store says so, or the store's error, and never with the events as sealed",
+      "packages/protocol/src/conformance/hub/http-append.jsonl#an-answer-carries-no-event",
       "packages/protocol/src/conformance/integrity/door.jsonl#the-stores-duplicate-event",
       "packages/protocol/src/conformance/integrity/door.jsonl#the-stores-lease-lost",
       "packages/protocol/src/conformance/integrity/door.jsonl#the-stores-owed",
       "packages/protocol/src/conformance/integrity/door.jsonl#the-stores-sequence-conflict",
-      "tests/e2e/src/one-node-key.test.ts#an executor's bare append is sealed and answered with the head alone, and its retry the same"
+      "tests/e2e/src/one-node-key.test.ts#an executor's bare append is sealed and answered with the head alone, and its retry the same",
+      "tests/hub/src/order.test.ts#a request that fails its schema is answered 400 and the port is not called; an append's answer is the store's result and carries none of the events as stored; a fencing append that omits `expectedSeq` reaches the store without one"
     ]
   },
   "integrity.door.behind": {
@@ -7880,7 +7586,6 @@
       "packages/protocol/src/conformance/integrity/verify-log.jsonl#a-truncated-log"
     ]
   },
-  "integrity.optional": { "fingerprint": "78ef93f72ffdec9f", "checks": [] },
   "integrity.optional.fields": {
     "fingerprint": "27e380999588f1db",
     "checks": [
@@ -7916,16 +7621,6 @@
     "fingerprint": "fe79201664a29206",
     "checks": []
   },
-  "integrity.scheme.per-event": {
-    "fingerprint": "9d6eac07ad8bd9ac",
-    "checks": [
-      "packages/protocol/src/conformance/cases/integrity.ts#seal under a signing scheme gives every event a proof whose `key` is the scheme's own, tagged with its algorithm (`ed25519-<base64>`), and a stripped proof leaves the event unsigned",
-      "packages/protocol/src/conformance/integrity/sha256.jsonl#log-with-one-unsigned-event",
-      "packages/protocol/src/conformance/integrity/sha256.jsonl#seal-signs-every-event",
-      "packages/protocol/src/conformance/integrity/sha256.jsonl#verify-names-each-signer",
-      "packages/protocol/src/conformance/integrity/sha256.jsonl#verify-stripped-proof"
-    ]
-  },
   "integrity.scheme.seal-keeps": {
     "fingerprint": "479547d12d68be07",
     "checks": [
@@ -7949,7 +7644,10 @@
     "fingerprint": "e40a1f3b2d0a9106",
     "checks": [
       "packages/protocol/src/conformance/cases/integrity.ts#seal under a signing scheme gives every event a proof whose `key` is the scheme's own, tagged with its algorithm (`ed25519-<base64>`), and a stripped proof leaves the event unsigned",
-      "packages/protocol/src/conformance/integrity/sha256.jsonl#seal-signs-every-event"
+      "packages/protocol/src/conformance/integrity/sha256.jsonl#log-with-one-unsigned-event",
+      "packages/protocol/src/conformance/integrity/sha256.jsonl#seal-signs-every-event",
+      "packages/protocol/src/conformance/integrity/sha256.jsonl#verify-names-each-signer",
+      "packages/protocol/src/conformance/integrity/sha256.jsonl#verify-stripped-proof"
     ]
   },
   "integrity.scheme.verify": {
@@ -8090,7 +7788,7 @@
     ]
   },
   "intent.differs-for-secrets": {
-    "fingerprint": "b9f9db8a5dcaac89",
+    "fingerprint": "9f750efbf10cb17c",
     "checks": [
       "packages/protocol/src/conformance/scenarios/envelope-kept-out.json#envelope-kept-out"
     ]
@@ -8523,6 +8221,7 @@
   "log.append.answers.written": {
     "fingerprint": "4876f8dd3b609378",
     "checks": [
+      "packages/protocol/src/conformance/conversations/log-store-append.jsonl#seq-and-kept",
       "packages/protocol/src/conformance/log/append-verdict.jsonl#a-first-append",
       "packages/protocol/src/conformance/log/append-verdict.jsonl#an-append-under-a-newer-lease",
       "packages/protocol/src/conformance/log/append-verdict.jsonl#an-append-written"
@@ -8563,15 +8262,6 @@
       "tests/executor/src/scenario-guards.test.ts#a decision asked on a cause the log already holds is reported, a cause appended apart from its decisions"
     ]
   },
-  "log.append.cause-batch.director-resolved": {
-    "fingerprint": "fe35347c55fe5da7",
-    "checks": [
-      "packages/protocol/src/conformance/cases/executor-release.ts#the executor appends each cause, an input or an outcome, in one batch with the decisions and intents decided on it, so no append leaves a cause without its decision; the batch that decides on `run.started`, which is appended alone, begins with `director.resolved`; and a decision names as its cause `run.started` itself when it is decided on the start, the outcome event when on an outcome",
-      "packages/protocol/src/conformance/cases/executor-release.ts#the first batch decided under a changed director, one an executor resolves under another hash than the log's last `director.resolved`, begins, after its cause, with `director.resolved`, and the decisions in it name that cause, the input event, as theirs",
-      "packages/protocol/src/conformance/scenarios/batch-under-a-changed-director.json#batch-under-a-changed-director",
-      "packages/protocol/src/conformance/scenarios/batches.json#batches"
-    ]
-  },
   "log.append.cause-batch.started-alone": {
     "fingerprint": "ad4d4e402a33a3a0",
     "checks": [
@@ -8580,17 +8270,10 @@
     ]
   },
   "log.append.cause-batch.unresolved": {
-    "fingerprint": "5d4f8aa34bdc8dcf",
+    "fingerprint": "18f2763c7709bb92",
     "checks": [
       "packages/protocol/src/conformance/cases/executor-release.ts#a sole executor (`failUnresolved`) that cannot resolve the director of a run already decided on appends `run.failed` (`director-not-found`) on its own, the one decision appended without its cause in its batch, and it names `run.started` as its cause",
       "packages/protocol/src/conformance/scenarios/unresolved-in-flight.json#unresolved-in-flight"
-    ]
-  },
-  "log.append.compaction": {
-    "fingerprint": "4803a0d8d4eb815c",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-runs.jsonl#compaction-hides-nothing",
-      "tests/local/src/agent-model.test.ts#compaction of a conversation is an event appended after the others, which rewrites none: the log read whole still holds every event from before it, and the run's chain verifies as before"
     ]
   },
   "log.append.expected-seq": {
@@ -8617,14 +8300,6 @@
       "packages/protocol/src/conformance/log/append-verdict.jsonl#a-fencing-append",
       "packages/protocol/src/conformance/log/append-verdict.jsonl#a-fencing-append-at-the-current-lease",
       "packages/protocol/src/conformance/log/append-verdict.jsonl#a-fencing-append-on-a-fresh-run"
-    ]
-  },
-  "log.append.fencing.first": {
-    "fingerprint": "905bee2909c2bdac",
-    "checks": [
-      ".ai/docs/GUIDE.md#log.append.fencing.first",
-      "packages/protocol/src/conformance/scenarios/second-executor-fenced.json#second-executor-fenced",
-      "tests/executor/src/scenario-guards.test.ts#an append, and a call, under a lease the store has not yet fenced with are reported"
     ]
   },
   "log.append.idempotent": {
@@ -8667,18 +8342,22 @@
   },
   "log.append.only": {
     "fingerprint": "109b84f8471e465b",
-    "checks": [".ai/docs/GUIDE.md#log.append.only"]
+    "checks": [
+      ".ai/docs/GUIDE.md#log.append.only",
+      "packages/protocol/src/conformance/conversations/log-store-append.jsonl#earlier-events-never-change"
+    ]
   },
   "log.append.run-id-kept": { "fingerprint": "3c21207f5cdb7358", "checks": [] },
   "log.append.run-id-once": {
-    "fingerprint": "7aa4312e376362ed",
+    "fingerprint": "9ad7cd549d70ecdf",
     "checks": [
+      "packages/protocol/src/conformance/conversations/node-remove.jsonl#delete-run-whole",
       "packages/protocol/src/conformance/hub/http-run-ids.jsonl#a-deleted-runs-id-starts-no-run-again",
       "tests/hub/src/run-ids.test.ts#`deleteRun` first retires the run's lease: a delete that dies half way leaves a run no one starts, the next delete removes the log that was left, and one after it answers no-such-run; a fork under the deleted id is refused `run-deleted` (`run <id> was deleted: a run id is used once`) as a start is"
     ]
   },
   "log.append.single-writer": {
-    "fingerprint": "c151def02359ff5a",
+    "fingerprint": "0024689a6b22fee1",
     "checks": [
       ".ai/docs/GUIDE.md#log.append.single-writer",
       "packages/protocol/src/conformance/conversations/log-store-fencing.jsonl#single-writer"
@@ -8786,12 +8465,14 @@
   "module.checked.command": {
     "fingerprint": "3db43bfb5cb96d8c",
     "checks": [
+      "packages/protocol/src/conformance/cases/executor-modules-refused.ts#a module's command that does not fit the module's shapes fails the run invalid-commands, its message naming the kind and the field, and nothing of the list is appended",
       "packages/protocol/src/conformance/scenarios/module-command-misshapen.json#module-command-misshapen"
     ]
   },
   "module.checked.output": {
     "fingerprint": "d6111122d331add8",
     "checks": [
+      "packages/protocol/src/conformance/cases/executor-modules-output.ts#a module adapter's output that does not fit the op's output shape is recorded as an outcome failed `invalid-output`",
       "packages/protocol/src/conformance/scenarios/module-output-invalid.json#module-output-invalid"
     ]
   },
@@ -8907,8 +8588,10 @@
     "fingerprint": "b7889bc08faea6ae",
     "checks": [
       "packages/protocol/src/conformance/cases/executor-modules.ts#a module's idempotent op in flight at a crash is called again under the key of its first call, by default `<runId>/<intentId>`, and charges once",
+      "packages/protocol/src/conformance/cases/executor-modules.ts#an intent's `key` is the call's idempotency identity when the director gives one: the op is called with it as given and the intent records it, so runs that share it share the call",
       "packages/protocol/src/conformance/cases/executor-modules.ts#two runs of one director that give no key call a module's op under different keys, each `<runId>/<intentId>`, and each intent records no key",
       "packages/protocol/src/conformance/scenarios/module-op-called.json#module-op-called",
+      "packages/protocol/src/conformance/scenarios/module-op-key-given.json#module-op-key-given",
       "packages/protocol/src/conformance/scenarios/module-op-recovered.json#module-op-recovered"
     ]
   },
@@ -9056,7 +8739,11 @@
     "fingerprint": "f0bdee419900436c",
     "checks": [
       ".ai/docs/GUIDE.md#module.promise.no-code",
-      "packages/protocol/src/conformance/reads/fold.jsonl#the-kernel-s-fold-runs-no-module-code"
+      "packages/protocol/src/conformance/reads/fold.jsonl#the-kernel-s-fold-runs-no-module-code",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-declared-module-s-event-is-taken-with-no-module-given",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-declared-module-s-input-is-taken-with-no-module-given",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-declared-module-s-intent-is-taken-with-no-module-given",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-declared-module-s-outcome-is-taken-with-no-module-given"
     ]
   },
   "module.read.absent": {
@@ -9109,15 +8796,6 @@
       "packages/protocol/src/conformance/modules/read.jsonl#a-reader-holding-a-module-runs-its-reducer"
     ]
   },
-  "module.validate.log-only": {
-    "fingerprint": "00dff7d181c0569e",
-    "checks": [
-      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-declared-module-s-event-is-taken-with-no-module-given",
-      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-declared-module-s-input-is-taken-with-no-module-given",
-      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-declared-module-s-intent-is-taken-with-no-module-given",
-      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-declared-module-s-outcome-is-taken-with-no-module-given"
-    ]
-  },
   "module.value.object-not-array": {
     "fingerprint": "4b4c23c9d927701a",
     "checks": [
@@ -9156,21 +8834,16 @@
       "packages/protocol/src/conformance/parse/valid.jsonl#the-output-of-a-module-s-outcome-holds-anything"
     ]
   },
-  "name.excludes": {
-    "fingerprint": "4cad5ec7185f72d3",
+  "name.exported": { "fingerprint": "34640bb7a4fa6791", "checks": [] },
+  "name.grammar": {
+    "fingerprint": "a33696c91c1dd5ea",
     "checks": [
       "packages/protocol/src/conformance/names/refused.jsonl#a-in-a-name",
       "packages/protocol/src/conformance/names/refused.jsonl#a-in-a-name-2",
       "packages/protocol/src/conformance/names/refused.jsonl#a-inside-a-name",
       "packages/protocol/src/conformance/names/refused.jsonl#an-in-a-name",
       "packages/protocol/src/conformance/names/refused.jsonl#an-inside-a-name",
-      "packages/protocol/src/conformance/names/refused.jsonl#uppercase-in-a-name"
-    ]
-  },
-  "name.exported": { "fingerprint": "34640bb7a4fa6791", "checks": [] },
-  "name.grammar": {
-    "fingerprint": "a33696c91c1dd5ea",
-    "checks": [
+      "packages/protocol/src/conformance/names/refused.jsonl#uppercase-in-a-name",
       "packages/protocol/src/conformance/names/valid.jsonl#100-characters",
       "packages/protocol/src/conformance/names/valid.jsonl#100-characters-in-segments",
       "packages/protocol/src/conformance/names/valid.jsonl#a-digit-first",
@@ -9514,13 +9187,6 @@
       "packages/protocol/src/conformance/hub/http-append.jsonl#an-answer-carries-no-event"
     ]
   },
-  "op.append.answer": {
-    "fingerprint": "c7ba1bc9ce6ad552",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-append.jsonl#an-answer-carries-no-event",
-      "tests/hub/src/order.test.ts#a request that fails its schema is answered 400 and the port is not called; an append's answer is the store's result and carries none of the events as stored; a fencing append that omits `expectedSeq` reaches the store without one"
-    ]
-  },
   "op.binding.executor-only": {
     "fingerprint": "d59c0a3f0cf59c12",
     "checks": [
@@ -9576,6 +9242,7 @@
       "packages/protocol/src/conformance/hub/connections.jsonl#a-size-stated-over-the-most-is-refused-unread",
       "packages/protocol/src/conformance/hub/http-bytes.jsonl#a-blob-the-run-does-not-hold",
       "packages/protocol/src/conformance/hub/http-bytes.jsonl#over-the-most-as-counted",
+      "tests/hub/src/blobs.test.ts#a put that states its size: one over maxBlobBytes is refused 413 unread, one whose bytes are not that size 400, one with no media type 400",
       "tests/hub/src/blobs.test.ts#an executor's blob calls are refused: a put stating more than maxBlobBytes 413, one stating no size 413 once its bytes pass it, one whose bytes are not the size stated 400, and a get of a blob the run does not hold 404 `no such blob`"
     ]
   },
@@ -9603,6 +9270,8 @@
   "op.call": {
     "fingerprint": "9965eb95c7a1ab3f",
     "checks": [
+      "packages/protocol/src/conformance/conversations/client.jsonl#an-http-client-reconnects",
+      "packages/protocol/src/conformance/conversations/client.jsonl#one-websocket-per-client",
       "packages/protocol/src/conformance/transport/frames.jsonl#a-call"
     ]
   },
@@ -9634,6 +9303,7 @@
   "op.claim.fields": {
     "fingerprint": "34d06b51f9f27807",
     "checks": [
+      "packages/protocol/src/conformance/hub/http-wire-bodies.jsonl#work-claim-naming-what-it-serves-directors-and-previous-each",
       "packages/protocol/src/conformance/hub/http-wire-bodies.jsonl#work-claim-whose-directors-0-hash-is",
       "packages/protocol/src/conformance/hub/http-wire-bodies.jsonl#work-claim-whose-directors-0-ref-is",
       "packages/protocol/src/conformance/hub/http-wire-bodies.jsonl#work-claim-whose-format-is-0-5",
@@ -9765,6 +9435,9 @@
       "packages/protocol/src/conformance/hub/executor-access.jsonl#nobody-may-call-inbox-ack-on-a-run-whose-lease-ran-out",
       "packages/protocol/src/conformance/hub/executor-access.jsonl#nobody-may-call-inbox-pull-on-a-run-whose-lease-ran-out",
       "packages/protocol/src/conformance/hub/executor-access.jsonl#pools-lists-each-pool-by-its-exact-name-an-entry-with-a",
+      "packages/protocol/src/conformance/hub/executor-access.jsonl#the-holder-calls-blobs-put",
+      "packages/protocol/src/conformance/hub/executor-access.jsonl#the-holder-calls-inbox-ack",
+      "packages/protocol/src/conformance/hub/executor-access.jsonl#the-holder-calls-inbox-pull",
       "packages/protocol/src/conformance/hub/executor-access.jsonl#the-holder-may-not-append-an-approval-nobody-sent",
       "packages/protocol/src/conformance/hub/executor-access.jsonl#the-holder-may-not-append-under-a-lease-that-is-not-its-live",
       "packages/protocol/src/conformance/hub/executor-access.jsonl#the-holder-may-not-release-a-lease-that-is-not-its-live-one",
@@ -9825,12 +9498,6 @@
       "packages/protocol/src/conformance/protocol/failures.jsonl#value-in-use"
     ]
   },
-  "op.failure-of.client": {
-    "fingerprint": "4121b63b0c7bf3b4",
-    "checks": [
-      "tests/hub/src/routes.test.ts#the client rejects with the hub's refusal as `failureOf` reads it, and `answer(undefined, ...)` is refused with `no open gate to answer`"
-    ]
-  },
   "op.held.judged-again": {
     "fingerprint": "8c12e786ff90c187",
     "checks": [
@@ -9870,7 +9537,7 @@
   },
   "op.operator": { "fingerprint": "84e46befcf35fcf5", "checks": [] },
   "op.operator.api": {
-    "fingerprint": "cef4d0a765efd01e",
+    "fingerprint": "4303bc3ceca1f7ce",
     "checks": [
       "packages/protocol/src/conformance/hub/http-authenticate.jsonl#an-executor-authenticate-answers-is-held-to-that-credential",
       "packages/protocol/src/conformance/hub/http-erasure.jsonl#a-delete-takes-the-runs-queued-inputs",
@@ -9892,19 +9559,13 @@
     ]
   },
   "op.operator.client-security.http": {
-    "fingerprint": "2a1692861c5a83fa",
+    "fingerprint": "b4d2a9175635ae54",
     "checks": [
       "tests/e2e/src/refused.test.ts#a worker, a hub client and remote ports refuse to be made for a token over plain http to a host that is not loopback, unless told insecure"
     ]
   },
   "op.operator.directors": {
     "fingerprint": "15e4e3c64834472e",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-pools.jsonl#work-directors-answers-what-this-hub-heard"
-    ]
-  },
-  "op.operator.directors.http": {
-    "fingerprint": "78c3afd4f16b87cc",
     "checks": [
       "packages/protocol/src/conformance/hub/http-pools.jsonl#work-directors-answers-what-this-hub-heard"
     ]
@@ -9950,6 +9611,7 @@
     "fingerprint": "9e5d7134ad5ab01b",
     "checks": [
       "packages/protocol/src/conformance/hub/http-runs.jsonl#a-report-of-a-run-and-its-tree",
+      "packages/protocol/src/conformance/hub/http-work.jsonl#an-unserved-runs-report-says-waiting-on-executor",
       "tests/hub/src/routes.test.ts#a client made from `hub.connect(token)` reaches a hub in the same process: `state` resolves the run's `RunReport<ServedState>`, `events` its events, `view` the view it names, and a view that is none is 404 `no such view`"
     ]
   },
@@ -10027,6 +9689,7 @@
     "fingerprint": "0a68dbeac6b8256d",
     "checks": [
       "packages/protocol/src/__tests__/failure-codes.test.ts#problemOf answers a not-found that is no gate's in words that fit any",
+      "packages/protocol/src/conformance/hub/http-node.jsonl#a-format-it-does-not-read",
       "packages/protocol/src/conformance/protocol/problems.jsonl#any-other-code",
       "packages/protocol/src/conformance/protocol/problems.jsonl#blob-not-held",
       "packages/protocol/src/conformance/protocol/problems.jsonl#denied",
@@ -10043,7 +9706,8 @@
       "packages/protocol/src/conformance/protocol/problems.jsonl#unknown-module",
       "packages/protocol/src/conformance/protocol/problems.jsonl#unsupported-format",
       "packages/protocol/src/conformance/protocol/problems.jsonl#value-in-use",
-      "tests/hub/src/blobs.test.ts#an executor's put to a run erased whole is refused by the closed blob store: 409 `run closed` on the wire, `RunClosedError` from the remote port, code `run-closed`, keeping nothing"
+      "tests/hub/src/blobs.test.ts#an executor's put to a run erased whole is refused by the closed blob store: 409 `run closed` on the wire, `RunClosedError` from the remote port, code `run-closed`, keeping nothing",
+      "tests/hub/src/format.test.ts#a hub answers a log in a format it does not read 409 `unsupported format`, not as a fault"
     ]
   },
   "op.problem-of.internal": {
@@ -10239,6 +9903,7 @@
   "op.started.http": {
     "fingerprint": "4579f35ea7f8e925",
     "checks": [
+      "packages/protocol/src/conformance/hub/http-access.jsonl#starting-a-run-writes-exactly-run-started-as-the-hub",
       "packages/protocol/src/conformance/hub/http-node.jsonl#a-start-is-stamped-by-the-node",
       "tests/hub/src/routes.test.ts#a client made from `hub.connect(token)` reaches a hub in the same process: `state` resolves the run's `RunReport<ServedState>`, `events` its events, `view` the view it names, and a view that is none is 404 `no such view`"
     ]
@@ -10580,14 +10245,12 @@
     ]
   },
   "payload.define": { "fingerprint": "1ca7b4c43f482b3f", "checks": [] },
-  "payload.kernel-unread": { "fingerprint": "5ae4f6ea74387ecd", "checks": [] },
   "payload.read": {
     "fingerprint": "ae5e28243cf1d2b5",
     "checks": [
       "packages/protocol/src/__tests__/typed-surface.test.ts#a payload is read back only when its kind and data fit"
     ]
   },
-  "payload.slot": { "fingerprint": "7c640cb0082dc171", "checks": [] },
   "port.abort.driven": {
     "fingerprint": "652fe0c87e5886ba",
     "checks": [
@@ -10606,7 +10269,9 @@
       "packages/protocol/src/conformance/conversations/blobs-executor.jsonl#aborted",
       "packages/protocol/src/conformance/conversations/crypto.jsonl#aborted",
       "packages/protocol/src/conformance/conversations/inbox-executor.jsonl#aborted",
+      "packages/protocol/src/conformance/conversations/inbox-listen.jsonl#aborted",
       "packages/protocol/src/conformance/conversations/lease-executor.jsonl#aborted",
+      "packages/protocol/src/conformance/conversations/lease-listen.jsonl#aborted",
       "packages/protocol/src/conformance/conversations/log-store-append.jsonl#read-aborted"
     ]
   },
@@ -10736,13 +10401,9 @@
   "port.blobs.delete.closed": {
     "fingerprint": "dde2421767fc5094",
     "checks": [
-      "packages/protocol/src/conformance/conversations/blobs-node.jsonl#delete-closed"
-    ]
-  },
-  "port.blobs.delete.closed.class": {
-    "fingerprint": "1ce7d5551359456b",
-    "checks": [
-      "packages/protocol/src/conformance/cases/blobs.ts#in TypeScript a delete the store does not take rejects with a DeleteShapeError whose failure is invalid-request"
+      "packages/protocol/src/conformance/cases/blobs.ts#in TypeScript a delete the store does not take rejects with a DeleteShapeError whose failure is invalid-request",
+      "packages/protocol/src/conformance/conversations/blobs-node.jsonl#delete-closed",
+      "packages/protocol/src/conformance/erasure/unnamed.jsonl#an-erasure-of-what-nothing-names-on-a-store-that-does-not"
     ]
   },
   "port.blobs.delete.except": {
@@ -10774,12 +10435,6 @@
       "packages/protocol/src/conformance/conversations/blobs-executor.jsonl#one-run"
     ]
   },
-  "port.blobs.get.by-range": {
-    "fingerprint": "309821c05c13113c",
-    "checks": [
-      "packages/protocol/src/conformance/conversations/blobs-executor.jsonl#by-range"
-    ]
-  },
   "port.blobs.get.range": {
     "fingerprint": "51535aeaf99b794c",
     "checks": [
@@ -10791,13 +10446,6 @@
       "packages/protocol/src/conformance/blobs/ranges.jsonl#an-empty-blob-serves-nothing-whatever-is-asked",
       "packages/protocol/src/conformance/blobs/ranges.jsonl#servedrange-of-no-range-is-the-whole-content",
       "packages/protocol/src/conformance/blobs/ranges.jsonl#the-bounds-are-counted-in-the-content-not-the-stored-form"
-    ]
-  },
-  "port.blobs.get.range.http": {
-    "fingerprint": "dd1c8a65c8fbf9b5",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-bytes.jsonl#put-then-read-whole-and-by-range",
-      "tests/hub/src/blobs.test.ts#an operator puts bytes into a run before it starts, the run names them, and a range of them reads back raw with its whole size as `Corbits-Blob-Size`, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`; a blob the run does not hold is 404 `no such blob`"
     ]
   },
   "port.blobs.get.size-first": {
@@ -10821,13 +10469,6 @@
       "tests/hub/src/blobs.test.ts#a node told no maxBlobBytes takes MAX_BLOB_BYTES, 64 MiB (67,108,864 bytes): a put stating one byte more is refused 413 as too large, and one stating exactly that is not, refused 400 only because its bytes are not that size"
     ]
   },
-  "port.blobs.max.stated": {
-    "fingerprint": "e375a7b785f5c628",
-    "checks": [
-      "packages/protocol/src/conformance/hub/connections.jsonl#a-size-stated-over-the-most-is-refused-unread",
-      "tests/hub/src/blobs.test.ts#a put that states its size: one over maxBlobBytes is refused 413 unread, one whose bytes are not that size 400, one with no media type 400"
-    ]
-  },
   "port.blobs.max.unstated": {
     "fingerprint": "ff233d50469d792f",
     "checks": [
@@ -10842,7 +10483,7 @@
     ]
   },
   "port.blobs.put.ended.http": {
-    "fingerprint": "2bbb3f65d8d302ab",
+    "fingerprint": "8a827a167b85b311",
     "checks": [
       "packages/protocol/src/conformance/hub/http-bytes.jsonl#sent-chunked-and-counted",
       "tests/hub/src/unsized-put.test.ts#a chunked put cut before its last chunk keeps nothing"
@@ -11069,12 +10710,6 @@
       "packages/protocol/src/conformance/conversations/inbox-listen.jsonl#woken-by-push"
     ]
   },
-  "port.inbox.listen.abort": {
-    "fingerprint": "adbf1e4f64297d59",
-    "checks": [
-      "packages/protocol/src/conformance/conversations/inbox-listen.jsonl#aborted"
-    ]
-  },
   "port.inbox.listen.node-only": {
     "fingerprint": "d75dda42759af65c",
     "checks": [
@@ -11241,7 +10876,7 @@
       "packages/protocol/src/conformance/providers/openai/stream.jsonl#reasoning-becomes-thinking"
     ]
   },
-  "port.integrity.cases": { "fingerprint": "812ed2727b0a252e", "checks": [] },
+  "port.integrity.cases": { "fingerprint": "eb5261912dc0004c", "checks": [] },
   "port.integrity.not-a-port": {
     "fingerprint": "341e08010dddb33a",
     "checks": []
@@ -11465,12 +11100,6 @@
       "packages/protocol/src/conformance/conversations/lease-listen.jsonl#woken-by-release"
     ]
   },
-  "port.lease.listen.abort": {
-    "fingerprint": "16236021603157a1",
-    "checks": [
-      "packages/protocol/src/conformance/conversations/lease-listen.jsonl#aborted"
-    ]
-  },
   "port.lease.listen.node-only": {
     "fingerprint": "02a79c220df3aa17",
     "checks": [
@@ -11500,7 +11129,8 @@
   "port.lease.release.holder-only": {
     "fingerprint": "e17c03976e7561f9",
     "checks": [
-      "packages/protocol/src/conformance/conversations/lease-executor.jsonl#release"
+      "packages/protocol/src/conformance/conversations/lease-executor.jsonl#release",
+      "packages/protocol/src/conformance/conversations/lease-node.jsonl#retire-holder-only"
     ]
   },
   "port.lease.release.idempotent": {
@@ -11549,12 +11179,6 @@
       "packages/protocol/src/conformance/conversations/lease-shared.jsonl#retired-across"
     ]
   },
-  "port.lease.retire.holder-only": {
-    "fingerprint": "1847368f3c146bcf",
-    "checks": [
-      "packages/protocol/src/conformance/conversations/lease-node.jsonl#retire-holder-only"
-    ]
-  },
   "port.lease.retire.never-abandoned": {
     "fingerprint": "7e6a88e4489c1b78",
     "checks": [
@@ -11562,7 +11186,7 @@
     ]
   },
   "port.log.append": {
-    "fingerprint": "9533282cdf60b677",
+    "fingerprint": "ad275dfac85a6224",
     "checks": [
       ".ai/docs/GUIDE.md#port.log.append",
       "packages/protocol/src/conformance/conversations/log-store-append.jsonl#not-well-formed",
@@ -11578,7 +11202,8 @@
   "port.log.append.kept": {
     "fingerprint": "d27bee9d5109d6ab",
     "checks": [
-      "packages/protocol/src/conformance/conversations/log-store-append.jsonl#seq-and-kept"
+      "packages/protocol/src/conformance/conversations/log-store-append.jsonl#seq-and-kept",
+      "packages/protocol/src/conformance/integrity/sha256.jsonl#link-covers-the-format"
     ]
   },
   "port.log.append.no-interleave": {
@@ -11586,12 +11211,6 @@
     "checks": [
       "packages/protocol/src/conformance/conversations/log-store-append.jsonl#race-one-batch-whole",
       "packages/protocol/src/conformance/conversations/log-store-shared.jsonl#no-interleave"
-    ]
-  },
-  "port.log.append.seq": {
-    "fingerprint": "c9dbfde0e6ecac2d",
-    "checks": [
-      "packages/protocol/src/conformance/conversations/log-store-append.jsonl#seq-and-kept"
     ]
   },
   "port.log.delete.absent": {
@@ -11688,13 +11307,6 @@
       "tests/hub/src/work.test.ts#an append stands when its duties fail and is answered owed without the cause, which the hub tells its `onError` with the run id, as it does when a claim serves them again"
     ]
   },
-  "port.log.owed.released": {
-    "fingerprint": "47e9d1f8789a52df",
-    "checks": [
-      "packages/protocol/src/conformance/cases/executor-release.ts#a run that returns idle after an append the store answered owed is released unfinished",
-      "packages/protocol/src/conformance/scenarios/append-owed.json#append-owed"
-    ]
-  },
   "port.log.parse-append": {
     "fingerprint": "9f8233884a6bc3d4",
     "checks": [
@@ -11742,20 +11354,6 @@
       "packages/protocol/src/conformance/providers/http-messaging/send.jsonl#attachments-inline-receipt-bare"
     ]
   },
-  "port.messaging.receipt-bare": {
-    "fingerprint": "da7c9fc864838060",
-    "checks": [
-      "packages/protocol/src/conformance/conversations/messaging.jsonl#receipt",
-      "packages/protocol/src/conformance/providers/http-messaging/send.jsonl#posts-to-an-http-to"
-    ]
-  },
-  "port.messaging.reply-to": {
-    "fingerprint": "f91ca69dcefca4f1",
-    "checks": [
-      "packages/adapters/messaging-mail/src/messaging-mail.test.ts#messaging-mail sends a message as MIME and reads it back the same: ids bare in the message and `<id>` on the wire, `replyTo` as Reply-To, `payload` as a `payload.json` part, attachments as MIME parts, put into the run anew as they arrive",
-      "packages/protocol/src/conformance/providers/http-messaging/send.jsonl#attachments-inline-receipt-bare"
-    ]
-  },
   "port.module.aborted": {
     "fingerprint": "fcaef6c3625d15a5",
     "checks": [
@@ -11773,46 +11371,11 @@
     "fingerprint": "cbd8e592d5bf6cea",
     "checks": []
   },
-  "port.module.checked-ports.refused": {
-    "fingerprint": "e58573cbe71a8463",
-    "checks": []
-  },
   "port.module.idempotent": {
     "fingerprint": "ef68e3ae5377b2a6",
     "checks": [
       "packages/protocol/src/conformance/cases/module-adapter.ts#an idempotent op called again with the same key answers the same",
       "packages/protocol/src/conformance/conversations/module.jsonl#one-key-one-answer"
-    ]
-  },
-  "port.module.invalid-output": {
-    "fingerprint": "336340a094dce26a",
-    "checks": [
-      "packages/protocol/src/conformance/cases/executor-modules-output.ts#a module adapter's output that does not fit the op's output shape is recorded as an outcome failed `invalid-output`",
-      "packages/protocol/src/conformance/scenarios/module-output-invalid.json#module-output-invalid"
-    ]
-  },
-  "port.module.key": {
-    "fingerprint": "ab745ede883e4a3f",
-    "checks": [
-      "packages/protocol/src/conformance/cases/executor-modules.ts#a module's idempotent op in flight at a crash is called again under the key of its first call, by default `<runId>/<intentId>`, and charges once",
-      "packages/protocol/src/conformance/cases/executor-modules.ts#an intent's `key` is the call's idempotency identity when the director gives one: the op is called with it as given and the intent records it, so runs that share it share the call",
-      "packages/protocol/src/conformance/scenarios/module-op-called.json#module-op-called",
-      "packages/protocol/src/conformance/scenarios/module-op-key-given.json#module-op-key-given",
-      "packages/protocol/src/conformance/scenarios/module-op-recovered.json#module-op-recovered"
-    ]
-  },
-  "port.module.key.default": {
-    "fingerprint": "7536169103fe5ba7",
-    "checks": [
-      "packages/protocol/src/conformance/cases/executor-modules.ts#two runs of one director that give no key call a module's op under different keys, each `<runId>/<intentId>`, and each intent records no key",
-      "packages/protocol/src/conformance/scenarios/module-op-called.json#module-op-called"
-    ]
-  },
-  "port.module.key.given": {
-    "fingerprint": "18fe7cf4166924c4",
-    "checks": [
-      "packages/protocol/src/conformance/cases/executor-modules.ts#an intent's `key` is the call's idempotency identity when the director gives one: the op is called with it as given and the intent records it, so runs that share it share the call",
-      "packages/protocol/src/conformance/scenarios/module-op-key-given.json#module-op-key-given"
     ]
   },
   "port.module.key.provider": {
@@ -11852,17 +11415,11 @@
     "checks": []
   },
   "port.ops.context.key.not-input": {
-    "fingerprint": "79f1b4dbe9c86412",
+    "fingerprint": "681973fb44be8923",
     "checks": [
       "packages/protocol/src/conformance/cases/executor-modules-output.ts#a module op is called with the input its intent issued, which holds no key: the key the director gave is in the call's context",
       "packages/protocol/src/conformance/scenarios/module-op-called.json#module-op-called",
       "packages/protocol/src/conformance/scenarios/module-op-key-given.json#module-op-key-given"
-    ]
-  },
-  "port.ops.context.no-sigs": {
-    "fingerprint": "e6bc290b2ae1caa1",
-    "checks": [
-      "packages/protocol/src/conformance/ports/context.jsonl#a-run-with-sigs"
     ]
   },
   "port.ops.data-only": { "fingerprint": "da7fd4bfa2613f70", "checks": [] },
@@ -11880,29 +11437,12 @@
       "packages/protocol/src/__tests__/transient.test.ts#every idempotent op of PORT_OPS has a hydrate row from a run's early state and one from its late state, and both answer alike"
     ]
   },
-  "port.ops.hydrate.any-state": {
-    "fingerprint": "cfe91b0357f6de54",
-    "checks": [
-      "packages/protocol/src/conformance/ports/context.jsonl#early",
-      "packages/protocol/src/conformance/ports/context.jsonl#late",
-      "packages/protocol/src/conformance/ports/hydrate.jsonl#idempotent-access-decide-early",
-      "packages/protocol/src/conformance/ports/hydrate.jsonl#idempotent-access-decide-late",
-      "packages/protocol/src/conformance/ports/hydrate.jsonl#idempotent-isolation-deliver-early",
-      "packages/protocol/src/conformance/ports/hydrate.jsonl#idempotent-isolation-deliver-late",
-      "packages/protocol/src/conformance/ports/hydrate.jsonl#idempotent-isolation-stop-early",
-      "packages/protocol/src/conformance/ports/hydrate.jsonl#idempotent-isolation-stop-late",
-      "packages/protocol/src/conformance/ports/hydrate.jsonl#idempotent-secrets-resolve-early",
-      "packages/protocol/src/conformance/ports/hydrate.jsonl#idempotent-secrets-resolve-late",
-      "packages/protocol/src/conformance/ports/hydrate.jsonl#idempotent-secrets-seal-early",
-      "packages/protocol/src/conformance/ports/hydrate.jsonl#idempotent-secrets-seal-late",
-      "packages/protocol/src/conformance/ports/hydrate.jsonl#idempotent-tools-list-early",
-      "packages/protocol/src/conformance/ports/hydrate.jsonl#idempotent-tools-list-late"
-    ]
-  },
   "port.ops.hydrate.idempotent": {
     "fingerprint": "4e1def6eb7d6e1b5",
     "checks": [
       "packages/protocol/src/__tests__/transient.test.ts#every idempotent op of PORT_OPS has a hydrate row from a run's early state and one from its late state, and both answer alike",
+      "packages/protocol/src/conformance/ports/context.jsonl#early",
+      "packages/protocol/src/conformance/ports/context.jsonl#late",
       "packages/protocol/src/conformance/ports/hydrate.jsonl#idempotent-access-decide-early",
       "packages/protocol/src/conformance/ports/hydrate.jsonl#idempotent-access-decide-late",
       "packages/protocol/src/conformance/ports/hydrate.jsonl#idempotent-isolation-deliver-early",
@@ -11942,12 +11482,6 @@
     "fingerprint": "d96d8974bc19b822",
     "checks": [
       "packages/adapters/tools-mcp/src/tools-mcp.test.ts#tools-mcp maps MCP content to result blocks: text, media as `bytes(source, mediaType)` handed over for the run, and resources; an MCP `isError` is a coded error result"
-    ]
-  },
-  "port.ops.output.bytes-put": {
-    "fingerprint": "4ad9c4e169ecaf31",
-    "checks": [
-      "packages/protocol/src/conformance/scenarios/output-bytes-put.json#output-bytes-put"
     ]
   },
   "port.ops.recorded-same": {
@@ -12177,6 +11711,7 @@
   "port.shape.message-id": {
     "fingerprint": "3f1bee6364cd046d",
     "checks": [
+      "packages/protocol/src/conformance/conversations/messaging.jsonl#receipt",
       "packages/protocol/src/conformance/parse/refused.jsonl#a-message-id-holding-a",
       "packages/protocol/src/conformance/parse/refused.jsonl#a-message-id-holding-a-2",
       "packages/protocol/src/conformance/parse/refused.jsonl#a-message-id-holding-a-byte-order-mark",
@@ -12199,13 +11734,16 @@
       "packages/protocol/src/conformance/parse/refused.jsonl#an-input-message-whose-data-message-inreplyto-is",
       "packages/protocol/src/conformance/parse/refused.jsonl#an-intent-messaging-send-whose-data-input-message-inreplyto",
       "packages/protocol/src/conformance/parse/valid.jsonl#a-message-id-holding-a-zero-width-space-which-is-no-space",
-      "packages/protocol/src/conformance/parse/valid.jsonl#a-message-id-of-non-ascii-letters"
+      "packages/protocol/src/conformance/parse/valid.jsonl#a-message-id-of-non-ascii-letters",
+      "packages/protocol/src/conformance/providers/http-messaging/send.jsonl#posts-to-an-http-to"
     ]
   },
   "port.shape.outbound": {
     "fingerprint": "38683edca8e4f9bc",
     "checks": [
-      "packages/protocol/src/conformance/parse/valid.jsonl#an-intent-messaging-send-with-every-field-its-shape-takes"
+      "packages/adapters/messaging-mail/src/messaging-mail.test.ts#messaging-mail sends a message as MIME and reads it back the same: ids bare in the message and `<id>` on the wire, `replyTo` as Reply-To, `payload` as a `payload.json` part, attachments as MIME parts, put into the run anew as they arrive",
+      "packages/protocol/src/conformance/parse/valid.jsonl#an-intent-messaging-send-with-every-field-its-shape-takes",
+      "packages/protocol/src/conformance/providers/http-messaging/send.jsonl#attachments-inline-receipt-bare"
     ]
   },
   "port.shape.result-content.json": {
@@ -12264,7 +11802,7 @@
       "packages/protocol/src/conformance/conversations/log-store-shared.jsonl#opened-after"
     ]
   },
-  "port.signal.last": { "fingerprint": "7ad55091d925409b", "checks": [] },
+  "port.signal.last": { "fingerprint": "cdaca348609671a0", "checks": [] },
   "port.signal.none": { "fingerprint": "a59ffd0d96e848ae", "checks": [] },
   "port.suites.bun": { "fingerprint": "31892b29820d66ac", "checks": [] },
   "port.suites.case": { "fingerprint": "d89461695e7c4c3f", "checks": [] },
@@ -12480,18 +12018,6 @@
       "packages/protocol/src/conformance/conversations/tools.jsonl#unknown"
     ]
   },
-  "proto.adapters.kit": {
-    "fingerprint": "ce53b9fb37360012",
-    "checks": [
-      "tests/boundaries/src/boundaries.test.ts#an adapter importing the adapter kit passes"
-    ]
-  },
-  "proto.adapters.no-cross-import": {
-    "fingerprint": "30d7b1352f291b27",
-    "checks": [
-      "tests/boundaries/src/boundaries.test.ts#an adapter importing another adapter fails"
-    ]
-  },
   "proto.exports.described": {
     "fingerprint": "9357f9518acac979",
     "checks": []
@@ -12507,12 +12033,6 @@
     "fingerprint": "be6c83ccbfab70a3",
     "checks": [
       "tests/boundaries/src/boundaries.test.ts#the adapter kit imports @corbits-experimental/core-protocol and nothing else from the workspace: its importing the executor fails"
-    ]
-  },
-  "proto.log.append-only": {
-    "fingerprint": "f3249357d2fc7157",
-    "checks": [
-      "packages/protocol/src/conformance/conversations/log-store-append.jsonl#earlier-events-never-change"
     ]
   },
   "proto.ports.change": { "fingerprint": "d015e87987f7cc02", "checks": [] },
@@ -12553,7 +12073,9 @@
   "reader.format.unknown": {
     "fingerprint": "ff380b4abf39c8d5",
     "checks": [
-      "packages/protocol/src/conformance/reads/read-run.jsonl#a-log-of-a-newer-format"
+      "packages/protocol/src/conformance/reads/read-run.jsonl#a-log-of-a-newer-format",
+      "packages/protocol/src/conformance/reads/read-run.jsonl#a-log-that-turns-newer",
+      "tests/hub/src/format.test.ts#a hub answers a log in a format it does not read 409 `unsupported format`, not as a fault"
     ]
   },
   "reader.modules.declared": {
@@ -12626,12 +12148,6 @@
     "fingerprint": "3b029b034b407930",
     "checks": ["packages/protocol/src/conformance/reads/readers.jsonl#answers"]
   },
-  "readers.answers.no-sigs": {
-    "fingerprint": "1c06ea2e46f31475",
-    "checks": [
-      "packages/protocol/src/conformance/reads/readers.jsonl#answers-without-sigs"
-    ]
-  },
   "readers.director-address": {
     "fingerprint": "7440410f8fb764e9",
     "checks": [
@@ -12697,12 +12213,6 @@
       "tests/local/src/local.test.ts#an open conversation settles after each reply and takes the next message"
     ]
   },
-  "readers.report.served": {
-    "fingerprint": "bb0504db4655037a",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-work.jsonl#an-unserved-runs-report-says-waiting-on-executor"
-    ]
-  },
   "readers.report.shape": {
     "fingerprint": "ca0100741ec75574",
     "checks": ["packages/protocol/src/conformance/reads/report.jsonl#"]
@@ -12718,7 +12228,7 @@
     ]
   },
   "readers.report.unserved.http": {
-    "fingerprint": "476d7e5d71142967",
+    "fingerprint": "bc4ff20454d32836",
     "checks": [
       "packages/protocol/src/conformance/hub/http-work.jsonl#an-unserved-runs-report-says-waiting-on-executor"
     ]
@@ -12754,7 +12264,7 @@
     ]
   },
   "readers.settled.run-stops.http": {
-    "fingerprint": "0127e4bb63dc5df2",
+    "fingerprint": "74e3e95b8345b794",
     "checks": [
       "tests/e2e/src/workers.test.ts#a worker runs the tools its directors carry; `client.run(director, start)` starts the run as `start` does, waits until it settles and reports it with its `runId`, and `client.run(runId)` right after an answer waits for the run to take the answer"
     ]
@@ -12828,7 +12338,7 @@
     ]
   },
   "readers.waiting-absent.working": {
-    "fingerprint": "6514037534ac6e46",
+    "fingerprint": "75af4489c6c370a9",
     "checks": [
       "packages/protocol/src/conformance/reads/report.jsonl#an-intent-in-flight",
       "packages/protocol/src/conformance/reads/report.jsonl#no-director-resolved-yet"
@@ -12858,16 +12368,6 @@
     ]
   },
   "reading.absent-values": { "fingerprint": "95aa9140c115f8a6", "checks": [] },
-  "reading.absent.not-driven": {
-    "fingerprint": "76ce6f7cfc994deb",
-    "checks": [
-      "packages/protocol/src/conformance/cases/executor-versions.ts#a run that has not ended whose log names a value the executor's blob store does not hold, or that it has no blob store for, is refused blobs-absent, the message naming the value's seq, path and blob, with nothing written and no lease taken, and runs once the blob is there",
-      "packages/protocol/src/conformance/scenarios/blob-held.json#blob-held",
-      "packages/protocol/src/conformance/scenarios/blob-not-held.json#blob-not-held",
-      "packages/protocol/src/conformance/scenarios/no-blob-store.json#no-blob-store",
-      "tests/local/src/erase-values.test.ts#a value the live run's state holds whose blob was lost stops the run blobs-absent, with the message `run <id> names values its blob store does not hold: seq <n> <path> <blob>`, one entry for each value"
-    ]
-  },
   "reading.absent.not-folded": {
     "fingerprint": "ea717477b1db4287",
     "checks": [
@@ -12968,12 +12468,6 @@
     "checks": [
       "packages/protocol/src/conformance/hub/http-stream.jsonl#an-input-spilled-streams-filled",
       "tests/local/src/blobs.test.ts#a module whose event's value is absent folds none of it, and the read says so"
-    ]
-  },
-  "run.child.copies": {
-    "fingerprint": "0f9aab089009d488",
-    "checks": [
-      "packages/protocol/src/conformance/duties/node.jsonl#a-spawned-child-is-owed-a-start-carrying-the-parent-s-principal-labels-and-its-spawn"
     ]
   },
   "run.director-hash.request": {
@@ -13083,7 +12577,7 @@
     ]
   },
   "run.lineage.root": {
-    "fingerprint": "d0b8750ded5b0db6",
+    "fingerprint": "f024352dff5f382f",
     "checks": [
       "packages/protocol/src/conformance/erasure/cases.jsonl#a-run-s-lineage-lists-by-its-run-root-its-child-a-fork-and"
     ]
@@ -13125,7 +12619,7 @@
     ]
   },
   "run.pool.offered.http": {
-    "fingerprint": "a50c17e5774c6642",
+    "fingerprint": "6305a3ff9513048c",
     "checks": [
       "packages/protocol/src/conformance/hub/http-pools.jsonl#a-pooled-run-goes-only-to-a-credential-listing-the-pool"
     ]
@@ -13178,17 +12672,11 @@
       "packages/protocol/src/conformance/parse/valid.jsonl#run-started-by-256-astral-characters"
     ]
   },
-  "run.principal.started": {
-    "fingerprint": "f89755ed3402a5e7",
-    "checks": [
-      "packages/protocol/src/__tests__/run-identity.test.ts#startRequested writes the principal and labels its request names on run.started, and the run's status carries them",
-      "packages/protocol/src/conformance/hub/http-node.jsonl#a-start-is-stamped-by-the-node",
-      "packages/protocol/src/conformance/hub/http-node.jsonl#a-start-is-stamped-over-what-the-caller-says"
-    ]
-  },
   "run.resolved.batch": {
     "fingerprint": "00a4818c97432282",
     "checks": [
+      "packages/protocol/src/conformance/cases/executor-release.ts#the executor appends each cause, an input or an outcome, in one batch with the decisions and intents decided on it, so no append leaves a cause without its decision; the batch that decides on `run.started`, which is appended alone, begins with `director.resolved`; and a decision names as its cause `run.started` itself when it is decided on the start, the outcome event when on an outcome",
+      "packages/protocol/src/conformance/scenarios/batches.json#batches",
       "packages/protocol/src/conformance/transitions/accepted.jsonl#director-resolved-follows-run-started-and-its-hash-is-the-ru",
       "packages/protocol/src/conformance/transitions/refused.jsonl#a-director-resolved-naming-another-director-is-refused",
       "packages/protocol/src/conformance/transitions/refused.jsonl#after-run-started-a-checkpoint-is-refused-director-resolved"
@@ -13229,6 +12717,7 @@
   "run.sigs.kernel.port-call": {
     "fingerprint": "10544f9c64ce03f4",
     "checks": [
+      "packages/protocol/src/conformance/ports/context.jsonl#a-run-with-sigs",
       "packages/protocol/src/conformance/scenarios/calls-told-who.json#calls-told-who",
       "tests/local/src/tools.test.ts#a tool is called with a PortContext naming its run, the intent of the call, the director the run was started for, who started it and under which labels, with a reader of the run's bytes, and is not told the sigs its run was started with"
     ]
@@ -13248,7 +12737,8 @@
       "packages/protocol/src/conformance/reads/fold.jsonl#a-cancel-asked-by-a-signed-party-keeps-no-signatures",
       "packages/protocol/src/conformance/reads/fold.jsonl#a-signal-keeps-no-signatures",
       "packages/protocol/src/conformance/reads/fold.jsonl#a-signal-without-its-sigs",
-      "packages/protocol/src/conformance/reads/readers.jsonl#answers-keep-no-signatures"
+      "packages/protocol/src/conformance/reads/readers.jsonl#answers-keep-no-signatures",
+      "packages/protocol/src/conformance/reads/readers.jsonl#answers-without-sigs"
     ]
   },
   "run.sigs.reader": {
@@ -13309,7 +12799,6 @@
       "tests/hub/src/sigs.test.ts#a start, a cancel, an answer and an input whose sigs leave an event no room are each refused 413, the start saying its sigs never leave the log, whatever the blob store"
     ]
   },
-  "run.sigs.unread": { "fingerprint": "2b47a040808af6ac", "checks": [] },
   "run.sigs.written": {
     "fingerprint": "d0efff913ffb025a",
     "checks": [
@@ -13425,12 +12914,6 @@
       "packages/protocol/src/conformance/hub/http-runs.jsonl#a-start-checked-label-value",
       "packages/protocol/src/conformance/hub/http-runs.jsonl#a-start-checked-labels-many",
       "packages/protocol/src/conformance/hub/http-runs.jsonl#a-start-checked-run-id"
-    ]
-  },
-  "run.start.requested.http": {
-    "fingerprint": "e0cef59780b6e84c",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-access.jsonl#starting-a-run-writes-exactly-run-started-as-the-hub"
     ]
   },
   "run.start.requested.mints": {
@@ -13688,7 +13171,7 @@
     ]
   },
   "run.unserved.when.claim.http": {
-    "fingerprint": "a50c17e5774c6642",
+    "fingerprint": "f216058bb550aefa",
     "checks": [
       "packages/protocol/src/conformance/hub/http-node.jsonl#a-held-claim-looks-again-when-a-bound-passes",
       "tests/hub/src/held.test.ts#a start no executor takes within scheduleToStartMs is failed by the node, on a held claim that cannot take it and looks again when the bound runs out, though no store changes"
@@ -13702,14 +13185,6 @@
   },
   "run.unserved.when.routes": {
     "fingerprint": "8f3cc2ca1ef1b504",
-    "checks": [
-      "packages/protocol/src/conformance/hub/http-runs.jsonl#cancel-and-delete-settle-the-run-they-name",
-      "tests/hub/src/unserved.test.ts#a cancelled run in a pool no worker serves is deleted too: `deleteRuns` given `cancel` settles it each time it asks to delete it, and returns once it has ended and is deleted",
-      "tests/hub/src/unserved.test.ts#a cancelled run with no bound of its own, in a pool no worker serves, ends within `CANCEL_SCHEDULE_TO_START_MS`: `eraseRuns` given `cancel` cancels a live run, settles it each time it asks to erase it, and returns once it has ended and is erased"
-    ]
-  },
-  "run.unserved.when.routes.http": {
-    "fingerprint": "17d27740ba807fa3",
     "checks": [
       "packages/protocol/src/conformance/hub/http-runs.jsonl#cancel-and-delete-settle-the-run-they-name",
       "tests/hub/src/unserved.test.ts#a cancelled run in a pool no worker serves is deleted too: `deleteRuns` given `cancel` settles it each time it asks to delete it, and returns once it has ended and is deleted",
@@ -14007,13 +13482,6 @@
       "packages/protocol/src/conformance/scenarios/recover-converges.json#recover-converges"
     ]
   },
-  "scenario.executor.clock": {
-    "fingerprint": "aa0049785af5cf36",
-    "checks": [
-      "packages/protocol/src/conformance/runner/scenarios.jsonl#made-as-named",
-      "packages/protocol/src/conformance/scenarios/tools-list-without-tools.json#tools-list-without-tools"
-    ]
-  },
   "scenario.executor.director-hash": {
     "fingerprint": "5590cf9f4d850fe7",
     "checks": [
@@ -14059,16 +13527,6 @@
       "packages/protocol/src/conformance/scenarios/ended-waits-for-calls.json#ended-waits-for-calls"
     ]
   },
-  "scenario.executor.lease-ttl": {
-    "fingerprint": "0f1be31b323e066e",
-    "checks": [
-      "packages/protocol/src/conformance/runner/scenarios.jsonl#made-as-named",
-      "packages/protocol/src/conformance/runner/scenarios.jsonl#made-with-what-is-given",
-      "packages/protocol/src/conformance/scenarios/renewal-refused.json#renewal-refused",
-      "packages/protocol/src/conformance/scenarios/renewal-unanswered.json#renewal-unanswered",
-      "tests/executor/src/scenario-runner.test.ts#runScenario makes an executor with the scenario's `leaseTtlMs`, or 60000 when the scenario names none"
-    ]
-  },
   "scenario.executor.made": {
     "fingerprint": "40a302a8442351df",
     "checks": [
@@ -14091,7 +13549,15 @@
   },
   "scenario.fields": {
     "fingerprint": "1e9172466b786f33",
-    "checks": ["packages/protocol/src/conformance/runner/scenarios.jsonl#"]
+    "checks": [
+      "packages/protocol/src/conformance/runner/scenarios.jsonl#",
+      "packages/protocol/src/conformance/runner/scenarios.jsonl#made-as-named",
+      "packages/protocol/src/conformance/runner/scenarios.jsonl#made-with-what-is-given",
+      "packages/protocol/src/conformance/scenarios/renewal-refused.json#renewal-refused",
+      "packages/protocol/src/conformance/scenarios/renewal-unanswered.json#renewal-unanswered",
+      "packages/protocol/src/conformance/scenarios/tools-list-without-tools.json#tools-list-without-tools",
+      "tests/executor/src/scenario-runner.test.ts#runScenario makes an executor with the scenario's `leaseTtlMs`, or 60000 when the scenario names none"
+    ]
   },
   "scenario.files": { "fingerprint": "d94973ea68bd1cea", "checks": [] },
   "scenario.lease.abandoned": {
@@ -14159,12 +13625,6 @@
       "tests/executor/src/scenario-guards.test.ts#at rest the world answers the call whose intent has the lowest seq first, whichever started first"
     ]
   },
-  "scenario.rest.blocked": {
-    "fingerprint": "6b7a0bf35a42813c",
-    "checks": [
-      "packages/protocol/src/conformance/scenarios/invalid-output.json#invalid-output"
-    ]
-  },
   "scenario.rest.detect": { "fingerprint": "bff73fcdaa8c7202", "checks": [] },
   "scenario.rest.own-timers": {
     "fingerprint": "8a357355714d1a5e",
@@ -14192,7 +13652,8 @@
     "fingerprint": "89e6e15709ff6a5b",
     "checks": [
       "packages/protocol/src/conformance/runner/scenarios.jsonl#a-held-call-at-rest",
-      "packages/protocol/src/conformance/runner/scenarios.jsonl#a-pull-that-waits"
+      "packages/protocol/src/conformance/runner/scenarios.jsonl#a-pull-that-waits",
+      "packages/protocol/src/conformance/scenarios/invalid-output.json#invalid-output"
     ]
   },
   "scenario.row": {
@@ -14239,12 +13700,6 @@
       "packages/protocol/src/conformance/runner/scenarios.jsonl#start-that-does-not-parse",
       "packages/protocol/src/conformance/runner/scenarios.jsonl#start-that-is-not-legal",
       "tests/executor/src/scenario-runner.test.ts#runScenario throws `start seq <n>: ...` and makes no executor for a scenario whose starting entry …"
-    ]
-  },
-  "scenario.start.checked": {
-    "fingerprint": "82392230d32442b3",
-    "checks": [
-      "packages/protocol/src/conformance/scenarios/ended-and-settled.json#ended-and-settled"
     ]
   },
   "scenario.start.holders": {
@@ -14355,14 +13810,14 @@
     ]
   },
   "sdk.agent.authorization.request": {
-    "fingerprint": "56049766480047c9",
+    "fingerprint": "ec17d435036d8332",
     "checks": [
       "packages/protocol/src/conformance/agent/decide.jsonl#a-reply-with-tool-use-blocks-issues-one-access-decide-fo"
     ]
   },
   "sdk.agent.budget": { "fingerprint": "0c09545dcf885e51", "checks": [] },
   "sdk.agent.cancel": {
-    "fingerprint": "145c79c103dcbb49",
+    "fingerprint": "b38f35db8e67cb2e",
     "checks": [
       "packages/protocol/src/conformance/agent/decide.jsonl#on-input-cancel-the-agent-returns-the-cancel-is-the-exec"
     ]
@@ -14370,7 +13825,8 @@
   "sdk.agent.compaction.applied": {
     "fingerprint": "dca911e73c6955e5",
     "checks": [
-      "packages/protocol/src/conformance/agent/decide.jsonl#on-the-summary-s-outcome-the-agent-appends-turn-compacte"
+      "packages/protocol/src/conformance/agent/decide.jsonl#on-the-summary-s-outcome-the-agent-appends-turn-compacte",
+      "tests/local/src/agent-model.test.ts#a `compactor` with `prompt` and `source` has that model summarize under that prompt; its `name` is recorded on `turn.compacted`, and its last `keep` turns are left"
     ]
   },
   "sdk.agent.compaction.failed": {
@@ -14387,10 +13843,6 @@
       "packages/protocol/src/conformance/agent/decide.jsonl#a-second-context-overflow-with-no-assistant-turn-since-th",
       "packages/protocol/src/conformance/agent/decide.jsonl#the-request-after-a-compacted-list-ends-compacted"
     ]
-  },
-  "sdk.agent.compaction.scripted": {
-    "fingerprint": "42789111a1ac1026",
-    "checks": []
   },
   "sdk.agent.compaction.summary": {
     "fingerprint": "34785b7bb56da76f",
@@ -14409,12 +13861,6 @@
     "fingerprint": "1ade1065ea145363",
     "checks": [
       "packages/protocol/src/conformance/agent/decide.jsonl#with-compactattokens-a-reply-whose-input-and-output-toke"
-    ]
-  },
-  "sdk.agent.compaction.usage": {
-    "fingerprint": "b877b0de219b37af",
-    "checks": [
-      "packages/protocol/src/conformance/agent/decide.jsonl#on-the-summary-s-outcome-the-agent-appends-turn-compacte"
     ]
   },
   "sdk.agent.decide": { "fingerprint": "f0cbdfb9f5e3ac69", "checks": [] },
@@ -14443,7 +13889,7 @@
     ]
   },
   "sdk.agent.define.throws": {
-    "fingerprint": "2fe629aa48107176",
+    "fingerprint": "e864918540bdf7bb",
     "checks": [
       "packages/protocol/src/conformance/agent/define.jsonl#a-compactor-keep-below-0",
       "packages/protocol/src/conformance/agent/define.jsonl#a-gate-timeout-of-0",
@@ -14460,6 +13906,7 @@
       "packages/protocol/src/conformance/agent/define.jsonl#two-modules-of-one-name",
       "packages/protocol/src/conformance/agent/define.jsonl#two-tools-of-one-name",
       "packages/sdk/src/__tests__/agent-seams.test.ts#defineAgent throws, naming the field, on a `gateTimeoutMs` or `compactAtTokens` that is not a positive integer, a `compactor.keep` below 0, a negative `retry.backoffMs`, two modules of one name and an empty credential name",
+      "packages/sdk/src/__tests__/agent-start.test.ts#`isolation` without `tools`: an isolated agent declares its `tools`",
       "packages/sdk/src/__tests__/agent-start.test.ts#defineAgent rejects …"
     ]
   },
@@ -14487,13 +13934,6 @@
     "fingerprint": "4a115d9d885359f0",
     "checks": [
       "tests/local/src/agent-seams.test.ts#the `gateTimeoutMs` timer is cleared when its gate is answered"
-    ]
-  },
-  "sdk.agent.gate-timeout.pending": {
-    "fingerprint": "3403e7755069171c",
-    "checks": [
-      "packages/protocol/src/conformance/agent/decide.jsonl#the-same-gatetimeoutms-deadline-holds-for-a-pending-call-1",
-      "packages/protocol/src/conformance/agent/decide.jsonl#the-same-gatetimeoutms-deadline-holds-for-a-pending-call-2"
     ]
   },
   "sdk.agent.hash": {
@@ -14591,12 +14031,6 @@
       "packages/protocol/src/conformance/agent/decide.jsonl#once-the-live-sidecar-holds-every-credential-the-waiting-6",
       "packages/protocol/src/conformance/agent/decide.jsonl#without-credentials-the-sidecar-is-ready-once-started-1",
       "packages/protocol/src/conformance/agent/decide.jsonl#without-credentials-the-sidecar-is-ready-once-started-2"
-    ]
-  },
-  "sdk.agent.isolation.declares-tools": {
-    "fingerprint": "30e0f63b29daec22",
-    "checks": [
-      "packages/sdk/src/__tests__/agent-start.test.ts#`isolation` without `tools`: an isolated agent declares its `tools`"
     ]
   },
   "sdk.agent.isolation.deliver": {
@@ -14711,10 +14145,6 @@
       "packages/protocol/src/conformance/agent/decide.jsonl#a-call-lost-with-its-sidecar-sidecar-lost-is-answered-as-9"
     ]
   },
-  "sdk.agent.isolation.run-sidecar": {
-    "fingerprint": "2ae200833a882f75",
-    "checks": []
-  },
   "sdk.agent.isolation.sidecar": {
     "fingerprint": "0601086fbd14542e",
     "checks": [
@@ -14740,10 +14170,6 @@
       "packages/protocol/src/conformance/agent/decide.jsonl#an-interrupted-isolation-start-is-issued-again-1",
       "packages/protocol/src/conformance/agent/decide.jsonl#an-interrupted-isolation-start-is-issued-again-2"
     ]
-  },
-  "sdk.agent.isolation.tool": {
-    "fingerprint": "7afb9dca4330097a",
-    "checks": []
   },
   "sdk.agent.isolation.tool-file": {
     "fingerprint": "1b2824f2af119727",
@@ -14772,7 +14198,7 @@
     ]
   },
   "sdk.agent.on-access.ask": {
-    "fingerprint": "22333604f75be6a1",
+    "fingerprint": "d0bba45c415c6834",
     "checks": [
       "packages/protocol/src/conformance/agent/decide.jsonl#on-outcome-access-decide-ask-the-agent-appends-gate-open"
     ]
@@ -15006,7 +14432,7 @@
     ]
   },
   "sdk.agent.run-tool.input": {
-    "fingerprint": "69479c0d8c7b2cbb",
+    "fingerprint": "2bd82d09fb8e984f",
     "checks": [
       "packages/protocol/src/conformance/agent/decide.jsonl#a-run-tool-s-input-a-shape-is-its-inputschema-as-json-sc-1",
       "packages/protocol/src/conformance/agent/decide.jsonl#a-run-tool-s-input-a-shape-is-its-inputschema-as-json-sc-2",
@@ -15350,12 +14776,6 @@
       "tests/local/src/agent-model.test.ts#a `compactor` with `prompt` and `source` has that model summarize under that prompt; its `name` is recorded on `turn.compacted`, and its last `keep` turns are left"
     ]
   },
-  "sdk.agent.seam.compactor.name": {
-    "fingerprint": "b67c8f0c491db322",
-    "checks": [
-      "tests/local/src/agent-model.test.ts#a `compactor` with `prompt` and `source` has that model summarize under that prompt; its `name` is recorded on `turn.compacted`, and its last `keep` turns are left"
-    ]
-  },
   "sdk.agent.seam.compactor.pure": {
     "fingerprint": "720773c5bc3ee4d3",
     "checks": [
@@ -15512,7 +14932,7 @@
     ]
   },
   "sdk.agent.spec": {
-    "fingerprint": "df5e6492b365011b",
+    "fingerprint": "9d8caa036f23e195",
     "checks": [
       "packages/sdk/src/__tests__/agent-request.test.ts#a spec with every default spelled out (`source` `{ sourceId: \"default\" }`, `inference` `{}`, `maxTurns` 50, `conversation` `single`, `retry` 3 attempts and 1000 ms) hashes as the smallest does"
     ]
@@ -15766,10 +15186,6 @@
       "packages/sdk/src/__tests__/workflow-define.test.ts#a function that is an arrow is hashed by its source text: a loop's `while` that reads the same hashes the same, and one that differs differently"
     ]
   },
-  "sdk.function.never-acts": {
-    "fingerprint": "8721d90c545e511b",
-    "checks": []
-  },
   "sdk.function.places": { "fingerprint": "f5fc7d8cb603c9cd", "checks": [] },
   "sdk.function.pure": { "fingerprint": "3e0f7631bc5ff31e", "checks": [] },
   "sdk.function.recorded-once": {
@@ -15846,13 +15262,6 @@
       "packages/sdk/src/__tests__/workflow-modules.test.ts#until an input arrives a `receive` step awaits a signal named for the input's kind, `signal.awaited { stepId, signalName: \"input.<module>:<name>\" }`, abandoned with `signal.abandoned` once the step completes or fails"
     ]
   },
-  "sdk.module.receive.held": {
-    "fingerprint": "8a65bb49a1796eb7",
-    "checks": [
-      "packages/sdk/src/__tests__/workflow-modules.test.ts#when a `receive` step starts it takes the first input of its kind the run already holds that its `where` takes",
-      "tests/local/src/modules.test.ts#a `receive` step that starts takes the first input of its kind the run already holds: one pushed before the run's first cycle is queued and completes the step"
-    ]
-  },
   "sdk.module.receive.input": {
     "fingerprint": "733dffb92d01630a",
     "checks": [
@@ -15875,7 +15284,9 @@
   "sdk.module.receive.started": {
     "fingerprint": "901a0c9116405d3c",
     "checks": [
-      "packages/sdk/src/__tests__/workflow-modules.test.ts#a step that starts takes the first input, in log order, that no step has taken, however early it came: two steps started together share out what had arrived in their order"
+      "packages/sdk/src/__tests__/workflow-modules.test.ts#a step that starts takes the first input, in log order, that no step has taken, however early it came: two steps started together share out what had arrived in their order",
+      "packages/sdk/src/__tests__/workflow-modules.test.ts#when a `receive` step starts it takes the first input of its kind the run already holds that its `where` takes",
+      "tests/local/src/modules.test.ts#a `receive` step that starts takes the first input of its kind the run already holds: one pushed before the run's first cycle is queued and completes the step"
     ]
   },
   "sdk.module.receive.where-throws": {
@@ -15933,15 +15344,11 @@
       "packages/protocol/src/conformance/agent/decide.jsonl#an-ask-opens-an-approval-gate-holding-the-call-an-answer-2"
     ]
   },
-  "sdk.person.approval.opens": {
-    "fingerprint": "fe1689c5fd234c97",
-    "checks": [
-      "packages/protocol/src/conformance/agent/decide.jsonl#on-outcome-access-decide-ask-the-agent-appends-gate-open"
-    ]
-  },
   "sdk.person.gate-timeout": {
     "fingerprint": "ae3ea0f12fa3b409",
     "checks": [
+      "packages/protocol/src/conformance/agent/decide.jsonl#the-same-gatetimeoutms-deadline-holds-for-a-pending-call-1",
+      "packages/protocol/src/conformance/agent/decide.jsonl#the-same-gatetimeoutms-deadline-holds-for-a-pending-call-2",
       "tests/local/src/agent-seams.test.ts#with `gateTimeoutMs`, an approval gate carries `expiresAt`, and one nobody answers by then is cleared and its call answered `The request to run <name> was not answered in time.`"
     ]
   },
@@ -16293,16 +15700,10 @@
     ]
   },
   "sdk.workflow.child.hash-pins": {
-    "fingerprint": "44538ebc75b5b0eb",
+    "fingerprint": "87c7a5213bcdc8e4",
     "checks": [
       "packages/protocol/src/conformance/workflow/run/children.jsonl#a-named-child-s-hash-pins-its-version-it-is-written-as-t-2",
       "packages/protocol/src/conformance/workflow/run/children.jsonl#a-named-child-s-hash-pins-its-version-it-is-written-as-the-c"
-    ]
-  },
-  "sdk.workflow.child.held": {
-    "fingerprint": "138b417e7a999d08",
-    "checks": [
-      "packages/sdk/src/__tests__/workflow-define.test.ts#a workflow's directors lists each held director its steps and loops start, once"
     ]
   },
   "sdk.workflow.child.named": {
@@ -16315,10 +15716,6 @@
   },
   "sdk.workflow.child.shape": {
     "fingerprint": "003e7a04b1e7a0cb",
-    "checks": []
-  },
-  "sdk.workflow.child.start-asks-nothing": {
-    "fingerprint": "31d92815dd5fbc1f",
     "checks": []
   },
   "sdk.workflow.child.start-deadline": {
@@ -16363,13 +15760,13 @@
     ]
   },
   "sdk.workflow.define.child-hash": {
-    "fingerprint": "3dbe7b16dde411df",
+    "fingerprint": "b78c0b8d8bba9738",
     "checks": [
       "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-run-step-starts-by-appending-step-started-and-child-spawne"
     ]
   },
   "sdk.workflow.define.directors": {
-    "fingerprint": "5ad93287ff29cc29",
+    "fingerprint": "dbadf9fa5c75ba16",
     "checks": [
       "packages/sdk/src/__tests__/workflow-define.test.ts#a workflow's directors lists each held director its steps and loops start, once",
       "packages/sdk/src/__tests__/workflow-map.test.ts#a map's step names the directors and modules the workflow carries: the director a map's step starts is in the workflow's directors"
@@ -16398,18 +15795,12 @@
       "packages/sdk/src/__tests__/workflow-define.test.ts#a workflow's hash, as an agent's, covers a tool's definition alone: a tool given whole with its handler hashes as its definition does"
     ]
   },
-  "sdk.workflow.define.id": {
-    "fingerprint": "43437b6c1715f5fa",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/stored/define.jsonl#defineworkflow-throws-on-a-workflow-id-the-director-s-ref-th"
-    ]
-  },
   "sdk.workflow.define.output.any-step": {
     "fingerprint": "76b722c9bac49024",
     "checks": []
   },
   "sdk.workflow.define.refuses": {
-    "fingerprint": "1170c7e56293017f",
+    "fingerprint": "27792e0d291cf697",
     "checks": [
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#a-step-routes-its-failure-once-it-has-failed-for-good-with-o",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#a-tool-step-must-name-one-of-the-tools-when-they-are-given",
@@ -16429,6 +15820,7 @@
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#defineworkflow-refuses-a-racer-that-takes-compensate",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#defineworkflow-refuses-a-retry-attempts-that-is-not-a-positi",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#defineworkflow-refuses-a-step-id-that-is-not-a-protocol-id",
+      "packages/protocol/src/conformance/workflow/stored/define.jsonl#defineworkflow-refuses-a-step-that-can-never-run-a-handler-t",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#defineworkflow-refuses-a-step-that-comes-after-several-steps",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#defineworkflow-refuses-a-step-whose-id-is-one-of-a-map-s-ite",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#defineworkflow-refuses-a-step-with-more-than-one-of-run-tool",
@@ -16455,6 +15847,8 @@
       "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-refuses-a-step-that-reads-one-arm-and-only-co",
       "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-refuses-a-step-that-reads-the-error-of-a-step",
       "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-refuses-a-step-whose-when-contradicts-an-arm",
+      "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-refuses-an-output-that-reads-a-firstof-with-n",
+      "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-refuses-an-output-that-reads-a-step-whose-fai",
       "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-refuses-an-output-that-reads-outside-firstof",
       "packages/protocol/src/conformance/workflow/stored/race.jsonl#a-race-stored-as-json-loads-to-the-same-director-as-in-c-2",
       "packages/protocol/src/conformance/workflow/stored/race.jsonl#a-race-stored-as-json-loads-to-the-same-director-as-in-code",
@@ -16523,12 +15917,6 @@
     "fingerprint": "679a8ae214642955",
     "checks": []
   },
-  "sdk.workflow.race.cancel": {
-    "fingerprint": "f06c834c93e08a78",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/run/race.jsonl#on-input-cancel-the-race-and-its-live-racers-are-cancelled-w"
-    ]
-  },
   "sdk.workflow.race.deadline.answer": {
     "fingerprint": "8781f42e2a971df8",
     "checks": []
@@ -16596,13 +15984,6 @@
       "packages/sdk/src/__tests__/workflow-race.test.ts#the racer that decides a race releases what every other live racer waits on, as timeoutMs releases it: here an awaited input is abandoned and the deadline timer of a racer that takes timeoutMs cleared"
     ]
   },
-  "sdk.workflow.race.no-deadline": {
-    "fingerprint": "e0c9fa5e1c773581",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/stored/race.jsonl#defineworkflow-refuses-a-race-that-takes-timeoutms-race-a-wa",
-      "packages/sdk/src/__tests__/workflow-race-define.test.ts#defineWorkflow refuses a race that takes retry: give a racer its own"
-    ]
-  },
   "sdk.workflow.race.not-racers": {
     "fingerprint": "e84a3c7c4b9e7b08",
     "checks": [
@@ -16639,7 +16020,7 @@
     ]
   },
   "sdk.workflow.race.racer.takes": {
-    "fingerprint": "13acf7e7ab5ed55c",
+    "fingerprint": "154ca94b91bf062a",
     "checks": [
       "packages/protocol/src/conformance/workflow/run/race.jsonl#a-racer-takes-retry-and-one-waiting-on-a-retry-is-still-live",
       "packages/protocol/src/conformance/workflow/stored/race.jsonl#a-racer-takes-retry-and-timeoutms-and-nothing-that-places-a",
@@ -16738,14 +16119,16 @@
     ]
   },
   "sdk.workflow.running.order": {
-    "fingerprint": "f69d934cd7812bfc",
+    "fingerprint": "e483104cf6a282df",
     "checks": [
-      "packages/protocol/src/conformance/workflow/decide/skip.jsonl#a-step-is-skipped-by-the-first-in-step-id-order-of-the-steps"
+      "packages/protocol/src/conformance/workflow/decide/flow.jsonl#an-object-selector-s-value-follows-key-order-whatever-or-2",
+      "packages/protocol/src/conformance/workflow/decide/flow.jsonl#an-object-selector-s-value-follows-key-order-whatever-order",
+      "packages/protocol/src/conformance/workflow/decide/flow.jsonl#steps-ready-together-start-in-ascending-code-unit-order-2",
+      "packages/protocol/src/conformance/workflow/decide/flow.jsonl#steps-ready-together-start-in-ascending-code-unit-order-of-t",
+      "packages/protocol/src/conformance/workflow/decide/skip.jsonl#a-step-is-skipped-by-the-first-in-step-id-order-of-the-steps",
+      "packages/protocol/src/conformance/workflow/stored/define.jsonl#steps-ready-together-start-in-ascending-code-unit-order-2",
+      "packages/protocol/src/conformance/workflow/stored/define.jsonl#steps-ready-together-start-in-ascending-code-unit-order-of-t"
     ]
-  },
-  "sdk.workflow.running.order.after": {
-    "fingerprint": "fa5934b09217f1ab",
-    "checks": []
   },
   "sdk.workflow.running.order.code-unit": {
     "fingerprint": "e3ad2d4f0eb36ed6",
@@ -16830,12 +16213,6 @@
       "packages/protocol/src/conformance/workflow/decide/skip.jsonl#with-onfailure-the-step-it-names-stands-in-for-the-failed-st"
     ]
   },
-  "sdk.workflow.running.route.one": {
-    "fingerprint": "ab17479bb595e2e1",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/stored/define.jsonl#a-step-routes-its-failure-once-it-has-failed-for-good-with-o"
-    ]
-  },
   "sdk.workflow.running.route.only-routed": {
     "fingerprint": "d9e99fbeb844a13f",
     "checks": [
@@ -16845,15 +16222,6 @@
   "sdk.workflow.running.start": {
     "fingerprint": "cf1742100fa442d6",
     "checks": []
-  },
-  "sdk.workflow.running.start.order": {
-    "fingerprint": "0a8384d8f4bf0cbd",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/decide/flow.jsonl#steps-ready-together-start-in-ascending-code-unit-order-2",
-      "packages/protocol/src/conformance/workflow/decide/flow.jsonl#steps-ready-together-start-in-ascending-code-unit-order-of-t",
-      "packages/protocol/src/conformance/workflow/stored/define.jsonl#steps-ready-together-start-in-ascending-code-unit-order-2",
-      "packages/protocol/src/conformance/workflow/stored/define.jsonl#steps-ready-together-start-in-ascending-code-unit-order-of-t"
-    ]
   },
   "sdk.workflow.running.throw": {
     "fingerprint": "719e1537f36b0030",
@@ -16929,12 +16297,6 @@
       "packages/protocol/src/conformance/workflow/decide/reads.jsonl#a-firstof-is-read-once-all-its-operands-have-settled-and-a-l",
       "packages/sdk/src/__tests__/selectors.test.ts#firstOf reads the first of its operands that has a value, in the order listed, passing a step that did not run or has not completed, which has no output",
       "packages/sdk/src/__tests__/selectors.test.ts#firstOf takes an operand that reads null as one that has a value"
-    ]
-  },
-  "sdk.workflow.selectors.first-of.no-output": {
-    "fingerprint": "b1e498d283fb3041",
-    "checks": [
-      "packages/sdk/src/__tests__/selectors.test.ts#firstOf reads the first of its operands that has a value, in the order listed, passing a step that did not run or has not completed, which has no output"
     ]
   },
   "sdk.workflow.selectors.first-of.none": {
@@ -17056,15 +16418,6 @@
       "packages/sdk/src/__tests__/workflow-define.test.ts#a step already comes after every step it reads, so after is written only to order it behind a step it does not read: writing one it reads there as well does not change the hash"
     ]
   },
-  "sdk.workflow.step.after-reads": {
-    "fingerprint": "5744c8c0d519fdc0",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/decide/flow.jsonl#a-step-waits-until-every-step-its-input-or-when-reads-an-2",
-      "packages/protocol/src/conformance/workflow/decide/flow.jsonl#a-step-waits-until-every-step-its-input-or-when-reads-an-3",
-      "packages/protocol/src/conformance/workflow/decide/flow.jsonl#a-step-waits-until-every-step-its-input-or-when-reads-an-4",
-      "packages/protocol/src/conformance/workflow/decide/flow.jsonl#a-step-waits-until-every-step-its-input-or-when-reads-and-ev"
-    ]
-  },
   "sdk.workflow.step.calls": {
     "fingerprint": "d205310d77ecdb36",
     "checks": []
@@ -17104,12 +16457,6 @@
     "fingerprint": "2062e7a785866800",
     "checks": [
       "packages/protocol/src/conformance/workflow/decide/reads.jsonl#a-step-with-no-input-that-comes-after-one-step-reads-that-st"
-    ]
-  },
-  "sdk.workflow.step.input.several": {
-    "fingerprint": "180ceb21280a25df",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/stored/define.jsonl#defineworkflow-refuses-a-step-that-comes-after-several-steps"
     ]
   },
   "sdk.workflow.step.loop": {
@@ -17224,7 +16571,7 @@
     ]
   },
   "sdk.workflow.step.map.item.kind": {
-    "fingerprint": "1f46a5a22f57c66e",
+    "fingerprint": "a4cca654c2c4fc96",
     "checks": []
   },
   "sdk.workflow.step.map.not-list": {
@@ -17271,12 +16618,6 @@
     "checks": [
       "packages/sdk/src/__tests__/workflow-output.test.ts#returns on a run is a shape its output must fit: the reply, being text, is parsed as JSON first, what fits is the step's output, and a reply that does not parse or does not fit fails the step with code invalid-output",
       "packages/sdk/src/__tests__/workflow-shapes.test.ts#a compute's answer is JSON already and is not parsed: the step completes with what fit its returns shape, as a run does"
-    ]
-  },
-  "sdk.workflow.step.returns.paths": {
-    "fingerprint": "3dc3200e2ae21bcd",
-    "checks": [
-      "packages/sdk/src/__tests__/workflow-shapes.test.ts#defineWorkflow refuses a path naming a key the shape of a run's returns does not declare, naming the step and what the shape has"
     ]
   },
   "sdk.workflow.step.returns.unfit": {
@@ -17396,15 +16737,6 @@
       "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-tool-step-whose-result-is-pending-opens-an-answer-gate-car"
     ]
   },
-  "sdk.workflow.step.tool.pending": {
-    "fingerprint": "da14ad0f6ce6247d",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-child-that-completes-appends-step-completed-for-its-run-st",
-      "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-run-step-starts-by-appending-step-started-and-child-spawne",
-      "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-tool-step-whose-result-is-pending-opens-an-answer-gate-2",
-      "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-tool-step-whose-result-is-pending-opens-an-answer-gate-car"
-    ]
-  },
   "sdk.workflow.step.wait": {
     "fingerprint": "7a19e99b690cb590",
     "checks": [
@@ -17443,26 +16775,13 @@
       "packages/protocol/src/conformance/workflow/decide/skip.jsonl#with-onfailure-the-step-it-names-stands-in-for-the-failed-st"
     ]
   },
-  "sdk.workflow.when.after-lost": {
-    "fingerprint": "79964ea6d46fe54c",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-after-a-step-that-failed-and-routed-to-its-handler-or",
-      "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-reading-a-step-that-may-fail-and-one-it-follows-r-2",
-      "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-reading-a-step-that-may-fail-and-one-it-follows-runs"
-    ]
-  },
   "sdk.workflow.when.after-several": {
     "fingerprint": "272cd77a6a9d2218",
     "checks": [
-      "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-after-several-steps-runs-once-all-have-settled-wh-2",
-      "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-after-several-steps-runs-once-all-have-settled-when-a"
-    ]
-  },
-  "sdk.workflow.when.after-several.either-way": {
-    "fingerprint": "0dccd0eb11e84085",
-    "checks": [
       "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-after-a-conditional-step-and-one-that-always-runs-2",
       "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-after-a-conditional-step-and-one-that-always-runs-run",
+      "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-after-several-steps-runs-once-all-have-settled-wh-2",
+      "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-after-several-steps-runs-once-all-have-settled-when-a",
       "packages/protocol/src/conformance/workflow/decide/skip.jsonl#a-step-after-a-skipped-step-and-a-completed-one-runs-whateve"
     ]
   },
@@ -17504,18 +16823,13 @@
       "packages/protocol/src/conformance/workflow/decide/reads.jsonl#a-firstof-is-read-once-all-its-operands-have-settled-and-a-l"
     ]
   },
-  "sdk.workflow.when.handler-skipped": {
-    "fingerprint": "41dc7d92a253eb12",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/decide/skip.jsonl#a-failure-routed-to-a-handler-that-is-skipped-fails-the-run"
-    ]
-  },
   "sdk.workflow.when.has-value": {
     "fingerprint": "272ec6db2bf11574",
     "checks": [
       "packages/protocol/src/conformance/workflow/decide/flow.jsonl#a-step-that-was-skipped-has-no-output-to-read",
       "packages/protocol/src/conformance/workflow/decide/reads.jsonl#a-step-that-failed-has-a-value-at-steps-id-error-and-having",
-      "packages/protocol/src/conformance/workflow/decide/reads.jsonl#a-value-is-had-per-step-not-per-key-a-key-missing-deeper-tha"
+      "packages/protocol/src/conformance/workflow/decide/reads.jsonl#a-value-is-had-per-step-not-per-key-a-key-missing-deeper-tha",
+      "packages/sdk/src/__tests__/selectors.test.ts#firstOf reads the first of its operands that has a value, in the order listed, passing a step that did not run or has not completed, which has no output"
     ]
   },
   "sdk.workflow.when.invalid": {
@@ -17581,13 +16895,6 @@
     "fingerprint": "f2f0e47335a33982",
     "checks": []
   },
-  "sdk.workflow.when.never-runs.refused": {
-    "fingerprint": "f8ffba750efe9fe1",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/stored/define.jsonl#defineworkflow-refuses-a-step-that-can-never-run-a-handler-t",
-      "packages/protocol/src/conformance/workflow/stored/presence.jsonl#an-output-that-reads-a-step-that-can-never-run-is-refused-at"
-    ]
-  },
   "sdk.workflow.when.output.completed": {
     "fingerprint": "8497c24c76bd4411",
     "checks": [
@@ -17614,15 +16921,6 @@
     "fingerprint": "f54f7efe65bfbe47",
     "checks": [
       "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-run-whose-output-reads-a-step-that-was-skipped-fails-with"
-    ]
-  },
-  "sdk.workflow.when.output.refused": {
-    "fingerprint": "dabbdf1949dcc272",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-refuses-an-output-that-reads-a-firstof-with-n",
-      "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-refuses-an-output-that-reads-a-step-whose-fai",
-      "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-refuses-an-output-that-reads-outside-firstof",
-      "packages/sdk/src/__tests__/workflow-presence.test.ts#defineWorkflow refuses an output that reads outside firstOf one of two last steps that may be skipped, which has no value in every way the run completes, naming the workflow, its output and what to change"
     ]
   },
   "sdk.workflow.when.output.refused-message": {
@@ -17657,8 +16955,11 @@
     "checks": [
       "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-after-a-conditional-step-and-one-that-always-runs-2",
       "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-after-a-conditional-step-and-one-that-always-runs-run",
+      "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-after-a-step-that-failed-and-routed-to-its-handler-or",
       "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-is-skipped-by-a-step-it-reads-that-has-no-value-1",
       "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-is-skipped-by-a-step-it-reads-that-has-no-value-2",
+      "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-reading-a-step-that-may-fail-and-one-it-follows-r-2",
+      "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-reading-a-step-that-may-fail-and-one-it-follows-runs",
       "packages/protocol/src/conformance/workflow/decide/order.jsonl#a-step-reading-what-may-and-may-not-have-a-value-is-skipped",
       "packages/protocol/src/conformance/workflow/decide/skip.jsonl#a-step-is-skipped-by-the-first-in-step-id-order-of-the-steps",
       "packages/protocol/src/conformance/workflow/decide/skip.jsonl#a-step-named-by-a-route-runs-only-when-routed-to-named-by-tw",
@@ -17678,7 +16979,8 @@
     "fingerprint": "91cc8eb14378085e",
     "checks": [
       "packages/adapters/isolation-subprocess/src/isolation-subprocess.test.ts#two calls pending at once on one sidecar are sent under distinct ids, and each is answered by the `result` carrying its id, whatever order the results come in",
-      "packages/protocol/src/conformance/conversations/sidecar-adapter.jsonl#calls-pending-at-once"
+      "packages/protocol/src/conformance/conversations/sidecar-adapter.jsonl#calls-pending-at-once",
+      "packages/protocol/src/conformance/conversations/sidecar.jsonl#results-told-apart-by-id"
     ]
   },
   "sidecar.adapter.deliver": {
@@ -17719,13 +17021,6 @@
   "sidecar.call.concurrent": {
     "fingerprint": "8d88c480f31f6b11",
     "checks": []
-  },
-  "sidecar.call.id": {
-    "fingerprint": "a388221db7ff93cd",
-    "checks": [
-      "packages/adapters/isolation-subprocess/src/isolation-subprocess.test.ts#two calls pending at once on one sidecar are sent under distinct ids, and each is answered by the `result` carrying its id, whatever order the results come in",
-      "packages/protocol/src/conformance/conversations/sidecar.jsonl#results-told-apart-by-id"
-    ]
   },
   "sidecar.call.run": {
     "fingerprint": "2df0d6bcf4b07a23",
@@ -18023,7 +17318,7 @@
     ]
   },
   "timer.queued.http": {
-    "fingerprint": "c404e75e397136fb",
+    "fingerprint": "567714d6088410c9",
     "checks": [
       "packages/protocol/src/conformance/hub/http-work.jsonl#a-timer-waits-in-the-inbox-until-its-time-and-a-cleared-one-never-fires"
     ]
@@ -18035,18 +17330,6 @@
       "packages/protocol/src/conformance/hub/http-duties.jsonl#a-claim-moves-the-firing-of-a-timer-set-again-past-the-hub",
       "packages/protocol/src/conformance/hub/http-duties.jsonl#a-timer-set-again-fires-at-its-new-time-only",
       "tests/local/src/timers.test.ts#a timer set again before it fires fires at its new time only"
-    ]
-  },
-  "timer.stale.ended": {
-    "fingerprint": "f065ad0166299dd4",
-    "checks": [
-      "packages/protocol/src/conformance/scenarios/timer-firing-after-end.json#timer-firing-after-end"
-    ]
-  },
-  "timer.stale.unheld": {
-    "fingerprint": "d26cd8fd8c0f3fd6",
-    "checks": [
-      "packages/protocol/src/conformance/scenarios/timer-cleared.json#timer-cleared"
     ]
   },
   "timer.taken-back.cleared": {
@@ -18214,6 +17497,8 @@
   "transition.message-receiver": {
     "fingerprint": "9f3f4f2a78d527a2",
     "checks": [
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-message-to-a-live-child",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-message-to-the-parent",
       "packages/protocol/src/conformance/transitions/refused.jsonl#a-message-from-a-child-to-its-sibling",
       "packages/protocol/src/conformance/transitions/refused.jsonl#a-message-to-a-child-that-ended",
       "packages/protocol/src/conformance/transitions/refused.jsonl#a-message-to-a-grandchild",
@@ -18492,7 +17777,7 @@
     ]
   },
   "value.positions": {
-    "fingerprint": "2ec18a8e7e7a770a",
+    "fingerprint": "0a41758f08b78be8",
     "checks": [
       "packages/protocol/src/conformance/erasure/positions.jsonl#a-child-s-trigger-passes-only-its-input-the-link-to-its",
       "packages/protocol/src/conformance/erasure/positions.jsonl#a-module-s-decision-is-one-value-its-slot-is-spilled-whole",
@@ -18763,40 +18048,6 @@
       "packages/protocol/src/conformance/states/workflow-skip.jsonl#"
     ]
   },
-  "view.data.states": {
-    "fingerprint": "216e572c5c64a876",
-    "checks": [
-      "packages/protocol/src/__tests__/conformance-replay.test.ts#…: each event a legal transition from the log before it, and the state after it the one recorded, its head the event's seq",
-      "packages/protocol/src/conformance/states/agent-answer-gate.jsonl#",
-      "packages/protocol/src/conformance/states/agent-tool-call.jsonl#",
-      "packages/protocol/src/conformance/states/approval-gate.jsonl#",
-      "packages/protocol/src/conformance/states/cancel-unserved.jsonl#",
-      "packages/protocol/src/conformance/states/cancelled-in-flight.jsonl#",
-      "packages/protocol/src/conformance/states/children-order.jsonl#",
-      "packages/protocol/src/conformance/states/compaction-failed.jsonl#",
-      "packages/protocol/src/conformance/states/erased-run.jsonl#",
-      "packages/protocol/src/conformance/states/fork-resealed.jsonl#",
-      "packages/protocol/src/conformance/states/gate-left-open.jsonl#",
-      "packages/protocol/src/conformance/states/handoff-resalted-child.jsonl#",
-      "packages/protocol/src/conformance/states/handoff-resalted.jsonl#",
-      "packages/protocol/src/conformance/states/in-flight-order.jsonl#",
-      "packages/protocol/src/conformance/states/isolated-tool-call.jsonl#",
-      "packages/protocol/src/conformance/states/parent-child.jsonl#",
-      "packages/protocol/src/conformance/states/pooled-child-run.jsonl#",
-      "packages/protocol/src/conformance/states/pooled-child.jsonl#",
-      "packages/protocol/src/conformance/states/recovery.jsonl#",
-      "packages/protocol/src/conformance/states/signals.jsonl#",
-      "packages/protocol/src/conformance/states/start-deadline-exceeded.jsonl#",
-      "packages/protocol/src/conformance/states/start-deadline-outrun.jsonl#",
-      "packages/protocol/src/conformance/states/timers.jsonl#",
-      "packages/protocol/src/conformance/states/unresolved-director.jsonl#",
-      "packages/protocol/src/conformance/states/unserved-after-start.jsonl#",
-      "packages/protocol/src/conformance/states/workflow-race.jsonl#",
-      "packages/protocol/src/conformance/states/workflow-retry.jsonl#",
-      "packages/protocol/src/conformance/states/workflow-route.jsonl#",
-      "packages/protocol/src/conformance/states/workflow-skip.jsonl#"
-    ]
-  },
   "view.fold.continues": {
     "fingerprint": "fb8699669d6ec709",
     "checks": [
@@ -18957,13 +18208,6 @@
       "packages/protocol/src/conformance/reads/report.jsonl#waits-on-the-first-child-spawned"
     ]
   },
-  "view.order.workflow": {
-    "fingerprint": "2807fe50993dabd3",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/decide/flow.jsonl#an-object-selector-s-value-follows-key-order-whatever-or-2",
-      "packages/protocol/src/conformance/workflow/decide/flow.jsonl#an-object-selector-s-value-follows-key-order-whatever-order"
-    ]
-  },
   "view.order.workflow.cancel": {
     "fingerprint": "635cac13506359b8",
     "checks": [
@@ -18994,7 +18238,6 @@
       "packages/protocol/src/__tests__/views.test.ts#`readState` asks the head, returns `cached` itself when nothing was appended past it and otherwise reads only the events after `cached.head` and folds them onto it, so a node that passes its last state back reads each event once"
     ]
   },
-  "view.read.signature": { "fingerprint": "c43d8f21e314f4da", "checks": [] },
   "view.run-state": {
     "fingerprint": "ffde55be27e6c923",
     "checks": [
@@ -19157,7 +18400,7 @@
     ]
   },
   "view.status.erased.http": {
-    "fingerprint": "3a0b9d2fd4293f4b",
+    "fingerprint": "9f10a7160e5c1f97",
     "checks": [
       "packages/protocol/src/conformance/hub/http-operator.jsonl#an-ended-run-is-erased-204-then-input-and-cancel-are-404"
     ]
@@ -19522,13 +18765,6 @@
       "packages/protocol/src/conformance/cases/transport.ts#the credential rides every call: a revoked one is refused at its next call on the same connection",
       "packages/protocol/src/conformance/hub/connections.jsonl#any-calls-in-turn",
       "packages/protocol/src/conformance/hub/http-bytes.jsonl#each-range-passes-the-door",
-      "packages/protocol/src/conformance/hub/websocket.jsonl#calls-on-one-socket"
-    ]
-  },
-  "wire.credential.presented": {
-    "fingerprint": "89d1a274760637ab",
-    "checks": [
-      "packages/protocol/src/conformance/hub/connections.jsonl#any-calls-in-turn",
       "packages/protocol/src/conformance/hub/websocket.jsonl#calls-on-one-socket",
       "tests/hub/src/connections.test.ts#one HTTP connection carries binding and operator calls in turn under alternating credentials, each judged on its own, each answer delimited by Content-Length or chunked coding and never by the connection closing"
     ]
@@ -19570,7 +18806,7 @@
     ]
   },
   "wire.endpoint.judged.http": {
-    "fingerprint": "edab8837748f35b0",
+    "fingerprint": "5d43737ce2629e1c",
     "checks": [
       "tests/e2e/src/refused.test.ts#a worker, a hub client and remote ports refuse to be made for a token over plain http to a host that is not loopback, unless told insecure"
     ]
@@ -19706,7 +18942,7 @@
     ]
   },
   "wire.http.bytes.headers.http": {
-    "fingerprint": "36c6ba2b1a8f7ba6",
+    "fingerprint": "c593eb3fe5700dc6",
     "checks": [
       "packages/protocol/src/conformance/hub/http-bytes.jsonl#put-then-read-whole-and-by-range",
       "tests/hub/src/blobs.test.ts#an operator puts bytes into a run before it starts, the run names them, and a range of them reads back raw with its whole size as `Corbits-Blob-Size`, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`; a blob the run does not hold is 404 `no such blob`"
@@ -19768,6 +19004,7 @@
   "wire.http.range": {
     "fingerprint": "b6ac0d968059468c",
     "checks": [
+      "packages/protocol/src/conformance/conversations/blobs-executor.jsonl#by-range",
       "packages/protocol/src/conformance/hub/http-bytes.jsonl#each-range-passes-the-door",
       "tests/hub/src/wire-http.test.ts#a blob is read by range, the range asked for the window answered, and each range passes the door as any call does: an executor's token is refused 403, and a credential withdrawn between two ranges 401 at the next"
     ]
@@ -19872,7 +19109,7 @@
     ]
   },
   "wire.tls.version": {
-    "fingerprint": "24efc0562229a540",
+    "fingerprint": "8b9a751de2a6f778",
     "checks": [
       "packages/protocol/src/conformance/transport/handshakes.jsonl#https-a-peer-that-speaks-tls-1-1-at-most",
       "packages/protocol/src/conformance/transport/handshakes.jsonl#wss-a-peer-that-speaks-tls-1-1-at-most"
@@ -19903,20 +19140,7 @@
       "tests/hub/src/transport.test.ts#a non-2xx answer rejects with a `RemoteError` naming the operation and the status, and neither its message nor its fields carry the token or the request"
     ]
   },
-  "wire.transport.call": {
-    "fingerprint": "226ad481f19b940f",
-    "checks": [
-      "packages/protocol/src/conformance/conversations/client.jsonl#an-http-client-reconnects",
-      "packages/protocol/src/conformance/conversations/client.jsonl#one-websocket-per-client"
-    ]
-  },
   "wire.transport.client": { "fingerprint": "70386950496bca02", "checks": [] },
-  "wire.transport.hub": {
-    "fingerprint": "4d0b88e5bfdd3e6c",
-    "checks": [
-      "tests/hub/src/wire-http.test.ts#a call POSTed to the hub's `fetch` is handed to `hub.handle`, and the answer is the response's status, its `Content-Type` and its body: a value, a refusal and an answer with no body are each read by the HTTP client as `handle` answered the same call, and a transport given to `transports` hands its calls to the same entry"
-    ]
-  },
   "wire.transport.remote-ports": {
     "fingerprint": "aec38efb378121a2",
     "checks": []
@@ -20023,13 +19247,6 @@
       "packages/protocol/src/conformance/transport/frames.jsonl#no-frame-a-type-no-frame-has",
       "packages/protocol/src/conformance/transport/frames.jsonl#no-frame-an-operation-that-is-not-printable-ascii",
       "packages/protocol/src/conformance/transport/frames.jsonl#no-frame-bytes-shorter-than-a-frame-s-head"
-    ]
-  },
-  "wire.ws.token": {
-    "fingerprint": "4dac17cdb1e0b656",
-    "checks": [
-      "packages/protocol/src/conformance/hub/websocket.jsonl#calls-on-one-socket",
-      "packages/protocol/src/conformance/transport/frames.jsonl#a-call-frame-says-its-body-s-media-type-and-carries-its"
     ]
   }
 }

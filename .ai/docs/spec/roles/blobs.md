@@ -8,7 +8,6 @@ A blob store keeps a run's values too large for its log, named by their hash.
 
 - [adapter](#adapter)
 - [port](#port)
-- [blob](#blob)
 - [every adapter](#every-adapter)
 
 ## adapter
@@ -48,9 +47,6 @@ Example `blobs/ranges.jsonl#servedrange-of-no-range-is-the-whole-content`:
 { "given": { "size": 10 }, "answer": { "offset": 0, "length": 10 } }
 ```
 
-<a id="port.blobs.get.by-range"></a>
-**port.blobs.get.by-range** · MUST · rows — A reader with little room reads a large blob a range at a time and holds no more than one.
-
 <a id="port.blobs.get.stored"></a>
 **port.blobs.get.stored** · MUST · rows — `stored` asks for the stored form, salt first, for a reader that checks it hashes to the name.
 
@@ -72,7 +68,7 @@ Example `blobs/ranges.jsonl#servedrange-of-no-range-is-the-whole-content`:
 <a id="port.blobs.delete.closed"></a>
 **port.blobs.delete.closed** · MUST · rows — The request is closed: a store refuses a shape it does not know, a field it does not know or `ids` and `except` both, by rejecting with `DeleteShapeError`, whose `failure` is `invalid-request`, having deleted nothing.
 
-Why: A store that does not know `except` refuses it rather than delete the whole run's content ([erase.unnamed.no-except](log-store.md#erase.unnamed.no-except)).
+Why: A store that does not know `except` refuses it rather than delete the whole run's content.
 
 <a id="port.blobs.delete.streaming-put"></a>
 **port.blobs.delete.streaming-put** · MUST · rows — A put still streaming is no blob until its bytes end: no delete with `ids` or `except` touches it, and it commits as it would have.
@@ -87,17 +83,6 @@ Why: A node calls it when it erases a run whole or deletes it ([erase.close-firs
 
 <a id="port.blobs.close.sticky"></a>
 **port.blobs.close.sticky** · MUST · rows — A closed run stays closed for the store's life: every handle on the same backing refuses its puts, after the store is opened again too.
-
-## blob
-
-<a id="blob.entry.refused"></a>
-**blob.entry.refused** · MUST · rows
-
-| key           | when                                                                                        | answer | message                                                                                   |
-| ------------- | ------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------- |
-| `no-position` | an append of an event whose `blobs` names a path that is not a payload position of its kind |        |                                                                                           |
-| `twice`       | an append of an event whose `blobs` names one path twice                                    |        |                                                                                           |
-| `not-empty`   | an append of an event that holds anything but the empty value at a path its `blobs` names   |        | `data.<path> must be empty, its value in the blob blobs names: append an event as stored` |
 
 ## every adapter
 
@@ -129,9 +114,7 @@ Why: A node calls it when it erases a run whole or deletes it ([erase.close-firs
 
 [port.ops.context](adapter.md#port.ops.context) · MUST · rows — `PortContext = { runId: RunId; intentId: IntentId; key?: string; directorRef: Name; principal?: string; labels?: Labels; parentRunId?: RunId; bytes: BytesReader }` names the call's run and intent, the run's director and, where the run says, who started it, its labels and its parent.
 
-[port.ops.context.no-sigs](adapter.md#port.ops.context.no-sigs) · MUST · rows — A `PortContext` never names the run's `sigs`.
-
-[port.ops.context.key.not-input](adapter.md#port.ops.context.key.not-input) · MUST · rows — A module op's idempotency `key` ([port.module.key](executor.md#port.module.key)) is never part of the input.
+[port.ops.context.key.not-input](adapter.md#port.ops.context.key.not-input) · MUST · rows — A module op's idempotency `key` ([module.key.default](executor.md#module.key.default)) is never part of the input.
 
 [port.ops.context.key.may](adapter.md#port.ops.context.key.may) · MAY · unchecked — A port may key its own idempotency on `key`, or scope what it serves by `directorRef`.
 
@@ -148,8 +131,6 @@ Why: A node calls it when it erases a run whole or deletes it ([erase.close-firs
 [port.ops.hydrate.inference](adapter.md#port.ops.hydrate.inference) · MUST · rows — `inference.complete`, which is not idempotent, reads the run's conversation, which a later compaction rewrites, so only the state as of its intent hydrates it.
 
 [port.ops.hydrate.idempotent](adapter.md#port.ops.hydrate.idempotent) · MUST · rows — An idempotent op reads nothing a later event changes: its issued input, the executor's transient material, and the `PortContext`, whose fields `run.started` fixes.
-
-[port.ops.hydrate.any-state](adapter.md#port.ops.hydrate.any-state) · MUST · rows — Any state of the run from its intent on hydrates an idempotent op alike.
 
 [port.ops.hydrate.added](adapter.md#port.ops.hydrate.added) · MUST · unobservable — An op added as idempotent reads nothing a later event changes, and the protocol's tests fail for one that hydrates differently from a later state.
 

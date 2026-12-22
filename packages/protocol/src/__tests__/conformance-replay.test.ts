@@ -16,7 +16,7 @@ test("every golden log has its states, one replay row each", () => {
 });
 
 for (const line of lines) {
-  test(`${line.row}: each event a legal transition from the log before it, and the state after it the one recorded, its head the event's seq [fixture.logs][view.data.states][view.head][view.data.json]`, () => {
+  test(`${line.row}: each event a legal transition from the log before it, and the state after it the one recorded, its head the event's seq [fixture.logs][view.head][view.data.json]`, () => {
     expect(line.reason ?? line.result).toBe("pass");
   });
 }

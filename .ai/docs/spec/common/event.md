@@ -84,29 +84,6 @@ Example `parse/wire-shapes.jsonl#envelope-whole`:
 }
 ```
 
-<a id="event.envelope.closed"></a>
-**event.envelope.closed** · MUST · rows — The envelope, `actor` and `proof` take exactly the keys named here.
-
-Example `parse/refused.jsonl#an-unknown-envelope-key`:
-
-```json
-{
-  "given": {
-    "v": 1,
-    "runId": "run-1",
-    "seq": 3,
-    "id": "e3",
-    "at": "2026-11-24T10:00:02.000Z",
-    "causationId": "e1",
-    "actor": { "executorId": "executor-a", "lease": 2 },
-    "kind": "checkpoint",
-    "data": { "message": "x" },
-    "extra": 1
-  },
-  "answer": { "refused": { "code": "shape" } }
-}
-```
-
 ## event.causation
 
 <a id="event.causation.required"></a>
@@ -670,9 +647,6 @@ Example `parse/refused.jsonl#seq-0`:
 ```
 
 ## event.number
-
-<a id="event.number.double"></a>
-**event.number.double** · MUST · rows — A number where the format takes any value (a payload, a tool's arguments, a module's data) is an IEEE 754 double.
 
 <a id="event.number.round-trip"></a>
 **event.number.round-trip** · MUST · rows — A reader reads a number where the format takes any value as the nearest double and a writer writes that double as `JSON.stringify` does, the same bytes `JCS` hashes.

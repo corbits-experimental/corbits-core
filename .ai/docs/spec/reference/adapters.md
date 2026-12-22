@@ -11,7 +11,7 @@ The adapters of this repository and `@corbits-experimental/core-adapter-kit`. Th
 ## adapter
 
 <a id="adapter.package"></a>
-**adapter.package** · MUST · unchecked — One package per adapter under `packages/adapters/<name>`, named `@corbits-experimental/core-adapter-<name>`, depending on `@corbits-experimental/core-protocol` and optionally `@corbits-experimental/core-adapter-kit`, never on another adapter.
+**adapter.package** · MUST · ts — One package per adapter under `packages/adapters/<name>`, named `@corbits-experimental/core-adapter-<name>`, depending on `@corbits-experimental/core-protocol` and optionally `@corbits-experimental/core-adapter-kit`, never on another adapter.
 
 <a id="adapter.convention.factory"></a>
 **adapter.convention.factory** · MUST · unchecked — An adapter exports one factory, `create<Port><Name>`, taking one options object (`<Port><Name>Options`), or nothing when it has no options, defaulting to `{}` when every option is optional.
@@ -24,9 +24,6 @@ The adapters of this repository and `@corbits-experimental/core-adapter-kit`. Th
 
 <a id="adapter.convention.app-owned"></a>
 **adapter.convention.app-owned** · MUST · ts — A database or client an app builds (a `bun:sqlite` `Database`, a `postgres` client) is the app's to dispose: the adapters it is passed to never close it.
-
-<a id="adapter.convention.codes"></a>
-**adapter.convention.codes** · MUST · unchecked — Any code an adapter produces other than those of [failure.codes](../common/failure.md#failure.codes) is in the "adds" column of [adapter.factories](#adapter.factories), the one place adapter codes are listed.
 
 <a id="adapter.convention.builders"></a>
 **adapter.convention.builders** · MUST · unchecked — An adapter builds a Failure with the protocol's `failure`, a failed result with `failed`, and an aborted one with `aborted`.
@@ -80,7 +77,7 @@ The adapters of this repository and `@corbits-experimental/core-adapter-kit`. Th
 | `createToolsMail`           | `messaging`                                                                                               | `Tools`                                                       | `error.code`: `send-failed`, or the messaging Failure's code |
 | `createToolsMcp`            | `servers`, `fetch?`                                                                                       | `Tools & AsyncDisposable`                                     | `error.code`: `tool-error`                                   |
 | `createToolsPosix`          | `workdir`, `shell?`, `env?`, `timeoutMs?`, `authorize?`                                                   | `Tools`                                                       | `error.code`: `denied`                                       |
-| `createMessagingHttp`       | `inbox`, `blobs`, `webhookUrl?`, `headers?`, `resolveRun?`, `fetch?`                                      | `Messaging & { receive }`                                     |                                                              |
+| `createMessagingHttp`       | `inbox`, `blobs`, `webhookUrl?`, `headers?`, `authenticate?`, `resolveRun?`, `fetch?`                     | `Messaging & { receive }`                                     |                                                              |
 | `createMessagingMail`       | `inbox`, `blobs`, `smtp`, `from`, `resolveRun`, `imap?`                                                   | `Messaging & { receive } & AsyncDisposable`                   |                                                              |
 | `createMessagingMemory`     | (none)                                                                                                    | `Messaging & { sent }`                                        |                                                              |
 
@@ -209,14 +206,11 @@ Why: a provider takes media inline in its request body, so the adapters read it 
 <a id="adapter.inference.media.base64"></a>
 **adapter.inference.media.base64** · MUST · rows — A provider adapter sends the bytes of a `blob` media source as the provider takes them, base64 in the request body.
 
-<a id="adapter.inference.media.executor-keeps"></a>
-**adapter.inference.media.executor-keeps** · MUST · unchecked — The executor keeps small blobs it has read, so an image a conversation carries is not fetched from the store every turn.
-
 <a id="adapter.inference.default-model"></a>
 **adapter.inference.default-model** · MUST · rows — The provider adapters export `DEFAULT_MODEL`; `defaultModel` (default `DEFAULT_MODEL`) answers a source that names no model.
 
 <a id="adapter.inference.base-url"></a>
-**adapter.inference.base-url** · MUST · rows — `baseUrl` replaces the provider's.
+**adapter.inference.base-url** · MUST · rows — `baseUrl` replaces the provider's own base URL.
 
 <a id="adapter.inference.provider-call"></a>
 **adapter.inference.provider-call** · MUST · unchecked — Both provider adapters are the kit's `providerCall` over their own request body, error mapping and stream parser.
@@ -456,9 +450,6 @@ Why: ids are framed as [port.messaging.framing](../roles/messaging.md#port.messa
 <a id="adapter.messaging.mail.receive"></a>
 **adapter.messaging.mail.receive** · MUST · ts — `messaging-mail` has `receive(rawMime)` for push delivery, rejecting with the Failure's message when the inbox refuses the message.
 
-<a id="adapter.messaging.mail.absent"></a>
-**adapter.messaging.mail.absent** · MUST · ts — Attachment bytes the run does not hold fail `messaging-mail`'s send `absent` ([blob.bytes.absent](../roles/adapter.md#blob.bytes.absent)).
-
 <a id="adapter.messaging.http.receive.body"></a>
 **adapter.messaging.http.receive.body** · MUST · rows — `messaging-http`'s `receive(req)` takes a JSON body: an `InboundMessage`, optionally with a `runId` naming the run it is for, its attachments `{ name, mediaType, data }` with `data` base64.
 
@@ -480,9 +471,6 @@ Why: an answer approves in its sender's name.
 | `no-run`      | `receive(req)` when neither the body nor `resolveRun` names a run                     | 404                                                                            |
 | `unavailable` | `receive(req)` when the inbox is unavailable (its push rejected)                      | 503                                                                            |
 | `refused`     | `receive(req)` when the inbox refuses the message                                     | the status and `Problem` that `problemOf` gives its Failure (403 for `denied`) |
-
-<a id="adapter.messaging.input-id.mail"></a>
-**adapter.messaging.input-id.mail** · MUST · rows — messaging-mail keys mail the same way as [adapter.messaging.input-id](../roles/messaging.md#adapter.messaging.input-id).
 
 <a id="adapter.messaging.mail.resolve-run"></a>
 **adapter.messaging.mail.resolve-run** · MUST · rows — messaging-mail's `resolveRun` is the same function as [adapter.messaging.resolve-run](#adapter.messaging.resolve-run), and required.

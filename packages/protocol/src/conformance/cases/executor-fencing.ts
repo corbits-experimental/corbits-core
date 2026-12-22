@@ -44,7 +44,7 @@ export const executorFencingCases: readonly Case<
 >[] = [
   {
     name: "an executor whose fence the store refuses, its lease already passed, returns lost having written nothing",
-    rules: ["exec.fence.lost", "exec.lost"],
+    rules: ["exec.lost"],
     run: async (make, fixture) => {
       const stores = await fixture.stores();
       const runId = fresh("run");

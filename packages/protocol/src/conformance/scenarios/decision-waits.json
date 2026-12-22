@@ -1,7 +1,7 @@
 {
   "id": "decision-waits",
   "rule": "an empty list of commands is legal, and a decision that returns no issue, complete or fail waits for the next cause: the run is idle while nothing is in flight and its inbox is empty",
-  "rules": ["command.waits", "command.empty", "exec.cycle.idle"],
+  "rules": ["command.waits", "exec.cycle.idle"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {

@@ -36,7 +36,7 @@ function starting(): { node: StartNode; appended: () => unknown } {
 
 const manual = { type: "manual", payload: null } as const;
 
-test("startRequested writes the principal and labels its request names on run.started, and the run's status carries them [run.principal.started]", async () => {
+test("startRequested writes the principal and labels its request names on run.started, and the run's status carries them [gate.principal.others]", async () => {
   const { node, appended } = starting();
   const req = {
     directorRef: "p",

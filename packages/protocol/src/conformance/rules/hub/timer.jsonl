@@ -1,1 +1,1 @@
-{"id":"timer.queued.http","says":"Over HTTP, an executor's `log-store.append` of a `timer.set` answers .","role":"hub","level":"must","binds":"protocol"}
+{"id":"timer.queued.http","says":"Over HTTP, an executor's `log-store.append` of a `timer.set` queues the firing, which `inbox.pull` answers only once its time has come.","role":"hub","level":"must","binds":"protocol"}

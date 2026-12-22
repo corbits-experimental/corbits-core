@@ -92,7 +92,7 @@ test("a workflow step's key names its run, `<runId>/call-<stepId>`, the same on 
   expect(a).not.toBe(b);
 });
 
-test("a `receive` step that starts takes the first input of its kind the run already holds: one pushed before the run's first cycle is queued and completes the step [sdk.module.receive.held]", async () => {
+test("a `receive` step that starts takes the first input of its kind the run already holds: one pushed before the run's first cycle is queued and completes the step [sdk.module.receive.started]", async () => {
   await using runtime = createLocalRuntime({ ports: { payments: noCharge } });
   const runId = await runtime.start(settled());
   await runtime.push(

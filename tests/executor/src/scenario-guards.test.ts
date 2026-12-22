@@ -103,7 +103,7 @@ test("a call whose intent's append the store has not answered ok is reported [sc
   );
 });
 
-test("an append, and a call, under a lease the store has not yet fenced with are reported [scenario.call.unfenced][exec.order.fence-first][log.append.fencing.first]", async () => {
+test("an append, and a call, under a lease the store has not yet fenced with are reported [scenario.call.unfenced][exec.order.fence-first]", async () => {
   const actor = { executorId: "x", lease: 1 };
   const resolved = {
     seq: 2,
@@ -171,12 +171,12 @@ test("an ack of an input the log does not hold is reported [scenario.ack.unstore
   );
 });
 
-test("a director resolved under another hash than the run's is reported [scenario.director.hash][director-version.resolve]", async () => {
+test("a director resolved under another hash than the run's is reported [scenario.director.hash][exec.resolve]", async () => {
   const make = probe(async (options) => {
     await options.directors("d", "h9");
   });
   expect(await verdict(base, make)).toContain(
-    "a resolved the director under h9, not none [scenario.director.hash][director-version.resolve]",
+    "a resolved the director under h9, not none [scenario.director.hash][exec.resolve]",
   );
 });
 

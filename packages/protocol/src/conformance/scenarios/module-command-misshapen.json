@@ -1,7 +1,7 @@
 {
   "id": "module-command-misshapen",
   "rule": "a module's command that does not fit its module's shape fails the run invalid-commands, and nothing of the list is appended",
-  "rules": ["exec.module.command", "module.checked.command", "failure.codes"],
+  "rules": ["module.checked.command", "failure.codes"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {

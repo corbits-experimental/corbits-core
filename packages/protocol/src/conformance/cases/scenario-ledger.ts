@@ -124,6 +124,6 @@ export class Ledger {
     const held = directorHash ?? startHash;
     if (hash === held) return;
     const what = `${executor} resolved the director under ${hash ?? "no hash"}, not ${held ?? "none"}`;
-    this.problem(what, "scenario.director.hash", "director-version.resolve");
+    this.problem(what, "scenario.director.hash", "exec.resolve");
   }
 }

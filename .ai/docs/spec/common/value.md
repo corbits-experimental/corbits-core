@@ -79,6 +79,7 @@ Example `parse/valid.jsonl#a-run-completed-whose-output-s-ref-is-of-a-scheme-no-
 | `gate.opened`                                 | `/request`, `/call/arguments`                                                                            |
 | `turn.appended`                               | `/turn/content`                                                                                          |
 | `turn.compacted`                              | `/summary`                                                                                               |
+| `message.sent`                                | `/message/content`, `/message/payload`, `/message/attachments`                                           |
 | `intent.inference.complete`                   | `/input/turns`                                                                                           |
 | `intent.tools.run`, `intent.isolation.call`   | `/input/call/arguments`                                                                                  |
 | `intent.access.decide`                        | `/input/context`                                                                                         |

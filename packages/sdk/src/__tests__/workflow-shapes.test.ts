@@ -43,7 +43,7 @@ type Case = [
 
 test.each<Case>([
   [
-    "defineWorkflow refuses a path naming a key the shape of a run's returns does not declare, naming the step and what the shape has [sdk.workflow.selectors.shape.refused][sdk.workflow.selectors.shape.checked][sdk.workflow.step.returns.paths]",
+    "defineWorkflow refuses a path naming a key the shape of a run's returns does not declare, naming the step and what the shape has [sdk.workflow.selectors.shape.refused][sdk.workflow.selectors.shape.checked]",
     { a: declaring(Failure), b: reader(from("steps.a.output.mesage")) },
     /^workflow w: step b: steps.a.output.mesage cannot resolve: steps.a.output declares no mesage; it is an object of message, code, retryAfterMs, retryable, rule$/u,
   ],

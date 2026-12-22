@@ -116,7 +116,7 @@ test("a `where` that throws fails its receive step with code `receive-function`,
   expect(steps.rest?.inputId).toBe("post:a");
 });
 
-test("when a `receive` step starts it takes the first input of its kind the run already holds that its `where` takes [sdk.module.receive.held]", () => {
+test("when a `receive` step starts it takes the first input of its kind the run already holds that its `where` takes [sdk.module.receive.started]", () => {
   const run = receiving(
     defineWorkflow({
       id: "letters",

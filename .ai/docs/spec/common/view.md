@@ -263,9 +263,6 @@ Why: so a director bounds the turns one answer takes without bounding a conversa
 
 ## view.data
 
-<a id="view.data.states"></a>
-**view.data.states** · MUST · rows — `states/<log>.jsonl` holds the state after every event of each golden log.
-
 <a id="view.data.json"></a>
 **view.data.json** · MUST · rows — A state compares as a JSON value: the order of an object's keys is not significant, an optional key that is absent is left out, never written `null`, and `inputIds`, `intentIds` and `signals.observed` are records of each id to `true`.
 

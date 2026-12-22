@@ -99,7 +99,7 @@ test("a bounded run left idle survives its worker's restart, and is offered agai
   expect(await kinds(hub, runId)).toEqual(["run.started", "director.resolved"]);
 });
 
-test("a cancelled run with no bound of its own, in a pool no worker serves, ends within `CANCEL_SCHEDULE_TO_START_MS`: `eraseRuns` given `cancel` cancels a live run, settles it each time it asks to erase it, and returns once it has ended and is erased [hub.erase.settles][run.unserved.when.routes][run.unserved.when.routes.http][hub.erase-runs.live]", async () => {
+test("a cancelled run with no bound of its own, in a pool no worker serves, ends within `CANCEL_SCHEDULE_TO_START_MS`: `eraseRuns` given `cancel` cancels a live run, settles it each time it asks to erase it, and returns once it has ended and is erased [hub.erase.settles][run.unserved.when.routes][hub.erase-runs.live]", async () => {
   const clock = clocked();
   const { hub } = memoryHub({
     executors,
@@ -124,7 +124,7 @@ test("a cancelled run with no bound of its own, in a pool no worker serves, ends
   expect(ended.body.map((e) => e.kind)).toContain("run.cancelled");
 });
 
-test("a cancelled run in a pool no worker serves is deleted too: `deleteRuns` given `cancel` settles it each time it asks to delete it, and returns once it has ended and is deleted [hub.erase.settles][run.unserved.when.routes][run.unserved.when.routes.http][hub.delete-runs.live]", async () => {
+test("a cancelled run in a pool no worker serves is deleted too: `deleteRuns` given `cancel` settles it each time it asks to delete it, and returns once it has ended and is deleted [hub.erase.settles][run.unserved.when.routes][hub.delete-runs.live]", async () => {
   const clock = clocked();
   const { hub } = memoryHub({ executors, clock: clock.now });
   const client = createHubClient(hub.connect(OPERATOR));

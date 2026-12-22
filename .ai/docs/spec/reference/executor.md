@@ -49,7 +49,7 @@ Why: `<lease>-<seq>` is unique since a lease is the run's alone and a seq is the
 **executor.keeps.state** · MUST · ts — The executor keeps the last state of each run it drove and did not finish, so the next `run` reads only what was appended since (`readState`, [exec.cycle.read](protocol.md#exec.cycle.read)).
 
 <a id="executor.keeps.state.busy"></a>
-**executor.keeps.state.busy** · MUST · ts — A run found `busy` or `refused` keeps the state the executor kept of it.
+**executor.keeps.state.busy** · MUST · ts — A run found `busy` keeps the state the executor kept of it; one it answers `refused` keeps none.
 
 <a id="executor.keeps.state.dropped"></a>
 **executor.keeps.state.dropped** · MUST · ts — The kept state is dropped when the run ends, its director is unresolved or the fence finds a newer lease current.

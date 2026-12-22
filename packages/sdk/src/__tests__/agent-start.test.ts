@@ -49,7 +49,7 @@ test.each<[string, Partial<AgentSpec>, RegExp]>([
   ["an id with a space", { id: "tag line" }, /id "tag line" is not a name/u],
   ["an id with an empty segment", { id: "team//editor" }, /empty segment/u],
   [
-    "`isolation` without `tools`: an isolated agent declares its `tools` [sdk.agent.isolation.declares-tools]",
+    "`isolation` without `tools`: an isolated agent declares its `tools` [sdk.agent.define.throws]",
     { isolation: {} },
     /isolation needs tools/u,
   ],

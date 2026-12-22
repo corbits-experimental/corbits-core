@@ -13,7 +13,6 @@
 {"id":"sidecar.call.run","says":"For each `call` the sidecar runs the call's tool, telling it the call's `context`, and answers `result` with the same `id`, under the rules of `tools.run`.","role":"any","level":"must","binds":"protocol"}
 {"id":"sidecar.call.unknown-tool","says":"A tool the sidecar does not run is a result with `isError: true` and `error.code = \"not-found\"`.","role":"any","level":"must","binds":"protocol"}
 {"id":"sidecar.call.concurrent","says":"Calls may run at once.","role":"any","level":"may","binds":"protocol","unchecked":"a permission: it obliges no one, so no check can fail it."}
-{"id":"sidecar.call.id","says":"`id`, which the adapter chooses, tells the results of calls apart.","role":"any","level":"must","binds":"protocol"}
 {"id":"sidecar.stop","says":"On `stop`, or when its stdin closes, the sidecar discards what it holds and exits 0.","role":"any","level":"must","binds":"protocol"}
 {"id":"sidecar.ignores-unparsed","says":"The sidecar ignores lines it cannot parse.","role":"any","level":"must","binds":"protocol"}
 {"id":"sidecar.adapter.ignores","says":"The adapter reads every line of the sidecar's stdout and ignores any that is not one of the messages of r[sidecar.wire].","why":"the program inside the sidecar may write there too.","role":"adapter","level":"must","binds":"protocol"}

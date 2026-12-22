@@ -1,6 +1,5 @@
 {"id":"run.start.requested.answers.exists.http","says":"Over HTTP, `POST /runs` answers 409 `run exists`. The client: `start(directorRef, { runId })`.","role":"hub","level":"must","binds":"protocol"}
 {"id":"run.start.requested.answers.deleted.http","says":"Over HTTP, `POST /runs` answers 410 `run deleted`. The client: `start(directorRef, { runId })`.","role":"hub","level":"must","binds":"protocol"}
-{"id":"run.pool.offered.http","says":"Over HTTP, `POST /work/claim` answers .","role":"hub","level":"must","binds":"protocol"}
-{"id":"run.unserved.when.claim.http","says":"Over HTTP, `POST /work/claim` answers .","role":"hub","level":"must","binds":"protocol"}
-{"id":"run.unserved.when.routes.http","says":"Over HTTP, `POST /runs/:id/cancel`, `POST /runs/:id/erase` and `DELETE /runs/:id` settle the run they name. The client: `cancel(runId)`, `erase(runId)` and `delete(runId)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"run.pool.offered.http","says":"Over HTTP, `POST /work/claim` answers a run in a pool only to a credential whose `pools` lists it.","role":"hub","level":"must","binds":"protocol"}
+{"id":"run.unserved.when.claim.http","says":"Over HTTP, `POST /work/claim` settles a run whose bound has passed, whether or not the claimant may take it.","role":"hub","level":"must","binds":"protocol"}
 {"id":"run.sigs.too-large.http","says":"Over HTTP, a start, a cancel, an answer or an input whose signatures leave an event no room answers 413 saying so, whatever the blob store.","role":"hub","level":"must","binds":"protocol"}

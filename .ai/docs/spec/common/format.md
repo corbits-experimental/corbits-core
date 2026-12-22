@@ -68,7 +68,7 @@ Example `protocol/constants.jsonl#format-1`:
 ## format.v
 
 <a id="format.v.writer"></a>
-**format.v.writer** · MUST · rows — The writer of an event sets `v` to the format it writes: `startRun`, the executor, `applyDecision` and `forkRun`.
+**format.v.writer** · MUST · rows — The writer of an event sets `v` to the format it writes: `startRun`, the executor and `applyDecision`. A fork writes none anew ([format.v.fork](../roles/node.md#format.v.fork)).
 
 <a id="format.v.never-decreases"></a>
 **format.v.never-decreases** · MUST · unobservable — Along a log `v` never decreases.
@@ -78,22 +78,21 @@ Example `protocol/constants.jsonl#format-1`:
 <a id="format.closed"></a>
 **format.closed** · MUST · rows — Every object the format names takes exactly the keys it names: the envelope, `actor`, `proof`, the payload of every kernel kind and every shape nested in one, the four module wrappers, and a `NewInput`.
 
-Example `parse/refused.jsonl#an-unknown-key-in-a-nested-shape`:
+Example `parse/refused.jsonl#an-unknown-envelope-key`:
 
 ```json
 {
   "given": {
     "v": 1,
     "runId": "run-1",
-    "seq": 1,
-    "id": "e1",
+    "seq": 3,
+    "id": "e3",
     "at": "2026-11-24T10:00:02.000Z",
+    "causationId": "e1",
     "actor": { "executorId": "executor-a", "lease": 2 },
-    "kind": "run.started",
-    "data": {
-      "directorRef": "x",
-      "trigger": { "type": "manual", "payload": null, "extra": 1 }
-    }
+    "kind": "checkpoint",
+    "data": { "message": "x" },
+    "extra": 1
   },
   "answer": { "refused": { "code": "shape" } }
 }

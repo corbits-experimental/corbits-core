@@ -87,9 +87,6 @@ Why: children inherit its environment.
 <a id="sidecar.call.concurrent"></a>
 **sidecar.call.concurrent** · MAY · unchecked — Calls may run at once.
 
-<a id="sidecar.call.id"></a>
-**sidecar.call.id** · MUST · rows — `id`, which the adapter chooses, tells the results of calls apart.
-
 ## sidecar.stop
 
 <a id="sidecar.stop"></a>

@@ -1,11 +1,7 @@
 {
   "id": "payload-numbers-are-doubles",
   "rule": "a number where the format takes any value is read as an IEEE 754 double: an integer past 2^53 − 1 is written back as the nearest one",
-  "rules": [
-    "event.number.double",
-    "event.number.round-trip",
-    "event.number.exact"
-  ],
+  "rules": ["event.number.round-trip", "event.number.exact"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {

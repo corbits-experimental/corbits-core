@@ -1,2 +1,1 @@
-{"id":"port.blobs.put.ended.http","says":"Over HTTP, `PUT /runs/:id/blobs` sent chunked, kept only once the last chunk came answers .","role":"hub","level":"must","binds":"protocol"}
-{"id":"port.blobs.get.range.http","says":"Over HTTP, `GET /runs/:id/blobs/:blob` with `?offset&length`, that range of the bytes, clamped to the content answers . The client: `bytes(runId).open(descriptor, range)`.","role":"hub","level":"must","binds":"protocol"}
+{"id":"port.blobs.put.ended.http","says":"Over HTTP, `PUT /runs/:id/blobs` sent chunked answers 201 once the last chunk came; one cut before it keeps nothing.","role":"hub","level":"must","binds":"protocol"}

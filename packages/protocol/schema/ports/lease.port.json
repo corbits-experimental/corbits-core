@@ -58,7 +58,6 @@
         "port.lease.release.holder-only",
         "port.lease.release.clean",
         "port.lease.retire",
-        "port.lease.retire.holder-only",
         "port.lease.retire.for-life",
         "port.lease.retire.never-abandoned",
         "port.lease.release.stale"
@@ -114,7 +113,7 @@
       "rules": [
         "port.lease.listen",
         "port.lease.listen.spurious",
-        "port.lease.listen.abort",
+        "port.abort.rejects",
         "port.cancel.held"
       ]
     }

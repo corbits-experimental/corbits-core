@@ -95,11 +95,7 @@
       "request": null,
       "answer": { "type": "null" },
       "refusals": ["aborted"],
-      "rules": [
-        "port.inbox.listen",
-        "port.inbox.listen.abort",
-        "port.cancel.held"
-      ]
+      "rules": ["port.inbox.listen", "port.abort.rejects", "port.cancel.held"]
     },
     {
       "op": "delete",

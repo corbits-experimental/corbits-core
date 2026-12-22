@@ -57,33 +57,33 @@ A runner may ask another process instead of linking an implementation: one JSON 
 
 For each role, of its protocol `must` rules: how many a check could show, and of those how many a data row or a scenario shows, how many only an exported type states, how many TypeScript alone checks, and how many nothing does. A rule no finite check can show, in any language, is `unobservable`: it says why, and counts in no share.
 
-Overall: portable share 100.0% (rows show 1615 of 1615 observable protocol must rules); rows cite 192 of the 251 cases of those rules by key (76.5%).
+Overall: portable share 100.0% (rows show 1516 of 1516 observable protocol must rules); rows cite 192 of the 251 cases of those rules by key (76.5%).
 
 The rules still owed a row are listed in `spec/owed.txt`, which only shrinks.
 
 | role       | observable | rows | types | ts  | unchecked | unobservable | portable share |
 | ---------- | ---------- | ---- | ----- | --- | --------- | ------------ | -------------- |
 | access     | 6          | 6    | 0     | 0   | 0         | 0            | 100.0%         |
-| adapter    | 50         | 50   | 0     | 0   | 0         | 7            | 100.0%         |
-| every role | 437        | 437  | 0     | 0   | 0         | 47           | 100.0%         |
-| blobs      | 21         | 21   | 0     | 0   | 0         | 1            | 100.0%         |
+| adapter    | 48         | 48   | 0     | 0   | 0         | 7            | 100.0%         |
+| every role | 423        | 423  | 0     | 0   | 0         | 41           | 100.0%         |
+| blobs      | 19         | 19   | 0     | 0   | 0         | 1            | 100.0%         |
 | client     | 1          | 1    | 0     | 0   | 0         | 0            | 100.0%         |
 | crypto     | 9          | 9    | 0     | 0   | 0         | 0            | 100.0%         |
 | director   | 18         | 18   | 0     | 0   | 0         | 4            | 100.0%         |
-| executor   | 158        | 158  | 0     | 0   | 0         | 1            | 100.0%         |
-| hub        | 192        | 192  | 0     | 0   | 0         | 6            | 100.0%         |
+| executor   | 138        | 138  | 0     | 0   | 0         | 1            | 100.0%         |
+| hub        | 173        | 173  | 0     | 0   | 0         | 6            | 100.0%         |
 | inbox      | 22         | 22   | 0     | 0   | 0         | 0            | 100.0%         |
-| inference  | 11         | 11   | 0     | 0   | 0         | 1            | 100.0%         |
+| inference  | 10         | 10   | 0     | 0   | 0         | 1            | 100.0%         |
 | integrity  | 7          | 7    | 0     | 0   | 0         | 0            | 100.0%         |
 | isolation  | 9          | 9    | 0     | 0   | 0         | 0            | 100.0%         |
-| lease      | 24         | 24   | 0     | 0   | 0         | 0            | 100.0%         |
-| log-store  | 40         | 40   | 0     | 0   | 0         | 1            | 100.0%         |
-| messaging  | 6          | 6    | 0     | 0   | 0         | 0            | 100.0%         |
-| node       | 302        | 302  | 0     | 0   | 0         | 7            | 100.0%         |
+| lease      | 23         | 23   | 0     | 0   | 0         | 0            | 100.0%         |
+| log-store  | 38         | 38   | 0     | 0   | 0         | 1            | 100.0%         |
+| messaging  | 4          | 4    | 0     | 0   | 0         | 0            | 100.0%         |
+| node       | 286        | 286  | 0     | 0   | 0         | 7            | 100.0%         |
 | operator   | 0          | 0    | 0     | 0   | 0         | 4            | -              |
-| reader     | 28         | 28   | 0     | 0   | 0         | 7            | 100.0%         |
-| runner     | 94         | 94   | 0     | 0   | 0         | 12           | 100.0%         |
-| sdk        | 171        | 171  | 0     | 0   | 0         | 0            | 100.0%         |
+| reader     | 27         | 27   | 0     | 0   | 0         | 7            | 100.0%         |
+| runner     | 90         | 90   | 0     | 0   | 0         | 12           | 100.0%         |
+| sdk        | 156        | 156  | 0     | 0   | 0         | 0            | 100.0%         |
 | secrets    | 4          | 4    | 0     | 0   | 0         | 0            | 100.0%         |
 | tools      | 5          | 5    | 0     | 0   | 0         | 0            | 100.0%         |
 

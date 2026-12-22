@@ -2,7 +2,7 @@
   "id": "batch-under-a-changed-director",
   "rule": "the first batch decided under a changed director begins, after its cause, with director.resolved",
   "rules": [
-    "log.append.cause-batch.director-resolved",
+    "director-change.event",
     "director-version.in-flight.moves",
     "run.director-hash.resolved"
   ],

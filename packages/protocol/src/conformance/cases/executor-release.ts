@@ -39,7 +39,7 @@ const NOT_FOUND = {
 export const releaseCases: readonly Case<ExecutorFactory, ExecutorFixture>[] = [
   {
     name: "a run that returns idle after an append the store answered owed is released unfinished",
-    rules: ["exec.lease.release", "port.log.owed.released"],
+    rules: ["exec.lease.release"],
     run: async (make, fixture) => {
       const resting = scriptedDirector({
         started: [append("checkpoint", { message: "owing" })],
@@ -61,7 +61,7 @@ export const releaseCases: readonly Case<ExecutorFactory, ExecutorFixture>[] = [
     name: "the executor appends each cause, an input or an outcome, in one batch with the decisions and intents decided on it, so no append leaves a cause without its decision; the batch that decides on `run.started`, which is appended alone, begins with `director.resolved`; and a decision names as its cause `run.started` itself when it is decided on the start, the outcome event when on an outcome",
     rules: [
       "log.append.cause-batch",
-      "log.append.cause-batch.director-resolved",
+      "run.resolved.batch",
       "event.causation.cause",
     ],
     run: async (make, fixture) => {
@@ -93,10 +93,7 @@ export const releaseCases: readonly Case<ExecutorFactory, ExecutorFixture>[] = [
   },
   {
     name: "the first batch decided under a changed director, one an executor resolves under another hash than the log's last `director.resolved`, begins, after its cause, with `director.resolved`, and the decisions in it name that cause, the input event, as theirs",
-    rules: [
-      "log.append.cause-batch.director-resolved",
-      "event.causation.cause",
-    ],
+    rules: ["director-change.event", "event.causation.cause"],
     run: async (make, fixture) => {
       const before = scriptedDirector({ started: [] });
       const run = await setup(make, fixture, {}, before);

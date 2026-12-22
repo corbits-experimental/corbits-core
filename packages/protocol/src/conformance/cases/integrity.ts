@@ -68,11 +68,7 @@ export const integrityCases: readonly Case<IntegrityScheme>[] = [
   },
   {
     name: "seal under a signing scheme gives every event a proof whose `key` is the scheme's own, tagged with its algorithm (`ed25519-<base64>`), and a stripped proof leaves the event unsigned",
-    rules: [
-      "integrity.scheme.seal-proof",
-      "integrity.scheme.per-event",
-      "integrity.tag.key",
-    ],
+    rules: ["integrity.scheme.seal-proof", "integrity.tag.key"],
     run: async (scheme) => {
       const events = await sealedRun(scheme);
       if (scheme.key === undefined) {
@@ -98,7 +94,7 @@ export const integrityCases: readonly Case<IntegrityScheme>[] = [
   },
   {
     name: "verify finds an edited, a reformatted, a removed and a reordered event",
-    rules: ["integrity.covers.format", "integrity.covers.order"],
+    rules: ["integrity.covers.content", "integrity.covers.order"],
     run: async (scheme) => {
       const events = await sealedRun(scheme);
       const edited = events.with(2, {

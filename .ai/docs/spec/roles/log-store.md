@@ -9,8 +9,7 @@ A log store keeps each run's log: it appends, fences, reads and lists, and never
 - [Procedures](#procedures)
   - [port.log.append](#port.log.append)
 - [port](#port)
-- [erase](#erase)
-- [format](#format)
+- [blob](#blob)
 - [integrity](#integrity)
 - [log](#log)
 - [every adapter](#every-adapter)
@@ -122,8 +121,36 @@ A log store keeps each run's log: it appends, fences, reads and lists, and never
    <a id="log.append.atomic"></a>
    **log.append.atomic** · MUST · rows — A batch is appended atomically or not at all.
 
-   <a id="port.log.append.seq"></a>
-   **port.log.append.seq** · MUST · rows — The store assigns `seq`.
+   <a id="log.append.answers.written"></a>
+   **log.append.answers.written** · MUST · rows — An append with events that no case of [log.append.answers](#log.append.answers) answers is written: its events take the seqs after the head and its lease becomes the current one.
+
+   Example `log/append-verdict.jsonl#an-append-under-a-newer-lease`:
+
+   ```json
+   {
+     "given": {
+       "head": 5,
+       "current": 2,
+       "request": {
+         "runId": "run-a",
+         "lease": 3,
+         "expectedSeq": 5,
+         "events": [
+           {
+             "v": 1,
+             "runId": "run-a",
+             "id": "x",
+             "at": "2026-11-24T10:00:00.000Z",
+             "actor": { "executorId": "executor-a", "lease": 3 },
+             "kind": "checkpoint",
+             "data": { "message": "x" }
+           }
+         ]
+       }
+     },
+     "answer": "write"
+   }
+   ```
 
    <a id="port.log.append.kept"></a>
    **port.log.append.kept** · MUST · rows — `v` (the format) and `at` are the writer's and kept as given.
@@ -135,7 +162,7 @@ A log store keeps each run's log: it appends, fences, reads and lists, and never
 
 Throughout:
 
-[log.append.only](../common/log.md#log.append.only) · MUST · unobservable — No event is ever updated or deleted.
+[log.append.only](../common/log.md#log.append.only) · MUST · rows — No event is ever updated or deleted.
 
 ## port
 
@@ -254,15 +281,16 @@ Why: so a reader always moves on (`withinBytes(items, maxBytes?)`).
 <a id="port.log.read.max-bytes.pull"></a>
 **port.log.read.max-bytes.pull** · MUST · rows — `pull` takes `maxBytes` by the same rule over inputs.
 
-## erase
+## blob
 
-<a id="erase.unnamed.no-except"></a>
-**erase.unnamed.no-except** · MUST · rows — A store that does not know `except` refuses it, `invalid-request`, deleting nothing, rather than delete the run's content.
+<a id="blob.entry.refused"></a>
+**blob.entry.refused** · MUST · rows
 
-## format
-
-<a id="format.v.store"></a>
-**format.v.store** · MUST · rows — A store keeps `v` as given, and every integrity scheme covers it ([integrity.covers.format](../common/integrity.md#integrity.covers.format)).
+| key           | when                                                                                        | answer                                                                    | message                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `no-position` | an append of an event whose `blobs` names a path that is not a payload position of its kind | the call rejects with an `Error`, and the store writes none of the append |                                                                                           |
+| `twice`       | an append of an event whose `blobs` names one path twice                                    | the call rejects with an `Error`, and the store writes none of the append |                                                                                           |
+| `not-empty`   | an append of an event that holds anything but the empty value at a path its `blobs` names   | the call rejects with an `Error`, and the store writes none of the append | `data.<path> must be empty, its value in the blob blobs names: append an event as stored` |
 
 ## integrity
 
@@ -355,37 +383,6 @@ Example `log/append-verdict.jsonl#a-fencing-append`:
 <a id="log.append.answers.repeated"></a>
 **log.append.answers.repeated** · MUST · rows — An append that names one event id twice is answered `DuplicateEvent`, though the log holds neither, once no earlier case of [log.append.answers](#log.append.answers) applies.
 
-<a id="log.append.answers.written"></a>
-**log.append.answers.written** · MUST · rows — An append with events that no case of [log.append.answers](#log.append.answers) answers is written: its events take the seqs after the head and its lease becomes the current one.
-
-Example `log/append-verdict.jsonl#an-append-under-a-newer-lease`:
-
-```json
-{
-  "given": {
-    "head": 5,
-    "current": 2,
-    "request": {
-      "runId": "run-a",
-      "lease": 3,
-      "expectedSeq": 5,
-      "events": [
-        {
-          "v": 1,
-          "runId": "run-a",
-          "id": "x",
-          "at": "2026-11-24T10:00:00.000Z",
-          "actor": { "executorId": "executor-a", "lease": 3 },
-          "kind": "checkpoint",
-          "data": { "message": "x" }
-        }
-      ]
-    }
-  },
-  "answer": "write"
-}
-```
-
 ## every adapter
 
 [adapter.no-opinion](adapter.md#adapter.no-opinion) · MUST · unobservable — An adapter has no opinion about runs, directors or other adapters.
@@ -416,9 +413,7 @@ Example `log/append-verdict.jsonl#an-append-under-a-newer-lease`:
 
 [port.ops.context](adapter.md#port.ops.context) · MUST · rows — `PortContext = { runId: RunId; intentId: IntentId; key?: string; directorRef: Name; principal?: string; labels?: Labels; parentRunId?: RunId; bytes: BytesReader }` names the call's run and intent, the run's director and, where the run says, who started it, its labels and its parent.
 
-[port.ops.context.no-sigs](adapter.md#port.ops.context.no-sigs) · MUST · rows — A `PortContext` never names the run's `sigs`.
-
-[port.ops.context.key.not-input](adapter.md#port.ops.context.key.not-input) · MUST · rows — A module op's idempotency `key` ([port.module.key](executor.md#port.module.key)) is never part of the input.
+[port.ops.context.key.not-input](adapter.md#port.ops.context.key.not-input) · MUST · rows — A module op's idempotency `key` ([module.key.default](executor.md#module.key.default)) is never part of the input.
 
 [port.ops.context.key.may](adapter.md#port.ops.context.key.may) · MAY · unchecked — A port may key its own idempotency on `key`, or scope what it serves by `directorRef`.
 
@@ -435,8 +430,6 @@ Example `log/append-verdict.jsonl#an-append-under-a-newer-lease`:
 [port.ops.hydrate.inference](adapter.md#port.ops.hydrate.inference) · MUST · rows — `inference.complete`, which is not idempotent, reads the run's conversation, which a later compaction rewrites, so only the state as of its intent hydrates it.
 
 [port.ops.hydrate.idempotent](adapter.md#port.ops.hydrate.idempotent) · MUST · rows — An idempotent op reads nothing a later event changes: its issued input, the executor's transient material, and the `PortContext`, whose fields `run.started` fixes.
-
-[port.ops.hydrate.any-state](adapter.md#port.ops.hydrate.any-state) · MUST · rows — Any state of the run from its intent on hydrates an idempotent op alike.
 
 [port.ops.hydrate.added](adapter.md#port.ops.hydrate.added) · MUST · unobservable — An op added as idempotent reads nothing a later event changes, and the protocol's tests fail for one that hydrates differently from a later state.
 

@@ -145,9 +145,9 @@ tell the whole story.
    answers `busy`, [exec.lease.busy](spec/roles/executor.md#exec.lease.busy))
    and then fences: an append with no events, which makes its lease the
    current one and shuts out any earlier holder
-   ([log.append.fencing.first](spec/roles/executor.md#log.append.fencing.first)).
-   Nothing else is written or called under that lease until the fence is
-   answered ([exec.order.fence-first](spec/roles/executor.md#exec.order.fence-first)).
+   (at once, before it has anything to write). Nothing else is written or
+   called under that lease until the fence is answered
+   ([exec.order.fence-first](spec/roles/executor.md#exec.order.fence-first)).
 
 3. **The first decision.** A log that is only `run.started` gets the
    `started` decision. Its batch opens with `director.resolved` (seq 2),

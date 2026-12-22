@@ -35,7 +35,7 @@ const RESOLVED: [string, Selector, unknown][] = [
     { n: 1 },
   ],
   [
-    "firstOf reads the first of its operands that has a value, in the order listed, passing a step that did not run or has not completed, which has no output [sdk.workflow.selectors.helpers][sdk.workflow.selectors.first-of][sdk.workflow.selectors.first-of.no-output]",
+    "firstOf reads the first of its operands that has a value, in the order listed, passing a step that did not run or has not completed, which has no output [sdk.workflow.selectors.helpers][sdk.workflow.selectors.first-of][sdk.workflow.when.has-value]",
     {
       firstOf: [
         { from: "steps.skipped.output" },

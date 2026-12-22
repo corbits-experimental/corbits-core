@@ -2,9 +2,8 @@
   "id": "resolved-under-start-hash",
   "rule": "an executor resolves a run's director by the run's ref and the hash its start named; a run whose start named none is resolved with none (every other scenario)",
   "rules": [
-    "director-version.resolve",
-    "scenario.director.hash",
     "exec.resolve",
+    "scenario.director.hash",
     "run.director-hash.resolved"
   ],
   "clock": "2026-01-01T00:00:00.000Z",

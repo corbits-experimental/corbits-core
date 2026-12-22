@@ -108,7 +108,7 @@ test("runScenario gives each executor an `ids` whose n-th call answers `<name>-<
   expect(minted).toEqual(["a-1", "a-2", "b-1", "b-2"]);
 });
 
-test("runScenario makes an executor with the scenario's `leaseTtlMs`, or 60000 when the scenario names none [scenario.executor.lease-ttl]", async () => {
+test("runScenario makes an executor with the scenario's `leaseTtlMs`, or 60000 when the scenario names none [scenario.fields]", async () => {
   const { make, options } = recorded();
   const short = scenario("renewal-refused");
   expect(short.leaseTtlMs).toBe(40);

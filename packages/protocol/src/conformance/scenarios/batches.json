@@ -3,7 +3,7 @@
   "rule": "each cause is appended in one batch with what is decided on it, its decisions naming it; the batch that decides on run.started, which stands alone, begins with director.resolved",
   "rules": [
     "log.append.cause-batch",
-    "log.append.cause-batch.director-resolved",
+    "run.resolved.batch",
     "log.append.cause-batch.started-alone",
     "event.causation.cause",
     "exec.order.fence-first",

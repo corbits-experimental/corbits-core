@@ -1,7 +1,7 @@
 {
   "id": "tools-list-without-tools",
   "rule": "tools.list on an executor given no tools port answers no tools, uncalled",
-  "rules": ["exec.dispatch.tools-list", "scenario.executor.clock"],
+  "rules": ["exec.dispatch.tools-list", "scenario.fields"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {

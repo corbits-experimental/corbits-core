@@ -47,8 +47,5 @@ Example `directors/registry.jsonl#two-hashes-of-one-ref`:
 
 ## director-version.claim
 
-<a id="director-version.claim.names"></a>
-**director-version.claim.names** · MUST · rows — A worker's claim names what it serves, `directors` and `previous`, as `{ ref, hash }`.
-
 <a id="director-version.claim.every-worker"></a>
 **director-version.claim.every-worker** · MUST · rows — Every worker serving a ref must hold an old version for the runs under it to stay on it: one that does not takes them over.

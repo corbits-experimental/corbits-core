@@ -35,7 +35,15 @@ Example `agent/define.jsonl#the-smallest-agent`:
 ```
 
 <a id="sdk.agent.spec"></a>
-**sdk.agent.spec** · MUST · ts — Every other field of `AgentSpec` has a default:
+**sdk.agent.spec** · MUST · ts — Every field of `AgentSpec` but `id` and `systemPrompt` may be left out. Those with a default:
+
+| field          | default                            |
+| -------------- | ---------------------------------- |
+| `source`       | `{ sourceId: "default" }`          |
+| `inference`    | `{}`                               |
+| `maxTurns`     | 50                                 |
+| `conversation` | `"single"`                         |
+| `retry`        | `{ attempts: 3, backoffMs: 1000 }` |
 
 <a id="sdk.agent.seams"></a>
 **sdk.agent.seams** · MUST · ts — A function-valued `systemPrompt`, `source` or `inference`, `conversation: { until }`, `compactor`, `modules`, `config`, `gateTimeoutMs`, `before`, `after` and `show` are the agent's seams, each optional.
@@ -80,6 +88,7 @@ Why: so no other definition can be made to share it.
 | `modules`                                                        | two modules of one name                                                                                                                                                                               |
 | `isolation`                                                      | `isolation` without `tools`                                                                                                                                                                           |
 | `isolation.credentials`                                          | an empty credential name, and a credential handle that is not a protocol id                                                                                                                           |
+| a run tool of `tools`                                            | a `wait` that is not true or false, a `scheduleToStartMs` that is not a positive integer, a literal `ref` or `pool` that is not a name, and a `hash` beside a `ref` the arguments give                |
 
 Example `agent/define.jsonl#an-empty-id`:
 
@@ -177,16 +186,13 @@ Why: so the conversation never answers out of order.
 **sdk.agent.on-access.deny** · MUST · rows — On `outcome.access.decide` deny the agent appends a tool-result turn with the refusal (`Permission denied: <name> is not allowed`, then `: <reason>` when access gave one).
 
 <a id="sdk.agent.on-access.ask"></a>
-**sdk.agent.on-access.ask** · MUST · rows — On `outcome.access.decide` ask the agent appends `gate.opened` (approval, with access's `reason` and `request` when given) and nothing else, which is a wait.
+**sdk.agent.on-access.ask** · MUST · rows — On `outcome.access.decide` ask the agent appends `gate.opened` ([gate.approval](../roles/director.md#gate.approval), with access's `reason` and `request` when given) and nothing else, which is a wait.
 
 <a id="sdk.agent.gate-timeout"></a>
 **sdk.agent.gate-timeout** · MUST · rows — With `gateTimeoutMs`, the gate also carries `expiresAt` and a `timer.set` due then.
 
 <a id="sdk.agent.gate-timeout.answered"></a>
 **sdk.agent.gate-timeout.answered** · MUST · ts — The `gateTimeoutMs` timer is cleared when the gate is answered.
-
-<a id="sdk.agent.gate-timeout.pending"></a>
-**sdk.agent.gate-timeout.pending** · MUST · rows — The same `gateTimeoutMs` deadline holds for a pending call's `answer` gate ([sdk.person.answer.opens](../roles/sdk.md#sdk.person.answer.opens)).
 
 <a id="sdk.agent.result.turn"></a>
 **sdk.agent.result.turn** · MUST · rows — On `outcome.tools.run` or `outcome.isolation.call` the agent appends the tool-result turn, whose `tool_result` block holds the result's content as blocks (a string, or a structured value as its JSON, becomes one text block).
@@ -207,7 +213,7 @@ Why: so the conversation never answers out of order.
 **sdk.agent.input.busy** · MUST · rows — An input shown while something is still in motion is answered by that cycle.
 
 <a id="sdk.agent.cancel"></a>
-**sdk.agent.cancel** · MUST · rows — On `input.cancel` the agent returns `[]` ([input.cancel.decided-once](../roles/executor.md#input.cancel.decided-once), [input.cancel.appends](../roles/director.md#input.cancel.appends), [input.cancel.batch](../roles/executor.md#input.cancel.batch)).
+**sdk.agent.cancel** · MUST · rows — On `input.cancel` the agent returns `[]` ([exec.decide.once](../roles/executor.md#exec.decide.once), [input.cancel.appends](../roles/director.md#input.cancel.appends), [input.cancel.batch](../roles/executor.md#input.cancel.batch)).
 
 <a id="sdk.agent.compaction.summary"></a>
 **sdk.agent.compaction.summary** · MUST · rows — On `outcome.inference.complete` with a context-overflow `Failure` the agent issues `inference.complete` for a summary over the conversation with a compaction system prompt.
@@ -217,9 +223,6 @@ Why: so the conversation never answers out of order.
 
 <a id="sdk.agent.compaction.summary-turn"></a>
 **sdk.agent.compaction.summary-turn** · MUST · rows — The summary is a user turn that begins `Summary of the conversation so far:` and a new line.
-
-<a id="sdk.agent.compaction.scripted"></a>
-**sdk.agent.compaction.scripted** · MUST · unchecked — The summary request takes the next reply a scripted model has, like any request.
 
 <a id="sdk.agent.compaction.threshold"></a>
 **sdk.agent.compaction.threshold** · MUST · rows — With `compactAtTokens`, a reply whose input and output tokens reach it compacts the same way before the next inference; the reply's `input` counts uncached input only, so a long prompt served from the cache counts little toward it.
@@ -231,9 +234,6 @@ Why: so the conversation never answers out of order.
 **sdk.agent.compaction.overflow-again** · MUST · rows — A context overflow with no assistant turn since the last compaction (of the request that compaction re-issued, or of its retry) fails the run with that `Failure`, whichever compactor made it and whatever asked for it.
 
 Why: compacting again would only summarize a summary, and the next request would overflow as the last did.
-
-<a id="sdk.agent.compaction.usage"></a>
-**sdk.agent.compaction.usage** · MUST · rows — A summary's tokens count toward the run's usage (`usage.bySource`) like any reply's.
 
 <a id="sdk.agent.retry.timer"></a>
 **sdk.agent.retry.timer** · MUST · rows — On `outcome.inference.complete` with a retryable `Failure`, or one coded `interrupted` ([failure.interrupted.sdk](../roles/sdk.md#failure.interrupted.sdk)), within `retry.attempts`, the agent appends `timer.set { timerId, at }`.
@@ -437,25 +437,11 @@ Why: without it a seam that always shows asks for ever. A message that came whil
 
 Why: a provider refuses a call sent without its result and a result without its call; the kept turns never begin on a result ([sdk.agent.seam.compactor.range](#sdk.agent.seam.compactor.range)).
 
-<a id="sdk.agent.seam.compactor.name"></a>
-**sdk.agent.seam.compactor.name** · MUST · ts — The `compactor`'s `name` is recorded on `turn.compacted`.
-
 <a id="sdk.agent.isolation.sidecar"></a>
 **sdk.agent.isolation.sidecar** · MUST · rows — With `isolation`, every tool call runs inside a sidecar ([sidecar.director.flow](../roles/director.md#sidecar.director.flow)) that holds the credentials the agent names, each delivered under its key, the name its tools read it by.
 
-<a id="sdk.agent.isolation.declares-tools"></a>
-**sdk.agent.isolation.declares-tools** · MUST · ts — An isolated agent declares its `tools`.
-
-Why: the isolation port has no op that lists a sidecar's tools.
-
 <a id="sdk.agent.isolation.handler-in-sidecar"></a>
 **sdk.agent.isolation.handler-in-sidecar** · MUST · unchecked — The handler never runs in the node: the agent offers the definition, and the sidecar runs the call (the spec's `command` is the sidecar itself, [sidecar.command](../common/sidecar.md#sidecar.command)).
-
-<a id="sdk.agent.isolation.run-sidecar"></a>
-**sdk.agent.isolation.run-sidecar** · MUST · unchecked — The kit's `runSidecar` (`@corbits-experimental/core-adapter-kit`) is all of one sidecar: tools that read what was delivered by name.
-
-<a id="sdk.agent.isolation.tool"></a>
-**sdk.agent.isolation.tool** · MUST · unchecked — A `Tool` is a `ToolDefinition` with its handler.
 
 <a id="sdk.agent.isolation.tool-file"></a>
 **sdk.agent.isolation.tool-file** · MAY · unchecked — The file that defines the tool for the agent's `tools` can run the sidecar when it is the entry, and the definition is written once (`examples/08-swapping-adapters/06-secrets-in-a-sandbox.sidecar.ts` is one).
@@ -497,7 +483,7 @@ Why: the isolation port has no op that lists a sidecar's tools.
 **sdk.agent.isolation.local** · MUST · ts — `@corbits-experimental/core-local` runs such an agent unchanged: its default isolation adapter runs the same `tools` in-process sidecars, and `secrets` gives its default secrets adapter each credential by handle.
 
 <a id="sdk.agent.authorization.request"></a>
-**sdk.agent.authorization.request** · MUST · rows — Every tool call is an `access.decide` request in these access words ([port.access.words](../roles/access.md#port.access.words)), which a policy (an `access-static` rule, a grant pattern, a Cedar policy) matches:
+**sdk.agent.authorization.request** · MUST · rows — A tool call that asks access, but a run tool's ([sdk.agent.run-tool.access](#sdk.agent.run-tool.access)), is an `access.decide` request in these access words ([port.access.words](../roles/access.md#port.access.words)), which a policy (an `access-static` rule, a grant pattern, a Cedar policy) matches:
 
 | field      | value                   |
 | ---------- | ----------------------- |
@@ -625,7 +611,7 @@ Example `agent/define.jsonl#a-run-tool-schedule-to-start-of-0`:
 **sdk.agent.run-tool.schedule.end** · MUST · rows — The call reads the node's end of the child, `schedule-to-start-exceeded` ([run.unserved.code.not-taken](../roles/node.md#run.unserved.code.not-taken)) or `unserved-after-start` ([run.unserved.code.taken](../roles/node.md#run.unserved.code.taken)), as the child's end.
 
 <a id="sdk.agent.run-tool.input"></a>
-**sdk.agent.run-tool.input** · MUST · rows — `input`, a shape, is the tool's `inputSchema` and what its arguments must fit, as an op tool's (`sdk.agent.op-tool.input`).
+**sdk.agent.run-tool.input** · MUST · rows — `input`, a shape, is the tool's `inputSchema` and what its arguments must fit, as an op tool's ([sdk.agent.op-tool.input-schema](#sdk.agent.op-tool.input-schema), [sdk.agent.op-tool.unfit](#sdk.agent.op-tool.unfit)).
 
 <a id="sdk.agent.run-tool.access"></a>
 **sdk.agent.run-tool.access** · MUST · rows — A call asks access once, in the director's word (Children by name, `sdk.children.access`):
@@ -755,9 +741,6 @@ Why: `decide` answers the same for the same log ([director.decide.pure](../roles
 <a id="sdk.function.recorded-once"></a>
 **sdk.function.recorded-once** · MUST · ts — A function's answer is recorded once (a compute's output, a loop's next iteration or its end, the input a receive took) and read from the log afterwards, never worked out again.
 
-<a id="sdk.function.never-acts"></a>
-**sdk.function.never-acts** · MUST · unchecked — Code that acts is never a function: a `tool` step calls a tool, a `call` step a module's op (Modules, below), and the executor records both.
-
 <a id="sdk.workflow.define.signature"></a>
 **sdk.workflow.define.signature** · MUST · unchecked — `defineWorkflow({ id, steps, tools?, accepts?, output? })` checks the steps and returns one `Director`.
 
@@ -804,7 +787,7 @@ Example `workflow/stored/presence.jsonl#defineworkflow-refuses-a-step-that-reads
 ```
 
 <a id="sdk.workflow.define.directors"></a>
-**sdk.workflow.define.directors** · MUST · ts — A workflow's `directors` are the directors its steps, loops and maps start.
+**sdk.workflow.define.directors** · MUST · ts — A workflow's `directors` are the directors its steps, racers, loops and maps start, but a child only named ([sdk.workflow.child.named](../roles/sdk.md#sdk.workflow.child.named)).
 
 Why: so `directorRegistry([review])` ([director.registry.resolves](../common/director.md#director.registry.resolves)) resolves every ref a run of it spawns.
 
@@ -833,7 +816,7 @@ Why: so `directorRegistry([review])` ([director.registry.resolves](../common/dir
 **sdk.workflow.step.loop.state** · MUST · unchecked — Loop iterations are child runs; the parent's `runState.children` projection is the loop's state.
 
 <a id="sdk.workflow.step.map.item.kind"></a>
-**sdk.workflow.step.map.item.kind** · MUST · unchecked — A map's step is any step but a map.
+**sdk.workflow.step.map.item.kind** · MUST · unchecked — A map's step is any step but a map or a race.
 
 <a id="sdk.workflow.step.returns"></a>
 **sdk.workflow.step.returns** · MUST · ts — `returns` on a `run`, a `tool` or a `compute` is a shape the step's output must fit.
@@ -844,24 +827,11 @@ Why: so `directorRegistry([review])` ([director.registry.resolves](../common/dir
 <a id="sdk.workflow.step.returns.unfit"></a>
 **sdk.workflow.step.returns.unfit** · MUST · ts — A reply that does not parse or fit `returns` fails the step with `code: "invalid-output"`, through `retry` and `onFailure` like any failure; a compute's, for good.
 
-<a id="sdk.workflow.step.returns.paths"></a>
-**sdk.workflow.step.returns.paths** · MUST · ts — The paths read from a step's output are checked against its `returns` (`selectors.shape`).
-
 <a id="sdk.workflow.child.shape"></a>
 **sdk.workflow.child.shape** · MUST · unchecked — A `run` or a `loop` (a map's step and a race's racer too) starts a `Child`: a `Director` the workflow holds, or a `NamedChild = { ref, hash?, refs? }` it does not.
 
-<a id="sdk.workflow.child.held"></a>
-**sdk.workflow.child.held** · MUST · ts — A held director is in the workflow's `directors` ([director.holds](protocol.md#director.holds)).
-
-Why: whoever runs the workflow runs the child too.
-
 <a id="sdk.workflow.child.hash-alike"></a>
 **sdk.workflow.child.hash-alike** · MUST · ts — A held director and the same one named `{ ref, hash }` hash the workflow alike.
-
-<a id="sdk.workflow.child.start-asks-nothing"></a>
-**sdk.workflow.child.start-asks-nothing** · MUST · unchecked — Starting a run in a pool with `POST /runs` asks nothing.
-
-Why: the pool there is the starter's choice.
 
 <a id="sdk.workflow.when.every-step-event"></a>
 **sdk.workflow.when.every-step-event** · MUST · unchecked — Once the workflow has ended every step has an event.
@@ -933,9 +903,6 @@ workflow refunds: step reply: can never run: pay runs only when steps.route.outp
 
 Why: `object` and `list` build a value from several selectors, and an agent step's output is its reply, a string.
 
-<a id="sdk.workflow.selectors.first-of.no-output"></a>
-**sdk.workflow.selectors.first-of.no-output** · MUST · ts — A step that did not run, or has not completed, has no output.
-
 <a id="sdk.workflow.selectors.first-of.none"></a>
 **sdk.workflow.selectors.first-of.none** · MUST · ts — When none of its operands has a value `firstOf` does not resolve.
 
@@ -986,9 +953,6 @@ Why: So `firstOf` is how a selector reads anything that may be missing, a step t
 <a id="sdk.workflow.running.order.hash"></a>
 **sdk.workflow.running.order.hash** · MUST · rows — The definition hash sorts keys the same way, so two definitions with one hash write one log, whether written in code or loaded from a stored document whose keys come in another order.
 
-<a id="sdk.workflow.running.order.after"></a>
-**sdk.workflow.running.order.after** · MAY · unchecked — A step that must start first says so with `after`.
-
 <a id="sdk.workflow.running.route.compensate"></a>
 **sdk.workflow.running.route.compensate** · MUST · ts — With `compensate` the step it names runs (it cleans up, and may read the error) and the failure is not handled: the run ends failed with the step's own error, its `message` and `code` unchanged.
 
@@ -1029,11 +993,6 @@ Why: a provider asked again for an attempt that did land charges once, and anoth
 
 <a id="sdk.module.receive.input"></a>
 **sdk.module.receive.input** · MUST · ts — A receive has no default input: its `input`, when given, is what it is waiting for (say, the charge whose receipt it wants), and `where(data, input)` is asked with both.
-
-<a id="sdk.module.receive.held"></a>
-**sdk.module.receive.held** · MUST · ts — When a `receive` step starts it takes the first input of its module input the run already holds that `where` (default: any) takes.
-
-Why: an input that arrived early is not missed.
 
 <a id="sdk.module.receive.arrives"></a>
 **sdk.module.receive.arrives** · MUST · ts — A `receive` step that takes no held input when it starts takes the first that arrives.
@@ -1230,14 +1189,11 @@ Example `wasm/fuel.jsonl#example-clock`:
 <a id="sdk.person.answer.agent"></a>
 **sdk.person.answer.agent** · MUST · unchecked — The agent appends the answer as the call's tool result ([gate.answer](../roles/director.md#gate.answer)), so text, choices and attachments reach the model as the blocks they were sent as.
 
-<a id="sdk.person.approval.opens"></a>
-**sdk.person.approval.opens** · MUST · rows — An `ask` from access opens an `approval` gate ([gate.approval](../roles/director.md#gate.approval)), for agents only.
-
 <a id="sdk.person.approval.approved"></a>
 **sdk.person.approval.approved** · MUST · rows — An answer with `decision: "approved"` runs the call, with no grants.
 
 <a id="sdk.person.gate-timeout"></a>
-**sdk.person.gate-timeout** · MUST · ts — With `gateTimeoutMs`, an agent's gate of either kind that nobody answers in time is cleared and its call refused ([gate.stops-waiting](../roles/director.md#gate.stops-waiting)).
+**sdk.person.gate-timeout** · MUST · rows — With `gateTimeoutMs`, an agent's gate of either kind that nobody answers in time is cleared and its call refused ([gate.stops-waiting](../roles/director.md#gate.stops-waiting)).
 
 <a id="sdk.agent.define.codes"></a>
 **sdk.agent.define.codes** · MUST · rows — Each refusal of `defineAgent` ([sdk.agent.define.throws](#sdk.agent.define.throws)) carries, beside its message, a stable `code`:

@@ -33,7 +33,7 @@ import {
 const png = Uint8Array.from({ length: 1000 }, (_, i) => i % 251);
 const MEBIBYTE = 1024 * 1024;
 
-test("a call POSTed to the hub's `fetch` is handed to `hub.handle`, and the answer is the response's status, its `Content-Type` and its body: a value, a refusal and an answer with no body are each read by the HTTP client as `handle` answered the same call, and a transport given to `transports` hands its calls to the same entry [wire.transport.hub][wire.http.answer]", async () => {
+test("a call POSTed to the hub's `fetch` is handed to `hub.handle`, and the answer is the response's status, its `Content-Type` and its body: a value, a refusal and an answer with no body are each read by the HTTP client as `handle` answered the same call, and a transport given to `transports` hands its calls to the same entry [hub.shape.transports][wire.http.answer]", async () => {
   const websocket = createServerTransportWebSocket();
   const { hub } = memoryHub({ transports: [websocket] });
   await using _ = hub;

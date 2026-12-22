@@ -138,7 +138,7 @@ async function contents(attachments: readonly Attachment[] = []) {
   return await Promise.all(read);
 }
 
-test("messaging-mail sends a message as MIME and reads it back the same: ids bare in the message and `<id>` on the wire, `replyTo` as Reply-To, `payload` as a `payload.json` part, attachments as MIME parts, put into the run anew as they arrive [port.messaging.framing][port.messaging.reply-to][adapter.messaging.mail][adapter.messaging.mail.mime][adapter.messaging.received-attachment]", async () => {
+test("messaging-mail sends a message as MIME and reads it back the same: ids bare in the message and `<id>` on the wire, `replyTo` as Reply-To, `payload` as a `payload.json` part, attachments as MIME parts, put into the run anew as they arrive [port.messaging.framing][port.shape.outbound][adapter.messaging.mail][adapter.messaging.mail.mime][adapter.messaging.received-attachment]", async () => {
   const { mail, inbox, sent } = capturingMail();
   const to = ["a@example.invalid", "b@example.invalid"];
   const message = {
@@ -173,7 +173,7 @@ test("messaging-mail sends a message as MIME and reads it back the same: ids bar
   );
 });
 
-test("attachment bytes the run does not hold fail messaging-mail's `send` `absent`, and nothing is sent [port.messaging.attachment.bytes][adapter.messaging.mail.absent]", async () => {
+test("attachment bytes the run does not hold fail messaging-mail's `send` `absent`, and nothing is sent [port.messaging.attachment.bytes][blob.bytes.absent]", async () => {
   const { mail, sent } = capturingMail();
   const gone = { ...ATTACHMENTS[0]!, blob: `sha256-${"0".repeat(64)}` };
   const message = { to: "a@example.invalid", attachments: [gone] };

@@ -4,7 +4,7 @@
   "rules": [
     "scenario.step.fault",
     "scenario.rest.own-timers",
-    "scenario.executor.lease-ttl",
+    "scenario.fields",
     "exec.lost",
     "exec.order.lapsed",
     "exec.halt"

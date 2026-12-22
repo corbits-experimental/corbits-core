@@ -2,10 +2,9 @@
   "id": "ended-waits-for-calls",
   "rule": "a run that has ended pulls no input while a call is in flight: a queued input is refused run-ended once every outcome is recorded",
   "rules": [
-    "input.ended.refused",
+    "exec.cycle.ended.no-pull",
     "scenario.step.await",
-    "scenario.executor.ids.unused",
-    "exec.cycle.ended.no-pull"
+    "scenario.executor.ids.unused"
   ],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [

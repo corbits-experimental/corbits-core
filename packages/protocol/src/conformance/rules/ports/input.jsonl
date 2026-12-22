@@ -1,3 +1,3 @@
 {"id":"input.push.accept.http","says":"Over HTTP, `POST /runs/:id/inputs` (`acceptInput`), `/cancel` (`cancelInput`), `/gates/:gateId/answer` (`answerInput`) answers 202.","role":"hub","level":"must","binds":"protocol"}
 {"id":"input.push.principal.http","says":"Over HTTP, the same, `principal` set to the caller the server authenticated answers 202.","role":"hub","level":"must","binds":"protocol"}
-{"id":"input.push.find-run.http","says":"Over HTTP, `:id` resolved with `findRun` answers .","role":"hub","level":"must","binds":"protocol"}
+{"id":"input.push.find-run.http","says":"Over HTTP, `POST /runs/:id/inputs` answers 400 `bad request` for a malformed `:id` and 404 `no such run` for one with no log.","role":"hub","level":"must","binds":"protocol"}

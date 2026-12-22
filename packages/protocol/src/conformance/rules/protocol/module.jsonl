@@ -15,7 +15,6 @@
 {"id":"module.declared.director","type":"Director","role":"any","level":"must","binds":"reference"}
 {"id":"module.declared.ref","says":"The `director.resolved` before a director's first decision declares each of its modules.","type":"ModuleRef","role":"any","level":"must","binds":"protocol"}
 {"id":"module.class-rules","says":"Intents, outcomes and inputs of a module follow their class's rules (an outcome answers an intent in flight, an input's id is unique and in its partition).","role":"any","level":"must","binds":"protocol"}
-{"id":"module.validate.log-only","says":"Judging a module's events does not need the module: `validateTransition` reads only the log.","role":"any","level":"must","binds":"protocol"}
 {"id":"module.wrapper.checked","says":"Stores and `parseEvent` check a module event's envelope, its kind's grammar and its class's wrapper (r[module.kind.grammar]), never the payload.","role":"any","level":"must","binds":"protocol"}
 {"id":"module.wrapper.closed","says":"Each wrapper is closed but for its one slot (`data`, `input` or `output`), which takes anything and which the kernel never reads.","role":"any","level":"must","binds":"protocol"}
 {"id":"module.checked.command","says":"The executor checks a director's command against the module's shapes before it is appended (`invalid-commands`).","role":"executor","level":"must","binds":"protocol"}

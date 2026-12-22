@@ -54,7 +54,7 @@ async function callAs<T>(
   return answerOf<T>(await hub.fetch(as(user, method, path, body)));
 }
 
-test("authenticate answering { refused } is a 401 whose detail is that reason, which the client's HubError carries as its message, and answering undefined is a bare 401 that says nothing [hub.auth.authenticate.reason-message][hub.auth.authenticate.refused.bare][hub.auth.authenticate.refused.reason]", async () => {
+test("authenticate answering { refused } is a 401 whose detail is that reason, which the client's HubError carries as its message, and answering undefined is a bare 401 that says nothing [client.refusal.hub-error][hub.auth.authenticate.refused.bare][hub.auth.authenticate.refused.reason]", async () => {
   const hub = createHub({
     ports: memoryPorts(),
     authenticate: ({ token }) =>

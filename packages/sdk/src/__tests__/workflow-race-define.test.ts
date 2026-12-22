@@ -29,7 +29,7 @@ const define = (steps: Record<string, unknown>, output?: unknown) => () =>
 
 test.each<[string, Record<string, unknown>, RegExp]>([
   [
-    "defineWorkflow refuses a race that takes retry: give a racer its own [sdk.workflow.define.refuses#race-deadline][sdk.workflow.race.no-deadline]",
+    "defineWorkflow refuses a race that takes retry: give a racer its own [sdk.workflow.define.refuses#race-deadline]",
     {
       r: { ...race({ a: ask, b: soon }), retry: { attempts: 2, backoffMs: 1 } },
     },

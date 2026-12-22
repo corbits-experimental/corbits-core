@@ -161,7 +161,7 @@ test("the adapter ignores every line of the sidecar's stdout that is no message 
   await isolation[Symbol.asyncDispose]();
 });
 
-test("two calls pending at once on one sidecar are sent under distinct ids, and each is answered by the `result` carrying its id, whatever order the results come in [sidecar.adapter.call][sidecar.call.id]", async () => {
+test("two calls pending at once on one sidecar are sent under distinct ids, and each is answered by the `result` carrying its id, whatever order the results come in [sidecar.adapter.call]", async () => {
   const isolation = createIsolationSubprocess();
   // Holds the first call and answers the two in reverse, each result
   // saying the id it was sent under.

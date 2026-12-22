@@ -175,7 +175,7 @@ export const versionCases: readonly ExecutorCase[] = [
   },
   {
     name: "a log in a format the executor does not read is refused unsupported-format, with nothing written and no lease taken",
-    rules: ["format.unknown.executor", "exec.cycle.format"],
+    rules: ["exec.cycle.format"],
     run: async (make, fixture) => {
       const stores = await fixture.stores();
       const runId = await started(stores);
@@ -203,11 +203,7 @@ export const versionCases: readonly ExecutorCase[] = [
   },
   {
     name: "a run that has not ended whose log names a value the executor's blob store does not hold, or that it has no blob store for, is refused blobs-absent, the message naming the value's seq, path and blob, with nothing written and no lease taken, and runs once the blob is there",
-    rules: [
-      "reading.absent.not-driven",
-      "exec.cycle.blobs-absent",
-      "exec.cycle.blobs-absent.message",
-    ],
+    rules: ["exec.cycle.blobs-absent", "exec.cycle.blobs-absent.message"],
     run: async (make, fixture) => {
       const stores = await fixture.stores();
       const origin = mapBlobs();

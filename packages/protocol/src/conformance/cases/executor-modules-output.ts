@@ -20,7 +20,7 @@ export const moduleOutputCases: readonly Case<
 >[] = [
   {
     name: "a module adapter's output that does not fit the op's output shape is recorded as an outcome failed `invalid-output`",
-    rules: ["port.module.invalid-output"],
+    rules: ["module.checked.output"],
     run: async (make, fixture) => {
       const stores = await fixture.stores();
       const runId = fresh("run");

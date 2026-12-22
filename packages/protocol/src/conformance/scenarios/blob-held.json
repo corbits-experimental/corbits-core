@@ -1,7 +1,7 @@
 {
   "id": "blob-held",
   "rule": "a run whose spilled value the blob store holds is driven, its director given the value where it stood",
-  "rules": ["reading.absent.not-driven", "reader.blobs.fetch"],
+  "rules": ["exec.cycle.blobs-absent", "reader.blobs.fetch"],
   "clock": "2026-01-01T00:00:00.000Z",
   "log": [
     {

@@ -86,7 +86,7 @@ test("a hub authenticates, parses, applies the door's rules and spills before it
   expect(stored.at(-1)?.blobs?.[0]?.path).toBe("/output/ref");
 });
 
-test("a request that fails its schema is answered 400 and the port is not called; an append's answer is the store's result and carries none of the events as stored; a fencing append that omits `expectedSeq` reaches the store without one [op.request.parsed][op.append.answer][op.request.expected-seq-omitted]", async () => {
+test("a request that fails its schema is answered 400 and the port is not called; an append's answer is the store's result and carries none of the events as stored; a fencing append that omits `expectedSeq` reaches the store without one [op.request.parsed][integrity.door.answer][op.request.expected-seq-omitted]", async () => {
   const ports = memoryPorts();
   const seen: { request: object; result: unknown }[] = [];
   const logStore: LogStore = {
