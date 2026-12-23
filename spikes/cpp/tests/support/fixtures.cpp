@@ -6,7 +6,7 @@
 #include <fstream>
 #include <sstream>
 
-namespace intx::test {
+namespace corbits::test {
 
 std::string read_file(const std::filesystem::path& path) {
   std::ifstream in(path, std::ios::binary);
@@ -73,4 +73,4 @@ std::string refused(std::string_view code) {
   return out;
 }
 
-}  // namespace intx::test
+}  // namespace corbits::test

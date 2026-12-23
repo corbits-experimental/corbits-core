@@ -1,11 +1,11 @@
-#include "intx/kind.hpp"
+#include "corbits/kind.hpp"
 
 #include <algorithm>
 #include <array>
 
-#include "intx/shapes.hpp"
+#include "corbits/shapes.hpp"
 
-namespace intx {
+namespace corbits {
 namespace {
 
 namespace d = shapes::data;
@@ -61,6 +61,7 @@ constexpr std::array kKernelKinds = {
     KernelKind{Kernel::gate_cleared, "gate.cleared", decision, &d::gate_cleared, nullptr},
     KernelKind{Kernel::child_spawned, "child.spawned", decision, &d::child_spawned, nullptr},
     KernelKind{Kernel::child_cancel_requested, "child.cancelRequested", decision, &d::child_cancel_requested, nullptr},
+    KernelKind{Kernel::message_sent, "message.sent", decision, &d::message_sent, nullptr},
     KernelKind{Kernel::turn_appended, "turn.appended", decision, &d::turn_appended, nullptr},
     KernelKind{Kernel::turn_compacted, "turn.compacted", decision, &d::turn_compacted, nullptr},
     KernelKind{Kernel::usage_recorded, "usage.recorded", decision, &d::usage_recorded, nullptr},
@@ -164,4 +165,4 @@ KindOf classify_kind(std::string_view kind) {
   return ModuleKind{cls, head, name};
 }
 
-}  // namespace intx
+}  // namespace corbits

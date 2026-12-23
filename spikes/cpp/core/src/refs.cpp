@@ -1,0 +1,46 @@
+#include "corbits/refs.hpp"
+
+#include <utility>
+
+namespace corbits {
+namespace {
+
+constexpr std::string_view kText = "text:";
+constexpr std::string_view kJson = "json:";
+
+json::Shared quoted(std::string_view text) {
+  std::string out;
+  json::Writer(out).string(text);
+  return *json::parse_shared(std::move(out));
+}
+
+json::Shared ref(std::string_view scheme, std::string_view rest) {
+  std::string out;
+  json::Writer(out).begin_object().key("ref").string(std::string(scheme) + std::string(rest)).end_object();
+  return *json::parse_shared(std::move(out));
+}
+
+}  // namespace
+
+json::Shared text_ref(std::string_view text) {
+  return ref(kText, text);
+}
+
+json::Shared json_ref(json::Value value) {
+  return ref(kJson, json::to_string(value));
+}
+
+std::optional<json::Shared> read_ref(std::string_view ref) {
+  if (ref.starts_with(kText)) return quoted(ref.substr(kText.size()));
+  if (!ref.starts_with(kJson)) return std::nullopt;
+  auto parsed = json::parse_shared(std::string(ref.substr(kJson.size())));
+  if (!parsed) return std::nullopt;
+  return std::move(*parsed);
+}
+
+json::Shared ref_value(std::string_view ref) {
+  auto read = read_ref(ref);
+  return read ? std::move(*read) : quoted(ref);
+}
+
+}  // namespace corbits

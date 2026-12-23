@@ -7,9 +7,9 @@ Corbits Core provides all the components you need to take any agentic applicatio
 Corbits Core is currently an experimental project. As such, the following things will keep improving:
 
 - README.md prose outside of this one is still generated
-- Every observable protocol rule is now checked by language-neutral data. The TypeScript implementation passes all of it; the Go and Rust spikes pass every row in their scope, which leaves out the hub, the SDK and the outside-service adapters ([read more here](#protocol-specification-and-conformance-testing))
+- Every observable protocol rule is now checked by language-neutral data. The TypeScript implementation passes all of it; the Go, Rust and C++ spikes pass every row in their scope, which leaves out the hub, the SDK and the outside-service adapters ([read more here](#protocol-specification-and-conformance-testing))
 - Though the main goals and outcomes of the experiment have been achieved, the code still needs review, cleanup and further strengthening
-- Spikes (the C++, Go and Rust implementations of the protocol) are partial in nature and need lots of love; the C++ one is outdated (protocol 0.44.0)
+- Spikes (the C++, Go and Rust implementations of the protocol) are partial in nature and need lots of love; the C++ one is an executor's core and has no node
 - Examples, though minimalistic, are still not fully curated and edited
 - Documentation does not exist outside the human written [proposal documentation](#proposal-documentation)
 
@@ -150,7 +150,7 @@ You can find more examples in the [`examples/`](examples/README.md) folder.
 ├── spikes/            ← spikes for implementations of the protocol in various programming languages
 │   ├── go/            ← the protocol in Go, written from the spec
 │   ├── rust/          ← the protocol in Rust, written from the spec
-│   └── cpp/           ← the protocol in C++20, sized for a microcontroller (outdated: 0.44.0)
+│   └── cpp/           ← the protocol in C++20, sized for a microcontroller
 ├── examples/
 └── tests/             ← boundary, replay, hub and end-to-end tests
 ```

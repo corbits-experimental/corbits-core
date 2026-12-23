@@ -1,0 +1,9 @@
+{
+  "name": "corbits",
+  "version": "0.0.0",
+  "description": "The Core runtime from spikes/cpp, compiled in place: its core and its worker's HTTP client.",
+  "build": {
+    "srcDir": "../../../../../spikes/cpp",
+    "srcFilter": ["+<core/src/*.cpp>", "+<worker/http.cpp>"]
+  }
+}

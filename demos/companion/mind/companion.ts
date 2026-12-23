@@ -22,7 +22,9 @@ import {
 import {
   bodyChild,
   bodyChildren,
+  bodyOf,
   isQuietWake,
+  outputText,
   wakeFacts,
   type WakeFacts,
 } from "./bodies.ts";
@@ -40,7 +42,7 @@ import {
 } from "./config.ts";
 import { catalogueText, compileScreen } from "./openui.ts";
 import { Plan } from "./plan.ts";
-import { recordingOf } from "./voice-calls.ts";
+import { answeredCall, recordingOf } from "./voice-calls.ts";
 
 export const showScreen = defineTool({
   name: TOOLS.screen,
@@ -103,7 +105,7 @@ function signalText(
   shown: typeof SHOWN,
 ): string | false {
   const { signalName, payload } = event.data;
-  const body = (payload as { body?: string } | null)?.body ?? "";
+  const body = bodyOf(payload) ?? "";
   if (signalName === SIGNALS.awake) {
     return shown.awake
       .replace("{body}", body)
@@ -131,8 +133,11 @@ const agent = defineAgent({
     if (child?.directorRef !== config.task || child.status !== "completed") {
       return false;
     }
-    const output = event.data.end.output?.ref.replace(/^\w+:/u, "") ?? "";
-    return config.shown.taskDone.replace("{output}", output);
+    const { output } = event.data.end;
+    return config.shown.taskDone.replace(
+      "{output}",
+      output ? outputText(output) : "",
+    );
   },
 });
 
@@ -157,11 +162,11 @@ function childEnded(plan: Plan, state: RunState, childRunId: string): boolean {
 function signal(plan: Plan, state: RunState, event: Event): boolean {
   if (event.kind !== "input.signal") return false;
   const { signalName, payload } = event.data;
-  const body = (payload as { body?: unknown } | null)?.body;
+  const body = bodyOf(payload);
   // A body that wakes becomes the current one: it gets the next child. Its
   // face is the waking look it took itself, which passes on its own, so a
   // wake the model answers with nothing leaves no look behind.
-  if (signalName === SIGNALS.awake && typeof body === "string") {
+  if (signalName === SIGNALS.awake && body !== undefined) {
     plan.spawn("face", body, { expression: "waking", woke: event.at });
     return isQuietWake(wakeFacts(state, event.at), TIMING.quietWakeMs);
   }
@@ -187,9 +192,10 @@ function signal(plan: Plan, state: RunState, event: Event): boolean {
 // The outcome of one of the layer's own calls: a sentence made into sound,
 // or a recording heard. Answers what the agent is handed of it.
 function answered(plan: Plan, mine: string, cause: Cause): Cause | undefined {
-  if (cause.type !== "outcome") return undefined;
-  if (mine.startsWith(`${VOICE.speak}-`)) plan.spoke(cause);
-  if (mine.startsWith(`${VOICE.transcribe}-`)) return plan.heard(cause);
+  const answer = answeredCall(cause);
+  if (answer === undefined) return undefined;
+  if (mine.startsWith(`${VOICE.speak}-`)) plan.spoke(answer);
+  if (mine.startsWith(`${VOICE.transcribe}-`)) return plan.heard(answer);
   return undefined;
 }
 

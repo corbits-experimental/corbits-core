@@ -1,9 +1,9 @@
 // Every shape the format names, closed, written from the protocol's shapes,
 // with lengths and patterns as the published JSON
 // Schema states them. Leaves first: a shape points only at shapes above it.
-#include "intx/shapes.hpp"
+#include "corbits/shapes.hpp"
 
-namespace intx::shapes {
+namespace corbits::shapes {
 
 using shape::any_of;
 using shape::array;
@@ -190,13 +190,13 @@ constexpr Field kAttachmentFields[] = {
 constexpr Shape kAttachment = object(kAttachmentFields, "an Attachment, { name, blob, mediaType, size }");
 constexpr Shape kAttachments = array(&kAttachment);
 
-constexpr Field kInboundFields[] = {{"messageId", &kMessageId, false}, {"from", &kString, false},
-                                    {"to", &kStrings, false},          {"cc", &kStrings, false},
-                                    {"replyTo", &kString, false},      {"subject", &kString, false},
-                                    {"date", &kString, false},         {"content", &kString, false},
-                                    {"payload", &kOpenObject, false},  {"attachments", &kAttachments, false},
-                                    {"inReplyTo", &kMessageId, false}, {"references", &kMessageIds, false},
-                                    {"correlationId", &kString, false}};
+constexpr Field kInboundFields[] = {{"messageId", &kMessageId, false},  {"from", &kString, false},
+                                    {"to", &kStrings, false},           {"cc", &kStrings, false},
+                                    {"replyTo", &kString, false},       {"subject", &kString, false},
+                                    {"date", &kString, false},          {"content", &kString, false},
+                                    {"payload", &kOpenObject, false},   {"attachments", &kAttachments, false},
+                                    {"inReplyTo", &kMessageId, false},  {"references", &kMessageIds, false},
+                                    {"correlationId", &kString, false}, {"fromRunId", &shapes::kId, false}};
 constexpr Shape kInbound = object(kInboundFields, "an InboundMessage");
 
 constexpr Variant kRecipientKinds[] = {{"", &kString}, {"", &kStrings}};
@@ -367,6 +367,9 @@ constexpr Field kChildSpawned[] = {{"stepId", &kId, false},
 constexpr Shape child_spawned = object(kChildSpawned);
 constexpr Field kChildCancelRequested[] = {{"childRunId", &kId, true}};
 constexpr Shape child_cancel_requested = object(kChildCancelRequested);
+// `to` is `parent`, itself an id, or a child's run id.
+constexpr Field kMessageSent[] = {{"messageId", &kNonEmpty, true}, {"to", &kId, true}, {"message", &kInbound, true}};
+constexpr Shape message_sent = object(kMessageSent);
 
 constexpr Field kTurnAppended[] = {{"turn", &kTurn, true}};
 constexpr Shape turn_appended = object(kTurnAppended);
@@ -502,4 +505,4 @@ constexpr Shape isolation_stop_output = object({});
 
 }  // namespace op
 
-}  // namespace intx::shapes
+}  // namespace corbits::shapes

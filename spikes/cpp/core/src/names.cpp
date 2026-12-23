@@ -1,9 +1,9 @@
-#include "intx/names.hpp"
+#include "corbits/names.hpp"
 
-#include "intx/json.hpp"
-#include "intx/shape.hpp"
+#include "corbits/json.hpp"
+#include "corbits/shape.hpp"
 
-namespace intx {
+namespace corbits {
 namespace {
 
 constexpr std::string_view kReasonNames[] = {
@@ -26,9 +26,26 @@ constexpr std::string_view kReasonWords[] = {
     "its value is not an id: 1 to 128 letters, digits, _ and -",
 };
 
+// `value` without a URL's user information, since a value put where a name
+// belongs may be an address with its password, and the message goes to
+// logs. A word's own `@` names a pool, so a word is read so only when it is
+// a URL.
+std::string shown(std::string_view grammar, std::string_view value) {
+  if (grammar.starts_with("word") && value.find("://") == std::string_view::npos) return std::string(value);
+  std::string out;
+  for (auto at = value.find('@'); at != std::string_view::npos; at = value.find('@')) {
+    auto part = value.substr(0, at);
+    auto slash = part.rfind('/');
+    if (slash != std::string_view::npos) out += part.substr(0, slash + 1);
+    out += "…@";
+    value.remove_prefix(at + 1);
+  }
+  return out += value;
+}
+
 NameRefusal refused(std::string_view grammar, std::string_view value, NameReason reason) {
   std::string message;
-  json::Writer(message).string(value);
+  json::Writer(message).string(shown(grammar, value));
   message += " is not a ";
   message += grammar;
   message += ": ";
@@ -183,4 +200,4 @@ bool match_word(std::string_view pattern, std::string_view word) {
   return w.pool && match_name(*wanted->pool, *w.pool);
 }
 
-}  // namespace intx
+}  // namespace corbits

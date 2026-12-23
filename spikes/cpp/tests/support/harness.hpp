@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace intx::test {
+namespace corbits::test {
 
 class Suite {
  public:
@@ -39,4 +39,4 @@ class Suite {
   int failures_ = 0;
 };
 
-}  // namespace intx::test
+}  // namespace corbits::test

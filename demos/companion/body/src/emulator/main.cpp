@@ -59,7 +59,7 @@ struct Options {
 };
 
 Options options;
-std::shared_ptr<intx::http::Connections> connections;
+std::shared_ptr<corbits::http::Connections> connections;
 const char* executor_token = nullptr;
 const char* principal_token = nullptr;
 

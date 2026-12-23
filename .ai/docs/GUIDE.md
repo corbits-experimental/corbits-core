@@ -308,7 +308,7 @@ conversation is asked over stdio: the calls, the fixtures and the faults.
 bun run conformance:rows                                     # the reference, in process
 bun run conformance:rows --testee "<your command>"           # another language over stdio
 bun run conformance:go                                       # the Go runner
-bun run conformance:spikes                                   # the Go and Rust implementations
+bun run conformance:spikes                                   # the Go, Rust and C++ implementations
 ```
 
 [CONFORMANCE.md](spec/CONFORMANCE.md) has the manifest's families, the full

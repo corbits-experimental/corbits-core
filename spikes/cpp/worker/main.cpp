@@ -2,7 +2,7 @@
 // through the hub's log store, lease and inbox (level 5, driven by
 // check/interop.ts).
 //
-//   HUB_TOKEN=... intx_worker --hub URL [--serves REF]... [--max N] [--wait MS] [--poll MS]
+//   HUB_TOKEN=... corbits_worker --hub URL [--serves REF]... [--max N] [--wait MS] [--poll MS]
 //                             [--lease-ttl MS] [--runs N] [--model hang] [--insecure]
 //                             [--connect-timeout MS] [--send-timeout MS] [--receive-timeout MS]
 //
@@ -18,8 +18,8 @@
 // killed. --connect-timeout, --send-timeout and --receive-timeout bound
 // each wait on the network (http::Timeouts' defaults when not given).
 //
-//   HUB_TOKEN=... intx_worker --hub URL --read-blob RUN BLOB [--buffer BYTES]
-//   HUB_TOKEN=... intx_worker --hub URL --stat-blob RUN BLOB
+//   HUB_TOKEN=... corbits_worker --hub URL --read-blob RUN BLOB [--buffer BYTES]
+//   HUB_TOKEN=... corbits_worker --hub URL --stat-blob RUN BLOB
 //
 // --read-blob reads one blob of a run through `blobs.get`, a range of at
 // most --buffer bytes (4096) at a time into one buffer, writes the content
@@ -31,35 +31,21 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 #include <random>
 #include <string>
 #include <thread>
 #include <vector>
 
+#include "corbits/demo/weather.hpp"
+#include "corbits/names.hpp"
+#include "corbits/transport.hpp"
+#include "host.hpp"
 #include "http.hpp"
-#include "intx/demo/weather.hpp"
-#include "intx/names.hpp"
-#include "intx/transport.hpp"
 
-using namespace intx;
+using namespace corbits;
 
 namespace {
-
-class SteadyTicks final : public Ticks {
- public:
-  std::uint64_t now_ms() override {
-    auto since = std::chrono::steady_clock::now() - start_;
-    return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(since).count());
-  }
-
- private:
-  std::chrono::steady_clock::time_point start_ = std::chrono::steady_clock::now();
-};
-
-std::int64_t wall_ms() {
-  auto now = std::chrono::system_clock::now().time_since_epoch();
-  return std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
-}
 
 // 64 random bits in hex, drawn once a process: what makes its ids unique
 // to it, where a clock set wrong would repeat an earlier process's.
@@ -89,11 +75,11 @@ struct Options {
 };
 
 constexpr const char* kUsage =
-    "usage: HUB_TOKEN=... intx_worker --hub URL [--serves REF]... [--max N] [--wait MS] [--poll MS]\n"
+    "usage: HUB_TOKEN=... corbits_worker --hub URL [--serves REF]... [--max N] [--wait MS] [--poll MS]\n"
     "                                [--lease-ttl MS] [--runs N] [--model hang] [--insecure]\n"
     "                                [--connect-timeout MS] [--send-timeout MS] [--receive-timeout MS]\n"
-    "       HUB_TOKEN=... intx_worker --hub URL --read-blob RUN BLOB [--buffer BYTES]\n"
-    "       HUB_TOKEN=... intx_worker --hub URL --stat-blob RUN BLOB\n";
+    "       HUB_TOKEN=... corbits_worker --hub URL --read-blob RUN BLOB [--buffer BYTES]\n"
+    "       HUB_TOKEN=... corbits_worker --hub URL --stat-blob RUN BLOB\n";
 
 // A positive whole number, or 0 for one that is not.
 unsigned long positive(const std::string& s) {
@@ -168,20 +154,22 @@ int read_blob(const http::Hub& hub, const Options& o) {
     std::vector<std::string> named{o.blob};
     auto sizes = http::stat_blobs(hub, o.blob_run, named);
     if (!sizes) {
-      std::fprintf(stderr, "intx_worker: %s\n", sizes.error().message.c_str());
+      std::fprintf(stderr, "corbits_worker: %s\n", sizes.error().message.c_str());
       return 1;
     }
     auto size = sizes->front();
     std::printf("%s\n", size ? std::to_string(*size).c_str() : "absent");
     return 0;
   }
+  http::HttpBlobStore blobs(hub);
   std::vector<std::uint8_t> buffer(o.buffer);
   std::uint64_t offset = 0;
   std::size_t ranges = 0;
   for (;;) {
-    auto got = http::get_blob(hub, o.blob_run, o.blob, offset, buffer);
+    auto got = blobs.get(o.blob_run, o.blob, offset, buffer);
     if (!got) {
-      std::fprintf(stderr, "intx_worker: %s %s\n", got.error().code.value_or("").c_str(), got.error().message.c_str());
+      std::fprintf(stderr, "corbits_worker: %s %s\n", got.error().code.value_or("").c_str(),
+                   got.error().message.c_str());
       return got.error().code == "absent" ? 3 : 1;
     }
     ++ranges;
@@ -209,7 +197,7 @@ int main(int argc, char** argv) {
   // request, and only by a scheme this worker speaks: plain http.
   auto connections = http::Connections::open(o.hub, {.insecure = o.insecure}, {.timeouts = o.timeouts});
   if (!connections) {
-    std::fprintf(stderr, "intx_worker: %s\n", connections.error().message.c_str());
+    std::fprintf(stderr, "corbits_worker: %s\n", connections.error().message.c_str());
     return 2;
   }
   http::Hub hub(std::move(*connections), token);
@@ -217,11 +205,20 @@ int main(int argc, char** argv) {
   http::HttpLogStore log(hub);
   http::HttpLease lease(hub);
   http::HttpInbox inbox(hub);
-  SteadyTicks ticks;
-  demo::TickClock clock(ticks, wall_ms());
-  demo::CountingIds ids("cpp-" + boot_nonce());
+  http::HttpBlobStore blobs(hub);
+  host::SteadyTicks ticks;
+  TickClock clock(ticks, host::wall_ms());
+  CountingIds ids("cpp-" + boot_nonce());
   demo::FakePorts ports(clock, o.model_hangs);
-  demo::WeatherDirectors directors(o.serves);
+  std::vector<std::unique_ptr<demo::WeatherDirector>> agents;
+  std::vector<Director*> held;
+  for (const auto& ref : o.serves)
+    held.push_back(agents.emplace_back(std::make_unique<demo::WeatherDirector>(ref)).get());
+  Directors directors(held);
+  if (auto problem = directors.problem()) {
+    std::fprintf(stderr, "corbits_worker: %s\n", problem->c_str());
+    return 2;
+  }
   // The id to act as is the one the hub names this token by, asked before
   // any claim.
   std::string executor_id;
@@ -231,12 +228,21 @@ int main(int argc, char** argv) {
       executor_id = std::move(*named);
       break;
     }
-    std::fprintf(stderr, "intx_worker: %s\n", named.error().message.c_str());
+    std::fprintf(stderr, "corbits_worker: %s\n", named.error().message.c_str());
     if (named.error().error == http::WorkError::refused) return 1;
     std::this_thread::sleep_for(std::chrono::milliseconds(o.poll_ms));
   }
-  Executor executor(
-      ExecutorOptions{executor_id, log, lease, inbox, &ports, directors, clock, ids, ticks, o.lease_ttl_ms});
+  Executor executor({.executor_id = executor_id,
+                     .log = log,
+                     .lease = lease,
+                     .inbox = inbox,
+                     .clock = clock,
+                     .ids = ids,
+                     .ticks = ticks,
+                     .directors = directors,
+                     .driven = &ports,
+                     .blobs = &blobs,
+                     .lease_ttl_ms = o.lease_ttl_ms});
 
   std::vector<std::pair<std::string, RunHandle>> running;
   long returned = 0;
@@ -245,10 +251,9 @@ int main(int argc, char** argv) {
     bool idle = running.empty();
     if (running.size() < o.max && (idle || ticks.now_ms() - last_claim >= o.poll_ms)) {
       last_claim = ticks.now_ms();
-      auto offered =
-          http::claim(hub, o.max - running.size(), o.serves, demo::kWeatherHash, kFormat, idle ? o.wait_ms : 0);
+      auto offered = http::claim(hub, o.max - running.size(), directors, idle ? o.wait_ms : 0);
       if (!offered) {
-        std::fprintf(stderr, "intx_worker: %s\n", offered.error().message.c_str());
+        std::fprintf(stderr, "corbits_worker: %s\n", offered.error().message.c_str());
         if (offered.error().error == http::WorkError::refused) return 1;
         if (idle) std::this_thread::sleep_for(std::chrono::milliseconds(o.poll_ms));
       } else {

@@ -1,5 +1,7 @@
 #include "http.hpp"
 
+#include "corbits/blobs.hpp"
+
 #include <fcntl.h>
 #include <netdb.h>
 #include <sys/select.h>
@@ -13,7 +15,7 @@
 #include <cstring>
 #include <utility>
 
-namespace intx::http {
+namespace corbits::http {
 namespace {
 
 Failure broken(std::string_view route, std::string_view what) {
@@ -377,10 +379,6 @@ Result<AnswerHead, Failure> read_answer(Stream& stream, std::string_view route, 
   return answer;
 }
 
-json::Shared doc(std::string text) {
-  return *json::parse_shared(std::move(text));
-}
-
 // The new event a store takes: the event without its seq.
 void write_new_event(json::Writer& w, const Event& e) {
   w.begin_object().key("v").integer(1).key("runId").string(e.run_id()).key("id").string(e.id());
@@ -488,9 +486,12 @@ std::string Hub::head(std::string_view method, std::string_view route, std::stri
          std::string(framing) + "\r\n\r\n";
 }
 
-Result<AnswerHead, Failure> Hub::call(std::string_view method, std::string_view route, std::string_view content_type,
-                                      std::string_view body, const BodySink& sink, std::uint32_t held_ms) const {
-  auto head = this->head(method, route, content_type, "Content-Length: " + std::to_string(body.size()));
+Result<AnswerHead, Failure> Hub::call(const Call& call, const BodySink& sink) const {
+  auto route = call.route;
+  auto held_ms = call.held_ms;
+  auto framing = "Content-Length: " + std::to_string(call.body.size() + call.bytes.size());
+  if (!call.bytes.empty()) framing += "\r\ncorbits-head-length: " + std::to_string(call.body.size());
+  auto head = this->head(call.method, route, call.content_type, framing);
   const auto& timeouts = connections_->options_.timeouts;
   Connections::Borrowed connection(*connections_, held_ms > 0, false);
   // A kept connection the hub closed while it idled fails at the send or
@@ -508,7 +509,8 @@ Result<AnswerHead, Failure> Hub::call(std::string_view method, std::string_view 
     // from where it lies, never copied beside the head.
     Left left;
     auto sent = connection.stream()->send(head, timeouts.send_ms);
-    if (sent == Io::done) sent = connection.stream()->send(body, timeouts.send_ms);
+    if (sent == Io::done) sent = connection.stream()->send(call.body, timeouts.send_ms);
+    if (sent == Io::done) sent = connection.stream()->send(call.bytes, timeouts.send_ms);
     left.timed_out = sent == Io::timed_out;
     Result<AnswerHead, Failure> answer = Err(broken(route, left.timed_out ? "timed out sending" : "send failed"));
     if (sent == Io::done) {
@@ -561,94 +563,125 @@ Result<Response, Failure> Hub::send_chunked(std::string_view method, std::string
   return response;
 }
 
-namespace {
-
-Result<Response, Failure> collected(const Result<AnswerHead, Failure>& read, Response& response) {
-  if (!read) return Err(read.error());
+Result<Response, Failure> Hub::collect(const Call& call) const {
+  Response response;
+  auto read = this->call(call, [&](const AnswerHead&, std::span<const char> piece) {
+    response.body.append(piece.data(), piece.size());
+    return true;
+  });
+  if (!read) return Err(std::move(read).error());
   response.status = read->status;
-  return std::move(response);
+  return response;
 }
 
-}  // namespace
-
 Result<Response, Failure> Hub::post(std::string_view route, std::string_view body, std::uint32_t held_ms) const {
-  Response response;
-  auto read = call(
-      "POST", route, "application/json", body,
-      [&](const AnswerHead&, std::span<const char> piece) {
-        response.body.append(piece.data(), piece.size());
-        return true;
-      },
-      held_ms);
-  return collected(read, response);
+  return collect(
+      {.method = "POST", .route = route, .content_type = "application/json", .body = body, .held_ms = held_ms});
 }
 
 Result<Response, Failure> Hub::send(std::string_view method, std::string_view route, std::string_view content_type,
                                     std::string_view body) const {
-  Response response;
-  auto read = call(
-      method, route, content_type, body,
-      [&](const AnswerHead&, std::span<const char> piece) {
-        response.body.append(piece.data(), piece.size());
-        return true;
-      },
-      0);
-  return collected(read, response);
+  return collect({.method = method, .route = route, .content_type = content_type, .body = body});
+}
+
+Result<Response, Failure> Hub::post_bytes(std::string_view route, std::string_view head, std::string_view bytes) const {
+  return collect({.method = "POST", .route = route, .content_type = "application/json", .body = head, .bytes = bytes});
 }
 
 Result<AnswerHead, Failure> Hub::stream(std::string_view route, std::string_view body, const BodySink& sink) const {
-  return call("POST", route, "application/json", body, sink, 0);
+  return call({.method = "POST", .route = route, .content_type = "application/json", .body = body}, sink);
 }
 
-Result<BlobRange, Failure> get_blob(const Hub& hub, std::string_view run_id, std::string_view blob,
-                                    std::uint64_t offset, std::span<std::uint8_t> into) {
-  constexpr std::string_view kRoute = "/ports/blobs/get";
-  std::string body;
-  json::Writer w(body);
-  w.begin_object().key("runId").string(run_id).key("blob").string(blob).key("range").begin_object();
-  w.key("offset")
-      .integer(static_cast<std::int64_t>(offset))
-      .key("length")
-      .integer(static_cast<std::int64_t>(into.size()));
-  w.end_object().end_object();
+namespace {
+
+constexpr std::string_view kGetBlob = "/ports/blobs/get";
+
+// A `blobs.get`: its answer's head read apart, and the content's bytes given
+// to `take` as they come; false from it says they are more than were asked
+// for. The content's whole size, or none for a blob the run does not hold.
+Result<std::optional<std::uint64_t>, Failure> get_bytes(const Hub& hub, std::string_view body,
+                                                        const std::function<bool(std::span<const char>)>& take) {
   // The head is `{ size }`: a few dozen bytes, so more is a broken answer.
-  std::array<char, 128> head{};
-  std::size_t head_got = 0;
-  std::size_t wrote = 0;
+  constexpr std::size_t kMostHead = 128;
+  std::string head, refusal;
   bool overran = false;
-  std::string refusal;
-  auto read = hub.stream(kRoute, body, [&](const AnswerHead& answer, std::span<const char> piece) {
+  auto read = hub.stream(kGetBlob, body, [&](const AnswerHead& answer, std::span<const char> piece) {
     if (answer.status != 200) {
       refusal.append(piece.data(), std::min(piece.size(), 512 - std::min<std::size_t>(512, refusal.size())));
       return true;
     }
-    std::size_t head_length = answer.head_length.value_or(0);
-    if (head_got < head_length) {
-      std::size_t take = std::min(head_length - head_got, piece.size());
-      if (head_got + take > head.size()) return !(overran = true);
-      std::memcpy(head.data() + head_got, piece.data(), take);
-      head_got += take;
-      piece = piece.subspan(take);
-    }
-    if (piece.size() > into.size() - wrote) return !(overran = true);
+    auto head_length = answer.head_length.value_or(0);
+    if (head_length > kMostHead) return !(overran = true);
+    auto more = std::min(head_length - head.size(), piece.size());
+    head.append(piece.data(), more);
+    piece = piece.subspan(more);
+    overran = !piece.empty() && !take(piece);
+    return !overran;
+  });
+  if (!read) return Err(std::move(read).error());
+  if (read->status == 404 && refusal.find("no such blob") != std::string::npos) return std::optional<std::uint64_t>();
+  if (read->status != 200) return Err(broken(kGetBlob, "status " + std::to_string(read->status) + ": " + refusal));
+  if (overran) return Err(broken(kGetBlob, "the answer holds more than was asked for"));
+  if (!read->head_length || head.size() != *read->head_length) {
+    return Err(broken(kGetBlob, "an answer without its head"));
+  }
+  auto parsed = json::parse_shared(std::move(head));
+  auto size = parsed ? parsed->value().find("size") : std::nullopt;
+  auto bytes = size ? json::safe_integer(*size) : std::nullopt;
+  if (!bytes || *bytes < 0) return Err(broken(kGetBlob, "a head without the content's size"));
+  return std::optional(static_cast<std::uint64_t>(*bytes));
+}
+
+}  // namespace
+
+Result<PutBlob, Failure> HttpBlobStore::put(std::string_view run_id, std::string_view content) {
+  constexpr std::string_view kRoute = "/ports/blobs/put";
+  std::string head;
+  json::Writer w(head);
+  w.begin_object().key("runId").string(run_id);
+  w.key("size").integer(static_cast<std::int64_t>(content.size())).end_object();
+  auto answer = hub_.post_bytes(kRoute, head, content);
+  if (!answer) return Err(std::move(answer).error());
+  if (answer->status != 200) {
+    return Err(broken(kRoute, "status " + std::to_string(answer->status) + ": " + answer->body.substr(0, 512)));
+  }
+  auto put = json::parse_shared(std::move(answer->body));
+  auto blob = put ? put->value().find_string("blob") : std::nullopt;
+  if (!blob) return Err(broken(kRoute, "an answer without the blob's name"));
+  return PutBlob{std::string(*blob), content.size()};
+}
+
+Result<BlobPart, Failure> HttpBlobStore::get(std::string_view run_id, std::string_view blob, std::uint64_t offset,
+                                             std::span<std::uint8_t> into) {
+  std::string body;
+  json::Writer w(body);
+  w.begin_object().key("runId").string(run_id).key("blob").string(blob).key("range").begin_object();
+  w.key("offset").integer(static_cast<std::int64_t>(offset));
+  w.key("length").integer(static_cast<std::int64_t>(into.size())).end_object().end_object();
+  std::size_t wrote = 0;
+  auto size = get_bytes(hub_, body, [&](std::span<const char> piece) {
+    if (piece.size() > into.size() - wrote) return false;
     std::memcpy(into.data() + wrote, piece.data(), piece.size());
     wrote += piece.size();
     return true;
   });
-  if (!read) return Err(std::move(read).error());
-  if (read->status == 404 && refusal.find("no such blob") != std::string::npos) {
-    return Err(failure("absent", "run " + std::string(run_id) + " does not hold blob " + std::string(blob)));
-  }
-  if (read->status != 200) {
-    return Err(broken(kRoute, "status " + std::to_string(read->status) + ": " + refusal));
-  }
-  if (overran) return Err(broken(kRoute, "the answer holds more than the range asked for"));
-  if (!read->head_length || head_got != *read->head_length) return Err(broken(kRoute, "an answer without its head"));
-  auto parsed = json::parse_shared(std::string(head.data(), head_got));
-  auto size = parsed ? parsed->value().find("size") : std::nullopt;
-  auto bytes = size ? json::safe_integer(*size) : std::nullopt;
-  if (!bytes || *bytes < 0) return Err(broken(kRoute, "a head without the content's size"));
-  return BlobRange{static_cast<std::uint64_t>(*bytes), wrote};
+  if (!size) return Err(std::move(size).error());
+  if (!*size) return Err(failure("absent", "run " + std::string(run_id) + " does not hold blob " + std::string(blob)));
+  return BlobPart{**size, wrote};
+}
+
+Result<std::optional<std::string>, Failure> HttpBlobStore::stored(std::string_view run_id, std::string_view blob) {
+  std::string body, bytes;
+  json::Writer w(body);
+  w.begin_object().key("runId").string(run_id).key("blob").string(blob).key("stored").boolean(true).end_object();
+  auto size = get_bytes(hub_, body, [&](std::span<const char> piece) {
+    if (piece.size() > kSaltBytes + kMaxBlobBytes - bytes.size()) return false;
+    bytes.append(piece.data(), piece.size());
+    return true;
+  });
+  if (!size) return Err(std::move(size).error());
+  if (!*size) return std::optional<std::string>();
+  return std::optional(std::move(bytes));
 }
 
 Result<std::vector<std::optional<std::uint64_t>>, Failure> stat_blobs(const Hub& hub, std::string_view run_id,
@@ -672,108 +705,6 @@ Result<std::vector<std::optional<std::uint64_t>>, Failure> stat_blobs(const Hub&
   if (sizes.size() != blobs.size()) return Err(broken(kRoute, "an answer of another length than asked"));
   return sizes;
 }
-
-namespace {
-
-// The next reference token of a JSON Pointer (RFC 6901), unescaped, and
-// the pointer after it.
-std::pair<std::string, std::string_view> next_token(std::string_view pointer) {
-  pointer.remove_prefix(1);
-  auto end = pointer.find('/');
-  auto raw = pointer.substr(0, end);
-  std::string token;
-  for (std::size_t i = 0; i < raw.size(); ++i) {
-    if (raw[i] == '~' && i + 1 < raw.size()) {
-      token += raw[++i] == '1' ? '/' : '~';
-    } else {
-      token += raw[i];
-    }
-  }
-  return {token, end == std::string_view::npos ? std::string_view() : pointer.substr(end)};
-}
-
-// `v` written anew, the value at `pointer` replaced by the JSON text
-// `replacement`.
-void write_with(json::Writer& w, json::Value v, std::string_view pointer, std::string_view replacement) {
-  if (pointer.empty()) {
-    w.raw(replacement);
-    return;
-  }
-  auto [token, rest] = next_token(pointer);
-  if (v.is_object()) {
-    w.begin_object();
-    for (auto m : v.members()) {
-      w.key(m.key);
-      if (m.key == token) {
-        write_with(w, m.value, rest, replacement);
-      } else {
-        w.value(m.value);
-      }
-    }
-    w.end_object();
-  } else if (v.is_array()) {
-    w.begin_array();
-    std::size_t i = 0;
-    for (auto item : v.items()) {
-      if (std::to_string(i++) == token) {
-        write_with(w, item, rest, replacement);
-      } else {
-        w.value(item);
-      }
-    }
-    w.end_array();
-  } else {
-    w.value(v);
-  }
-}
-
-// A spilled value's JSON text, the whole content of its blob, read a range
-// at a time; nullopt when the run does not hold it.
-std::optional<std::string> spilled_text(const Hub& hub, std::string_view run_id, std::string_view blob) {
-  std::array<std::uint8_t, 4096> range{};
-  std::string text;
-  for (;;) {
-    auto got = get_blob(hub, run_id, blob, text.size(), range);
-    if (!got) return std::nullopt;
-    text.append(reinterpret_cast<const char*>(range.data()), got->length);
-    if (got->length == 0 || text.size() >= got->size) return text;
-  }
-}
-
-// An event or an input as a hub stores it, with each value it holds in a
-// blob of the run read back into its place. A value whose
-// blob the run no longer holds, erased or never there, stays empty, and the
-// executor refuses to decide on it.
-json::Shared filled(const Hub& hub, std::string_view run_id, json::Shared item) {
-  std::vector<std::pair<std::string, std::string>> values;
-  auto blobs = item.value().find("blobs");
-  if (!blobs || !blobs->is_array()) return item;
-  for (auto entry : blobs->items()) {
-    if (entry.find("mediaType")) continue;
-    auto text = spilled_text(hub, run_id, entry.find_string("blob").value_or(""));
-    if (text) values.emplace_back(entry.find_string("path").value_or(""), std::move(*text));
-  }
-  for (const auto& [path, text] : values) {
-    std::string out;
-    json::Writer w(out);
-    w.begin_object();
-    for (auto m : item.value().members()) {
-      w.key(m.key);
-      if (m.key == "data") {
-        write_with(w, m.value, path, text);
-      } else {
-        w.value(m.value);
-      }
-    }
-    w.end_object();
-    auto parsed = json::parse_shared(std::move(out));
-    if (!parsed) return item;
-    item = std::move(*parsed);
-  }
-  return item;
-}
-
-}  // namespace
 
 Result<Appended, AppendError> HttpLogStore::append(const AppendRequest& request) {
   std::string body;
@@ -809,7 +740,7 @@ Result<std::vector<Event>, Failure> HttpLogStore::read(std::string_view run_id, 
   if (!list) return Err(broken("/ports/log-store/read", "not JSON"));
   std::vector<Event> events;
   for (auto item : list->value().items()) {
-    auto e = parse_event(filled(hub_, run_id, list->at(item)));
+    auto e = parse_event(list->at(item));
     if (!e) return Err(failure("unsupported-format", "the hub served an event this executor cannot read"));
     events.push_back(std::move(*e));
   }
@@ -830,14 +761,15 @@ Acquired HttpLease::acquire(std::string_view run_id, std::string_view executor_i
   auto answer = hub_.post("/ports/lease/acquire", body);
   // A hub that cannot be reached holds the run for all this executor can do.
   if (!answer || answer->status != 200) return HeldBy{"(unreachable)"};
-  auto result = doc(std::move(answer->body));
-  auto v = result.value();
+  auto result = json::parse_shared(std::move(answer->body));
+  if (!result) return HeldBy{"(unreachable)"};
+  auto v = result->value();
   if (auto lease = v.find("lease")) return Granted{json::safe_integer(*lease).value_or(0)};
   if (v.find("retired")) return Retired{};
   return HeldBy{std::string(v.find_string("heldBy").value_or(""))};
 }
 
-bool HttpLease::renew(std::string_view run_id, std::int64_t lease, std::uint32_t ttl_ms) {
+Renewal HttpLease::renew(std::string_view run_id, std::int64_t lease, std::uint32_t ttl_ms) {
   std::string body;
   json::Writer(body)
       .begin_object()
@@ -849,21 +781,23 @@ bool HttpLease::renew(std::string_view run_id, std::int64_t lease, std::uint32_t
       .integer(ttl_ms)
       .end_object();
   auto answer = hub_.post("/ports/lease/renew", body);
-  if (!answer || answer->status != 200) return false;
+  // Only the hub's own word says the lease is another's.
+  if (!answer || answer->status != 200) return Renewal::unconfirmed;
   // The answer's document outlives the values read from it.
-  auto result = doc(std::move(answer->body));
-  auto ok = result.value().find("ok");
-  return ok && ok->is_bool() && ok->boolean();
+  auto result = json::parse_shared(std::move(answer->body));
+  auto ok = result ? result->value().find("ok") : std::nullopt;
+  if (!ok || !ok->is_bool()) return Renewal::unconfirmed;
+  return ok->boolean() ? Renewal::renewed : Renewal::lost;
 }
 
-void HttpLease::release(std::string_view run_id, std::int64_t lease, bool unfinished) {
+bool HttpLease::release(std::string_view run_id, std::int64_t lease, bool unfinished) {
   std::string body;
   json::Writer w(body);
   w.begin_object().key("runId").string(run_id).key("lease").integer(lease);
   if (unfinished) w.key("unfinished").boolean(true);
   w.end_object();
-  // A release lost on the way is a lease that runs out instead.
-  (void)hub_.post("/ports/lease/release", body);
+  auto answer = hub_.post("/ports/lease/release", body);
+  return answer && answer->status >= 200 && answer->status < 300;
 }
 
 Result<std::vector<json::Shared>, Failure> HttpInbox::pull(std::string_view run_id, std::size_t max) {
@@ -875,7 +809,7 @@ Result<std::vector<json::Shared>, Failure> HttpInbox::pull(std::string_view run_
   auto list = json::parse_shared(std::move(answer->body));
   if (!list) return Err(broken("/ports/inbox/pull", "not JSON"));
   std::vector<json::Shared> inputs;
-  for (auto item : list->value().items()) inputs.push_back(filled(hub_, run_id, list->at(item)));
+  for (auto item : list->value().items()) inputs.push_back(list->at(item));
   return inputs;
 }
 
@@ -916,15 +850,17 @@ Result<std::string, WorkFailure> identity(const Hub& hub) {
   return std::string(*executor);
 }
 
-Result<std::vector<std::string>, WorkFailure> claim(const Hub& hub, std::size_t max, std::span<const std::string> refs,
-                                                    std::string_view hash, int format, std::uint32_t wait_ms) {
+Result<std::vector<std::string>, WorkFailure> claim(const Hub& hub, std::size_t max, const Directors& directors,
+                                                    std::uint32_t wait_ms) {
   std::string body;
   json::Writer w(body);
   w.begin_object().key("max").integer(static_cast<std::int64_t>(max));
   if (wait_ms > 0) w.key("waitMs").integer(wait_ms);
   w.key("directors").begin_array();
-  for (const auto& ref : refs) w.begin_object().key("ref").string(ref).key("hash").string(hash).end_object();
-  w.end_array().key("format").integer(format).end_object();
+  for (const auto* d : directors.current()) {
+    w.begin_object().key("ref").string(d->ref()).key("hash").string(d->hash()).end_object();
+  }
+  w.end_array().key("format").integer(kFormat).end_object();
   auto answer = work(hub, "/work/claim", body, wait_ms);
   if (!answer) return Err(std::move(answer).error());
   auto ids = answer->value().find("runIds");
@@ -934,4 +870,4 @@ Result<std::vector<std::string>, WorkFailure> claim(const Hub& hub, std::size_t 
   return run_ids;
 }
 
-}  // namespace intx::http
+}  // namespace corbits::http

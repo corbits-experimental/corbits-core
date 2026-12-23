@@ -1,12 +1,13 @@
-#include "intx/demo/weather.hpp"
+#include "corbits/demo/weather.hpp"
 
 #include <vector>
 
-#include "intx/executor.hpp"
-#include "intx/memory.hpp"
-#include "intx/transition.hpp"
+#include "corbits/executor.hpp"
+#include "corbits/memory.hpp"
+#include "corbits/refs.hpp"
+#include "corbits/transition.hpp"
 
-namespace intx::demo {
+namespace corbits::demo {
 namespace {
 
 constexpr std::string_view kTools =
@@ -90,9 +91,7 @@ Decision on_inference(const RunState& state, const OutcomeCause& c, json::Value 
                         "tool-" + std::to_string(c.event.seq()) + "-" + std::to_string(n++)});
   }
   if (n == 0) {
-    std::string done;
-    json::Writer(done).begin_object().key("ref").string("text:" + text_of(*t.find("content"))).end_object();
-    out.push_back(Complete{doc(std::move(done))});
+    out.push_back(Complete{text_ref(text_of(*t.find("content")))});
   }
   return out;
 }
@@ -146,7 +145,10 @@ void FakePorts::call(const PortCall& call, Reply reply) {
     w.end_object().end_object().end_object();
     return reply(doc(std::move(out)));
   }
-  if (model_hangs_) return;
+  if (model_hangs_) {
+    hanging_.emplace(call.id, std::move(reply));
+    return;
+  }
   bool answered = false;  // whether the conversation already holds the tool's result
   for (auto t : input.find("turns")->items()) {
     for (auto block : t.find("content")->items()) answered = answered || block.find_string("type") == "tool_result";
@@ -165,24 +167,10 @@ void FakePorts::call(const PortCall& call, Reply reply) {
   reply(doc(std::move(out)));
 }
 
-std::string TickClock::now() {
-  // Days to a civil date (Hinnant's algorithm), so no C time functions.
-  auto ms = epoch_ms_ + static_cast<std::int64_t>(ticks_.now_ms());
-  auto days = ms / 86400000;
-  auto in_day = ms % 86400000;
-  auto z = days + 719468;
-  auto era = z / 146097;
-  auto doe = z - era * 146097;
-  auto yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-  auto doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-  auto mp = (5 * doy + 2) / 153;
-  auto d = doy - (153 * mp + 2) / 5 + 1;
-  auto m = mp < 10 ? mp + 3 : mp - 9;
-  auto y = yoe + era * 400 + (m <= 2 ? 1 : 0);
-  auto two = [](std::int64_t v) { return std::string(v < 10 ? "0" : "") + std::to_string(v); };
-  auto three = [&](std::int64_t v) { return std::string(v < 100 ? "0" : "") + two(v); };
-  return std::to_string(y) + "-" + two(m) + "-" + two(d) + "T" + two(in_day / 3600000) + ":" +
-         two(in_day / 60000 % 60) + ":" + two(in_day / 1000 % 60) + "." + three(in_day % 1000) + "Z";
+void FakePorts::abort(CallId id) {
+  auto held = hanging_.extract(id);
+  if (held.empty()) return;
+  held.mapped()(doc(R"({"ok":false,"error":{"message":"the call was aborted","code":"aborted"}})"));
 }
 
 DemoReport run_demo(Ticks& ticks, std::int64_t epoch_ms) {
@@ -192,12 +180,21 @@ DemoReport run_demo(Ticks& ticks, std::int64_t epoch_ms) {
   TickClock clock(ticks, epoch_ms);
   CountingIds ids("dev");
   FakePorts ports(clock, false);
-  WeatherDirectors directors;
+  WeatherDirector weather;
+  Directors directors({&weather});
   DemoReport report{{RunOutcome::refused, 0, std::nullopt}, 0, 0, 0, false, {}};
   constexpr std::string_view kRun = "run-device-1";
   if (!start_run(log, lease, clock, ids, kRun, "What is the weather in Paris?")) return report;
 
-  Executor executor({"device", log, lease, inbox, &ports, directors, clock, ids, ticks, 30000});
+  Executor executor({.executor_id = "device",
+                     .log = log,
+                     .lease = lease,
+                     .inbox = inbox,
+                     .clock = clock,
+                     .ids = ids,
+                     .ticks = ticks,
+                     .directors = directors,
+                     .driven = &ports});
   auto handle = executor.run(kRun);
   if (!handle) return report;
   while (!handle->done()) {
@@ -244,4 +241,4 @@ bool start_run(LogStore& log, Lease& lease, Clock& clock, Ids& ids, std::string_
   return ok;
 }
 
-}  // namespace intx::demo
+}  // namespace corbits::demo

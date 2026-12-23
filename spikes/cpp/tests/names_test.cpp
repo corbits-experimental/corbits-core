@@ -4,12 +4,12 @@
 #include <optional>
 #include <string>
 
+#include "corbits/names.hpp"
 #include "fixtures.hpp"
 #include "harness.hpp"
-#include "intx/names.hpp"
 
 namespace fs = std::filesystem;
-using namespace intx;
+using namespace corbits;
 
 namespace {
 

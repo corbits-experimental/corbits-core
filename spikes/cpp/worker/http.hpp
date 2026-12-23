@@ -1,9 +1,7 @@
 // The protocol's HTTP binding, client side: the log store,
-// the lease and the inbox as a hub serves them, the blob store's reads, the
-// claim, and a chunked put for bytes still being made. Plain http over BSD
-// sockets, which POSIX and lwIP both have; every wait on the network is
-// bounded. The bytes travel by a `Stream` a `Dialer` makes, the one place
-// TLS would go.
+// the lease, the inbox and the blob store as a hub serves them, the claim, and a chunked put for bytes still being
+// made. Plain http over BSD sockets, which POSIX and lwIP both have; every wait on the network is bounded. The bytes
+// travel by a `Stream` a `Dialer` makes, the one place TLS would go.
 #pragma once
 
 #include <condition_variable>
@@ -17,10 +15,11 @@
 #include <string_view>
 #include <vector>
 
-#include "intx/ports.hpp"
-#include "intx/transport.hpp"
+#include "corbits/director.hpp"
+#include "corbits/ports.hpp"
+#include "corbits/transport.hpp"
 
-namespace intx::http {
+namespace corbits::http {
 
 struct Response {
   int status = 0;
@@ -185,9 +184,13 @@ class Hub {
   // Any method, any content type: an operator route's bytes, say.
   [[nodiscard]] Result<Response, Failure> send(std::string_view method, std::string_view route,
                                                std::string_view content_type, std::string_view body) const;
+  // A `bytes-in` operation: `head` in JSON and then `bytes`, raw, in one
+  // body, from where each lies.
+  [[nodiscard]] Result<Response, Failure> post_bytes(std::string_view route, std::string_view head,
+                                                     std::string_view bytes) const;
   // A body whose size is not known before it ends, a recording say, sent
   // chunked as `source` gives it and never held whole: the hub counts it
-  //. A held call, always on a new connection, since a body
+  // instead. A held call, always on a new connection, since a body
   // read from its source cannot be sent again on another.
   [[nodiscard]] Result<Response, Failure> send_chunked(std::string_view method, std::string_view route,
                                                        std::string_view content_type, const BodySource& source) const;
@@ -197,9 +200,13 @@ class Hub {
                                                    const BodySink& sink) const;
 
  private:
-  [[nodiscard]] Result<AnswerHead, Failure> call(std::string_view method, std::string_view route,
-                                                 std::string_view content_type, std::string_view body,
-                                                 const BodySink& sink, std::uint32_t held_ms) const;
+  struct Call {
+    std::string_view method, route, content_type, body;
+    std::string_view bytes{};  // sent after `body`, which is then their head
+    std::uint32_t held_ms = 0;
+  };
+  [[nodiscard]] Result<AnswerHead, Failure> call(const Call& call, const BodySink& sink) const;
+  [[nodiscard]] Result<Response, Failure> collect(const Call& call) const;
   [[nodiscard]] std::string head(std::string_view method, std::string_view route, std::string_view content_type,
                                  std::string_view framing) const;
 
@@ -207,20 +214,6 @@ class Hub {
   std::string token_;
 };
 
-// A range of a blob's content read into the caller's buffer: the content's
-// whole size, and how many bytes of the range came.
-struct BlobRange {
-  std::uint64_t size = 0;
-  std::size_t length = 0;
-};
-
-// The bytes reads of the blob store, raw, outside the
-// codec. `get_blob` asks for `into.size()` bytes from `offset` and writes
-// what comes into `into`, holding nothing else of the content, so a reader
-// with little room reads a large blob a range at a time. A blob the run does
-// not hold (erased, or never put) fails with code `absent`.
-Result<BlobRange, Failure> get_blob(const Hub& hub, std::string_view run_id, std::string_view blob,
-                                    std::uint64_t offset, std::span<std::uint8_t> into);
 // The content size of each blob named, in the order asked; nullopt for one
 // the run does not hold.
 Result<std::vector<std::optional<std::uint64_t>>, Failure> stat_blobs(const Hub& hub, std::string_view run_id,
@@ -240,8 +233,8 @@ class HttpLease final : public Lease {
  public:
   explicit HttpLease(const Hub& hub) : hub_(hub) {}
   Acquired acquire(std::string_view run_id, std::string_view executor_id, std::uint32_t ttl_ms) override;
-  bool renew(std::string_view run_id, std::int64_t lease, std::uint32_t ttl_ms) override;
-  void release(std::string_view run_id, std::int64_t lease, bool unfinished) override;
+  Renewal renew(std::string_view run_id, std::int64_t lease, std::uint32_t ttl_ms) override;
+  bool release(std::string_view run_id, std::int64_t lease, bool unfinished) override;
 
  private:
   const Hub& hub_;
@@ -252,6 +245,22 @@ class HttpInbox final : public Inbox {
   explicit HttpInbox(const Hub& hub) : hub_(hub) {}
   Result<std::vector<json::Shared>, Failure> pull(std::string_view run_id, std::size_t max) override;
   void ack(std::string_view run_id, std::span<const std::string> input_ids) override;
+
+ private:
+  const Hub& hub_;
+};
+
+// The run's bytes, raw, outside the codec. A get asks for as many bytes as
+// `into` holds and writes what comes there, holding nothing else of the
+// content, so a reader with little room reads a large blob a range at a
+// time.
+class HttpBlobStore final : public BlobStore {
+ public:
+  explicit HttpBlobStore(const Hub& hub) : hub_(hub) {}
+  Result<PutBlob, Failure> put(std::string_view run_id, std::string_view content) override;
+  Result<BlobPart, Failure> get(std::string_view run_id, std::string_view blob, std::uint64_t offset,
+                                std::span<std::uint8_t> into) override;
+  Result<std::optional<std::string>, Failure> stored(std::string_view run_id, std::string_view blob) override;
 
  private:
   const Hub& hub_;
@@ -270,12 +279,12 @@ struct WorkFailure {
 // which it acquires and appends as.
 Result<std::string, WorkFailure> identity(const Hub& hub);
 
-// POST /work/claim: run ids worth acquiring, for an executor holding a
-// director of `hash` under each of `refs`, writing format `format`. With
+// POST /work/claim: run ids worth acquiring, for an executor holding
+// `directors` and writing this core's format. With
 // `wait_ms`, a claim that finds nothing is held by the hub up to that long
 // for a run to offer (the hub caps it at 30 s), a held call on its
 // connection.
-Result<std::vector<std::string>, WorkFailure> claim(const Hub& hub, std::size_t max, std::span<const std::string> refs,
-                                                    std::string_view hash, int format, std::uint32_t wait_ms);
+Result<std::vector<std::string>, WorkFailure> claim(const Hub& hub, std::size_t max, const Directors& directors,
+                                                    std::uint32_t wait_ms);
 
-}  // namespace intx::http
+}  // namespace corbits::http

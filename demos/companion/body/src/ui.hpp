@@ -18,7 +18,7 @@
 #include <string_view>
 #include <vector>
 
-#include "intx/json.hpp"
+#include "corbits/json.hpp"
 
 namespace pip {
 
@@ -48,7 +48,7 @@ class Ui {
   // takes as long as it is spoken; a gate's question none, as it lasts
   // until the person answers it here (`Actions::answer`) or it is
   // withdrawn.
-  std::optional<std::uint32_t> act(std::string_view ref, intx::json::Value args, std::uint32_t now);
+  std::optional<std::uint32_t> act(std::string_view ref, corbits::json::Value args, std::uint32_t now);
   // Button A, B or C of the body, or a key standing in for one.
   void press(char button);
   // A look the body takes on its own, before the mind answers or without
@@ -124,16 +124,16 @@ class Ui {
   void set_buttons();
   void report();
   void key(int which);
-  void open_screen(intx::json::Value tree);
+  void open_screen(corbits::json::Value tree);
   void close_screen();
   void set_look(std::string_view look);
   [[nodiscard]] std::string_view resting() const;
   void rest();
-  void open_gate(intx::json::Value args);
+  void open_gate(corbits::json::Value args);
   void answer(bool approved);
   void choose(std::size_t which);
   void turn_list(int by);
-  void parse(intx::json::Value node, int depth);
+  void parse(corbits::json::Value node, int depth);
 
   bool touch_;
   Actions actions_;

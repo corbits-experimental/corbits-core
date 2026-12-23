@@ -1,10 +1,10 @@
-#include "intx/transport.hpp"
+#include "corbits/transport.hpp"
 
 #include <algorithm>
 #include <array>
 #include <charconv>
 
-namespace intx {
+namespace corbits {
 namespace {
 
 constexpr std::array<std::string_view, 4> kSchemes = {"https", "wss", "http", "ws"};
@@ -183,4 +183,4 @@ std::optional<EndpointRefusal> endpoint_refusal(std::string_view endpoint, const
   return std::move(opened).error();
 }
 
-}  // namespace intx
+}  // namespace corbits

@@ -173,8 +173,6 @@ Speaker::~Speaker() {
   output_.close();
 }
 
-void Speaker::read_from(intx::http::Hub hub) { hub_ = std::move(hub); }
-
 void Speaker::enqueue(Line line) {
   if (hushed_) {
     ended_.push_back({line.call, false, "the person is speaking"});
@@ -184,10 +182,6 @@ void Speaker::enqueue(Line line) {
   // for a device that will never pull it.
   if (!output_.opened()) {
     ended_.push_back({line.call, false, "this body has no audio device"});
-    return;
-  }
-  if (!hub_) {
-    ended_.push_back({line.call, false, "this body has no hub to read the line from"});
     return;
   }
   waiting_.push_back(std::move(line));
@@ -341,7 +335,7 @@ void Speaker::fetch(Playing& p) {
     p.most_queued = std::max(p.most_queued, at + samples.size() - p.read.load());
   };
   while (!p.stop) {
-    auto got = intx::http::get_blob(*hub_, p.line.run_id, p.line.blob, offset, range);
+    auto got = p.line.bytes->read(p.line.blob, offset, range);
     if (!got) {
       p.error = got.error().code.value_or("unavailable") + ": " + got.error().message;
       break;

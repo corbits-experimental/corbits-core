@@ -1,8 +1,9 @@
-#include "intx/state.hpp"
+#include "corbits/state.hpp"
 
 #include <algorithm>
+#include <utility>
 
-namespace intx {
+namespace corbits {
 namespace {
 
 std::optional<std::string> text(json::Value v, std::string_view key) {
@@ -87,7 +88,6 @@ void step(RunState& s, const Event& e, Kernel k) {
       v.phase = v.routed_to ? StepPhase::routed : StepPhase::failed;
       v.attempt = integer(d, "attempt");
       v.error = member(e, d, "error");
-      v.input_id = text(d, "inputId");
       return;
     }
     case Kernel::step_attempt_scheduled: {
@@ -105,6 +105,9 @@ void step(RunState& s, const Event& e, Kernel k) {
       return;
     }
     case Kernel::cancel_propagated: {
+      // Only a step that has not settled is stopped.
+      auto held = s.steps.find(id);
+      if (held == s.steps.end() || settled(held->second.phase)) return;
       auto& v = rewrite(s, id, false);
       v.phase = StepPhase::cancelled;
       v.by = text(d, "by");
@@ -196,14 +199,23 @@ void compacted(RunState& s, const Event& e) {
   auto d = e.data();
   auto from = integer(d, "fromSeq");
   auto to = integer(d, "toSeq");
-  auto& c = s.conversation;
-  std::erase_if(c, [&](const ConversationEntry& x) { return x.seq >= from && x.seq <= to; });
-  auto at = std::find_if(c.begin(), c.end(), [&](const ConversationEntry& x) { return x.seq > to; });
-  std::vector<ConversationEntry> summary;
-  if (auto turns = d.find("summary")) {
-    for (auto t : turns->items()) summary.push_back({to, e.shared(t)});
+  // The summary takes the range's place, before the first turn at or after
+  // `fromSeq`, under the range's last seq.
+  std::vector<ConversationEntry> kept;
+  kept.reserve(s.conversation.size());
+  bool placed = false;
+  auto place = [&] {
+    if (std::exchange(placed, true)) return;
+    if (auto turns = d.find("summary")) {
+      for (auto t : turns->items()) kept.push_back({to, e.shared(t)});
+    }
+  };
+  for (auto& entry : s.conversation) {
+    if (entry.seq >= from) place();
+    if (entry.seq < from || entry.seq > to) kept.push_back(std::move(entry));
   }
-  c.insert(at, summary.begin(), summary.end());
+  place();
+  s.conversation = std::move(kept);
 }
 
 TokenUsage read_usage(json::Value v) {
@@ -273,6 +285,7 @@ void outcome(RunState& s, const Event& e) {
     bool succeeded = ok && ok->is_bool() && ok->boolean();
     if (k->id == Kernel::outcome_inference_complete) {
       if (succeeded) {
+        if (s.usage.inferences == 0) s.usage.cycle_turns = 0;
         ++s.usage.inferences;
         s.usage.attempts = 0;
       } else {
@@ -300,6 +313,15 @@ void intent(RunState& s, const Event& e) {
   }
 }
 
+bool calls_a_tool(json::Value turn) {
+  auto content = turn.find("content");
+  if (!content) return false;
+  for (auto block : content->items()) {
+    if (block.find_string("type") == "tool_call") return true;
+  }
+  return false;
+}
+
 void decision(RunState& s, const Event& e, Kernel k) {
   auto d = e.data();
   switch (k) {
@@ -307,6 +329,7 @@ void decision(RunState& s, const Event& e, Kernel k) {
     case Kernel::director_resolved:
       s.status.director_hash = text(d, "directorHash");
       s.status.modules = member(e, d, "modules");
+      if (!s.status.modules.empty() && s.status.modules.value().size() == 0) s.status.modules = {};
       return;
     case Kernel::run_completed: return ended(s, e, RunStatus::completed);
     case Kernel::run_failed: return ended(s, e, RunStatus::failed);
@@ -338,6 +361,7 @@ void decision(RunState& s, const Event& e, Kernel k) {
       if (auto it = s.children.find(d.find_string("childRunId").value_or("")); it != s.children.end())
         it->second.cancel_requested = true;
       return;
+    case Kernel::message_sent: s.messages.push_back({text(d, "messageId").value_or(""), e.shared(d)}); return;
     case Kernel::values_erased:
       // Only an erasure of every value marks the run erased.
       if (!d.find("values")) s.status.erased = std::string(e.at());
@@ -345,7 +369,12 @@ void decision(RunState& s, const Event& e, Kernel k) {
     case Kernel::turn_appended:
       if (auto turn = d.find("turn")) {
         s.conversation.push_back({e.seq(), e.shared(*turn)});
-        if (turn->find_string("role") == "assistant") ++s.usage.assistant_turns;
+        bool assistant = turn->find_string("role") == "assistant";
+        if (assistant) {
+          ++s.usage.assistant_turns;
+          ++s.usage.cycle_turns;
+        }
+        s.usage.resting = assistant && !calls_a_tool(*turn);
       }
       return;
     case Kernel::turn_compacted: return compacted(s, e);
@@ -370,7 +399,7 @@ void input(RunState& s, const Event& e) {
     case Kernel::input_signal: return signal(s, e);
     case Kernel::input_timer: return timer_fired(s, e);
     case Kernel::input_cancel:
-      if (!s.status.cancel_requested) {
+      if (s.status.status == RunStatus::running && !s.status.cancel_requested) {
         s.status.cancel_requested =
             CancelRequest{text(d, "reason").value_or(""), text(d, "origin").value_or(""), text(d, "principal")};
       }
@@ -383,10 +412,26 @@ void input(RunState& s, const Event& e) {
   }
 }
 
+// Whether the event brings the run something from outside its own tree: an
+// input, and not one the run itself or its node caused.
+bool from_outside(const Event& e) {
+  if (e.cls() != EventClass::input) return false;
+  if (e.is_module() || e.is(Kernel::input_signal)) return true;
+  if (!e.is(Kernel::input_message)) return false;
+  auto message = e.data().find("message");
+  return message && !message->find("fromRunId");
+}
+
 }  // namespace
+
+bool settled(StepPhase p) {
+  return p == StepPhase::completed || p == StepPhase::failed || p == StepPhase::routed || p == StepPhase::skipped ||
+         p == StepPhase::cancelled;
+}
 
 void reduce(RunState& s, const Event& e) {
   s.head = e.seq();
+  if (s.usage.resting && from_outside(e)) s.usage.cycle_turns = 0;
   switch (e.cls()) {
     case EventClass::intent: return intent(s, e);
     case EventClass::outcome: return outcome(s, e);
@@ -395,6 +440,17 @@ void reduce(RunState& s, const Event& e) {
       if (const auto* k = e.kernel()) decision(s, e, k->id);
       return;
   }
+}
+
+std::optional<std::string_view> RunState::parent_run_id() const {
+  if (status.trigger.empty() || status.trigger.value().find_string("type") != "parent") return std::nullopt;
+  auto payload = status.trigger.value().find("payload");
+  auto parent = payload ? payload->find_string("parentRunId") : std::nullopt;
+  auto step = payload ? payload->find("stepId") : std::nullopt;
+  auto input = payload ? payload->find("input") : std::nullopt;
+  bool fits = parent && shape::is_id(*parent) && (!step || (step->is_string() && shape::is_id(step->string()))) &&
+              input && input->find_string("ref");
+  return fits ? parent : std::nullopt;
 }
 
 const Event* RunState::in_flight_intent(std::string_view intent_id) const {
@@ -596,6 +652,10 @@ void write_state(json::Writer& w, const RunState& s) {
   }
   w.end_object();
 
+  w.key("messages").begin_array();
+  for (const auto& m : s.messages) w.value(m.data.value());
+  w.end_array();
+
   w.key("usage").begin_object();
   w.key("bySource").begin_array();
   for (const auto& r : s.usage.by_source) {
@@ -616,6 +676,8 @@ void write_state(json::Writer& w, const RunState& s) {
   w.key("inferences").integer(s.usage.inferences);
   w.key("attempts").integer(s.usage.attempts);
   w.key("assistantTurns").integer(s.usage.assistant_turns);
+  w.key("cycleTurns").integer(s.usage.cycle_turns);
+  w.key("resting").boolean(s.usage.resting);
   w.end_object();
 
   w.key("isolation").begin_array();
@@ -647,4 +709,4 @@ std::string to_json(const RunState& s) {
   return out;
 }
 
-}  // namespace intx
+}  // namespace corbits

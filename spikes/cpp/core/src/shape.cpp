@@ -1,11 +1,11 @@
-#include "intx/shape.hpp"
+#include "corbits/shape.hpp"
 
-#include "intx/names.hpp"
-#include "intx/shapes.hpp"
+#include "corbits/names.hpp"
+#include "corbits/shapes.hpp"
 
 #include <algorithm>
 
-namespace intx::shape {
+namespace corbits::shape {
 namespace {
 
 bool between(char c, char lo, char hi) {
@@ -55,7 +55,7 @@ std::string describe(json::Value v) {
   switch (v.type()) {
     case json::Type::null: return "null";
     case json::Type::boolean: return v.boolean() ? "true" : "false";
-    case json::Type::number: return std::string(v.spelling());
+    case json::Type::number: return "the number " + std::string(v.spelling());
     case json::Type::array: return "an array";
     case json::Type::object: return "an object";
     case json::Type::string: {
@@ -84,13 +84,35 @@ void wrong(json::Value v, const Shape& s, std::string_view path, Issues& issues)
   issues.push_back(std::string(path) + " must be " + std::string(s.what) + " (was " + describe(v) + ")");
 }
 
+// What an integer's bounds say, when the shape sets any.
+std::string bounds(const Shape& s) {
+  auto text = [](double d) { return std::to_string(static_cast<std::int64_t>(d)); };
+  if (s.max < kSafe) return " from " + text(s.min) + " to " + text(s.max);
+  return s.min > -kSafe ? " of at least " + text(s.min) : "";
+}
+
+// The one variant that takes a value of `v`'s JSON type at all, whose own
+// issues say more than that none fits.
+const Shape* only_variant(json::Value v, const Shape& s) {
+  const Shape* found = nullptr;
+  for (const auto& x : s.variants) {
+    auto kind = x.shape->kind;
+    bool takes = v.is_array() ? kind == Kind::array
+                              : v.is_object() && (kind == Kind::object || kind == Kind::record || kind == Kind::tagged);
+    if (!takes) continue;
+    if (found != nullptr) return nullptr;
+    found = x.shape;
+  }
+  return found;
+}
+
 void check_fields(json::Value v, std::span<const Field> fields, std::string_view path, Issues& issues,
-                  std::string_view skip = {}) {
+                  std::string_view skip = {}, bool open = false) {
   for (auto m : v.members()) {
     if (m.key == skip) continue;
     auto f = std::find_if(fields.begin(), fields.end(), [&](const Field& x) { return x.name == m.key; });
     if (f == fields.end()) {
-      issues.push_back(join(path, m.key) + " must be removed");
+      if (!open) issues.push_back(join(path, m.key) + " must be removed");
     } else {
       check(m.value, *f->shape, join(path, m.key), issues);
     }
@@ -125,6 +147,11 @@ bool is_time(std::string_view s) {
   if (rest.empty()) return true;
   return rest.size() >= 2 && rest[0] == '.' &&
          std::all_of(rest.begin() + 1, rest.end(), [](char c) { return between(c, '0', '9'); });
+}
+
+bool is_blob_name(std::string_view s) {
+  return s.size() == 71 && s.starts_with("sha256-") &&
+         std::all_of(s.begin() + 7, s.end(), [](char c) { return between(c, '0', '9') || between(c, 'a', 'f'); });
 }
 
 bool is_module_name(std::string_view s) {
@@ -169,13 +196,9 @@ void check(json::Value v, const Shape& s, std::string_view path, Issues& issues)
       }
       return;
     }
-    case Kind::blob_name: {
-      auto ok = v.is_string() && v.string().size() == 71 && v.string().starts_with("sha256-") &&
-                std::all_of(v.string().begin() + 7, v.string().end(),
-                            [](char c) { return between(c, '0', '9') || between(c, 'a', 'f'); });
-      if (!ok) wrong(v, s, path, issues);
+    case Kind::blob_name:
+      if (!v.is_string() || !is_blob_name(v.string())) wrong(v, s, path, issues);
       return;
-    }
     case Kind::media_type: {
       // Each half a letter or digit, then up to 126 more of those or `!#$&^_.+-`.
       auto alnum = [](char c) { return between(c, '0', '9') || between(c, 'a', 'z') || between(c, 'A', 'Z'); };
@@ -193,7 +216,10 @@ void check(json::Value v, const Shape& s, std::string_view path, Issues& issues)
       return;
     case Kind::integer: {
       auto i = json::safe_integer(v);
-      if (!i || static_cast<double>(*i) < s.min || static_cast<double>(*i) > s.max) wrong(v, s, path, issues);
+      if (!i || static_cast<double>(*i) < s.min || static_cast<double>(*i) > s.max) {
+        issues.push_back(std::string(path) + " must be " + std::string(s.what) + bounds(s) + " (was " + describe(v) +
+                         ")");
+      }
       return;
     }
     case Kind::number:
@@ -208,7 +234,7 @@ void check(json::Value v, const Shape& s, std::string_view path, Issues& issues)
       return;
     case Kind::object:
       if (!v.is_object()) return wrong(v, s, path, issues);
-      return check_fields(v, s.fields, path, issues);
+      return check_fields(v, s.fields, path, issues, {}, s.open);
     case Kind::record:
       if (!v.is_object()) return wrong(v, s, path, issues);
       for (auto m : v.members()) check(m.value, *s.item, join(path, m.key), issues);
@@ -257,6 +283,7 @@ void check(json::Value v, const Shape& s, std::string_view path, Issues& issues)
       for (const auto& x : s.variants) {
         if (fits(v, *x.shape)) return;
       }
+      if (const auto* only = only_variant(v, s)) return check(v, *only, path, issues);
       return wrong(v, s, path, issues);
     case Kind::result: {
       if (!v.is_object()) return wrong(v, s, path, issues);
@@ -273,4 +300,4 @@ void check(json::Value v, const Shape& s, std::string_view path, Issues& issues)
   }
 }
 
-}  // namespace intx::shape
+}  // namespace corbits::shape

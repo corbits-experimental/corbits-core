@@ -12,7 +12,7 @@ namespace {
 using clippy::Key;
 using clippy::Layout;
 using clippy::Portrait;
-using intx::json::Value;
+using corbits::json::Value;
 namespace win95 = clippy::win95;
 
 // How Pip looks: each of the mind's expressions, and the looks the body

@@ -7,6 +7,8 @@ import { join } from "node:path";
 import {
   isPosition,
   readAll,
+  textOf,
+  type Attachment,
   type BlobDescriptor,
   type Event,
   type ValueRef,
@@ -15,6 +17,7 @@ import type { BodyChild } from "./mind/bodies.ts";
 import type { Child } from "./mind/child.ts";
 import { KEEPER, MIND_RUN, PERSON, SPEECH, VOICE } from "./mind/config.ts";
 import { check, storeHolds } from "./mind/records.ts";
+import { recordingOf } from "./mind/voice-calls.ts";
 import { mark, printed, shows, sounds, wokeQuietly } from "./scene.ts";
 import { said, saying, since, working, type Scene } from "./scene.ts";
 import { soundOf, streamedHeard, type Sound } from "./wav.ts";
@@ -105,8 +108,6 @@ export async function heard(scene: Scene): Promise<void> {
   );
 }
 
-type Recording = BlobDescriptor & { name: string };
-
 const named = (ref: ValueRef): string =>
   isPosition(ref) ? `seq ${String(ref.seq)} ${ref.path}` : `blob ${ref.blob}`;
 
@@ -116,21 +117,18 @@ const named = (ref: ValueRef): string =>
 async function speaksOver(
   scene: Scene,
   after: number,
-): Promise<{ input: Event; recording: Recording }> {
+): Promise<{ input: Event; recording: Attachment }> {
   const { core2, records, fixture, client } = scene;
   core2.send(`listen ${fixture}`);
   const line = (await core2.line(/^heard sha256-/u)).split(" ");
   const [, blob = "?", size, , held] = line;
   const input = await records.event(
     "the person's recording",
-    (e) => e.kind === "input.message" && JSON.stringify(e.data).includes(blob),
+    "input.message",
     after,
+    (e) => JSON.stringify(e.data).includes(blob),
   );
-  const recording = (
-    input.kind === "input.message"
-      ? input.data.message.attachments?.[0]
-      : undefined
-  ) as Recording | undefined;
+  const recording = recordingOf(input);
   check(
     input.kind === "input.message" &&
       input.data.principal === PERSON &&
@@ -157,11 +155,10 @@ async function answers(
   const { records } = scene;
   const turn = await records.event(
     "the transcript",
-    (e) =>
-      e.kind === "turn.appended" &&
-      e.data.turn.role === "user" &&
-      JSON.stringify(e.data.turn.content).includes(SPEECH.fixture),
+    "turn.appended",
     input.seq,
+    ({ data }) =>
+      data.turn.role === "user" && textOf(data.turn).includes(SPEECH.fixture),
   );
   check(
     true,
@@ -187,15 +184,15 @@ async function answers(
 async function forgotten(
   scene: Scene,
   input: Event,
-  recording: Recording,
+  recording: Attachment,
   turn: Event,
 ): Promise<void> {
   const { records, client, dataDir } = scene;
-  const erased = (await records.event(
+  const erased = await records.event(
     "the recording erased",
-    (e) => e.kind === "values.erased",
+    "values.erased",
     input.seq,
-  )) as Extract<Event, { kind: "values.erased" }>;
+  );
   const names = (erased.data.values ?? []).map((v) => named(v));
   check(
     names.includes(`blob ${recording.blob}`) &&
