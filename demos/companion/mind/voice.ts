@@ -1,6 +1,9 @@
 // Pip's voice and ears, on the laptop: the tools the mind's layer calls
 // through the tools port, so each line made into sound and each recording
-// heard is an intent and an outcome in the mind's run.
+// heard is an intent and an outcome in the mind's run. They are tools, not
+// a module's ops, since a module's values count as held until the run ends
+// (packages/protocol, blobs/held.ts), and the keeper could then never erase
+// a recording from a conversation that goes on.
 //
 // - `speak` turns one sentence into IMA ADPCM, mono, 16 kHz, in a WAV file
 //   of 256-byte blocks (body/src/adpcm.hpp reads it a block at a time), with
@@ -16,12 +19,9 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { defineTool } from "@corbits-experimental/core-adapter-kit";
-import {
-  bytes,
-  readAll,
-  type BlobDescriptor,
-} from "@corbits-experimental/core-protocol";
+import { bytes, readAll } from "@corbits-experimental/core-protocol";
 import { SPEECH, VOICE } from "./config.ts";
+import { Transcribing } from "./voice-calls.ts";
 
 const FFMPEG =
   Bun.which("ffmpeg") ?? "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg";
@@ -246,7 +246,7 @@ export const transcribe = defineTool({
     required: ["recording"],
   },
   handler: async (args, use) => {
-    const recording = args["recording"] as BlobDescriptor;
+    const { recording } = Transcribing.assert(args);
     const heard = await transcript(
       await readAll(await use.context.bytes.open(recording)),
     );

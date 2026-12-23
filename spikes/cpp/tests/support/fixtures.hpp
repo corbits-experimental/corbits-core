@@ -6,10 +6,10 @@
 #include <string>
 #include <vector>
 
+#include "corbits/json.hpp"
 #include "harness.hpp"
-#include "intx/json.hpp"
 
-namespace intx::test {
+namespace corbits::test {
 
 std::string read_file(const std::filesystem::path& path);
 // One JSON value per line, each its own document.
@@ -32,4 +32,4 @@ int run_vectors(Suite& suite, const std::filesystem::path& file, const Judge& ju
 inline constexpr std::string_view kAccepted = R"("accepted")";
 std::string refused(std::string_view code);
 
-}  // namespace intx::test
+}  // namespace corbits::test

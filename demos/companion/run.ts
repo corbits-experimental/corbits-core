@@ -59,7 +59,14 @@ for (const body of BODIES) {
 }
 const client = await launch.hub();
 await launch.minds();
-await startMind(client);
+try {
+  await startMind(client);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  console.error(`The data directory is ${dataDir}.`);
+  await launch.stop();
+  process.exit(1);
+}
 await launch.keeper();
 for (const body of emulated) launch.body(body, { headless: false });
 

@@ -11,12 +11,10 @@
 // first event; an erasure already recorded records nothing more.
 //
 //   HUB_URL=<endpoint> HUB_KEEPER_TOKEN=<token> bun demos/companion/mind/keeper.ts
-import { createHubClient } from "@corbits-experimental/core-client";
-import type {
-  BlobDescriptor,
-  Event,
-} from "@corbits-experimental/core-protocol";
+import { createHubClient, HubError } from "@corbits-experimental/core-client";
+import type { Event } from "@corbits-experimental/core-protocol";
 import { MIND_RUN, TIMING, VOICE } from "./config.ts";
+import { Transcribing } from "./voice-calls.ts";
 
 const endpoint = process.env["HUB_URL"];
 const token = process.env["HUB_KEEPER_TOKEN"];
@@ -26,7 +24,7 @@ if (endpoint === undefined || token === undefined) {
 const client = createHubClient({ endpoint, token });
 
 const codeOf = (error: unknown): string | undefined =>
-  (error as { failure?: { code?: string } }).failure?.code;
+  error instanceof HubError ? error.failure.code : undefined;
 
 // An erasure is refused `run-busy` while a worker holds the run, and
 // `value-in-use` while its state still holds a position listing the
@@ -55,8 +53,8 @@ const erasing = new Set<string>();
 function follow(event: Event): void {
   if (event.kind === "intent.tools.run") {
     const { call } = event.data.input;
-    const { recording } = call.arguments as { recording?: BlobDescriptor };
-    if (call.name === VOICE.transcribe && recording !== undefined) {
+    if (call.name === VOICE.transcribe) {
+      const { recording } = Transcribing.assert(call.arguments);
       hearing.set(event.data.intentId, recording.blob);
     }
     return;

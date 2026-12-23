@@ -52,7 +52,7 @@ import { defineAgent, defineWorkflow, run } from "../../../packages/sdk/src/inde
 import { createWorker } from "../../../packages/worker/src/index.ts";
 
 const spike = new URL("..", import.meta.url).pathname;
-const worker = join(spike, "build/dev/worker/intx_worker");
+const worker = join(spike, "build/dev/worker/corbits_worker");
 const reply = "It is 18C and sunny in Paris.";
 
 function sh(command: string[]): void {
@@ -60,7 +60,7 @@ function sh(command: string[]): void {
   if (done.exitCode !== 0) throw new Error(`${command.join(" ")} exited ${String(done.exitCode)}`);
 }
 sh(["cmake", "--preset", "dev"]);
-sh(["cmake", "--build", "--preset", "dev", "--target", "intx_worker"]);
+sh(["cmake", "--build", "--preset", "dev", "--target", "corbits_worker"]);
 
 // A bearer token of 192 random bits, in the b64token charset.
 const secret = (): string => randomBytes(24).toString("base64url");
@@ -277,7 +277,7 @@ async function spilled(): Promise<string[]> {
     const refusing = spawnWorker(moved, "cpp-worker", ["--runs", "1"], "pipe");
     const said = await new Response(refusing.stderr).text();
     if ((await refusing.exited) !== 0) failures.push("the worker given an unreadable trigger exited non-zero");
-    const refusal = /run-moved returned refused at head 1: run run-moved names values in blobs that could not be read: seq 1 \/trigger\/payload sha256-[0-9a-f]{64}$/mu;
+    const refusal = /run-moved returned refused at head 0: run run-moved names values its blob store does not hold: seq 1 \/trigger\/payload sha256-[0-9a-f]{64}$/mu;
     if (!refusal.test(said)) failures.push(`the worker did not refuse the moved run by its value: ${said.trim()}`);
     const events = await served.client.events("run-moved", { stored: true });
     if (events.length !== 1) failures.push(`the worker wrote to a run it could not read: ${String(events.length)} events`);

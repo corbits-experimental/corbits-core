@@ -1,7 +1,7 @@
 // What every beat of the story plays on, and what beats read alike.
 import type { HubClient } from "@corbits-experimental/core-client";
 import type { Event } from "@corbits-experimental/core-protocol";
-import type { BodyChild } from "./mind/bodies.ts";
+import { bodyOf, type BodyChild } from "./mind/bodies.ts";
 import type { Child } from "./mind/child.ts";
 import { PERSON, SIGNALS, type Body } from "./mind/config.ts";
 import { check, type Records } from "./mind/records.ts";
@@ -41,13 +41,12 @@ export async function told(
 ): Promise<Event> {
   const message = await records.event(
     `the message "${text}"`,
-    (e) =>
-      e.kind === "input.message" &&
-      JSON.stringify(e.data.message).includes(text),
+    "input.message",
     after,
+    (e) => JSON.stringify(e.data.message).includes(text),
   );
   check(
-    message.kind === "input.message" && message.data.principal === PERSON,
+    message.data.principal === PERSON,
     `the body told run pip "${text}", as principal person`,
   );
   return message;
@@ -164,14 +163,13 @@ export async function wokeQuietly(
 ): Promise<void> {
   const woke = await records.event(
     `${body}'s wake`,
-    (e) =>
-      e.kind === "input.signal" &&
-      e.data.signalName === SIGNALS.awake &&
-      (e.data.payload as { body?: string }).body === body,
+    "input.signal",
     after,
+    (e) =>
+      e.data.signalName === SIGNALS.awake && bodyOf(e.data.payload) === body,
   );
   check(
-    woke.kind === "input.signal" && woke.data.principal === PERSON,
+    woke.data.principal === PERSON,
     `${body} announced itself to run pip, as principal person`,
   );
   const face = await records.child(

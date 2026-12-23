@@ -3,12 +3,12 @@
 #include <filesystem>
 #include <string>
 
+#include "corbits/event.hpp"
 #include "fixtures.hpp"
 #include "harness.hpp"
-#include "intx/event.hpp"
 
 namespace fs = std::filesystem;
-using namespace intx;
+using namespace corbits;
 
 namespace {
 
@@ -19,12 +19,6 @@ std::string_view refusal_name(Refusal r) {
     case Refusal::shape: return "shape";
   }
   return "?";
-}
-
-std::string joined(const Issues& issues) {
-  std::string out;
-  for (const auto& i : issues) out += (out.empty() ? "" : "; ") + i;
-  return out;
 }
 
 }  // namespace

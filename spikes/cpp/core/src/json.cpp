@@ -1,4 +1,4 @@
-#include "intx/json.hpp"
+#include "corbits/json.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace intx::json {
+namespace corbits::json {
 
 // --- reading -----------------------------------------------------------
 
@@ -641,4 +641,4 @@ bool equal(Value a, Value b) {
   return false;
 }
 
-}  // namespace intx::json
+}  // namespace corbits::json

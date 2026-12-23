@@ -6,6 +6,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
   createHubClient,
+  HubError,
   type HubClient,
 } from "@corbits-experimental/core-client";
 import {
@@ -177,17 +178,30 @@ export async function buildBodies(): Promise<void> {
   throw new Error("the bodies did not build");
 }
 
+const ENDED = new Set(["completed", "failed", "cancelled"]);
+
 // The mind's run, started once and found again on every later launch:
-// the conversation outlives every process.
+// the conversation outlives every process. One that has ended decides
+// nothing any more, so a launch that finds it so says why rather than
+// leave Pip mute.
 export async function startMind(client: HubClient): Promise<void> {
-  try {
-    await client.state(MIND_RUN);
-  } catch {
+  const found = await client.state(MIND_RUN).catch((error: unknown) => {
+    if (error instanceof HubError && error.status === 404) return null;
+    throw error;
+  });
+  if (found === null) {
     await client.start(MIND_REF, {
       runId: MIND_RUN,
       pool: MIND_POOL,
       labels: { ...LABELS },
       input: SHOWN.started,
     });
+    return;
+  }
+  const { status, error } = found.state.status;
+  if (ENDED.has(status)) {
+    throw new Error(
+      `run ${MIND_RUN} has ended, ${status}${error ? ` (${error.message})` : ""}: to start a new conversation, move hub.db in its data directory aside (credentials.env keeps the devices' tokens)`,
+    );
   }
 }

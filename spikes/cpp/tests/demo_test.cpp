@@ -1,14 +1,14 @@
 // The device's demo on the desktop: one weather run on the memory stores,
 // start to end, every event a legal transition, and the agent's reply.
-#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <new>
 
+#include "corbits/demo/weather.hpp"
 #include "harness.hpp"
-#include "intx/demo/weather.hpp"
+#include "host.hpp"
 
-using namespace intx;
+using namespace corbits;
 
 // The heap the run takes at its peak, counted here since a device's budget
 // is its heap. Sizes are what was asked for, without the allocator's own.
@@ -38,22 +38,9 @@ void operator delete(void* p, std::size_t) noexcept {
   operator delete(p);
 }
 
-namespace {
-class SteadyTicks final : public Ticks {
- public:
-  std::uint64_t now_ms() override {
-    auto since = std::chrono::steady_clock::now() - start_;
-    return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(since).count());
-  }
-
- private:
-  std::chrono::steady_clock::time_point start_ = std::chrono::steady_clock::now();
-};
-}  // namespace
-
 int main() {
   test::Suite suite("demo");
-  SteadyTicks ticks;
+  host::SteadyTicks ticks;
   auto live_before = live;
   peak = live;
   allocations = 0;

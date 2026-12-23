@@ -221,6 +221,10 @@ read, never a value, and writes them into a header under `.pio`:
   `body-<env>` and `person-<env>` in `.data/live/credentials.env`.
 - `BODY_RUN`: the mind's run, `pip` unless it names another.
 
+A mind's run that has ended (its model refused the key, say) decides
+nothing more: `run.ts` says so and stops. Move `.data/live/hub.db` aside to
+start a new conversation; the tokens beside it stay good.
+
 `run.ts` makes the tokens at its first launch and keeps them in
 `.data/live/credentials.env` (git-ignored, readable by you alone) for every
 later one, so a device is built with them once; it prints which entries a

@@ -240,16 +240,16 @@ export async function resumes({
   await client.send(MIND_RUN, "What should I check next?");
   const thought = await records.event(
     "the inference intent",
-    (e) => e.kind === "intent.inference.complete",
+    "intent.inference.complete",
     after,
   );
   const victim = thought.actor?.executorId ?? "";
   await minds[victim]?.kill("SIGKILL");
   const answer = await records.event(
     "the answer after the takeover",
-    (e) =>
-      e.kind === "turn.appended" && JSON.stringify(e.data).includes("Tighten"),
+    "turn.appended",
     thought.seq,
+    (e) => JSON.stringify(e.data).includes("Tighten"),
   );
   const survivor = answer.actor?.executorId ?? "";
   check(

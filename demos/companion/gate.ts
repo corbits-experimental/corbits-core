@@ -52,13 +52,10 @@ async function approved(
   );
   const answered = await records.event(
     "the gate's answer",
-    (e) => e.kind === "input.answer",
+    "input.answer",
     after,
   );
-  const given = answered.data as {
-    gateId: string;
-    answer: { decision: string; principal?: string };
-  };
+  const given = answered.data;
   check(
     given.gateId === prompt.payload["gateId"],
     `gate ${given.gateId} was shown on basic: "${String(prompt.payload["prompt"])}"`,
@@ -69,10 +66,10 @@ async function approved(
   );
   const spawned = await records.event(
     "the task",
-    (e) => e.kind === "child.spawned" && e.data.directorRef === TASK_REF,
+    "child.spawned",
     answered.seq,
+    (e) => e.data.directorRef === TASK_REF,
   );
-  if (spawned.kind !== "child.spawned") throw new Error("no task");
   const task = spawned.data.childRunId;
   check(spawned.data.pool === "mind", `task ${task} started in pool mind`);
   await records.child(

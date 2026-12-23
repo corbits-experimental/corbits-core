@@ -1,6 +1,7 @@
 #include "link.hpp"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -13,19 +14,20 @@
 #include <thread>
 #include <vector>
 
-#include "intx/demo/weather.hpp"
-#include "intx/executor.hpp"
-#include "intx/transport.hpp"
+#include "corbits/clock.hpp"
+#include "corbits/executor.hpp"
+#include "corbits/refs.hpp"
+#include "corbits/transport.hpp"
+#include "host.hpp"
 #include "sound.hpp"
 
 namespace pip {
 namespace {
 
-using namespace intx;
+using namespace corbits;
 
 // One hash for every director a body holds: the body's build.
 constexpr std::string_view kBodyHash = "sha256-companion-body-1";
-constexpr std::string_view kRefs[] = {"face", "say", "screen", "gate"};
 
 // How long the link waits for the UI to hand it something before it moves
 // its runs again; and how often it tries a hub it lost.
@@ -50,32 +52,13 @@ constexpr std::string_view kDone = R"({"ok":true,"output":{"result":{"callId":"a
 
 json::Shared doc(std::string text) { return *json::parse_shared(std::move(text)); }
 
-class SteadyTicks final : public Ticks {
- public:
-  std::uint64_t now_ms() override {
-    auto since = std::chrono::steady_clock::now() - start_;
-    return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(since).count());
-  }
-
- private:
-  std::chrono::steady_clock::time_point start_ = std::chrono::steady_clock::now();
-};
-
-std::int64_t wall_ms() {
-  auto now = std::chrono::system_clock::now().time_since_epoch();
-  return std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
-}
-
-// What the parent handed the child: the `json:` ref its trigger carries.
+// What the parent handed the child: the ref its trigger carries, read.
 std::optional<json::Shared> parent_input(const RunState& state) {
   if (state.status.trigger.empty()) return std::nullopt;
   auto payload = state.status.trigger.value().find("payload");
   auto input = payload ? payload->find("input") : std::nullopt;
   auto ref = input ? input->find_string("ref") : std::nullopt;
-  if (!ref || !ref->starts_with("json:")) return std::nullopt;
-  auto parsed = json::parse_shared(std::string(ref->substr(5)));
-  if (!parsed) return std::nullopt;
-  return std::move(*parsed);
+  return ref ? read_ref(*ref) : std::nullopt;
 }
 
 Command failing(std::string_view message) {
@@ -84,20 +67,12 @@ Command failing(std::string_view message) {
   return Fail{doc(std::move(out))};
 }
 
-std::string unheard(const std::string& why) {
+// A call that did not do what it was asked, as the tools port answers it.
+std::string failed(std::string_view code, std::string_view why) {
   std::string out;
-  json::Writer(out)
-      .begin_object()
-      .key("ok")
-      .boolean(false)
-      .key("error")
-      .begin_object()
-      .key("code")
-      .string("unheard")
-      .key("message")
-      .string(why)
-      .end_object()
-      .end_object();
+  json::Writer w(out);
+  w.begin_object().key("ok").boolean(false).key("error").begin_object();
+  w.key("code").string(code).key("message").string(why).end_object().end_object();
   return out;
 }
 
@@ -114,7 +89,7 @@ class BodyDirector final : public Director {
   Decision decide(const RunState& state, const Cause& cause) override {
     if (std::holds_alternative<Started>(cause)) {
       auto input = parent_input(state);
-      if (!input) return std::vector<Command>{failing("a body's run needs its parent's input as a json: ref")};
+      if (!input) return std::vector<Command>{failing("a body's run needs its parent's input as a ref it can read")};
       std::string call;
       json::Writer w(call);
       w.begin_object().key("call").begin_object().key("id").string("act").key("name").string(ref_);
@@ -126,9 +101,7 @@ class BodyDirector final : public Director {
     auto result = *outcome->event.data().find("result");
     auto ok = result.find("ok");
     if (ok && ok->is_bool() && ok->boolean()) {
-      std::string done;
-      json::Writer(done).begin_object().key("ref").string("text:done").end_object();
-      return std::vector<Command>{Complete{doc(std::move(done))}};
+      return std::vector<Command>{Complete{text_ref("done")}};
     }
     auto error = result.find("error");
     auto message = error ? error->find_string("message").value_or("") : "";
@@ -139,24 +112,26 @@ class BodyDirector final : public Director {
   std::string_view ref_;
 };
 
-class BodyDirectors final : public Directors {
+// The body's directors, one to a kind of work.
+class BodyDirectors {
  public:
-  BodyDirectors() {
-    for (auto ref : kRefs) directors_.emplace_back(ref);
-  }
-  Director* resolve(std::string_view ref, std::optional<std::string_view>) override {
-    for (auto& d : directors_) {
-      if (d.ref() == ref) return &d;
-    }
-    return nullptr;
-  }
-  [[nodiscard]] std::vector<std::string> refs() const { return {std::begin(kRefs), std::end(kRefs)}; }
+  [[nodiscard]] const Directors& held() const { return held_; }
 
  private:
-  std::deque<BodyDirector> directors_;
+  std::array<BodyDirector, 4> each_{BodyDirector("face"), BodyDirector("say"), BodyDirector("screen"),
+                                    BodyDirector("gate")};
+  Directors held_{{&each_[0], &each_[1], &each_[2], &each_[3]}};
 };
 
 using Job = std::function<void()>;
+
+// A call of the tools port as the UI's thread is given it.
+struct Asked {
+  CallId id;
+  json::Shared input;
+  std::string run_id;
+  std::shared_ptr<CallBytes> bytes;
+};
 
 // The tools port, on the link's thread: a call named for a body director is
 // that director's work, done on the UI's thread (`work`), and answered when
@@ -166,23 +141,24 @@ using Job = std::function<void()>;
 class BodyTools final : public DrivenPorts {
  public:
   // `work` and `stop` hand a call to the UI's thread, and take it back.
-  BodyTools(std::function<void(CallId, json::Shared, std::string)> work, std::function<void(CallId)> stop)
+  BodyTools(std::function<void(Asked)> work, std::function<void(CallId)> stop)
       : work_(std::move(work)), stop_(std::move(stop)) {}
   [[nodiscard]] bool serves(Port port) const override { return port == Port::tools; }
 
   void call(const PortCall& call, Reply reply) override {
     auto run_id = call.context.value().find_string("runId");
     pending_.push_back({call.id, std::move(reply)});
-    work_(call.id, call.input, std::string(run_id.value_or("")));
+    work_({call.id, call.input, std::string(run_id.value_or("")), call.bytes});
   }
 
-  // The executor no longer waits for the call: a line stops at once.
+  // The run no longer wants the work: a line stops at once, and the call is
+  // answered, since the run waits for that before it ends.
   void abort(CallId id) override {
-    std::erase_if(pending_, [id](const Pending& p) { return p.id == id; });
+    answer(id, failed("aborted", "the call was aborted"));
     stop_(id);
   }
 
-  // The UI's answer to a call; none once the call was aborted.
+  // The UI's answer to a call, unless an abort answered it first.
   void answer(CallId id, std::string_view result) {
     auto at = std::find_if(pending_.begin(), pending_.end(), [id](const Pending& p) { return p.id == id; });
     if (at == pending_.end()) return;
@@ -195,14 +171,14 @@ class BodyTools final : public DrivenPorts {
     CallId id;
     Reply reply;
   };
-  std::function<void(CallId, json::Shared, std::string)> work_;
+  std::function<void(Asked)> work_;
   std::function<void(CallId)> stop_;
   std::vector<Pending> pending_;
 };
 
 }  // namespace
 
-intx::Result<std::shared_ptr<http::Connections>, Failure> connect_to(std::string_view url, bool insecure) {
+corbits::Result<std::shared_ptr<http::Connections>, Failure> connect_to(std::string_view url, bool insecure) {
   // Two: one the recording's put keeps while the person speaks, one the
   // link's calls and the speaker's range reads take in turn.
   return http::Connections::open(url, {.insecure = insecure}, {.timeouts = kTimeouts, .size = 2});
@@ -224,11 +200,11 @@ struct Link::State {
   std::vector<Due> due;
   // The gate's question this body shows: its call, held until the person
   // answers here or the mind withdraws it, and the child run it belongs to.
-  struct Asked {
+  struct Gate {
     CallId id;
     std::string run_id;
   };
-  std::optional<Asked> asking;
+  std::optional<Gate> asking;
   bool was_idle = true;
   // The recording being put, and the thread putting it.
   std::shared_ptr<Utterance> hearing;
@@ -252,12 +228,11 @@ struct Link::State {
   http::HttpLogStore log{hub};
   http::HttpLease lease{hub};
   http::HttpInbox inbox{hub};
-  SteadyTicks ticks;
-  std::optional<demo::TickClock> clock;
-  demo::CountingIds ids{"body-" + options.nonce};
-  BodyTools tools{[this](CallId id, json::Shared input, std::string run_id) {
-                    to_ui([this, id, input = std::move(input), run_id = std::move(run_id)] { work(id, input, run_id); });
-                  },
+  http::HttpBlobStore blobs{hub};
+  host::SteadyTicks ticks;
+  std::optional<TickClock> clock;
+  CountingIds ids{"body-" + options.nonce};
+  BodyTools tools{[this](Asked asked) { to_ui([this, asked = std::move(asked)] { work(asked); }); },
                   [this](CallId id) { to_ui([this, id] { stop(id); }); }};
   BodyDirectors directors;
   std::unique_ptr<Executor> executor;
@@ -303,7 +278,7 @@ struct Link::State {
   }
 
   // On the UI's thread.
-  void work(CallId id, const json::Shared& input, const std::string& run_id);
+  void work(const Asked& asked);
   void stop(CallId id);
   void settle();
   void reachable(bool yes);
@@ -325,8 +300,9 @@ struct Link::State {
   }
 };
 
-void Link::State::work(CallId id, const json::Shared& input, const std::string& run_id) {
-  auto made = input.value().find("call");
+void Link::State::work(const Asked& asked) {
+  auto id = asked.id;
+  auto made = asked.input.value().find("call");
   auto name = made ? made->find_string("name").value_or("") : "";
   auto args = made ? made->find("arguments") : std::nullopt;
   if (!args) {
@@ -337,7 +313,7 @@ void Link::State::work(CallId id, const json::Shared& input, const std::string& 
   auto blob = audio ? audio->find_string("blob") : std::nullopt;
   auto size = audio ? audio->find("size") : std::nullopt;
   if (blob && size) {
-    speaker.enqueue({id, run_id, std::string(*blob), static_cast<std::uint64_t>(json::safe_integer(*size).value_or(0)),
+    speaker.enqueue({id, asked.run_id, asked.bytes, std::string(*blob), static_cast<std::uint64_t>(json::safe_integer(*size).value_or(0)),
                      std::string(args->find_string("text").value_or("")),
                      std::string(args->find_string("expression").value_or(""))});
     return;
@@ -351,7 +327,7 @@ void Link::State::work(CallId id, const json::Shared& input, const std::string& 
   if (takes) {
     due.push_back({id, now + *takes});
   } else {
-    asking = Asked{id, run_id};
+    asking = Gate{asked.id, asked.run_id};
   }
 }
 
@@ -370,7 +346,7 @@ void Link::State::settle() {
   if (idle && !was_idle) ui.spoken();
   was_idle = idle;
   for (auto& played : speaker.take_ended()) {
-    auto result = played.ok ? std::string(kDone) : unheard(played.why);
+    auto result = played.ok ? std::string(kDone) : failed("unheard", played.why);
     to_link([this, id = played.call, result = std::move(result)] { tools.answer(id, result); });
   }
   std::erase_if(due, [this](const Due& d) {
@@ -461,10 +437,19 @@ bool Link::State::connect() {
   // clock of its own the body takes the time the hub's answer gave: right
   // to the second, which is how the hub dates its answers.
   auto hub_time = connections->hub_time_ms();
-  auto time = options.real_time || !hub_time ? wall_ms() : *hub_time;
+  auto time = options.real_time || !hub_time ? host::wall_ms() : *hub_time;
   clock.emplace(ticks, time - static_cast<std::int64_t>(ticks.now_ms()));
-  executor = std::make_unique<Executor>(ExecutorOptions{*named, log, lease, inbox, &tools, directors, *clock, ids,
-                                                        ticks, options.lease_ttl_ms});
+  executor = std::make_unique<Executor>(ExecutorOptions{.executor_id = *named,
+                                                        .log = log,
+                                                        .lease = lease,
+                                                        .inbox = inbox,
+                                                        .clock = *clock,
+                                                        .ids = ids,
+                                                        .ticks = ticks,
+                                                        .directors = directors.held(),
+                                                        .driven = &tools,
+                                                        .blobs = &blobs,
+                                                        .lease_ttl_ms = options.lease_ttl_ms});
   std::fprintf(stderr, "%s: working as %s\n", options.body.c_str(), named->c_str());
   return true;
 }
@@ -475,7 +460,7 @@ void Link::State::claim() {
   if (at - last_claim < every || running.size() >= options.max_runs) return;
   last_claim = at;
   // Never held: the link's thread also moves the runs it holds.
-  auto offered = http::claim(hub, options.max_runs - running.size(), directors.refs(), kBodyHash, kFormat, 0);
+  auto offered = http::claim(hub, options.max_runs - running.size(), directors.held(), 0);
   if (!offered) {
     if (offered.error().error == http::WorkError::unavailable) {
       hub_answered(false, offered.error().message);
@@ -560,7 +545,6 @@ void Link::State::serve() {
 
 Link::Link(LinkOptions options, std::shared_ptr<http::Connections> connections, Ui& ui, Speaker& speaker)
     : state_(std::make_unique<State>(std::move(options), std::move(connections), ui, speaker)) {
-  speaker.read_from(state_->hub);
   state_->thread = std::thread([s = state_.get()] { s->serve(); });
 }
 
@@ -572,6 +556,8 @@ Link::~Link() {
   }
   s.woken.notify_one();
   s.thread.join();
+  // A line reads its sound through the link's blob store.
+  s.speaker.cancel_all("the link is closed");
   if (s.hearing) s.hearing->abandon();
   if (s.putting.joinable()) s.putting.join();
 }

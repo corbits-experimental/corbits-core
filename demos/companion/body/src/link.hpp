@@ -48,13 +48,13 @@ struct LinkOptions {
 // (an endpoint the transport rule refuses, a scheme the body cannot speak).
 // `insecure`: plain http to a hub off loopback, a device on the LAN, whose
 // tokens cross it readable until it speaks TLS.
-intx::Result<std::shared_ptr<intx::http::Connections>, intx::Failure> connect_to(std::string_view url, bool insecure);
+corbits::Result<std::shared_ptr<corbits::http::Connections>, corbits::Failure> connect_to(std::string_view url, bool insecure);
 
 class Link {
  public:
   // Starts the link's thread; the speaker reads its lines over
   // `connections` too.
-  Link(LinkOptions options, std::shared_ptr<intx::http::Connections> connections, Ui& ui, Speaker& speaker);
+  Link(LinkOptions options, std::shared_ptr<corbits::http::Connections> connections, Ui& ui, Speaker& speaker);
   ~Link();
   Link(const Link&) = delete;
   Link& operator=(const Link&) = delete;

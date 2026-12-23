@@ -13,7 +13,7 @@
       "displayName": "Debug with ASan and UBSan",
       "inherits": "dev",
       "binaryDir": "${sourceDir}/build/test",
-      "cacheVariables": { "INTX_SANITIZE": "ON" }
+      "cacheVariables": { "CORBITS_SANITIZE": "ON" }
     },
     {
       "name": "size",

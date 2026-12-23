@@ -18,10 +18,11 @@
 #include <thread>
 #include <vector>
 
+#include "corbits/demo/weather.hpp"
 #include "harness.hpp"
 #include "http.hpp"
 
-using namespace intx;
+using namespace corbits;
 using Steady = std::chrono::steady_clock;
 
 namespace {
@@ -216,10 +217,11 @@ int main() {
       return true;
     });
     http::Hub hub(connect(server.endpoint(), kQuick), "token-a");
-    std::vector<std::string> refs{"weather"};
-    auto held = http::claim(hub, 1, refs, "sha256-x", 1, 1000);
+    demo::WeatherDirector weather;
+    Directors directors({&weather});
+    auto held = http::claim(hub, 1, directors, 1000);
     suite.check(held.ok(), "a held claim waits its waitMs past the receive timeout", held ? "" : held.error().message);
-    auto unheld = http::claim(hub, 1, refs, "sha256-x", 1, 0);
+    auto unheld = http::claim(hub, 1, directors, 0);
     suite.check(!unheld, "a claim that asked no wait is held to the receive timeout");
   }
 
@@ -251,10 +253,11 @@ int main() {
     });
     auto connections = connect(server.endpoint(), {.connect_ms = 1000, .send_ms = 1000, .receive_ms = 1000});
     http::Hub hub(connections, "token-a");
-    std::vector<std::string> refs{"weather"};
-    std::thread first([&] { (void)http::claim(hub, 1, refs, "sha256-x", 1, 800); });
+    demo::WeatherDirector weather;
+    Directors directors({&weather});
+    std::thread first([&] { (void)http::claim(hub, 1, directors, 800); });
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    std::thread second([&] { (void)http::claim(hub, 1, refs, "sha256-x", 1, 800); });
+    std::thread second([&] { (void)http::claim(hub, 1, directors, 800); });
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
     auto began = Steady::now();
     bool ok = true;

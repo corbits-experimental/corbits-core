@@ -2,7 +2,7 @@
 //
 // The speaker plays the lines the mind sends, one at a time in the order
 // they came: a line's sound is a blob of its child run, IMA ADPCM in WAV
-// (adpcm.hpp), read range by range over the binding's `blobs.get` on a
+// (adpcm.hpp), read range by range through its call's bytes on a
 // thread of its own, decoded a block at a time into a ring the audio
 // device drains. What it holds of a line at once is bounded: one range
 // (kRangeBytes), the ring (kRingSamples) and the HTTP client's receive
@@ -32,7 +32,7 @@
 #include <thread>
 #include <vector>
 
-#include "http.hpp"
+#include "corbits/ports.hpp"
 #include "sound.hpp"
 
 namespace pip {
@@ -48,6 +48,7 @@ inline constexpr std::size_t kRingSamples = 8192;
 struct Line {
   std::uint64_t call = 0;
   std::string run_id;
+  std::shared_ptr<corbits::CallBytes> bytes;
   std::string blob;
   std::uint64_t size = 0;
   std::string text;
@@ -79,9 +80,6 @@ class Speaker {
   Speaker(const Speaker&) = delete;
   Speaker& operator=(const Speaker&) = delete;
 
-  // Where the lines' blobs are read from, under the body's executor
-  // credential: the hub, once the body has a link to it.
-  void read_from(intx::http::Hub hub);
   void enqueue(Line line);
   // Stops the line at once if it plays, or drops it if it waits: it ends
   // with `why`.
@@ -117,7 +115,6 @@ class Speaker {
   void fetch(Playing& p);
   void finish(bool ok, const std::string& why);
 
-  std::optional<intx::http::Hub> hub_;
   std::string body_;
   std::optional<std::string> dump_dir_;
   sound::Output output_;

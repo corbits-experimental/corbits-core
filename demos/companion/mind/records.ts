@@ -4,7 +4,11 @@ import { Database } from "bun:sqlite";
 import { join } from "node:path";
 import { createBlobsSqlite } from "@corbits-experimental/core-adapter-blobs-sqlite";
 import type { HubClient } from "@corbits-experimental/core-client";
-import { spawnOrder, type Event } from "@corbits-experimental/core-protocol";
+import {
+  spawnOrder,
+  type Event,
+  type EventKind,
+} from "@corbits-experimental/core-protocol";
 import { bodyChild, type BodyChild } from "./bodies.ts";
 import { MIND_RUN } from "./config.ts";
 
@@ -60,9 +64,19 @@ export class Records {
     );
   }
 
-  event(what: string, test: (e: Event) => boolean, after = 0): Promise<Event> {
+  // The first event of `kind` after `after` that passes `test`.
+  event<K extends EventKind>(
+    what: string,
+    kind: K,
+    after = 0,
+    test: (e: Extract<Event, { kind: K }>) => boolean = () => true,
+  ): Promise<Extract<Event, { kind: K }>> {
+    const wanted = (e: Event): e is Extract<Event, { kind: K }> =>
+      e.kind === kind;
     return this.until(what, async () =>
-      (await this.events()).find((e) => e.seq > after && test(e)),
+      (await this.events())
+        .filter((e) => wanted(e))
+        .find((e) => e.seq > after && test(e)),
     );
   }
 

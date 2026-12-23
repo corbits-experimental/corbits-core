@@ -18,7 +18,10 @@ import type { Scene } from "./scene.ts";
 import { declines, heard, listens } from "./sound.ts";
 
 const dataDir = resolve(import.meta.dir, ".data", "story");
-// The story hears with the scripted transcriber, whatever model is on disk.
+// The story thinks by the scripted cues and hears with the scripted
+// transcriber, whatever key is set (bun reads one from a .env file too) and
+// whatever model is on disk: both set empty, for the processes it starts.
+process.env["ANTHROPIC_API_KEY"] = "";
 process.env["WHISPER_MODEL"] = "";
 const dirArg = (flag: string, otherwise: string): string => {
   const at = process.argv.indexOf(flag);

@@ -4,12 +4,12 @@
 #include <filesystem>
 #include <string>
 
+#include "corbits/transition.hpp"
 #include "fixtures.hpp"
 #include "harness.hpp"
-#include "intx/transition.hpp"
 
 namespace fs = std::filesystem;
-using namespace intx;
+using namespace corbits;
 
 namespace {
 
@@ -68,8 +68,12 @@ int main(int argc, char** argv) {
     auto v = row.value();
     auto name = std::string(*v.find_string("name"));
     auto out = apply(root, row, *v.find("given"));
-    suite.check(out.refusal && out.refusal->rule == v.find_string("rule"), name + " names its rule",
-                out.refusal ? out.refusal->rule.value_or("") : "accepted");
+    // A row names the rules it shows as `transition.<id>`.
+    bool named = false;
+    for (auto rule : v.find("rules")->items()) {
+      named = named || (out.refusal && rule.string() == "transition." + out.refusal->rule.value_or(""));
+    }
+    suite.check(named, name + " names its rule", out.refusal ? out.refusal->rule.value_or("") : "accepted");
   }
 
   int golden = 0;

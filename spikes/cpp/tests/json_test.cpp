@@ -2,10 +2,10 @@
 // strings as JSON.stringify escapes them, lengths in code points.
 #include <string>
 
+#include "corbits/json.hpp"
 #include "harness.hpp"
-#include "intx/json.hpp"
 
-using namespace intx;
+using namespace corbits;
 
 namespace {
 

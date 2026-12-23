@@ -8,6 +8,7 @@
 // child on a body that is not lost. A body that wakes is sent a child at
 // once, so the latest child names the body the mind last heard from,
 // unless that body has since been lost.
+import { type } from "arktype";
 import {
   refValue,
   spawnOrder,
@@ -43,6 +44,18 @@ export function bodyChild(child: ChildView | undefined): BodyChild | undefined {
     ...(child.status === undefined ? {} : { status: child.status }),
     ...(child.error?.code === undefined ? {} : { code: child.error.code }),
   };
+}
+
+// What a body's signal carries: which body sent it.
+const Signalled = type({ body: "string" });
+
+export const bodyOf = (payload: unknown): string | undefined =>
+  Signalled.allows(payload) ? payload.body : undefined;
+
+// A run's output in words: a text as it is, anything else as its JSON.
+export function outputText(output: { readonly ref: string }): string {
+  const value = refValue(output);
+  return typeof value === "string" ? value : JSON.stringify(value);
 }
 
 export function bodyChildren(state: RunState): BodyChild[] {
@@ -113,7 +126,7 @@ export function wakeFacts(state: RunState, at: string): WakeFacts {
     const task = c.payload["task"];
     const output =
       typeof task === "string" ? state.children[task]?.output : undefined;
-    return output ? [output.ref.replace(/^\w+:/u, "")] : [];
+    return output ? [outputText(output)] : [];
   });
   const open = new Set(state.gates.map((g) => g.gateId));
   const asked = new Map(

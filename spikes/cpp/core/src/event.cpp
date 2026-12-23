@@ -1,11 +1,11 @@
-#include "intx/event.hpp"
+#include "corbits/event.hpp"
 
 #include <algorithm>
 #include <array>
 
-#include "intx/shapes.hpp"
+#include "corbits/shapes.hpp"
 
-namespace intx {
+namespace corbits {
 namespace {
 
 using shape::Field;
@@ -219,17 +219,18 @@ std::string envelope_text(const Envelope& env, std::string_view kind) {
 }  // namespace
 
 Result<Event, ParseError> make_event(const Envelope& env, std::string_view kind, json::Value data) {
-  auto text = envelope_text(env, kind);
-  json::Writer(text).value(data);
-  text += '}';
-  return parse_event(std::move(text));
+  return make_event(env, kind, json::to_string(data));
 }
 
 Result<Event, ParseError> make_event(const Envelope& env, std::string_view kind, std::string_view data_json) {
   auto text = envelope_text(env, kind);
   text += data_json;
+  if (env.blobs) {
+    text += R"(,"blobs":)";
+    text += *env.blobs;
+  }
   text += '}';
   return parse_event(std::move(text));
 }
 
-}  // namespace intx
+}  // namespace corbits

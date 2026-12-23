@@ -1,8 +1,11 @@
-#include "intx/director.hpp"
+#include "corbits/director.hpp"
 
-#include "intx/shapes.hpp"
+#include <algorithm>
+#include <utility>
 
-namespace intx {
+#include "corbits/shape.hpp"
+
+namespace corbits {
 namespace {
 
 template <class... F>
@@ -10,44 +13,57 @@ struct overloaded : F... {
   using F::operator()...;
 };
 
-std::string joined(const Issues& issues) {
-  std::string out;
-  for (const auto& i : issues) {
-    if (!out.empty()) out += "; ";
-    out += i;
-  }
-  return out;
+std::string quoted_kind(std::string_view what, std::string_view kind) {
+  return std::string(what) + std::string(kind);
 }
 
-constexpr shape::Field kRefFields[] = {{"ref", &shapes::kNonEmpty, true}};
-constexpr shape::Shape kOutputRef = shape::object(kRefFields, "an output ref, { ref }");
-
-std::optional<std::string> check_append(const Append& a) {
-  auto kind = classify_kind(a.kind);
-  if (std::holds_alternative<UnknownKind>(kind)) return "append of " + a.kind + ": no such kind";
-  Issues issues;
-  if (const auto* const* k = std::get_if<const KernelKind*>(&kind)) {
-    if ((*k)->cls != EventClass::decision) return "append of " + a.kind + ": not a decision";
-    if (executor_appends((*k)->id)) return "append of " + a.kind + ": the executor appends it itself";
-    shape::check(a.data.value(), *(*k)->data, "data", issues);
-  } else {
-    const auto& m = std::get<ModuleKind>(kind);
-    if (m.cls != EventClass::decision) return "append of " + a.kind + ": not a decision";
-    shape::check(a.data.value(), shapes::data::module_decision, "data", issues);
-  }
-  if (!issues.empty()) return "append of " + a.kind + ": " + joined(issues);
+std::optional<std::string> problem(const Append& a) {
+  auto name = quoted_kind("append of ", a.kind);
+  auto of = classify_kind(a.kind);
+  const auto* const* k = std::get_if<const KernelKind*>(&of);
+  if (k == nullptr || (*k)->cls != EventClass::decision) return name + ", which is not a decision";
+  if (executor_appends((*k)->id)) return name + ", which the executor appends";
+  if ((*k)->id == Kernel::values_erased) return name + ", which the node appends";
   return std::nullopt;
 }
 
-std::optional<std::string> check_issue(const Issue& i) {
-  auto name = i.port + "." + i.op;
-  const auto* op = find_op(i.port, i.op);
-  if (op == nullptr) return "issue of " + name + ": no such op in PORT_OPS";
-  Issues issues;
-  shape::check(i.input.value(), *op->issued, "input", issues);
-  if (i.intent_id && !shape::is_id(*i.intent_id)) issues.push_back("intentId must be an id");
-  if (!issues.empty()) return "issue of " + name + ": " + joined(issues);
-  return std::nullopt;
+std::optional<std::string> problem(const Issue& i) {
+  if (find_op(i.port, i.op) != nullptr) return std::nullopt;
+  return "issue for " + i.port + "." + i.op + ", which is not in PORT_OPS";
+}
+
+std::optional<std::string> problem(const Fail& f) {
+  // The node alone fails a run no executor served.
+  auto code = f.error.empty() ? std::nullopt : f.error.value().find_string("code");
+  if (code != "schedule-to-start-exceeded" && code != "unserved-after-start") return std::nullopt;
+  return "fail with code " + std::string(*code) + ", which the node gives";
+}
+
+std::optional<std::string> problem(const ModuleCommand& c, std::string_view director_ref, Modules modules) {
+  auto name = quoted_kind("module command of ", c.kind);
+  auto of = classify_kind(c.kind);
+  const auto* kind = std::get_if<ModuleKind>(&of);
+  if (kind == nullptr || (kind->cls != EventClass::decision && kind->cls != EventClass::intent)) {
+    return name + ", which is not a module's event or op";
+  }
+  auto module_name = std::string(kind->module);
+  const auto* module = find_module(modules, kind->module);
+  if (module == nullptr) {
+    return name + ": director " + std::string(director_ref) + " carries no module " + module_name;
+  }
+  const shape::Shape* data = nullptr;
+  bool is_op = kind->cls == EventClass::intent;
+  if (is_op) {
+    if (const auto* op = module->spec().op(kind->name)) data = op->input;
+  } else if (const auto* event = module->spec().event(kind->name)) {
+    data = event->data;
+  }
+  if (data == nullptr) {
+    return name + ": " + module_name + " has no " + (is_op ? "op " : "event ") + std::string(kind->name);
+  }
+  auto issues = shape::check(c.data.value(), *data, "");
+  if (issues.empty()) return std::nullopt;
+  return c.kind + ": " + joined(issues);
 }
 
 }  // namespace
@@ -107,6 +123,15 @@ Result<std::vector<Command>, std::string> parse_commands(json::Shared list) {
       auto id = c.find_string("intentId");
       out.emplace_back(Issue{std::string(*port), std::string(*op), list.at(*input),
                              id ? std::optional<std::string>(*id) : std::nullopt});
+    } else if (*type == "module") {
+      auto kind = c.find_string("kind");
+      auto data = c.find("data");
+      if (!kind || !data) return Err{where + ": a module command takes kind and data"};
+      auto text = [&](std::string_view key) {
+        auto v = c.find_string(key);
+        return v ? std::optional<std::string>(*v) : std::nullopt;
+      };
+      out.emplace_back(ModuleCommand{std::string(*kind), list.at(*data), text("key"), text("intentId")});
     } else if (*type == "complete") {
       out.emplace_back(Complete{member("output")});
     } else if (*type == "fail") {
@@ -118,40 +143,67 @@ Result<std::vector<Command>, std::string> parse_commands(json::Shared list) {
   return out;
 }
 
-std::optional<std::string> check_commands(const std::vector<Command>& commands) {
-  int terminals = 0;
+std::optional<std::string> check_commands(std::span<const Command> commands, std::string_view director_ref,
+                                          Modules modules) {
+  auto ends = [](const Command& c) { return std::holds_alternative<Complete>(c) || std::holds_alternative<Fail>(c); };
+  if (std::count_if(commands.begin(), commands.end(), ends) > 1) return "more than one complete or fail";
   for (const auto& c : commands) {
     auto why = std::visit(overloaded{
-                              [](const Append& a) { return check_append(a); },
-                              [](const Issue& i) { return check_issue(i); },
-                              [&](const Complete& c) -> std::optional<std::string> {
-                                ++terminals;
-                                if (c.output.empty()) return std::nullopt;
-                                Issues issues;
-                                shape::check(c.output.value(), kOutputRef, "output", issues);
-                                if (issues.empty()) return std::nullopt;
-                                return "complete: " + joined(issues);
-                              },
-                              [&](const Fail& f) -> std::optional<std::string> {
-                                ++terminals;
-                                Issues issues;
-                                if (f.error.empty()) return "fail: error must be a Failure";
-                                shape::check(f.error.value(), shapes::kFailure, "error", issues);
-                                if (!issues.empty()) return "fail: " + joined(issues);
-                                // The node alone fails a run no executor served.
-                                auto code = f.error.value().find_string("code");
-                                if (code == "schedule-to-start-exceeded" || code == "unserved-after-start") {
-                                  return "fail with code " + std::string(*code) + ", which the node gives";
-                                }
-                                return std::nullopt;
-                              },
+                              [&](const ModuleCommand& m) { return problem(m, director_ref, modules); },
+                              [](const Complete&) { return std::optional<std::string>(); },
+                              [](const auto& other) { return problem(other); },
                           },
                           c);
     if (why) return why;
   }
-  if (terminals > 1)
-    return "a decision may complete or fail the run once, and this one does so " + std::to_string(terminals) + " times";
   return std::nullopt;
 }
 
-}  // namespace intx
+namespace {
+
+// Every director `roots` reach, each version once, in the order met.
+std::vector<Director*> reached(std::vector<Director*> roots) {
+  std::vector<Director*> found;
+  for (std::size_t i = 0; i < roots.size(); ++i) {
+    auto* d = roots[i];
+    auto same = [&](const Director* held) { return held->ref() == d->ref() && held->hash() == d->hash(); };
+    if (std::any_of(found.begin(), found.end(), same)) continue;
+    found.push_back(d);
+    auto spawned = d->directors();
+    roots.insert(roots.end(), spawned.begin(), spawned.end());
+  }
+  return found;
+}
+
+Director* find(std::span<Director* const> all, std::string_view ref, std::optional<std::string_view> hash) {
+  auto it = std::find_if(all.begin(), all.end(),
+                         [&](const Director* d) { return d->ref() == ref && (!hash || d->hash() == *hash); });
+  return it == all.end() ? nullptr : *it;
+}
+
+}  // namespace
+
+Directors::Directors(std::vector<Director*> current, std::vector<Director*> previous)
+    : current_(reached(std::move(current))), previous_(reached(std::move(previous))) {}
+
+std::optional<std::string> Directors::problem() const {
+  for (const auto* d : current_) {
+    if (find(current_, d->ref(), std::nullopt) == d) continue;
+    return "two directors have the ref " + std::string(d->ref()) + ": keep one, and the other as a previous version";
+  }
+  return std::nullopt;
+}
+
+Director* Directors::resolve(std::string_view ref, std::optional<std::string_view> hash) const {
+  if (hash) {
+    if (auto* d = find(current_, ref, hash)) return d;
+    if (auto* d = find(previous_, ref, hash)) return d;
+  }
+  return find(current_, ref, std::nullopt);
+}
+
+bool Directors::holds(std::string_view ref) const {
+  return find(current_, ref, std::nullopt) != nullptr || find(previous_, ref, std::nullopt) != nullptr;
+}
+
+}  // namespace corbits

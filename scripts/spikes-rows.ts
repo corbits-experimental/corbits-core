@@ -2,11 +2,12 @@
 // languages: builds each one's testee, asks it every row, conversation and
 // executor scenario through the same runner as the reference
 // (packages/protocol/scripts/rows.ts), and prints what passed. A row that
-// fails, or that is skipped without spikes/unsupported.json naming its
-// family, fails the check, and so does a name there that skips nothing.
-// Not part of `bun run check`: it needs Go and cargo (DEV.md), and a
+// fails, or that is skipped without spikes/unsupported.json, or the spike's
+// own unsupported.json, naming its family, fails the check, and so does a
+// name there that skips nothing.
+// Not part of `bun run check`: it needs Go, cargo and CMake (DEV.md), and a
 // language whose compiler is absent is skipped, said so.
-// Usage: bun run conformance:spikes [go] [rust]
+// Usage: bun run conformance:spikes [go] [rust] [cpp]
 
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,7 +16,8 @@ import { join } from "node:path";
 interface Spike {
   readonly compiler: string;
   // The build, given where a testee may be written, and the testee it makes.
-  readonly build: (out: string) => readonly string[];
+  // Its commands run one after another, in the spike's folder.
+  readonly build: (out: string) => readonly (readonly string[])[];
   readonly testee: (out: string) => string;
 }
 
@@ -30,12 +32,14 @@ const rust = join(root, "spikes/rust");
 const spikes: Readonly<Record<string, Spike>> = {
   go: {
     compiler: "go",
-    build: (out) => ["go", "build", "-o", join(out, "go"), "./cmd/testee"],
+    build: (out) => [["go", "build", "-o", join(out, "go"), "./cmd/testee"]],
     testee: (out) => join(out, "go"),
   },
   rust: {
     compiler: "cargo",
-    build: () => ["cargo", "build", "--quiet", "--release", "--bin", "testee"],
+    build: () => [
+      ["cargo", "build", "--quiet", "--release", "--bin", "testee"],
+    ],
     // Its .cargo/config.toml names the host as the target, and cargo then
     // builds into a folder of that name.
     testee: () => {
@@ -43,6 +47,14 @@ const spikes: Readonly<Record<string, Spike>> = {
       const target = host.toString().trim();
       return join(rust, "target", target, "release/testee");
     },
+  },
+  cpp: {
+    compiler: "cmake",
+    build: () => [
+      ["cmake", "--preset", "dev", "--log-level=WARNING"],
+      ["cmake", "--build", "--preset", "dev", "--target", "testee"],
+    ],
+    testee: () => join(root, "spikes/cpp/build/dev/testee/testee"),
   },
 };
 
@@ -53,11 +65,17 @@ const MODES = [
   ["--executor", "executor"],
 ] as const;
 
-const unsupported = Object.values(
-  JSON.parse(
-    readFileSync(join(root, "spikes/unsupported.json"), "utf8"),
-  ) as Record<string, string[]>,
-).flat();
+// The families a file names as out of scope, by why; none without the file.
+function familiesOf(path: string): string[] {
+  if (!existsSync(path)) return [];
+  const reasons = JSON.parse(readFileSync(path, "utf8")) as Record<
+    string,
+    string[]
+  >;
+  return Object.values(reasons).flat();
+}
+
+const shared = familiesOf(join(root, "spikes/unsupported.json"));
 
 function run(command: readonly string[], cwd: string): Promise<string> {
   const child = Bun.spawn([...command], { cwd, stderr: "inherit" });
@@ -65,7 +83,7 @@ function run(command: readonly string[], cwd: string): Promise<string> {
 }
 
 // What is wrong with a report's rows, nothing for one that holds.
-function wrong(rows: readonly Row[]): string[] {
+function wrong(rows: readonly Row[], unsupported: readonly string[]): string[] {
   if (rows.length === 0) return ["the runner reported no row"];
   const covers = (family: string) => (r: Row) => r.row.startsWith(family);
   return [
@@ -73,11 +91,28 @@ function wrong(rows: readonly Row[]): string[] {
     ...rows
       .filter((r) => r.result === "skipped")
       .filter((r) => !unsupported.some((family) => covers(family)(r)))
-      .map((r) => `skipped ${r.row}, which spikes/unsupported.json does not`),
+      .map((r) => `skipped ${r.row}, which no unsupported.json names`),
     ...unsupported
       .filter((f) => !rows.some((r) => r.result === "skipped" && covers(f)(r)))
-      .map((f) => `spikes/unsupported.json names ${f}, and no row is skipped`),
+      .map((f) => `an unsupported.json names ${f}, and no row is skipped`),
   ];
+}
+
+async function builds(
+  commands: readonly (readonly string[])[],
+  cwd: string,
+): Promise<boolean> {
+  const [first, ...rest] = commands;
+  if (first === undefined) return true;
+  const child = Bun.spawn([...first], { cwd, stdout: "pipe", stderr: "pipe" });
+  const [out, err, code] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+  if (code === 0) return builds(rest, cwd);
+  console.log(out + err);
+  return false;
 }
 
 async function check(name: string, spike: Spike, out: string): Promise<number> {
@@ -85,12 +120,7 @@ async function check(name: string, spike: Spike, out: string): Promise<number> {
     console.log(`${name}: not run, ${spike.compiler} is not installed`);
     return 0;
   }
-  const built = Bun.spawn([...spike.build(out)], {
-    cwd: join(root, "spikes", name),
-    stdout: "inherit",
-    stderr: "inherit",
-  });
-  if ((await built.exited) !== 0) {
+  if (!(await builds(spike.build(out), join(root, "spikes", name)))) {
     console.log(`${name}: does not build`);
     return 1;
   }
@@ -108,7 +138,8 @@ async function check(name: string, spike: Spike, out: string): Promise<number> {
     .map((line) => JSON.parse(line) as Row);
   const count = (result: Row["result"]): number =>
     rows.filter((r) => r.result === result).length;
-  const problems = wrong(rows);
+  const own = familiesOf(join(root, "spikes", name, "unsupported.json"));
+  const problems = wrong(rows, [...shared, ...own]);
   console.log(
     `${name}: ${String(count("pass"))} pass, ${String(count("fail"))} fail, ${String(count("skipped"))} out of its scope`,
   );

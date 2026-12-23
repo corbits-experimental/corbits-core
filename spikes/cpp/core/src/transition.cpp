@@ -1,9 +1,11 @@
-#include "intx/transition.hpp"
+#include "corbits/transition.hpp"
 
 #include <algorithm>
 #include <array>
+#include <initializer_list>
+#include <string>
 
-namespace intx {
+namespace corbits {
 namespace {
 
 using enum Kernel;
@@ -64,11 +66,6 @@ std::int64_t num(const Event& e, std::string_view key) {
 const StepView* step_of(const RunState& s, std::string_view id) {
   auto it = s.steps.find(id);
   return it == s.steps.end() ? nullptr : &it->second;
-}
-
-bool settled(StepPhase p) {
-  return p == StepPhase::completed || p == StepPhase::failed || p == StepPhase::routed || p == StepPhase::skipped ||
-         p == StepPhase::cancelled;
 }
 
 std::string_view module_of(const Event& e) {
@@ -321,106 +318,285 @@ bool compaction_behind(const RunState&, const Event& e) {
   return from <= to && to < e.seq();
 }
 
-// The rules in their order.
-constexpr std::array kRules = {
-    Rule{"seq-follows-head", "sequence", "seq is the head plus one", any, seq_follows_head},
-    Rule{"run-started-first", "phase", "the event at seq 1 is run.started", any, run_started_first},
-    Rule{"run-started-once", "phase", "run.started only at seq 1", kinds<run_started>, run_started_once},
-    Rule{"same-run", "run-id", "runId is the run's, as run.started named it", any, same_run},
-    Rule{"ended-records-only", "terminal-phase",
-         "after a terminal event only outcomes, input.refused, values.erased and an intent.isolation.stop of a live "
-         "sidecar",
-         any, ended_records_only},
-    Rule{"unserved-codes", "phase",
-         "schedule-to-start-exceeded only at seq 2, where the log is run.started alone; unserved-after-start never "
-         "at seq 2",
-         kinds<run_failed>, unserved_codes},
-    Rule{"resolved-second", "phase",
-         "the event at seq 2 is director.resolved, or the node's end of a start no executor took: run.failed "
-         "schedule-to-start-exceeded, or the input.cancel it records",
-         any, resolved_second},
-    Rule{"resolved-names-director", "director", "directorRef is run.started's", kinds<director_resolved>,
-         resolved_names_director},
-    Rule{"resolved-changes-hash", "director", "directorHash differs from the status view's", kinds<director_resolved>,
-         resolved_changes_hash},
-    Rule{"decision-caused", "causation", "causationId is present", decisions, decision_caused},
-    Rule{"known-kind", "unknown-kind", "the kind is the kernel's or spelled as a module's", any, known_kind},
-    Rule{"module-declared", "undeclared-module", "the latest director.resolved declares the kind's module", modules,
-         module_declared},
-    Rule{"erased-before", "erasure", "each of values names an event before it", kinds<values_erased>, erased_before},
-    Rule{"intent-id-unused", "duplicate-intent", "intentId is in no earlier intent of the run", intents,
-         intent_id_unused},
-    Rule{"outcome-in-flight", "unknown-intent", "intentId names an intent in flight", outcomes, outcome_in_flight},
-    Rule{"outcome-same-op", "unknown-intent", "that intent is of the outcome's port and op", outcomes, outcome_same_op},
-    Rule{"outcome-caused-by-intent", "causation", "causationId is that intent's event id", outcomes,
-         outcome_caused_by_intent},
-    Rule{"input-id-unused", "duplicate-input", "inputId is in no earlier input of the run", inputs_but_refused,
-         input_id_unused},
-    Rule{"input-id-partition", "input-id",
-         "a module input's inputId begins <module>: and goes on; a kernel input's holds no colon, and only "
-         "input.timer's begins _timer-",
-         inputs_but_refused, input_id_partition},
-    Rule{"signal-name-free", "signal-name", "signalName is not spelled as a module input's kind", kinds<input_signal>,
-         signal_name_free},
-    Rule{"timer-input-id", "timer", "inputId is _timer-<timerId>", kinds<input_timer>, timer_input_id},
-    Rule{"timer-held-unfired", "timer", "the timers view holds the timer, unfired", kinds<input_timer>,
-         timer_held_unfired},
-    Rule{"cancel-stops-new-work", "phase", "no input.cancel came before", new_work, cancel_not_requested},
-    Rule{"cancel-requested", "phase", "an input.cancel came before", cancelling, cancel_was_requested},
-    Rule{"start-first-attempt", "attempt", "a step the steps view does not hold starts at attempt 1",
-         kinds<step_started>, start_first_attempt},
-    Rule{"start-from-pending", "step-already-started", "a step the steps view holds is pending", kinds<step_started>,
-         start_from_pending},
-    Rule{"start-scheduled-attempt", "attempt", "a pending step starts at the attempt it was scheduled for",
-         kinds<step_started>, start_scheduled_attempt},
-    Rule{"settle-known-step", "unknown-step", "the steps view holds the step", kinds<step_completed, step_failed>,
-         step_known},
-    Rule{"settle-running", "step-phase", "the step is running", kinds<step_completed, step_failed>, settle_running},
-    Rule{"settle-attempt", "attempt", "attempt is the step's", kinds<step_completed, step_failed>, settle_attempt},
-    Rule{"taken-input-held", "unknown-input", "an inputId given names an input the log holds",
-         kinds<step_completed, step_failed>, taken_input_held},
-    Rule{"taken-input-free", "input-taken", "no other step took that input", kinds<step_completed, step_failed>,
-         taken_input_free},
-    Rule{"retry-known-step", "unknown-step", "the steps view holds the step", kinds<step_attempt_scheduled>,
-         step_known},
-    Rule{"retry-unsettled-or-failed", "step-phase", "the step has not settled, or failed",
-         kinds<step_attempt_scheduled>, retry_unsettled_or_failed},
-    Rule{"retry-later-attempt", "attempt", "nextAttempt is greater than the step's attempt",
-         kinds<step_attempt_scheduled>, retry_later_attempt},
-    Rule{"retry-timer-set", "timer", "the timers view holds timerId, unfired", kinds<step_attempt_scheduled>,
-         timer_held_unfired},
-    Rule{"skip-unseen", "step-phase", "the steps view does not hold the step", kinds<step_skipped>, skip_unseen},
-    Rule{"skip-by-settled", "step-phase", "a by given is a step that is skipped, routed, completed or failed",
-         kinds<step_skipped>, skip_by_settled},
-    Rule{"stop-live-step", "step-phase", "the steps view holds the step and it has not settled",
-         kinds<cancel_propagated>, stop_live_step},
-    Rule{"stop-by-settled", "step-phase", "a by given is a step that is completed or failed", kinds<cancel_propagated>,
-         stop_by_settled},
-    Rule{"timer-set-unspent", "timer", "the timer has not fired: _timer-<timerId> is in no earlier input",
-         kinds<timer_set>, timer_set_unspent},
-    Rule{"timer-clear-set", "timer", "the timers view holds the timer", kinds<timer_cleared>, timer_clear_set},
-    Rule{"signal-step-known", "unknown-step", "a stepId given is one the steps view holds",
-         kinds<signal_awaited, signal_abandoned>, signal_step_known},
-    Rule{"abandon-matches-await", "signal", "when the step has an await, one has the same signalName and correlationId",
-         kinds<signal_abandoned>, abandon_matches_await},
-    Rule{"gate-opened-once", "duplicate-gate", "the gates view does not hold the gate", kinds<gate_opened>, gate_new},
-    Rule{"gate-open", "unknown-gate", "the gates view holds the gate", kinds<gate_cleared, input_answer>, gate_open},
-    Rule{"child-new", "child-already-spawned", "the children view does not hold the child", kinds<child_spawned>,
-         child_new},
-    Rule{"child-known", "unknown-child", "the children view holds the child",
-         kinds<child_cancel_requested, input_child_ended>, child_known},
-    Rule{"child-ends-once", "child-ended", "the child has no status in the children view", kinds<input_child_ended>,
-         child_ends_once},
-    Rule{"compaction-behind", "compaction", "fromSeq <= toSeq < seq", kinds<turn_compacted>, compaction_behind},
-};
-
-// What the event is about, for its refusal's message: its first id.
-std::string subject(const Event& e) {
-  for (std::string_view key : {"stepId", "gateId", "timerId", "childRunId", "intentId", "inputId"}) {
-    if (auto v = opt(e, key)) return " (" + std::string(key) + " " + std::string(*v) + ")";
-  }
-  return "";
+// A message goes to the run's parent, when it has one, or to a child that
+// has not ended.
+bool message_receiver(const RunState& s, const Event& e) {
+  auto to = str(e, "to");
+  if (to == "parent") return s.parent_run_id().has_value();
+  auto child = s.children.find(to);
+  return child != s.children.end() && child->second.end.empty();
 }
+bool message_sent_before(const RunState& s, std::string_view id) {
+  return std::any_of(s.messages.begin(), s.messages.end(), [&](const SentMessage& m) { return m.message_id == id; });
+}
+// Under an id of its own that no input of its receiver's node or modules
+// could hold.
+bool message_id_free(const RunState& s, const Event& e) {
+  auto id = str(e, "messageId");
+  return !message_sent_before(s, id) && !id.starts_with('_') && id.find(':') == std::string_view::npos;
+}
+
+// --- how a rule refuses ---
+
+using Text = std::string;
+
+Text cat(std::initializer_list<std::string_view> parts) {
+  Text out;
+  for (auto p : parts) out += p;
+  return out;
+}
+Text no(std::int64_t n) {
+  return std::to_string(n);
+}
+std::string_view phase_name(const RunState& s, std::string_view step_id) {
+  const auto* v = step_of(s, step_id);
+  return v == nullptr ? "not in the log" : to_string(v->phase);
+}
+
+namespace say {
+
+using S = const RunState&;
+using E = const Event&;
+
+Text seq_follows_head(S s, E e) {
+  return cat({"seq ", no(e.seq()), " does not follow head ", no(s.head)});
+}
+Text before_start(S, E e) {
+  return cat({e.kind(), " before run.started"});
+}
+Text started_again(S, E) {
+  return "run.started after the run began";
+}
+Text same_run(S, E e) {
+  return cat({"event for run ", e.run_id(), " in another run's log"});
+}
+Text after_end(S s, E e) {
+  return cat({e.kind(), " after run ", to_string(s.status.status)});
+}
+Text unserved(S, E e) {
+  if (e.data().find("error")->find_string("code") == "unserved-after-start") {
+    return "run.failed unserved-after-start at seq 2: nothing ran, so the run fails schedule-to-start-exceeded";
+  }
+  return cat({"run.failed schedule-to-start-exceeded at seq ", no(e.seq()),
+              ": an executor appended after run.started, so the run fails unserved-after-start"});
+}
+Text before_resolved(S, E e) {
+  return cat({e.kind(), " before director.resolved"});
+}
+Text other_director(S, E e) {
+  return cat({"director.resolved names ", str(e, "directorRef"), ", not the run's director"});
+}
+Text same_hash(S, E) {
+  return "director.resolved repeats the current hash";
+}
+Text uncaused(S, E e) {
+  return cat({e.kind(), " names no cause"});
+}
+Text unknown_kind(S, E e) {
+  return cat({e.kind(), " is no kind"});
+}
+Text undeclared(S, E e) {
+  return cat({e.kind(), ": the run's director declares no module ", module_of(e)});
+}
+Text erased_ahead(S s, E e) {
+  for (auto v : e.data().find("values")->items()) {
+    auto seq = v.find("seq");
+    auto n = seq ? json::safe_integer(*seq).value_or(0) : 0;
+    if (n > s.head) return cat({"values.erased names seq ", no(n), ", past head ", no(s.head)});
+  }
+  return {};
+}
+Text intent_used(S, E e) {
+  return cat({"intent ", str(e, "intentId"), " is already in the log"});
+}
+Text not_in_flight(S, E e) {
+  return cat({"no intent ", str(e, "intentId"), " in flight"});
+}
+Text other_op(S s, E e) {
+  return cat({e.kind(), " answers ", s.in_flight_intent(str(e, "intentId"))->kind()});
+}
+Text other_cause(S s, E e) {
+  return cat({"outcome must be caused by event ", s.in_flight_intent(str(e, "intentId"))->id()});
+}
+Text input_used(S, E e) {
+  return cat({"input ", str(e, "inputId"), " already appended"});
+}
+Text input_partition(S, E e) {
+  auto id = str(e, "inputId");
+  if (e.is_module()) return cat({e.kind(), " must have an input id that begins ", module_of(e), ":"});
+  if (id.find(':') != std::string_view::npos) {
+    return cat({e.kind(), " has input id ", id, ": a colon belongs to a module's ids"});
+  }
+  return cat({e.kind(), " has input id ", id, ", which belongs to a timer"});
+}
+Text signal_name(S, E e) {
+  return cat({"input.signal named ", str(e, "signalName"), ": that name is a module input's kind"});
+}
+Text timer_input_id(S, E e) {
+  return cat({"input.timer must have input id ", timer_input(str(e, "timerId"))});
+}
+Text timer_unheld(S, E e) {
+  return cat({"input.timer: timer ", str(e, "timerId"), " is not set or has fired"});
+}
+Text after_cancel(S, E e) {
+  return cat({e.kind(), " after cancellation was requested"});
+}
+Text without_cancel(S, E e) {
+  return cat({e.kind(), " without a cancellation request"});
+}
+Text first_attempt(S, E e) {
+  return cat({"step ", str(e, "stepId"), " has not started: its first attempt is 1"});
+}
+Text step_is(S s, E e) {
+  return cat({"step ", str(e, "stepId"), " is ", phase_name(s, str(e, "stepId"))});
+}
+Text scheduled_for(S s, E e) {
+  auto id = str(e, "stepId");
+  return cat({"step ", id, " is scheduled for attempt ", no(step_of(s, id)->attempt)});
+}
+Text unknown_step(S, E e) {
+  return cat({"unknown step ", str(e, "stepId")});
+}
+Text not_running(S s, E e) {
+  return cat({e.kind(), " for step in phase ", phase_name(s, str(e, "stepId"))});
+}
+Text on_attempt(S s, E e) {
+  auto id = str(e, "stepId");
+  return cat({"step ", id, " is on attempt ", no(step_of(s, id)->attempt)});
+}
+Text took_none(S, E e) {
+  return cat({"step ", str(e, "stepId"), " took no input ", str(e, "inputId")});
+}
+Text input_taken(S s, E e) {
+  auto id = str(e, "inputId");
+  for (const auto& [step_id, v] : s.steps) {
+    if (v.input_id == id) return cat({"input ", id, " was taken by step ", step_id});
+  }
+  return {};
+}
+Text no_retry(S s, E e) {
+  auto id = str(e, "stepId");
+  return cat({"cannot retry step ", id, " from ", phase_name(s, id)});
+}
+Text attempt_behind(S s, E e) {
+  return cat({"attempt ", no(num(e, "nextAttempt")), " does not follow ", no(step_of(s, str(e, "stepId"))->attempt)});
+}
+Text retry_timer(S, E e) {
+  return cat({"timer ", str(e, "timerId"), " is not set or has fired"});
+}
+Text no_skip(S s, E e) {
+  auto id = str(e, "stepId");
+  return cat({"cannot skip step ", id, ": it is ", phase_name(s, id)});
+}
+Text skipped_by(S s, E e) {
+  auto by = str(e, "by");
+  return cat({"step ", str(e, "stepId"), " is skipped by ", by, ", which is ", phase_name(s, by)});
+}
+Text no_stop(S s, E e) {
+  auto id = str(e, "stepId");
+  return cat({"cannot stop step ", id, ": it is ", phase_name(s, id)});
+}
+Text stopped_by(S s, E e) {
+  auto by = str(e, "by");
+  return cat({"step ", str(e, "stepId"), " is stopped by ", by, ", which is ", phase_name(s, by)});
+}
+Text timer_spent(S, E e) {
+  return cat({"timer ", str(e, "timerId"), " has already fired"});
+}
+Text timer_unset(S, E e) {
+  return cat({"timer ", str(e, "timerId"), " is not set"});
+}
+Text other_await(S, E e) {
+  return cat({"signal.abandoned does not match step ", str(e, "stepId"), "'s await"});
+}
+Text gate_twice(S, E e) {
+  return cat({"gate ", str(e, "gateId"), " is already open"});
+}
+Text gate_closed(S, E e) {
+  return cat({"gate ", str(e, "gateId"), " is not open"});
+}
+Text child_twice(S, E e) {
+  return cat({"child ", str(e, "childRunId"), " already spawned"});
+}
+Text unknown_child(S, E e) {
+  return cat({"unknown child ", str(e, "childRunId")});
+}
+Text child_ended(S, E e) {
+  return cat({"child ", str(e, "childRunId"), " has ended"});
+}
+Text range_ahead(S, E e) {
+  return cat({"range [", no(num(e, "fromSeq")), ", ", no(num(e, "toSeq")), "] is not behind seq ", no(e.seq())});
+}
+Text no_receiver(S, E e) {
+  return cat({"message.sent to ", str(e, "to"), ", which is no parent of the run and no child still running"});
+}
+Text message_id(S s, E e) {
+  auto id = str(e, "messageId");
+  if (message_sent_before(s, id)) return cat({"message ", id, " is already sent"});
+  return cat({"message id ", id, ": an id beginning _ or holding a colon is another's"});
+}
+
+}  // namespace say
+
+// The rules in their order: what each judges, what it requires and how it
+// refuses.
+constexpr std::array kRules = {
+    Rule{"seq-follows-head", "sequence", any, seq_follows_head, say::seq_follows_head},
+    Rule{"run-started-first", "phase", any, run_started_first, say::before_start},
+    Rule{"run-started-once", "phase", kinds<run_started>, run_started_once, say::started_again},
+    Rule{"same-run", "run-id", any, same_run, say::same_run},
+    Rule{"ended-records-only", "terminal-phase", any, ended_records_only, say::after_end},
+    Rule{"unserved-codes", "phase", kinds<run_failed>, unserved_codes, say::unserved},
+    Rule{"resolved-second", "phase", any, resolved_second, say::before_resolved},
+    Rule{"resolved-names-director", "director", kinds<director_resolved>, resolved_names_director, say::other_director},
+    Rule{"resolved-changes-hash", "director", kinds<director_resolved>, resolved_changes_hash, say::same_hash},
+    Rule{"decision-caused", "causation", decisions, decision_caused, say::uncaused},
+    Rule{"known-kind", "unknown-kind", any, known_kind, say::unknown_kind},
+    Rule{"module-declared", "undeclared-module", modules, module_declared, say::undeclared},
+    Rule{"erased-before", "erasure", kinds<values_erased>, erased_before, say::erased_ahead},
+    Rule{"intent-id-unused", "duplicate-intent", intents, intent_id_unused, say::intent_used},
+    Rule{"outcome-in-flight", "unknown-intent", outcomes, outcome_in_flight, say::not_in_flight},
+    Rule{"outcome-same-op", "unknown-intent", outcomes, outcome_same_op, say::other_op},
+    Rule{"outcome-caused-by-intent", "causation", outcomes, outcome_caused_by_intent, say::other_cause},
+    Rule{"input-id-unused", "duplicate-input", inputs_but_refused, input_id_unused, say::input_used},
+    Rule{"input-id-partition", "input-id", inputs_but_refused, input_id_partition, say::input_partition},
+    Rule{"signal-name-free", "signal-name", kinds<input_signal>, signal_name_free, say::signal_name},
+    Rule{"timer-input-id", "timer", kinds<input_timer>, timer_input_id, say::timer_input_id},
+    Rule{"timer-held-unfired", "timer", kinds<input_timer>, timer_held_unfired, say::timer_unheld},
+    Rule{"cancel-stops-new-work", "phase", new_work, cancel_not_requested, say::after_cancel},
+    Rule{"cancel-requested", "phase", cancelling, cancel_was_requested, say::without_cancel},
+    Rule{"start-first-attempt", "attempt", kinds<step_started>, start_first_attempt, say::first_attempt},
+    Rule{"start-from-pending", "step-already-started", kinds<step_started>, start_from_pending, say::step_is},
+    Rule{"start-scheduled-attempt", "attempt", kinds<step_started>, start_scheduled_attempt, say::scheduled_for},
+    Rule{"settle-known-step", "unknown-step", kinds<step_completed, step_failed>, step_known, say::unknown_step},
+    Rule{"settle-running", "step-phase", kinds<step_completed, step_failed>, settle_running, say::not_running},
+    Rule{"settle-attempt", "attempt", kinds<step_completed, step_failed>, settle_attempt, say::on_attempt},
+    Rule{"taken-input-held", "unknown-input", kinds<step_completed>, taken_input_held, say::took_none},
+    Rule{"taken-input-free", "input-taken", kinds<step_completed, step_failed>, taken_input_free, say::input_taken},
+    Rule{"retry-known-step", "unknown-step", kinds<step_attempt_scheduled>, step_known, say::unknown_step},
+    Rule{"retry-unsettled-or-failed", "step-phase", kinds<step_attempt_scheduled>, retry_unsettled_or_failed,
+         say::no_retry},
+    Rule{"retry-later-attempt", "attempt", kinds<step_attempt_scheduled>, retry_later_attempt, say::attempt_behind},
+    Rule{"retry-timer-set", "timer", kinds<step_attempt_scheduled>, timer_held_unfired, say::retry_timer},
+    Rule{"skip-unseen", "step-phase", kinds<step_skipped>, skip_unseen, say::no_skip},
+    Rule{"skip-by-settled", "step-phase", kinds<step_skipped>, skip_by_settled, say::skipped_by},
+    Rule{"stop-live-step", "step-phase", kinds<cancel_propagated>, stop_live_step, say::no_stop},
+    Rule{"stop-by-settled", "step-phase", kinds<cancel_propagated>, stop_by_settled, say::stopped_by},
+    Rule{"timer-set-unspent", "timer", kinds<timer_set>, timer_set_unspent, say::timer_spent},
+    Rule{"timer-clear-set", "timer", kinds<timer_cleared>, timer_clear_set, say::timer_unset},
+    Rule{"signal-step-known", "unknown-step", kinds<signal_awaited, signal_abandoned>, signal_step_known,
+         say::unknown_step},
+    Rule{"abandon-matches-await", "signal", kinds<signal_abandoned>, abandon_matches_await, say::other_await},
+    Rule{"gate-opened-once", "duplicate-gate", kinds<gate_opened>, gate_new, say::gate_twice},
+    Rule{"gate-open", "unknown-gate", kinds<gate_cleared, input_answer>, gate_open, say::gate_closed},
+    Rule{"child-new", "child-already-spawned", kinds<child_spawned>, child_new, say::child_twice},
+    Rule{"child-known", "unknown-child", kinds<child_cancel_requested, input_child_ended>, child_known,
+         say::unknown_child},
+    Rule{"child-ends-once", "child-ended", kinds<input_child_ended>, child_ends_once, say::child_ended},
+    Rule{"compaction-behind", "compaction", kinds<turn_compacted>, compaction_behind, say::range_ahead},
+    Rule{"message-receiver", "message-receiver", kinds<message_sent>, message_receiver, say::no_receiver},
+    Rule{"message-id-free", "message-id", kinds<message_sent>, message_id_free, say::message_id},
+};
 
 }  // namespace
 
@@ -432,8 +608,7 @@ std::optional<Failure> validate_transition(const RunState& state, const Event& e
   for (const auto& rule : kRules) {
     if (rule.judges(state, event) && !rule.holds(state, event)) {
       Failure f;
-      f.message = std::string(event.kind()) + " at seq " + std::to_string(event.seq()) + subject(event) + " breaks " +
-                  std::string(rule.id) + ": " + std::string(rule.requires_);
+      f.message = rule.says(state, event);
       f.code = std::string(rule.code);
       f.rule = std::string(rule.id);
       return f;
@@ -442,4 +617,4 @@ std::optional<Failure> validate_transition(const RunState& state, const Event& e
   return std::nullopt;
 }
 
-}  // namespace intx
+}  // namespace corbits
