@@ -60,15 +60,9 @@ async function heardOf(
     }
     return undefined;
   })();
-  const { promise: threw, reject } = Promise.withResolvers<never>();
-  void (async (): Promise<void> => {
-    try {
-      await door.report(id, d);
-    } catch (error) {
-      reject(error);
-    }
-  })();
   try {
+    // A drive that ends well says nothing: the log does.
+    const threw = door.report(id, d).then(() => new Promise<never>(() => {}));
     return await Promise.race([seen, threw]);
   } finally {
     over.abort();
