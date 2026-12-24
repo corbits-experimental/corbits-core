@@ -5,7 +5,7 @@ import { Answers } from "../run/answers.ts";
 import type { Door } from "../run/door.ts";
 import { gateOf } from "../run/gate.ts";
 import { runOf } from "../run/run.ts";
-import { saying } from "../run/saying.ts";
+import { saying } from "./saying.ts";
 import type { Runs } from "./face.ts";
 import type { Run } from "../run/types.ts";
 

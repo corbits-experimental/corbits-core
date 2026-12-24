@@ -10,6 +10,22 @@ const PACKAGE =
 const WORKSPACE = "^(packages|apps|examples|demos|tests)/";
 const ENGINE = "^packages/sdk/src/internal/(?!app/)";
 
+// The folders of the composition layer, each with those it may import beside
+// the words they all share, the files that lie flat in `app/`: from what a
+// definition is made of up to a runtime and the one a test holds.
+const APP = "^packages/sdk/src/internal/app/";
+const LAYERS = {
+  agent: [],
+  flow: [],
+  node: [],
+  run: [],
+  plan: ["flow"],
+  chat: ["agent", "run"],
+  runs: ["agent", "chat", "node", "run"],
+  runtime: ["node", "run", "runs"],
+  testing: ["run", "runtime"],
+};
+
 // Where execution starts: a package's public entries, an app's program, an
 // example and its companion, a test, a script, and a file the code runs as a
 // process of its own rather than importing. Everything else must be
@@ -63,6 +79,24 @@ module.exports = {
       from: { path: ENGINE },
       to: { path: WORKSPACE, pathNot: ["^packages/protocol/", ENGINE] },
     },
+    {
+      name: "app-words-import-no-folder",
+      comment:
+        "The files that lie flat in src/internal/app are the words its folders share: they may import each other and the engine, and none of the folders.",
+      severity: "error",
+      from: { path: `${APP}[^/]+$` },
+      to: { path: `${APP}[^/]+/` },
+    },
+    ...Object.entries(LAYERS).map(([folder, below]) => ({
+      name: `app-${folder}-imports-below`,
+      comment: `src/internal/app/${folder} may import the words of app/ ${below.length === 0 ? "and none of the other folders" : `and, of the other folders, ${below.join(", ")}`}: the imports of the composition layer point one way.`,
+      severity: "error",
+      from: { path: `${APP}${folder}/` },
+      to: {
+        path: `${APP}[^/]+/`,
+        pathNot: `${APP}(${[folder, ...below].join("|")})/`,
+      },
+    })),
     {
       name: "composition-over-executor-and-adapters",
       comment:

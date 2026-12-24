@@ -22,7 +22,10 @@ pre-commit hook runs it.
   halves. `src/internal/app` is the composition
   layer: it imports `@corbits-experimental/core-protocol`, `@corbits-experimental/core-executor`,
   `@corbits-experimental/core-adapter-kit` and adapters, and never the hub, its client or the
-  service. Everything else under `src/internal` is the engine, which turns
+  service. Its folders import one way: the files flat in `app/` are the words
+  all share; `agent`, `flow`, `node` and `run` stand on those alone, `plan`
+  and `chat` on them, `runs` on `chat`, `runtime` on `runs`, and `testing` on
+  `runtime`. Everything else under `src/internal` is the engine, which turns
   definitions into directors: it imports `@corbits-experimental/core-protocol` and itself, and
   nothing of the other half.
 - `packages/service` (`@corbits-experimental/core-service`) is a hub, a worker and a client for a

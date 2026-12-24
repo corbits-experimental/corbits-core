@@ -3,7 +3,7 @@ import { Failed } from "../failed.ts";
 import { after } from "./answers.ts";
 import type { Door } from "./door.ts";
 import { nameOf } from "./gate.ts";
-import type { One } from "./saying.ts";
+import type { One } from "./one.ts";
 import { notErased, sameKind, tellOther, waitsFor } from "./standing.ts";
 
 // How soon a run that rests is looked at again: another process may have moved it, and says nothing here.

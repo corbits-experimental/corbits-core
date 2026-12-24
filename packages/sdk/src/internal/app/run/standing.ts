@@ -8,7 +8,7 @@ import { isStuck, problemOf } from "../changed.ts";
 import { Failed, isFailed } from "../failed.ts";
 import { versionsOf, type AnyDirector } from "../typed.ts";
 import type { Gate, Standing } from "./types.ts";
-import type { One } from "./saying.ts";
+import type { One } from "./one.ts";
 
 /** Refuses a run that is of another definition than its caller says. */
 export function sameKind(
