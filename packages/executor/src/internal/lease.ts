@@ -124,3 +124,17 @@ export async function holdLease(
     },
   };
 }
+
+// What `call` answers, or undefined when it rejected because the run halted
+// meanwhile: not a crash, just over.
+export async function unlessHalted<T>(
+  halt: AbortSignal,
+  call: () => Promise<T>,
+): Promise<T | undefined> {
+  try {
+    return await call();
+  } catch (error) {
+    if (halt.aborted) return undefined;
+    throw error;
+  }
+}

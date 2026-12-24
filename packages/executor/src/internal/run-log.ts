@@ -1,5 +1,6 @@
 import type { RunState } from "@corbits-experimental/core-protocol";
 import { Batch, type Envelope } from "./batch.ts";
+import { unlessHalted } from "./lease.ts";
 
 export interface LogDeps extends Envelope {
   // Fires when this executor must stop touching the run.
@@ -32,20 +33,15 @@ export class RunLog {
     const { options, runId, lease, halt } = this.deps;
     if (halt.aborted) return false;
     const head = this.current.head;
-    let result;
-    try {
-      // Values go inline, and an input as it was pulled: the node spills
-      // what it keeps out of the log.
-      result = await options.ports.logStore.append(
+    // Values go inline, and an input as it was pulled: the node spills
+    // what it keeps out of the log.
+    const result = await unlessHalted(halt, () =>
+      options.ports.logStore.append(
         { runId, expectedSeq: head, lease, events: batch.fresh },
         halt,
-      );
-    } catch (error) {
-      // Aborted because the run halted mid-append: not a crash, just over.
-      if (halt.aborted) return false;
-      throw error;
-    }
-    if (!result.ok) return false;
+      ),
+    );
+    if (!result?.ok) return false;
     this.owed ||= result.owed === true;
     this.current = batch.state;
     return true;
@@ -58,14 +54,11 @@ export class RunLog {
 // already current.
 export async function fence(deps: LogDeps): Promise<boolean> {
   const { options, runId, lease, halt } = deps;
-  try {
-    const result = await options.ports.logStore.append(
+  const result = await unlessHalted(halt, () =>
+    options.ports.logStore.append(
       { runId, expectedSeq: 0, lease, events: [] },
       halt,
-    );
-    return result.ok;
-  } catch (error) {
-    if (halt.aborted) return false;
-    throw error;
-  }
+    ),
+  );
+  return result?.ok ?? false;
 }
