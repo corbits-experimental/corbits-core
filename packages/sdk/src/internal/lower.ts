@@ -19,7 +19,7 @@ export { defineWorkflow } from "./workflow/define.ts";
 export { loadWorkflow } from "./workflow/load.ts";
 export { type WorkflowRegistry } from "./workflow/registry.ts";
 export { wasm, type WasmLibrary } from "./wasm.ts";
-export { asTool, type OpTool, type SpawnToolOptions } from "./modules.ts";
+export { asTool, type OpTool, type SpawnToolOptions } from "./agent/as-tool.ts";
 export type { NamedSpawn, SpawnTool } from "./agent/spawn-tool.ts";
 export type { Child, NamedChild, Placed } from "./workflow/address.ts";
 export type { WorkflowSpec } from "./workflow/definition.ts";

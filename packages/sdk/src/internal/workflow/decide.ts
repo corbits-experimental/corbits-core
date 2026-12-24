@@ -6,7 +6,7 @@ import {
   type RunState,
 } from "@corbits-experimental/core-protocol";
 import { Draft } from "../draft.ts";
-import { isModuleOutcome } from "../modules.ts";
+import { isModuleOutcome } from "../outcome.ts";
 import { ask, closeGates, deny, misfitOf, standingOf } from "./changed.ts";
 import type { Flow } from "./definition.ts";
 import { catchUp } from "./goes-on.ts";

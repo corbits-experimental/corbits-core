@@ -14,7 +14,7 @@ import { byKey, definitionOf, moduleRef } from "../hash.ts";
 import { checkName, notAnId } from "../ids.ts";
 import { refusal } from "../refusal.ts";
 import { isHeld } from "../children.ts";
-import { isOpTool } from "../modules.ts";
+import { isOpTool } from "./as-tool.ts";
 import type {
   After,
   AgentContext,

@@ -7,7 +7,7 @@ import {
   type RunState,
 } from "@corbits-experimental/core-protocol";
 import { Draft } from "../draft.ts";
-import { isModuleOutcome, type Outcome } from "../modules.ts";
+import { isModuleOutcome, type Outcome } from "../outcome.ts";
 import { parkedGates } from "../parked.ts";
 import { endConversation, opening } from "./conversation.ts";
 import { infer, onInference, onList, onTimer } from "./inference.ts";
