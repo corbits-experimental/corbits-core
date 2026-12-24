@@ -10,6 +10,8 @@ pre-commit hook runs it.
 ## Layering
 
 - `packages/protocol` (`@corbits-experimental/core-protocol`) imports no workspace package.
+  Its `src/internal` folders are layers, named in order in
+  `.dependency-cruiser.cjs`; each imports only itself and those below it.
 - `packages/executor`, `packages/hub` and
   `packages/client` (`@corbits-experimental/core-client`, the hub's typed client) import
   `@corbits-experimental/core-protocol` and nothing else from the workspace.
