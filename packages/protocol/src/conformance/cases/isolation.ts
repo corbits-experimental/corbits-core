@@ -2,7 +2,7 @@ import type { Isolation } from "../../internal/ports/driven.ts";
 import type { ToolDefinition } from "../../internal/shapes/inference.ts";
 import type { SidecarSpec } from "../../internal/shapes/misc.ts";
 import { rowCases } from "../stepped/cases.ts";
-import type { Case } from "./support.ts";
+import type { Case } from "../case.ts";
 
 export interface IsolationFixture {
   // A sidecar the adapter can start.

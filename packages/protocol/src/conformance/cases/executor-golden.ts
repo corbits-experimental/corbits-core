@@ -26,7 +26,7 @@ import {
   type ExecutorFixture,
   type Handler,
 } from "./executor-support.ts";
-import { live, sleep, type Case } from "./support.ts";
+import { live, sleep, type Case } from "../case.ts";
 
 // The golden logs replayed through the executor: a director
 // that decides what the log recorded, ports that answer what it recorded,

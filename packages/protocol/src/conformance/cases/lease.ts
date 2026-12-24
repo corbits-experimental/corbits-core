@@ -2,7 +2,7 @@ import type { Clock } from "../../internal/clock.ts";
 import type { Lease } from "../../internal/ports/lease.ts";
 import type { Target } from "../stepped/in-process.ts";
 import { rowCases } from "../stepped/cases.ts";
-import type { Case } from "./support.ts";
+import type { Case } from "../case.ts";
 
 // The lease as conversation rows
 // (conformance/conversations/lease-*.jsonl), played on the port given.

@@ -1,6 +1,6 @@
 import { jcsBytes } from "../../internal/blobs/jcs.ts";
 import { blobName } from "../../internal/blobs/stored.ts";
-import { open, sealingPair, seal } from "../cases/envelope.ts";
+import { open, sealingPair, seal } from "./envelope.ts";
 import { canonicalChunks, decode, encode, isBytes } from "./bytes.ts";
 import type { Given, Json, JsonObject } from "./row.ts";
 

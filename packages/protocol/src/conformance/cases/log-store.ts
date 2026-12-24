@@ -1,7 +1,7 @@
 import type { LogStore } from "../../internal/ports/log-store.ts";
 import { rowCases } from "../stepped/cases.ts";
 import { followsWhileAppending } from "./log-store-listing.ts";
-import type { Case } from "./support.ts";
+import type { Case } from "../case.ts";
 
 // The log store's executor operations, append, read and head: what any client of them must pass. Each case is a conversation
 // row (conformance/conversations/log-store-*.jsonl), played on the port given.

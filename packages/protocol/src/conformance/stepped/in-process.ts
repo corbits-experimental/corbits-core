@@ -2,7 +2,7 @@ import type { Clock } from "../../internal/clock.ts";
 import { PORT_OP_SCHEMAS } from "../../internal/events/port-ops.ts";
 import { CRYPTO_DESCRIBED } from "../../internal/ports/describe-crypto.ts";
 import { DESCRIBED } from "../../internal/ports/describe.ts";
-import { context, sleep, type Harness } from "../cases/support.ts";
+import { context, sleep, type Harness } from "../case.ts";
 import { chunksOf, decode, isBytes } from "./bytes.ts";
 import { canonical, refusalOf } from "./canonical.ts";
 import {

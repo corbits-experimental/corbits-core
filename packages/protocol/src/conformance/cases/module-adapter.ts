@@ -3,7 +3,7 @@ import type { Module, ModuleAdapter } from "../../internal/modules/module.ts";
 import { check, equal } from "./assert.ts";
 import { expectAborted } from "./driven.ts";
 import type { PortContext } from "../../internal/ports/driven.ts";
-import { context as portContextOf, fresh, live, type Case } from "./support.ts";
+import { context as portContextOf, fresh, live, type Case } from "../case.ts";
 
 // What a module's adapter must do, for any module: `calls`
 // holds, for each op, an input the adapter answers without error.

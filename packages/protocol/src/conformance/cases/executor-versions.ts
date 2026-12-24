@@ -19,7 +19,7 @@ import {
   type ExecutorFixture,
   type Stores,
 } from "./executor-support.ts";
-import { fresh, live, type Case } from "./support.ts";
+import { fresh, live, type Case } from "../case.ts";
 
 // Which version of a director a run is decided by, and what an executor
 // that cannot read the run does.

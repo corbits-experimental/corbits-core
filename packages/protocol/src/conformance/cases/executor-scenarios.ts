@@ -30,7 +30,7 @@ import {
 } from "./scenario-log.ts";
 import { ordered } from "./scenario-order.ts";
 import { json, World, type CallRecord } from "./scenario-world.ts";
-import { live, type Case } from "./support.ts";
+import { live, type Case } from "../case.ts";
 
 // Runs one executor scenario against
 // an executor factory, on the fixture's log store and inbox and the

@@ -2,7 +2,7 @@ import type { Clock } from "../../internal/clock.ts";
 import type { Inbox } from "../../internal/ports/inbox.ts";
 import type { Target } from "../stepped/in-process.ts";
 import { rowCases } from "../stepped/cases.ts";
-import type { Case } from "./support.ts";
+import type { Case } from "../case.ts";
 
 // The inbox as conversation rows
 // (conformance/conversations/inbox-*.jsonl), played on the port given.

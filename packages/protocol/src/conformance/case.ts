@@ -1,5 +1,5 @@
-import { bytesReader } from "../../internal/blobs/bytes.ts";
-import type { PortContext } from "../../internal/ports/driven.ts";
+import { bytesReader } from "../internal/blobs/bytes.ts";
+import type { PortContext } from "../internal/ports/driven.ts";
 
 // One conformance case: what it checks, and the check, given a fresh port,
 // the suite's fixture and the harness's `another`. Plain async functions, so

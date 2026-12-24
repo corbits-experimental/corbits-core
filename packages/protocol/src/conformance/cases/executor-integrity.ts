@@ -11,8 +11,8 @@ import {
   signalInput,
   type ExecutorFixture,
 } from "./executor-support.ts";
-import { stubIntegrity } from "./integrity-stub.ts";
-import { fresh, live, type Case } from "./support.ts";
+import { stubIntegrity } from "../integrity-stub.ts";
+import { fresh, live, type Case } from "../case.ts";
 
 // Only the node seals. An executor sends its events bare,
 // and the node's door links and proves each batch, so a log written by
