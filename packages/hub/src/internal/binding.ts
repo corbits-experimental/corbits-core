@@ -1,7 +1,6 @@
 import {
   cborCodec,
   CodecError,
-  EXECUTOR_OPERATIONS,
   HEAD_LENGTH,
   headOff,
   jsonCodec,
@@ -36,8 +35,6 @@ import {
 const CODECS: ReadonlyMap<string, Codec> = new Map(
   [jsonCodec, cborCodec].map((codec) => [codec.mediaType, codec]),
 );
-
-const OPERATIONS: ReadonlySet<string> = new Set(EXECUTOR_OPERATIONS);
 
 const tooLarge = (): Refusal =>
   refusal(
@@ -82,9 +79,7 @@ export function bindingHandle(
     const admit = () => admitted(callerOf, presented, true);
     const caller = await admit();
     if (caller instanceof Refusal) return reply(caller);
-    const operation = OPERATIONS.has(call.operation)
-      ? served.get(call.operation as ExecutorOperation)
-      : undefined;
+    const operation = served.get(call.operation as ExecutorOperation);
     if (operation === undefined) return reply(unknownOperation(call.operation));
     if (codec === undefined && call.body.length > 0) return { status: 415 };
     if (call.body.length > MAX_BODY_BYTES) return reply(tooLarge());

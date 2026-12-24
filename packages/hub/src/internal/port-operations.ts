@@ -1,18 +1,26 @@
 import {
+  AckRequest,
+  AcquireRequest,
   BlobSizeError,
   BlobTooLargeError,
   capped,
+  GetBlobRequest,
+  HeadRequest,
   NO_SUCH_BLOB,
+  PullRequest,
+  PutBlobHead,
+  ReadRequest,
+  ReleaseRequest,
+  RenewRequest,
   RUN_CLOSED,
   RunClosedError,
+  StatBlobsRequest,
   type AppendRequest,
   type ExecutorOperation,
   type AppendResult,
   type Blobs,
   type ByteStream,
-  type PutBlobHead,
   type PutBlobResult,
-  type ReleaseRequest,
   type ReleaseResult,
 } from "@corbits-experimental/core-protocol";
 import type { HubContext } from "./context.ts";
@@ -25,8 +33,7 @@ import {
   type Call,
   type Refusal,
 } from "./http.ts";
-import type { Check } from "./parse.ts";
-import { PORT_BODIES as B } from "./parse.ts";
+import { asAppend, checker, type Check } from "./parse.ts";
 
 // An operation of the binding as the hub serves it: its body's check, and
 // the call behind the door.
@@ -85,24 +92,37 @@ export function portOperations(ctx: HubContext, served: Operations): void {
       call: door(ctx, operation, call) as Call<unknown>,
     });
   };
-  on("log-store.append", B.append, (r, s) => append(ctx, r, s));
-  on("log-store.read", B.read, (r, s) => store.read(r, s));
-  on("log-store.head", B.head, (r, s) => store.head(r, s));
-  on("lease.acquire", B.acquire, (r, s) => lease.acquire(r, s));
-  on("lease.renew", B.renew, (r, s) => lease.renew(r, s));
-  on("lease.release", B.release, (r, s) =>
+  on("log-store.append", asAppend, (r, s) => append(ctx, r, s));
+  on("log-store.read", checker(ReadRequest), (r, s) => store.read(r, s));
+  on("log-store.head", checker(HeadRequest), (r, s) => store.head(r, s));
+  on("lease.acquire", checker(AcquireRequest), (r, s) => lease.acquire(r, s));
+  on("lease.renew", checker(RenewRequest), (r, s) => lease.renew(r, s));
+  on("lease.release", checker(ReleaseRequest), (r, s) =>
     r.retire === true
       ? Promise.resolve(unknownOperation("lease.retire"))
       : release(ctx, r, s),
   );
-  on("inbox.pull", B.pull, (r, s) =>
+  on("inbox.pull", checker(PullRequest), (r, s) =>
     inbox.pull(
       { ...r, waitMs: Math.min(r.waitMs ?? 0, MAX_WAIT_MS) },
       AbortSignal.any([s, ctx.closing]),
     ),
   );
-  on("inbox.ack", B.ack, (r, s) => inbox.ack(r, s));
-  blobOperations(on, blobs, ctx.maxBlobBytes);
+  on("inbox.ack", checker(AckRequest), (r, s) => inbox.ack(r, s));
+  // Bytes raw beside each call's head. The node names what it is put, so a
+  // log never names content the store holds under another name.
+  on("blobs.put", checker(PutBlobHead), (head, s) =>
+    boundedPut(blobs, head as BytesCall, ctx.maxBlobBytes, s),
+  );
+  on("blobs.get", checker(GetBlobRequest), async (r, s) => {
+    const held = await blobs.get(r, s);
+    if (held !== undefined)
+      return new BytesAnswer({ size: held.size }, held.bytes);
+    throw refusal(404, NO_SUCH_BLOB, `run ${r.runId} holds no blob ${r.blob}`);
+  });
+  on("blobs.stat", checker(StatBlobsRequest), async (r, s) =>
+    (await blobs.stat(r, s)).map((size) => size ?? null),
+  );
 }
 
 // What a node's own operation, or any other name, answers: it is no
@@ -114,12 +134,6 @@ export function unknownOperation(what: string): Refusal {
     `${what} is no operation of this binding: only an executor's operations are carried (rule op.binding.executor-only)`,
   );
 }
-
-type On = <Req>(
-  operation: ExecutorOperation,
-  check: Check<Req>,
-  call: Call<Req>,
-) => void;
 
 // A bytes answer: its head, encoded as any answer is,
 // then the blob's bytes, raw.
@@ -167,26 +181,4 @@ export async function boundedPut(
     if (!(error instanceof BlobSizeError)) throw error;
     throw badRequest(error.message);
   }
-}
-
-// Bytes raw beside each call's head. The node names what it
-// is put, so a log never names content the store holds under another name.
-function blobOperations(on: On, blobs: Blobs, maxBlobBytes: number): void {
-  on("blobs.put", B.putBlob, (head, s) =>
-    boundedPut(blobs, head as BytesCall, maxBlobBytes, s),
-  );
-  on("blobs.get", B.getBlob, async (r, s) => {
-    const held = await blobs.get(r, s);
-    if (held === undefined) {
-      return refusal(
-        404,
-        NO_SUCH_BLOB,
-        `run ${r.runId} holds no blob ${r.blob}`,
-      );
-    }
-    return new BytesAnswer({ size: held.size }, held.bytes);
-  });
-  on("blobs.stat", B.statBlobs, async (r, s) =>
-    (await blobs.stat(r, s)).map((size) => size ?? null),
-  );
 }
