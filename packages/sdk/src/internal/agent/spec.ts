@@ -9,11 +9,11 @@ import {
   type OpHandle,
   type ToolDefinition,
 } from "@corbits-experimental/core-protocol";
-import type { RetryPolicy } from "../draft.ts";
-import { byKey, definitionOf, moduleRef } from "../hash.ts";
-import { checkName, notAnId } from "../ids.ts";
-import { refusal } from "../refusal.ts";
-import { isHeld } from "../children.ts";
+import type { RetryPolicy } from "../decision/draft.ts";
+import { byKey, definitionOf, moduleRef } from "../definition/hash.ts";
+import { checkName, notAnId } from "../definition/ids.ts";
+import { refusal } from "../definition/refusal.ts";
+import { isHeld } from "../decision/children.ts";
 import { isOpTool } from "./as-tool.ts";
 import type {
   After,

@@ -2,7 +2,7 @@ import {
   replacedHash,
   type RunState,
 } from "@corbits-experimental/core-protocol";
-import { parkedGates, type ParkedGate } from "../parked.ts";
+import { parkedGates, type ParkedGate } from "../decision/parked.ts";
 import type { Book } from "./book.ts";
 import { Changed } from "./changed.ts";
 import { isOwn, unknown } from "./records.ts";

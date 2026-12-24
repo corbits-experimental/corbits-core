@@ -9,9 +9,9 @@ import {
   type RunState,
   type ToolCall,
 } from "@corbits-experimental/core-protocol";
-import { isHeld, spawnWord, type Address } from "../children.ts";
-import type { Draft } from "../draft.ts";
-import { childRunId, safeId } from "../ids.ts";
+import { isHeld, spawnWord, type Address } from "../decision/children.ts";
+import type { Draft } from "../decision/draft.ts";
+import { childRunId, safeId } from "../definition/ids.ts";
 import { answered, refuse } from "./inference.ts";
 import type { Shown } from "./context.ts";
 import type { Args, Spawn } from "./spawn-tool.ts";

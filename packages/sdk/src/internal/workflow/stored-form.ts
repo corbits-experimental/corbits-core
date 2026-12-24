@@ -1,4 +1,4 @@
-import { isRecord } from "../json.ts";
+import { isRecord } from "../definition/json.ts";
 import { refusal } from "./refusal.ts";
 import { FIELDS, type Kind } from "./steps.ts";
 

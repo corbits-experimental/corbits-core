@@ -1,5 +1,5 @@
 import { jsonRef, refValue } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
+import type { Draft } from "../decision/draft.ts";
 import type { Flow } from "./definition.ts";
 import { completeStep, failStep } from "./record.ts";
 import { startStep } from "./start.ts";

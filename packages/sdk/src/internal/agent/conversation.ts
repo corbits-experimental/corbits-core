@@ -10,8 +10,8 @@ import {
   type ToolCall,
   type ToolResult,
 } from "@corbits-experimental/core-protocol";
-import { isRecord } from "../json.ts";
-import type { Draft } from "../draft.ts";
+import { isRecord } from "../definition/json.ts";
+import type { Draft } from "../decision/draft.ts";
 import { contextOf, type Shown } from "./context.ts";
 import type { Agent } from "./spec.ts";
 

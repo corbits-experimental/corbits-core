@@ -3,8 +3,8 @@ import type {
   Module,
   ToolDefinition,
 } from "@corbits-experimental/core-protocol";
-import { modulesOf } from "../modules.ts";
-import { isWasmLibrary, type WasmLibrary } from "../wasm.ts";
+import { modulesOf } from "../definition/modules.ts";
+import { isWasmLibrary, type WasmLibrary } from "../definition/wasm.ts";
 import type { NamedChild } from "./address.ts";
 import { refusal } from "./refusal.ts";
 import { checkTools } from "./stored-form.ts";

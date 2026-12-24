@@ -1,5 +1,5 @@
-import type { Draft } from "../draft.ts";
-import { instantOf } from "../times.ts";
+import type { Draft } from "../decision/draft.ts";
+import { instantOf } from "../decision/times.ts";
 import { evaluate, type Resolved, type SelectorContext } from "./selectors.ts";
 import type { WaitStep } from "./steps.ts";
 

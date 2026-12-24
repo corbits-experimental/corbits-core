@@ -16,7 +16,7 @@ import {
   type ToolCall,
   type Turn,
 } from "@corbits-experimental/core-protocol";
-import { safeId } from "./ids.ts";
+import { safeId } from "../definition/ids.ts";
 
 export interface RetryPolicy {
   // Total attempts, the first included.

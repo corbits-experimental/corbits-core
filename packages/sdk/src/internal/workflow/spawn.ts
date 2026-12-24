@@ -5,8 +5,8 @@ import {
   type OutcomeEvent,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import { spawnWord, type Address } from "../children.ts";
-import type { Draft } from "../draft.ts";
+import { spawnWord, type Address } from "../decision/children.ts";
+import type { Draft } from "../decision/draft.ts";
 import { resolveAddress } from "./address.ts";
 import type { Flow } from "./definition.ts";
 import {

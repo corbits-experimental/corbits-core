@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { sha256Hex } from "../internal/sha256.ts";
+import { sha256Hex } from "../internal/definition/sha256.ts";
 
 test("the FIPS 180-4 test vectors", () => {
   expect(sha256Hex("")).toBe(

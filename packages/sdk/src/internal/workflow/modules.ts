@@ -6,8 +6,8 @@ import {
   type ModuleIntentEvent,
   type ModuleOutcomeEvent,
 } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
-import { modulesOf } from "../modules.ts";
+import type { Draft } from "../decision/draft.ts";
+import { modulesOf } from "../definition/modules.ts";
 import type { Flow } from "./definition.ts";
 import { completeStep, failStep, takes } from "./record.ts";
 import { refusal } from "./refusal.ts";

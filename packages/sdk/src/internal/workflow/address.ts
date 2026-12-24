@@ -4,7 +4,7 @@ import {
   type Director,
   type Failure,
 } from "@corbits-experimental/core-protocol";
-import { isHeld, type Address } from "../children.ts";
+import { isHeld, type Address } from "../decision/children.ts";
 import { evaluate, type Selector, type SelectorContext } from "./selectors.ts";
 
 // A child named by its address and not held: whoever serves its ref, in its

@@ -20,7 +20,7 @@ import {
   filled,
 } from "../../../../packages/sdk/src/internal/conformance/workflow-log.ts";
 import { stubFunction } from "../../../../packages/sdk/src/internal/conformance/workflow-stubs.ts";
-import { wasm } from "../../../../packages/sdk/src/internal/wasm.ts";
+import { wasm } from "../../../../packages/sdk/src/internal/definition/wasm.ts";
 import { loadWorkflow } from "../../../../packages/sdk/src/internal/workflow/load.ts";
 import {
   type Json,

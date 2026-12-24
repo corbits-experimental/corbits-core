@@ -1,5 +1,5 @@
 import { refValue, type StepView } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
+import type { Draft } from "../decision/draft.ts";
 import type { Flow } from "./definition.ts";
 import { decider } from "./race.ts";
 import { failOfAnotherKind } from "./record.ts";

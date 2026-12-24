@@ -1,5 +1,5 @@
 import { isId, type ToolDefinition } from "@corbits-experimental/core-protocol";
-import { checkName, notAnId } from "../ids.ts";
+import { checkName, notAnId } from "../definition/ids.ts";
 import { addressProblem } from "./address.ts";
 import { refuse, refusal, type RefusalCode } from "./refusal.ts";
 import {

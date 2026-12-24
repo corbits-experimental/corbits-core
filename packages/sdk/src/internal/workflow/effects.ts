@@ -4,8 +4,8 @@ import {
   receivedOf,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import { isRecord } from "../json.ts";
-import type { Draft } from "../draft.ts";
+import { isRecord } from "../definition/json.ts";
+import type { Draft } from "../decision/draft.ts";
 import {
   awaitedBy,
   called,

@@ -7,7 +7,7 @@ import {
   type RecordedOutput,
   type Turn,
 } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
+import type { Draft } from "../decision/draft.ts";
 import { shownTurn, unpaired } from "./conversation.ts";
 import { request, usageOf } from "./request.ts";
 import type { Agent } from "./spec.ts";

@@ -8,7 +8,7 @@ import {
   type OutcomeEvent,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import { answerContent, type Draft } from "../draft.ts";
+import { answerContent, type Draft } from "../decision/draft.ts";
 import type { Flow } from "./definition.ts";
 import type { LoopContext, LoopStep } from "./steps.ts";
 import { childOf, runningEffect, runningTimer } from "./under-way.ts";
@@ -23,7 +23,7 @@ import {
   type Spawning,
   waitTimer,
 } from "./record.ts";
-import { addressOfChild } from "../children.ts";
+import { addressOfChild } from "../decision/children.ts";
 import {
   allowed,
   leaveIsVoid,

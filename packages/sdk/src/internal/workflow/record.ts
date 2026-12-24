@@ -8,9 +8,9 @@ import {
   type SignalsView,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import type { Address } from "../children.ts";
-import type { Draft } from "../draft.ts";
-import { childRunId, safeId } from "../ids.ts";
+import type { Address } from "../decision/children.ts";
+import type { Draft } from "../decision/draft.ts";
+import { childRunId, safeId } from "../definition/ids.ts";
 import {
   kindOf,
   routeOf,

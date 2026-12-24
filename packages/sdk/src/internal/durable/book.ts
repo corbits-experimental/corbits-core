@@ -7,7 +7,7 @@ import {
   type DecisionDraft,
   type RunState,
 } from "@corbits-experimental/core-protocol";
-import { childRunId } from "../ids.ts";
+import { childRunId } from "../definition/ids.ts";
 import { fail, give, type Gave } from "./answers.ts";
 import { lackOf, type Lack, type Parts } from "./carried.ts";
 import { isSame, isSameUndo } from "./changed.ts";

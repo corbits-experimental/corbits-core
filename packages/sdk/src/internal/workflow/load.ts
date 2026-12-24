@@ -1,5 +1,5 @@
 import type { Director } from "@corbits-experimental/core-protocol";
-import { isRecord } from "../json.ts";
+import { isRecord } from "../definition/json.ts";
 import type { NamedChild } from "./address.ts";
 import { defineWorkflow } from "./define.ts";
 import { refusal, within } from "./refusal.ts";

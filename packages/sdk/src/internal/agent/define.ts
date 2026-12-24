@@ -1,7 +1,7 @@
 import type { Director } from "@corbits-experimental/core-protocol";
-import { definitionHash } from "../hash.ts";
-import { isHeld } from "../children.ts";
-import { modulesOf } from "../modules.ts";
+import { definitionHash } from "../definition/hash.ts";
+import { isHeld } from "../decision/children.ts";
+import { modulesOf } from "../definition/modules.ts";
 import { isOpTool } from "./as-tool.ts";
 import { decideAgent } from "./decide.ts";
 import { isSpawnTool } from "./spawn-tool.ts";

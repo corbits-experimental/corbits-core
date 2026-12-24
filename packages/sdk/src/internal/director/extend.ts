@@ -12,9 +12,9 @@ import {
   definitionJson,
   definitionOf,
   moduleRef,
-} from "./hash.ts";
-import { checkName } from "./ids.ts";
-import { modulesOf } from "./modules.ts";
+} from "../definition/hash.ts";
+import { checkName } from "../definition/ids.ts";
+import { modulesOf } from "../definition/modules.ts";
 
 // What `extend` is given: a layer around a director.
 export interface Layer {

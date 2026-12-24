@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { FUEL, FUEL_GLOBAL, meter, START } from "../fuel.ts";
-import { wasm } from "../wasm.ts";
+import { FUEL, FUEL_GLOBAL, meter, START } from "../definition/fuel.ts";
+import { wasm } from "../definition/wasm.ts";
 import { refusedOf, type Subject } from "./subjects-common.ts";
 
 // Function ABI 1's subjects (rows under wasm/ in the protocol's corpus): a

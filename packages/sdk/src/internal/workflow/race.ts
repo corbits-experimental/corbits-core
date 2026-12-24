@@ -3,7 +3,7 @@ import {
   refValue,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
+import type { Draft } from "../decision/draft.ts";
 import type { Flow } from "./definition.ts";
 import { completeStep, dropDeadline, failStep, waitTimer } from "./record.ts";
 import { letGo } from "./settle.ts";

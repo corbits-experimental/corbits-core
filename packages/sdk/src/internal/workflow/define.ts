@@ -1,6 +1,6 @@
 import type { Director } from "@corbits-experimental/core-protocol";
-import { isHeld } from "../children.ts";
-import { definitionHash } from "../hash.ts";
+import { isHeld } from "../decision/children.ts";
+import { definitionHash } from "../definition/hash.ts";
 import { decideWorkflow } from "./decide.ts";
 import { checkFlow, type Flow, type WorkflowSpec } from "./definition.ts";
 import { carriedModules } from "./modules.ts";

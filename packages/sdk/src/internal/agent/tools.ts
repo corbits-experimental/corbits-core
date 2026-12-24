@@ -9,8 +9,8 @@ import {
   type OutcomeEvent,
   type ToolCall,
 } from "@corbits-experimental/core-protocol";
-import { answerContent, type Draft } from "../draft.ts";
-import { safeId } from "../ids.ts";
+import { answerContent, type Draft } from "../decision/draft.ts";
+import { safeId } from "../definition/ids.ts";
 import {
   asText,
   callIndex,

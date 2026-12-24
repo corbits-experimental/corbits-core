@@ -4,7 +4,7 @@ import {
   type RunState,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
+import type { Draft } from "../decision/draft.ts";
 import type { Flow } from "./definition.ts";
 import { afterOnly, selectorsOf, sources } from "./after.ts";
 import { fillMap } from "./map.ts";

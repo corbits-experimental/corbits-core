@@ -3,7 +3,7 @@ import {
   type Failure,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
+import type { Draft } from "../decision/draft.ts";
 import type { Flow } from "./definition.ts";
 import type { WorkflowStep } from "./steps.ts";
 import { primitive as primitiveOf, selectorContext, view } from "./views.ts";

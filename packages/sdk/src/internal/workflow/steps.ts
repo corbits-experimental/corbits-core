@@ -3,7 +3,7 @@ import type {
   OpHandle,
   parse,
 } from "@corbits-experimental/core-protocol";
-import type { RetryPolicy } from "../draft.ts";
+import type { RetryPolicy } from "../decision/draft.ts";
 import type { Child, Placed } from "./address.ts";
 import { refusal } from "./refusal.ts";
 import type { Selector } from "./selectors.ts";
