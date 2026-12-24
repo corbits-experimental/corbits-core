@@ -8,6 +8,7 @@ import {
   type TransportOptions,
 } from "@corbits-experimental/core-protocol";
 import { refusal } from "./hub-error.ts";
+import { run, search } from "./paths.ts";
 
 // What a client puts a run's bytes with, and reads them with, raw: `PUT
 // /runs/:id/blobs` and `GET /runs/:id/blobs/:blob`.
@@ -15,9 +16,6 @@ export interface ByteRoutes {
   readonly put: (runId: string) => PutBytes;
   readonly reader: (runId: string) => BytesReader;
 }
-
-const blobsOf = (runId: string): string =>
-  `/runs/${encodeURIComponent(runId)}/blobs`;
 
 export function byteRoutes(
   options: TransportOptions & { readonly token: string },
@@ -39,20 +37,15 @@ export function byteRoutes(
         duplex: "half",
         ...(signal ? { signal } : {}),
       };
-      const response = await send(
-        `${base}${blobsOf(runId)}`,
-        init as RequestInit,
-      );
+      const url = `${base}${run(runId)}/blobs`;
+      const response = await send(url, init as RequestInit);
       if (!response.ok) throw await refusal(response);
       return (await response.json()) as BlobDescriptor;
     },
     reader: (runId) => ({
       open: async ({ blob }, range, signal) => {
-        const query =
-          range === undefined
-            ? ""
-            : `?offset=${String(range.offset)}&length=${String(range.length)}`;
-        const path = `${blobsOf(runId)}/${encodeURIComponent(blob)}${query}`;
+        const { offset, length } = range ?? {};
+        const path = `${run(runId)}/blobs/${encodeURIComponent(blob)}${search({ offset, length })}`;
         const response = await send(`${base}${path}`, {
           headers: { authorization },
           ...(signal ? { signal } : {}),
