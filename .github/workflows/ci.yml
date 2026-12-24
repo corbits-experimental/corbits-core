@@ -57,9 +57,9 @@ jobs:
       - run: cargo doc --workspace --no-deps
         env:
           RUSTDOCFLAGS: -D warnings
-      # Both that are published: the library is built from its package against
-      # the derive's, as whoever adds it from crates.io builds it.
-      - run: cargo package -p corbits-core-derive -p corbits-core
+      # The three that are published: the library is built from its package against
+      # the other two, as whoever adds it from crates.io builds it.
+      - run: cargo package -p corbits-core-document -p corbits-core-derive -p corbits-core
       - run: bun run conformance:spikes rust
         working-directory: .
       # The oldest compiler Cargo.toml's rust-version names.
