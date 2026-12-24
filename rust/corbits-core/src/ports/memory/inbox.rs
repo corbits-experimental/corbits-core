@@ -1,7 +1,6 @@
 //! Each run's queue of inputs, some not due yet.
 
 use std::collections::{HashMap, HashSet};
-use std::fmt;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use async_trait::async_trait;
@@ -11,6 +10,7 @@ use tokio::time::Instant;
 use super::{index, instant_in, now_ms, until, within_bytes};
 use crate::blobs::store::RunClosed;
 use crate::event::{Failure, Id, InputId, IsoTime, NewInput};
+use crate::in_words::shows;
 use crate::json::jcs_bytes;
 use crate::ports::{
     AckRequest, Inbox, Listening, NodeInbox, PortCall, PullRequest, Waiting, WaitingRequest,
@@ -57,12 +57,8 @@ impl Default for MemoryInbox {
     }
 }
 
-impl fmt::Debug for MemoryInbox {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // The inputs are what users said.
-        f.debug_struct("MemoryInbox").finish_non_exhaustive()
-    }
-}
+// The inputs are what users said.
+shows!(MemoryInbox {});
 
 impl MemoryInbox {
     /// An empty inbox whose inputs fall due by `clock`.

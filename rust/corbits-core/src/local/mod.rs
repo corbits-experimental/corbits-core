@@ -10,7 +10,6 @@ mod sent;
 mod tests;
 mod watch;
 
-use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -27,6 +26,7 @@ use crate::event::shapes::GrantRef;
 use crate::event::{Event, Failure, Id, Name};
 use crate::executor::{Executor, ExecutorOptions};
 use crate::heard::OnEvent;
+use crate::in_words::shows;
 use crate::node::drive::random_id;
 use crate::node::erasure::WithErasure;
 use crate::node::Node;
@@ -79,12 +79,7 @@ pub struct LocalRuntimeBuilder {
     on_event: Option<Arc<OnEvent>>,
 }
 
-impl fmt::Debug for LocalRuntimeBuilder {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("LocalRuntimeBuilder")
-            .finish_non_exhaustive()
-    }
-}
+shows!(LocalRuntimeBuilder {});
 
 serves!(LocalRuntimeBuilder);
 
@@ -284,11 +279,7 @@ pub struct LocalRuntime {
     _owner: Arc<Owner>,
 }
 
-impl fmt::Debug for LocalRuntime {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("LocalRuntime").finish_non_exhaustive()
-    }
-}
+shows!(LocalRuntime {});
 
 impl LocalRuntime {
     /// A runtime with stores in memory, no model and every tool allowed,

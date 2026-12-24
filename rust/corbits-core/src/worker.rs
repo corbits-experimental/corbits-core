@@ -17,6 +17,7 @@ use tokio::time::{sleep, sleep_until, Instant};
 use crate::event::{Event, Failure, Id, Name};
 use crate::executor::{Executor, ExecutorBuilder, ExecutorError, RunOutcome, RunResult};
 use crate::heard::OnEvent;
+use crate::in_words::shows;
 use crate::local::AllowAll;
 use crate::ports::http::{ClaimRequest, DirectorId, HttpPorts, RemoteError};
 use crate::ports::{PortError, PortErrorKind};
@@ -65,15 +66,11 @@ pub struct WorkerBuilder {
     on_event: Option<Arc<OnEvent>>,
 }
 
-impl fmt::Debug for WorkerBuilder {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("WorkerBuilder")
-            .field("hub", &self.hub)
-            .field("concurrency", &self.concurrency)
-            .field("drain", &self.drain)
-            .finish_non_exhaustive()
-    }
-}
+shows!(WorkerBuilder {
+    hub,
+    concurrency,
+    drain
+});
 
 serves!(WorkerBuilder);
 

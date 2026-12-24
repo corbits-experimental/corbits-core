@@ -25,3 +25,20 @@ macro_rules! debug_in_words {
     )+};
 }
 pub(crate) use debug_in_words;
+
+/// Prints a type by `{:?}` as these of its fields, and says that it has more.
+/// What is left out may be a secret, or what a user said, so name a field
+/// only when anyone may read it.
+macro_rules! shows {
+    ($(#[$doc:meta])* $type:ident { $($field:ident),* $(,)? }) => {
+        $(#[$doc])*
+        impl std::fmt::Debug for $type {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.debug_struct(stringify!($type))
+                    $(.field(stringify!($field), &self.$field))*
+                    .finish_non_exhaustive()
+            }
+        }
+    };
+}
+pub(crate) use shows;

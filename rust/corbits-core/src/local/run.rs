@@ -21,6 +21,7 @@ use crate::event::shapes::{GateAnswer, InboundMessage, MediaSource, Trigger};
 use crate::event::text::{NonEmpty, Principal};
 use crate::event::{Decision, Event, Failure, Id, InputId, Name, Payload};
 use crate::gates::{asks, listed, meant, was_opened};
+use crate::in_words::shows;
 use crate::modules::{reduce_with, InputName, Module};
 use crate::names::{read_text, written};
 use crate::node::drive::{random_id, Removal};
@@ -41,13 +42,7 @@ pub struct Start {
     request: Result<StartRequest, RuntimeError>,
 }
 
-impl fmt::Debug for Start {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Start")
-            .field("request", &self.request)
-            .finish_non_exhaustive()
-    }
-}
+shows!(Start { request });
 
 impl Start {
     pub(super) fn new(
@@ -395,14 +390,7 @@ pub struct Follow {
     poll: Duration,
 }
 
-impl fmt::Debug for Follow {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Follow")
-            .field("run", &self.run)
-            .field("after", &self.after)
-            .finish_non_exhaustive()
-    }
-}
+shows!(Follow { run, after });
 
 impl Follow {
     /// The next event, or `None` once the run ended and all were given.

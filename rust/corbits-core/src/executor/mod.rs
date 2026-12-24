@@ -17,7 +17,6 @@ pub use builder::ExecutorBuilder;
 
 use std::collections::HashMap;
 use std::error::Error;
-use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -33,7 +32,7 @@ use crate::blobs::store::{random_bytes, BlobStore};
 use crate::director::{Directors, Resolver};
 use crate::event::{Failure, Id, Name, ParseError};
 use crate::hex;
-use crate::in_words::debug_in_words;
+use crate::in_words::{debug_in_words, shows};
 use crate::ports::driven::{DrivenPorts, ModuleAdapter};
 use crate::ports::{Inbox, Lease, LogStore, PortError};
 use crate::state::RunStatus;
@@ -375,23 +374,12 @@ impl Executor {
     }
 }
 
-impl fmt::Debug for ExecutorOptions {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ExecutorOptions")
-            .field("executor_id", &self.executor_id)
-            .field("lease_ttl", &self.lease_ttl)
-            .field("linger", &self.linger)
-            .field("kept_runs", &self.kept_runs)
-            .field("fail_unresolved", &self.fail_unresolved)
-            .finish_non_exhaustive()
-    }
-}
+shows!(ExecutorOptions {
+    executor_id,
+    lease_ttl,
+    linger,
+    kept_runs,
+    fail_unresolved
+});
 
-impl fmt::Debug for Executor {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Executor")
-            .field("options", &self.options)
-            .field("stopped", &self.halt.is_cancelled())
-            .finish_non_exhaustive()
-    }
-}
+shows!(Executor { options });

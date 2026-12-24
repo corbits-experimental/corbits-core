@@ -1,6 +1,5 @@
 //! How an executor is put together.
 
-use std::fmt;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -11,6 +10,7 @@ use crate::event::Id;
 use crate::event::Name;
 #[cfg(feature = "http")]
 use crate::heard::{OnEvent, ToldLog};
+use crate::in_words::shows;
 use crate::ports::stores::ExecutorStores;
 use crate::served::{serves, BuildError, Served};
 use crate::time::Clock;
@@ -24,11 +24,7 @@ pub struct ExecutorBuilder {
     pub(crate) served: Served,
 }
 
-impl fmt::Debug for ExecutorBuilder {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ExecutorBuilder").finish_non_exhaustive()
-    }
-}
+shows!(ExecutorBuilder {});
 
 serves!(ExecutorBuilder);
 

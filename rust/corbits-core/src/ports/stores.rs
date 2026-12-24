@@ -1,6 +1,5 @@
 //! The stores one set of runs lives in, given whole to whoever works on them.
 
-use std::fmt;
 use std::sync::Arc;
 
 use super::memory::{MemoryInbox, MemoryLease, MemoryLogStore};
@@ -10,6 +9,7 @@ use crate::blobs::store::{BlobStore, MemoryBlobs};
 use crate::event::shapes::MediaSource;
 use crate::event::text::{BlobName, MediaType};
 use crate::event::{Failure, Id};
+use crate::in_words::shows;
 use crate::integrity::{Scheme, SealingLog};
 use crate::local::RuntimeError;
 use crate::node::NodeError;
@@ -169,11 +169,7 @@ impl Stores {
     }
 }
 
-impl fmt::Debug for Stores {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Stores").finish_non_exhaustive()
-    }
-}
+shows!(Stores {});
 
 /// The part of [`Stores`] an executor works on, and all a hub gives one:
 /// made `.into()` of either.
@@ -186,11 +182,7 @@ pub struct ExecutorStores {
     pub(crate) clock: Option<Clock>,
 }
 
-impl fmt::Debug for ExecutorStores {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ExecutorStores").finish_non_exhaustive()
-    }
-}
+shows!(ExecutorStores {});
 
 impl From<Stores> for ExecutorStores {
     fn from(stores: Stores) -> Self {

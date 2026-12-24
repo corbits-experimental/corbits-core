@@ -1,7 +1,6 @@
 //! Each run's log in memory, and the runs by when they last changed.
 
 use std::collections::{BTreeMap, HashMap};
-use std::fmt;
 use std::ops::Bound;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -10,6 +9,7 @@ use async_trait::async_trait;
 use super::{index, within_bytes};
 use crate::event::text::Labels;
 use crate::event::{Decision, Event, Id, NewEvent, Payload};
+use crate::in_words::shows;
 use crate::json::{jcs_bytes, to_json};
 use crate::ports::log::{append_verdict, check_append, LogFacts};
 use crate::ports::{
@@ -71,12 +71,8 @@ struct Logs {
 #[derive(Default)]
 pub struct MemoryLogStore(Mutex<Logs>);
 
-impl fmt::Debug for MemoryLogStore {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // The events hold what users said.
-        f.debug_struct("MemoryLogStore").finish_non_exhaustive()
-    }
-}
+// The events hold what users said.
+shows!(MemoryLogStore {});
 
 impl MemoryLogStore {
     /// A store of no logs.

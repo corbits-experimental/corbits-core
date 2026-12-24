@@ -35,7 +35,7 @@ use crate::blobs::store::{random_bytes, BlobStore, PutError, RunClosed};
 use crate::event::{parse_new_event, Failure, Id, Name, NewEvent, NewInput, ParseError, FORMAT};
 use crate::executor::Ids;
 use crate::hex;
-use crate::in_words::in_words;
+use crate::in_words::{in_words, shows};
 use crate::json::object;
 use crate::ports::{
     AppendRequest, AppendResult, NodeInbox, NodeLease, NodeLog, PortCall, PortError, PullRequest,
@@ -154,16 +154,11 @@ pub struct Node {
     states: Arc<Kept<Folded>>,
 }
 
-impl fmt::Debug for Node {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Node")
-            .field("executor_id", &self.executor_id)
-            .field("blobs", &self.blobs.is_some())
-            .field("lease_ttl_ms", &self.lease_ttl_ms)
-            .field("spill_over", &self.spill_over)
-            .finish_non_exhaustive()
-    }
-}
+shows!(Node {
+    executor_id,
+    lease_ttl_ms,
+    spill_over
+});
 
 /// An id no one else mints: a random UUID.
 ///

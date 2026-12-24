@@ -49,6 +49,7 @@ pub use crate::event::shapes::{
 };
 use crate::event::text::{Labels, Name, NonEmpty, Principal};
 use crate::event::{Failure, Id, Op};
+use crate::in_words::shows;
 use crate::state::RunState;
 use crate::tool::Tool;
 
@@ -273,14 +274,7 @@ pub struct DeliverInput {
     pub name: NonEmpty,
 }
 
-impl fmt::Debug for DeliverInput {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("DeliverInput")
-            .field("sidecar_id", &self.sidecar_id)
-            .field("name", &self.name)
-            .finish_non_exhaustive()
-    }
-}
+shows!(DeliverInput { sidecar_id, name });
 
 /// What `secrets.seal` answers. The executor keeps the envelope beside the
 /// log until it is delivered, and records its hash.
@@ -293,13 +287,7 @@ pub struct SealOutput {
     pub envelope_hash: String,
 }
 
-impl fmt::Debug for SealOutput {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("SealOutput")
-            .field("envelope_hash", &self.envelope_hash)
-            .finish_non_exhaustive()
-    }
-}
+shows!(SealOutput { envelope_hash });
 
 /// A driven port as JSON, whatever its ops: the input each op receives and
 /// the output it answers are those of the port's typed trait, such as
