@@ -5,17 +5,25 @@ import {
   type DecisionDraft,
   type DrivenPortName,
   type Failure,
+  type GateAnswer,
   type GateId,
   type GateView,
   type OpName,
   type PortIssued,
+  type ResultContent,
   type RunState,
   type StepId,
   type ToolCall,
   type Turn,
 } from "@corbits-experimental/core-protocol";
-import type { RetryPolicy } from "./common.ts";
 import { safeId } from "./ids.ts";
+
+export interface RetryPolicy {
+  // Total attempts, the first included.
+  readonly attempts: number;
+  // The wait before the first retry; it doubles for each one after.
+  readonly backoffMs: number;
+}
 
 // The longest a retry waits.
 const DAY_MS = 86_400_000;
@@ -158,4 +166,10 @@ export class Draft {
   done(): Command[] {
     return this.commands;
   }
+}
+
+// An answer gate's result is the answer's content, for an agent's tool call
+// and a workflow's action alike; an answer with none gives its reason.
+export function answerContent(answer: GateAnswer): ResultContent {
+  return answer.content ?? answer.reason ?? "";
 }

@@ -5,8 +5,7 @@ import {
   type RunState,
   type ToolDefinition,
 } from "@corbits-experimental/core-protocol";
-import { definitionOf } from "./common.ts";
-import { definitionHash } from "./hash.ts";
+import { definitionHash, definitionOf } from "./hash.ts";
 import { checkName } from "./ids.ts";
 
 // A director whose `decide` is a function the application holds, such as a wasm

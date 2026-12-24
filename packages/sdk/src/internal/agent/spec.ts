@@ -9,7 +9,8 @@ import {
   type OpHandle,
   type ToolDefinition,
 } from "@corbits-experimental/core-protocol";
-import { byKey, definitionOf, moduleRef, type RetryPolicy } from "../common.ts";
+import type { RetryPolicy } from "../draft.ts";
+import { byKey, definitionOf, moduleRef } from "../hash.ts";
 import { checkName, notAnId } from "../ids.ts";
 import { refusal } from "../refusal.ts";
 import { isHeld } from "../children.ts";

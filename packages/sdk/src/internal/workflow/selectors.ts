@@ -2,7 +2,7 @@
 // input is data, not code, so the wiring between steps can be read off the
 // definition and resolved again on every decide with the same result.
 
-import { isRecord } from "../common.ts";
+import { isRecord } from "../json.ts";
 
 // `object` and `list` assemble a value from several selectors, so a step can
 // read many steps' outputs at once, whatever their shape.

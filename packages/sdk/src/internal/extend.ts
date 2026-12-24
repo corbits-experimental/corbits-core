@@ -7,8 +7,12 @@ import {
   type RunState,
   type ToolDefinition,
 } from "@corbits-experimental/core-protocol";
-import { definitionOf, moduleRef } from "./common.ts";
-import { definitionHash, definitionJson } from "./hash.ts";
+import {
+  definitionHash,
+  definitionJson,
+  definitionOf,
+  moduleRef,
+} from "./hash.ts";
 import { checkName } from "./ids.ts";
 import { modulesOf } from "./modules.ts";
 

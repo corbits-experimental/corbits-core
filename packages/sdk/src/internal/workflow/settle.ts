@@ -8,8 +8,7 @@ import {
   type OutcomeEvent,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import { answerContent } from "../common.ts";
-import type { Draft } from "../draft.ts";
+import { answerContent, type Draft } from "../draft.ts";
 import type { Flow } from "./definition.ts";
 import type { LoopContext, LoopStep } from "./steps.ts";
 import { childOf, runningEffect, runningTimer } from "./under-way.ts";

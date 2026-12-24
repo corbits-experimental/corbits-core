@@ -13,7 +13,7 @@ export type {
 export { defineAgent } from "./agent/define.ts";
 export type { AgentSpec } from "./agent/spec.ts";
 export { extend, type Layer, type LayerContext } from "./extend.ts";
-export type { RetryPolicy } from "./common.ts";
+export type { RetryPolicy } from "./draft.ts";
 export { defineDirector, type DirectorSpec } from "./director.ts";
 export { defineWorkflow } from "./workflow/define.ts";
 export { loadWorkflow } from "./workflow/load.ts";
