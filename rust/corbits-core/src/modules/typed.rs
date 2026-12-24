@@ -12,9 +12,9 @@ use serde_json::{json, Value};
 use super::{InvalidModule, Module, ModuleError, ModuleEvent, ModuleOp, ModuleSpec};
 use crate::director::Command;
 use crate::event::{Call, Failure, Id, Intent, ModuleInput, PortResult};
-use crate::names::{read, written, ValueError, UNEXPECTED};
 use crate::shaped::Shaped;
 use crate::state::RunState;
+use crate::values::{read, written, ValueError, UNEXPECTED};
 
 macro_rules! module_name {
     ($name:ident<$($t:ident),+>) => {

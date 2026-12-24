@@ -20,7 +20,7 @@ use super::issues::nested;
 use super::number::JsNumber;
 use super::text::{BlobName, Id, IsoTime, MediaType, MessageId, ModuleName, NonEmpty, Principal};
 use crate::in_words::debug_in_words;
-use crate::names::{read_text, DENIED, UNEXPECTED};
+use crate::values::{read_text, DENIED, UNEXPECTED};
 
 /// A JSON object, the type of an open slot that must be one.
 pub type Object = Map<String, Value>;

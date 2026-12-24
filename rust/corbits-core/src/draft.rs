@@ -25,13 +25,12 @@ use crate::event::{
 };
 use crate::ids::child_run_id;
 use crate::modules::{record_in, EventName, InputName, Module, OpName, OpReply, StateName};
-use crate::names::{
-    as_ref, read, ChildReply, SignalName, SignalReply, StepName, ToolName, ToolReply, ValueError,
-};
+use crate::names::{ChildReply, SignalName, SignalReply, StepName, ToolName, ToolReply};
 use crate::state::views::GateView;
 use crate::state::RunState;
 use crate::time::{instant_ms, iso_ms};
 use crate::transition::timer_input_id;
+use crate::values::{as_ref, read, ValueError};
 
 /// The timer that closes a gate is named for it.
 pub(crate) const EXPIRE: &str = "expire-";

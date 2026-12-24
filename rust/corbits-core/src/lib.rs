@@ -48,6 +48,7 @@ mod served;
 mod serving;
 mod shaped;
 mod standing;
+mod values;
 
 pub use agent::Agent;
 pub use arguments::Arguments;
@@ -62,9 +63,7 @@ pub use event::{Failure, Id, Name};
 pub use executor::Executor;
 pub use local::{Follow, LocalRuntime, Run, RuntimeError};
 pub use modules::Shape;
-pub use names::{
-    ChildReply, DirectorName, SignalName, SignalReply, StepName, ToolName, ToolReply, ValueError,
-};
+pub use names::{ChildReply, DirectorName, SignalName, SignalReply, StepName, ToolName, ToolReply};
 pub use node::drive::Removal;
 pub use ports::stores::Stores;
 pub use readers::OpenGate;
@@ -77,6 +76,7 @@ pub use shaped::Shaped;
 pub use standing::{FailedAt, NotUndone, Standing, Waiting, WaitsFor};
 pub use state::{RunState, RunStatus};
 pub use tool::{Tool, ToolAnswer, ToolUse};
+pub use values::ValueError;
 #[cfg(feature = "http")]
 pub use worker::Worker;
 pub use workflow::{Flow, Workflow};
