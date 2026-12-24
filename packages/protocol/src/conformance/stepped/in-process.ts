@@ -23,6 +23,15 @@ export interface Target {
   readonly offers?: readonly string[];
 }
 
+// The rows' injected clock, given to the port the case was handed: one that
+// reads the time from the clock it is made with.
+export function atClock(at: (clock: Clock) => unknown): Target {
+  return {
+    make: (clock) => Promise.resolve({ port: at(clock ?? (() => new Date())) }),
+    clocked: true,
+  };
+}
+
 type Kind = "store" | "listen" | "crypto" | "driven";
 
 function methods(): Map<string, { method: string; kind: Kind }> {

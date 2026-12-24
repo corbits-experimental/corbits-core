@@ -1,4 +1,5 @@
-import { canonicalBytes, isObject } from "./bind.ts";
+import { canonicalBytes } from "./bind.ts";
+import { isObject } from "./bytes.ts";
 import type { Play } from "./play.ts";
 import type { CallStep, Json, JsonObject, Outcome } from "./row.ts";
 

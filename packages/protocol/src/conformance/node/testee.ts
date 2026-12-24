@@ -1,4 +1,5 @@
 import { DESCRIBED } from "../../internal/ports/describe.ts";
+import { sleep } from "../case.ts";
 import { native, streamOf } from "../stepped/bytes.ts";
 import { outcomeOf, refusalOf } from "../stepped/canonical.ts";
 import { TesteeBroke, type Started, type Testee } from "../stepped/row.ts";
@@ -105,11 +106,7 @@ export function nodeTestee(wire: Wire, implementation: string): Testee {
     feed: () => Promise.reject(new TesteeBroke("a node world feeds no bytes")),
     cancel: (started) => state.controllers.get(started.id)?.abort(),
     advance: (ms) => {
-      if (state.injected === undefined) {
-        return new Promise((resolve) => {
-          setTimeout(resolve, ms);
-        });
-      }
+      if (state.injected === undefined) return sleep(ms);
       state.injected += ms;
       return Promise.resolve();
     },

@@ -1,23 +1,15 @@
 import { acceptInput } from "../../internal/accept.ts";
 import { forkRun, type ForkRequest } from "../../internal/fork.ts";
-import type { RunId } from "../../internal/ids.ts";
 import { serveDuties, stateOf } from "../../internal/node.ts";
 import { pushInput } from "../../internal/push-input.ts";
 import { settleUnserved } from "../../internal/settle-unserved.ts";
 import { startRun, type StartDuty } from "../../internal/start.ts";
-import { REMOVE_OPS } from "./remove-ops.ts";
+import { by, REMOVE_OPS, runOf, type Request } from "./remove-ops.ts";
 import type { NodeOp, NodeSettings } from "./world.ts";
 
 // The node's operations as a node conversation calls them, by name, each over a JSON request, answering what
 // the reference's function answers; and the fault wrapper's, which arm it.
 // Another language's testee maps the same names onto its own node.
-
-type Request = Record<string, unknown>;
-
-const runOf = (req: Request): RunId => String(req["runId"]) as RunId;
-
-const by = (req: Request): { principal?: string } =>
-  typeof req["principal"] === "string" ? { principal: req["principal"] } : {};
 
 const done = (): Promise<null> => Promise.resolve(null);
 

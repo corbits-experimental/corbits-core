@@ -8,7 +8,7 @@ import type { Json, JsonObject } from "./row.ts";
 
 const FILL_PERIOD = 251;
 
-const isObject = (value: unknown): value is JsonObject =>
+export const isObject = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const only = (value: JsonObject, ...keys: string[]): boolean =>
