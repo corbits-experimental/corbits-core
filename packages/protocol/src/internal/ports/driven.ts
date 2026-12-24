@@ -5,10 +5,10 @@ import type {
   PortInput,
   PortOutput,
 } from "../events/port-ops.ts";
-import type { IntentId, Name, RunId } from "../ids.ts";
+import type { IntentId, Name, RunId } from "../shapes/ids.ts";
 import type { RunState } from "../projections/run-state.ts";
 import type { Labels } from "../shapes/misc.ts";
-import { parentOf } from "../child.ts";
+import { parentOf } from "../node/child.ts";
 import type { BlobDescriptor, ByteRange, ByteStream } from "./blobs.ts";
 
 // How a port reads the bytes a value names: the content

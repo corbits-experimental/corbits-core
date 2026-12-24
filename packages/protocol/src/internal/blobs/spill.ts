@@ -1,6 +1,6 @@
 import { listingBytes, unheldBytes } from "./bytes.ts";
-import { jcs, jcsBytes } from "./jcs.ts";
-import type { RunId } from "../ids.ts";
+import { jcs, jcsBytes } from "../shapes/jcs.ts";
+import type { RunId } from "../shapes/ids.ts";
 import type { BlobEntry, Blobs } from "../ports/blobs.ts";
 import { isPosition, type ValueRef } from "../shapes/value-ref.ts";
 import {
@@ -11,7 +11,7 @@ import {
   valueAt,
   withValue,
   type Carrier,
-} from "./positions.ts";
+} from "../events/positions.ts";
 import { blobName, byteStream, readAll, SALT_BYTES } from "./stored.ts";
 
 export { takingBack } from "./taking-back.ts";

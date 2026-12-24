@@ -1,4 +1,4 @@
-import { jcsBytes } from "../../internal/blobs/jcs.ts";
+import { jcsBytes } from "../../internal/shapes/jcs.ts";
 import { blobName } from "../../internal/blobs/stored.ts";
 import { open, sealingPair, seal } from "../cases/envelope.ts";
 import { canonicalChunks, decode, encode, isBytes } from "./bytes.ts";

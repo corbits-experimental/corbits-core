@@ -1,10 +1,10 @@
 import type { Event } from "../events/schema.ts";
 import type { LogReader } from "./filled-log.ts";
 import { moduleFold } from "../modules/fold.ts";
-import { classifyKind } from "../modules/kinds.ts";
+import { classifyKind } from "../events/kinds.ts";
 import type { Module } from "../modules/module.ts";
 import { runState, type RunState } from "../projections/run-state.ts";
-import { valueAt, withValue } from "./positions.ts";
+import { valueAt, withValue } from "../events/positions.ts";
 import type { ValuePosition } from "../shapes/value-ref.ts";
 import { absentValues, type AbsentValue } from "./spill.ts";
 

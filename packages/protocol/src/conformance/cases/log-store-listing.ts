@@ -1,4 +1,4 @@
-import type { RunId } from "../../internal/ids.ts";
+import type { RunId } from "../../internal/shapes/ids.ts";
 import type { LogStore } from "../../internal/ports/log-store.ts";
 import { check, equal } from "./assert.ts";
 import { append, batch, follow } from "./log-store-events.ts";

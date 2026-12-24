@@ -1,8 +1,8 @@
 import type { Type } from "arktype";
-import { thrownMessage } from "../commands.ts";
+import { thrownMessage } from "./commands.ts";
 import { countsLength } from "../shapes/json-schema-check.ts";
 import { jsonSchemaOf } from "../shapes/misc.ts";
-import { LOCAL_NAME, ModuleName } from "./names.ts";
+import { LOCAL_NAME, ModuleName } from "../shapes/module-names.ts";
 
 type Shapes = Readonly<Record<string, Type>>;
 

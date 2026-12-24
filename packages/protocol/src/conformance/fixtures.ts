@@ -3,8 +3,8 @@ import type {
   DoorFacts,
   ExecutorCall,
   ExecutorCredential,
-} from "../internal/door.ts";
-import type { UnservedSeen } from "../internal/unserved.ts";
+} from "../internal/node/door.ts";
+import type { UnservedSeen } from "../internal/node/unserved.ts";
 import { goldenLogs } from "./golden.ts";
 
 // What each pure-function vector file gives its function.

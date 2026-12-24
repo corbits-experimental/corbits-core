@@ -1,5 +1,5 @@
 import { type, type Type } from "arktype";
-import { CredentialHandle, SidecarId } from "../ids.ts";
+import { CredentialHandle, SidecarId } from "../shapes/ids.ts";
 import { Turn } from "../shapes/content.ts";
 import {
   InferenceOptions,

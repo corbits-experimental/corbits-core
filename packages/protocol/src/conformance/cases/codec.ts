@@ -1,4 +1,4 @@
-import { jcs } from "../../internal/blobs/jcs.ts";
+import { jcs } from "../../internal/shapes/jcs.ts";
 import { CodecError, type Codec } from "../../internal/codec/codec.ts";
 import { MAX_DEPTH } from "../../internal/events/schema.ts";
 import { goldenLogs } from "../golden.ts";

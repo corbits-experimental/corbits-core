@@ -1,7 +1,7 @@
 import { type } from "arktype";
 import type { BlobEntry } from "../ports/blobs.ts";
-import { GateId, RunId, SignalId, TimerId } from "../ids.ts";
-import { Sigs } from "../integrity/proof.ts";
+import { GateId, RunId, SignalId, TimerId } from "../shapes/ids.ts";
+import { Sigs } from "../shapes/proof.ts";
 import { GateAnswer } from "../shapes/gate.ts";
 import { SourceUsage } from "../shapes/inference.ts";
 import { InboundMessage } from "../shapes/messages.ts";

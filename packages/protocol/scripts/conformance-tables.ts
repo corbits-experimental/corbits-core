@@ -9,7 +9,7 @@ import { DECISIONS } from "../src/internal/events/decisions.ts";
 import { INPUTS } from "../src/internal/events/inputs.ts";
 import { PORT_OP_SCHEMAS } from "../src/internal/events/port-ops.ts";
 import type { Event } from "../src/internal/events/schema.ts";
-import { classifyKind } from "../src/internal/modules/kinds.ts";
+import { classifyKind } from "../src/internal/events/kinds.ts";
 import { runState } from "../src/internal/projections/run-state.ts";
 
 const asJson = (value: unknown): unknown => JSON.parse(JSON.stringify(value));

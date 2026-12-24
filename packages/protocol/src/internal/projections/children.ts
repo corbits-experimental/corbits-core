@@ -1,6 +1,6 @@
 import type { ChildStatus } from "../events/inputs.ts";
 import type { DecisionData } from "../events/decisions.ts";
-import type { Name, RunId, StepId } from "../ids.ts";
+import type { Name, RunId, StepId } from "../shapes/ids.ts";
 import type { SourceUsage } from "../shapes/inference.ts";
 import type { Failure } from "../shapes/misc.ts";
 import type { InboundMessage } from "../shapes/messages.ts";

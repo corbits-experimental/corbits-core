@@ -1,6 +1,6 @@
 import type { DecisionData } from "../events/decisions.ts";
 import type { InputData } from "../events/inputs.ts";
-import type { SignalId } from "../ids.ts";
+import type { SignalId } from "../shapes/ids.ts";
 import { keyed, type Cell, type Reducer } from "./projection.ts";
 
 export type AwaitedSignal = DecisionData<"signal.awaited">;

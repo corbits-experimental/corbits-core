@@ -1,6 +1,6 @@
-import { abortable } from "../abort.ts";
+import { abortable } from "../ports/abort.ts";
 import { randomBytes } from "../ambient.ts";
-import type { RunId } from "../ids.ts";
+import type { RunId } from "../shapes/ids.ts";
 import type {
   BlobBody,
   Blobs,
@@ -10,8 +10,8 @@ import type {
   PutBlobRequest,
   PutBlobResult,
 } from "../ports/blobs.ts";
-import { RunClosedError } from "../run-closed.ts";
-import { Sha256 } from "../sha256.ts";
+import { RunClosedError } from "../ports/run-closed.ts";
+import { Sha256 } from "./sha256.ts";
 import { deleting } from "./deleting.ts";
 
 // A blob as a store holds it: 16 random bytes, then the

@@ -23,7 +23,7 @@ import {
 } from "../index.ts";
 import { nameRefusal, patternRefusal, wordPatternRefusal } from "../index.ts";
 import { fillEvents } from "../internal/blobs/spill.ts";
-import { classifyKind } from "../internal/modules/kinds.ts";
+import { classifyKind } from "../internal/events/kinds.ts";
 import { routeOf } from "../internal/ports/operations.ts";
 import { HEAD_LENGTH, headOff, prefixed } from "../internal/transport/bytes.ts";
 import { endpointRefusal } from "../internal/transport/endpoint.ts";

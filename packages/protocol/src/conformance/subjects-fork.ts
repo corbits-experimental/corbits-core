@@ -1,5 +1,5 @@
-import { goneValue, prefixOf } from "../internal/fork.ts";
-import type { RunId } from "../internal/ids.ts";
+import { goneValue, prefixOf } from "../internal/node/fork.ts";
+import type { RunId } from "../internal/shapes/ids.ts";
 import { eventsOf, type TransitionGiven } from "./fixtures.ts";
 
 // A fork's cut: whether the first `through`

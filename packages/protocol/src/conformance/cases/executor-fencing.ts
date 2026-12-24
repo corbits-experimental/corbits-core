@@ -1,4 +1,4 @@
-import type { ExecutorFactory } from "../../internal/executor.ts";
+import type { ExecutorFactory } from "../../internal/node/executor.ts";
 import type { PortResult } from "../../internal/events/intents.ts";
 import type { Lease } from "../../internal/ports/lease.ts";
 import { equal } from "./assert.ts";

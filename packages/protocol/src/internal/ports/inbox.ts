@@ -1,6 +1,6 @@
 import { type } from "arktype";
 import { NewInput } from "../events/schema.ts";
-import { RunId } from "../ids.ts";
+import { RunId } from "../shapes/ids.ts";
 import type { DeleteRunRequest } from "./blobs.ts";
 import { IsoTime, safeInteger, type Failure } from "../shapes/misc.ts";
 

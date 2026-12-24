@@ -1,10 +1,10 @@
 import type { Type } from "arktype";
-import type { Cause, ModuleCommand } from "../director.ts";
+import type { Cause, ModuleCommand } from "./director.ts";
 import type { PortResult } from "../events/intents.ts";
 import type { NewInput } from "../events/schema.ts";
-import type { Sigs } from "../integrity/proof.ts";
+import type { Sigs } from "../shapes/proof.ts";
 import { AppendList } from "../projections/append-list.ts";
-import { moduleKind } from "./kinds.ts";
+import { moduleKind } from "../events/kinds.ts";
 import type { Module, ModuleEventView, ModuleReducer } from "./module.ts";
 import { receivedInput, type Received } from "./slots.ts";
 

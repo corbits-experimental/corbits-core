@@ -1,5 +1,5 @@
 import { type } from "arktype";
-import { ExecutorId, RunId } from "../ids.ts";
+import { ExecutorId, RunId } from "../shapes/ids.ts";
 import { safeInteger } from "../shapes/misc.ts";
 
 // A run's lease is numbered: 1 for its first, and each acquire one more than

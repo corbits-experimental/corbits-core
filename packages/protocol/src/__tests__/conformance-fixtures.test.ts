@@ -10,7 +10,7 @@ import {
   validateTransition,
   type RunState,
 } from "../index.ts";
-import { TRANSITION_RULES } from "../internal/transition-rules.ts";
+import { TRANSITION_RULES } from "../internal/transition/transition-rules.ts";
 import { allowedBy } from "./json-schema-oracle.ts";
 
 // The language-neutral fixtures beyond their answers, which

@@ -1,8 +1,8 @@
-import type { EventId, Name, RunId } from "../ids.ts";
+import type { EventId, Name, RunId } from "../shapes/ids.ts";
 import type { Failure, Labels } from "../shapes/misc.ts";
 import type { InputData } from "../events/inputs.ts";
 import type { DecisionData, DecisionEvent } from "../events/decisions.ts";
-import type { ModuleRef } from "../modules/names.ts";
+import type { ModuleRef } from "../shapes/module-names.ts";
 import { shallow, type Reducer, type Writable } from "./projection.ts";
 
 export type RunStatus =

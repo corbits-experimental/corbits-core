@@ -1,7 +1,7 @@
 import type { Type } from "arktype";
 import * as exported from "../src/index.ts";
 import { PORT_OP_SCHEMAS } from "../src/internal/events/port-ops.ts";
-import { MODULE_WRAPPERS } from "../src/internal/modules/events.ts";
+import { MODULE_WRAPPERS } from "../src/internal/events/module-events.ts";
 import { ANSWER_DEFS } from "../src/internal/ports/answers.ts";
 import { jsonSchemaOf, keywordsOf } from "../src/internal/shapes/misc.ts";
 

@@ -1,5 +1,5 @@
 import type { NewEvent } from "../../internal/events/schema.ts";
-import { fnv1a64 } from "../../internal/hash.ts";
+import { fnv1a64 } from "../../internal/shapes/hash.ts";
 import {
   chainContent,
   type IntegrityReport,

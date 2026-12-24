@@ -1,8 +1,8 @@
 import { jsonCodec } from "../codec/json.ts";
-import type { ExecutorIdentity } from "../operator.ts";
+import type { ExecutorIdentity } from "../node/operator.ts";
 import type { BlobHead, PutBlobHead, PutBlobResult } from "../ports/blobs.ts";
 import type { ExecutorOperation } from "../ports/operations.ts";
-import { RunClosedError } from "../run-closed.ts";
+import { RunClosedError } from "../ports/run-closed.ts";
 import {
   bytesCaller,
   caller,

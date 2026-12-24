@@ -1,8 +1,8 @@
-import { abortable } from "../abort.ts";
+import { abortable } from "../ports/abort.ts";
 import { cborCodec } from "../codec/cbor.ts";
 import type { Codec } from "../codec/codec.ts";
 import { jsonCodec } from "../codec/json.ts";
-import type { Problem } from "../operator.ts";
+import type { Problem } from "../node/operator.ts";
 import type { ByteStream } from "../ports/blobs.ts";
 import type { ExecutorOperation } from "../ports/operations.ts";
 import type { ClientTransport } from "./transport.ts";

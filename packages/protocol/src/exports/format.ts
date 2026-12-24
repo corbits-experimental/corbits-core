@@ -25,8 +25,8 @@ export {
   type NameReason,
   type NameRefusal,
   type Word,
-} from "../internal/ids.ts";
-export { definePayload, type Payload } from "../internal/payload.ts";
+} from "../internal/shapes/ids.ts";
+export { definePayload, type Payload } from "../internal/shapes/payload.ts";
 export {
   ContentBlock,
   ResultContent,
@@ -105,7 +105,7 @@ export {
   transientOf,
   type Hydration,
   type TransientStore,
-} from "../internal/events/transient.ts";
+} from "../internal/projections/transient.ts";
 export {
   Event,
   isDecisionEvent,
@@ -209,7 +209,7 @@ export {
   type Director,
   type ModuleCause,
   type ModuleCommand,
-} from "../internal/director.ts";
+} from "../internal/modules/director.ts";
 export {
   type ModuleDecisionEvent,
   type ModuleEvent,
@@ -217,15 +217,15 @@ export {
   type ModuleIntentEvent,
   type ModuleNewInput,
   type ModuleOutcomeEvent,
-} from "../internal/modules/events.ts";
+} from "../internal/events/module-events.ts";
 export {
   awaitsInput,
   classifyKind,
   type EventClass,
   type KindOf,
-} from "../internal/modules/kinds.ts";
+} from "../internal/events/kinds.ts";
 export { type Module } from "../internal/modules/module.ts";
-export { isModuleKind, ModuleRef } from "../internal/modules/names.ts";
+export { isModuleKind, ModuleRef } from "../internal/shapes/module-names.ts";
 export {
   type ChildView,
   type MessagesView,
@@ -260,4 +260,4 @@ export { VIEW_NAMES, type ViewName } from "../internal/projections/views.ts";
 export {
   validateTransition,
   type TransitionResult,
-} from "../internal/transition.ts";
+} from "../internal/transition/transition.ts";

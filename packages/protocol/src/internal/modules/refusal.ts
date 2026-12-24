@@ -1,4 +1,4 @@
-import type { Director } from "../director.ts";
+import type { Director } from "./director.ts";
 import type { RunState } from "../projections/run-state.ts";
 import type { Failure } from "../shapes/misc.ts";
 import type { Module } from "./module.ts";

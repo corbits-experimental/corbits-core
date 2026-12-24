@@ -1,5 +1,5 @@
 import { type } from "arktype";
-import { RunId } from "../ids.ts";
+import { RunId } from "./ids.ts";
 import { BlobDescriptor } from "../ports/blobs.ts";
 import { Fields, matching, objectOnly } from "./misc.ts";
 

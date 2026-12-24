@@ -1,5 +1,5 @@
 import { type } from "arktype";
-import { ExecutorId, RunId } from "../ids.ts";
+import { ExecutorId, RunId } from "../shapes/ids.ts";
 import { Failure, IsoTime, safeInteger } from "../shapes/misc.ts";
 import { LeaseNumber } from "./lease.ts";
 

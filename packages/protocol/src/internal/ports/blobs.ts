@@ -1,5 +1,5 @@
 import { type } from "arktype";
-import { RunId } from "../ids.ts";
+import { RunId } from "../shapes/ids.ts";
 import { safeInteger } from "../shapes/misc.ts";
 
 // A blob's name: `sha256-` and the hex SHA-256 of its stored bytes, 16

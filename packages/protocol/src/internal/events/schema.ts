@@ -1,5 +1,5 @@
 import { type, type Type } from "arktype";
-import { EventId, IntentId } from "../ids.ts";
+import { EventId, IntentId } from "../shapes/ids.ts";
 import { Failure } from "../shapes/misc.ts";
 import { DECISIONS, UNCAUSED, type DecisionEvent } from "./decisions.ts";
 import { ENVELOPE, formatFailure, type DistributiveOmit } from "./envelope.ts";
@@ -19,7 +19,7 @@ import {
   type ModuleIntentEvent,
   type ModuleNewInput,
   type ModuleOutcomeEvent,
-} from "../modules/events.ts";
+} from "./module-events.ts";
 
 // The kernel's events and a module's, which the kernel knows only by class
 // and wrapper. The union stays closed: a module event is

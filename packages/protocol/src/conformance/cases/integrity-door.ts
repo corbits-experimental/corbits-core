@@ -1,5 +1,5 @@
 import type { NewEvent } from "../../internal/events/schema.ts";
-import type { RunId } from "../../internal/ids.ts";
+import type { RunId } from "../../internal/shapes/ids.ts";
 import type { IntegrityScheme } from "../../internal/integrity/scheme.ts";
 import { withIntegrity } from "../../internal/integrity/store.ts";
 import { verifyLog } from "../../internal/integrity/verify.ts";

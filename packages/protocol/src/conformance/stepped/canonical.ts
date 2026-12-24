@@ -1,6 +1,6 @@
 import { DeleteShapeError } from "../../internal/blobs/deleting.ts";
 import { BlobSizeError, readAll } from "../../internal/blobs/stored.ts";
-import { RunClosedError } from "../../internal/run-closed.ts";
+import { RunClosedError } from "../../internal/ports/run-closed.ts";
 import { RUN_CLOSED } from "../../internal/transport/call.ts";
 import { encode } from "./bytes.ts";
 import type { Json } from "./row.ts";

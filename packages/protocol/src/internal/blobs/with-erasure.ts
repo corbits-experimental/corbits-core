@@ -1,5 +1,5 @@
 import type { Event } from "../events/schema.ts";
-import type { RunId } from "../ids.ts";
+import type { RunId } from "../shapes/ids.ts";
 import type { Blobs } from "../ports/blobs.ts";
 import type { LogStore } from "../ports/log-store.ts";
 import { erasedBy, valueEntries } from "./spill.ts";
