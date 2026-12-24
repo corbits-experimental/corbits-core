@@ -70,7 +70,7 @@ export type {
   Standing,
   StartOptions,
 } from "./internal/app/run/types.ts";
-export type { Runs } from "./internal/app/run/face.ts";
+export type { Runs } from "./internal/app/runs/face.ts";
 export { run } from "./internal/app/runtime/once.ts";
 export {
   memory,
@@ -87,4 +87,4 @@ export {
   workflow,
   type Workflow,
   type WorkflowSpec,
-} from "./internal/app/workflow.ts";
+} from "./internal/app/flow/workflow.ts";

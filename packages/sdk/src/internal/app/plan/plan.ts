@@ -1,7 +1,7 @@
 import { defineWorkflow } from "../../lower.ts";
 import { fitted, named, type Shape } from "../shape.ts";
 import { ending, type AnyDirector } from "../typed.ts";
-import type { Workflow } from "../workflow.ts";
+import type { Workflow } from "../flow/workflow.ts";
 import { documented } from "./document.ts";
 import type { PutOf } from "./ref.ts";
 import { lowered } from "./refs.ts";

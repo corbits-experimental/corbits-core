@@ -1,15 +1,15 @@
-import { loadWorkflow, type WorkflowRegistry } from "../lower.ts";
+import { loadWorkflow, type WorkflowRegistry } from "../../lower.ts";
 import {
   Name,
   type Module,
   type ToolDefinition,
 } from "@corbits-experimental/core-protocol";
-import { Failed } from "./failed.ts";
-import { notAName, pure } from "./shape.ts";
-import type { Tool } from "./tool.ts";
-import type { AnyDirector } from "./typed.ts";
-import { withoutApprove, type Use } from "./uses.ts";
-import type { Workflow } from "./workflow.ts";
+import { Failed } from "../failed.ts";
+import { notAName, pure } from "../shape.ts";
+import type { Tool } from "../tool.ts";
+import type { AnyDirector } from "../typed.ts";
+import { withoutApprove, type Use } from "../uses.ts";
+import type { Workflow } from "../flow/workflow.ts";
 
 /** What the names in a document stand for. */
 export interface Named {

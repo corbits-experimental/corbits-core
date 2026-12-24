@@ -4,8 +4,8 @@ import type { Operator } from "./face.ts";
 import { localRuntime } from "./operator.ts";
 import { replaying } from "../typed.ts";
 import { nodeOf, type Node } from "../node/serve.ts";
-import { runsOf } from "../run/runs.ts";
-import type { Runs } from "../run/face.ts";
+import { runsOf } from "../runs/runs.ts";
+import type { Runs } from "../runs/face.ts";
 import { localDoor } from "./door.ts";
 import type { Adapters, RuntimeOptions } from "./options.ts";
 
