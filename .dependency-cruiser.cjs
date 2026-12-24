@@ -8,7 +8,7 @@
 const PACKAGE =
   "(packages/adapters/[^/]+|packages/[^/]+|apps/[^/]+|examples|demos/[^/]+|tests/[^/]+)";
 const WORKSPACE = "^(packages|apps|examples|demos|tests)/";
-const ENGINE = "^packages/sdk/src/internal/(?!app/|local/)";
+const ENGINE = "^packages/sdk/src/internal/(?!app/)";
 
 // Where execution starts: a package's public entries, an app's program, an
 // example and its companion, a test, a script, and a file the code runs as a
@@ -58,7 +58,7 @@ module.exports = {
     {
       name: "engine-only-protocol",
       comment:
-        "The engine of @corbits-experimental/core, everything of its src/internal but app/ and local/, compiles definitions to directors and runs nothing: it may import @corbits-experimental/core-protocol and itself, and nothing else from the workspace or of the layer above it.",
+        "The engine of @corbits-experimental/core, everything of its src/internal but app/, compiles definitions to directors and runs nothing: it may import @corbits-experimental/core-protocol and itself, and nothing else from the workspace or of the layer above it.",
       severity: "error",
       from: { path: ENGINE },
       to: { path: WORKSPACE, pathNot: ["^packages/protocol/", ENGINE] },

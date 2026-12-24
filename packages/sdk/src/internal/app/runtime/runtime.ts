@@ -1,7 +1,7 @@
-import { createStoresMemory, type Stores } from "../../local/stores.ts";
-import { assemble } from "../../local/assemble.ts";
-import type { Operator } from "../../local/face.ts";
-import { localRuntime } from "../../local/runtime.ts";
+import { createStoresMemory, type Stores } from "./stores.ts";
+import { assemble } from "./assemble.ts";
+import type { Operator } from "./face.ts";
+import { localRuntime } from "./operator.ts";
 import { replaying } from "../typed.ts";
 import { nodeOf, type Node } from "../node/serve.ts";
 import { runsOf } from "../run/runs.ts";

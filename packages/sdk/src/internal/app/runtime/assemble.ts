@@ -12,8 +12,8 @@ import {
   withIntegrity,
   withSpill,
 } from "@corbits-experimental/core-protocol";
-import { ms } from "../app/json.ts";
-import type { Node } from "../app/node/serve.ts";
+import { ms } from "../json.ts";
+import type { Node } from "../node/serve.ts";
 import { LocalNode } from "./node.ts";
 import { registry } from "./registry.ts";
 import { agreed, wirePorts, type Wired } from "./ports.ts";

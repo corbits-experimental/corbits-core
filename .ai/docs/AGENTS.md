@@ -19,8 +19,8 @@ pre-commit hook runs it.
   `@corbits-experimental/core-adapter-kit` and nothing else from the workspace; never another
   adapter.
 - `packages/sdk` (`@corbits-experimental/core`) is what an application imports. It has two
-  halves. `src/internal/app` and `src/internal/local` are the composition
-  layer: they import `@corbits-experimental/core-protocol`, `@corbits-experimental/core-executor`,
+  halves. `src/internal/app` is the composition
+  layer: it imports `@corbits-experimental/core-protocol`, `@corbits-experimental/core-executor`,
   `@corbits-experimental/core-adapter-kit` and adapters, and never the hub, its client or the
   service. Everything else under `src/internal` is the engine, which turns
   definitions into directors: it imports `@corbits-experimental/core-protocol` and itself, and

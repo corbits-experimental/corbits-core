@@ -4,8 +4,8 @@ import { createBlobsSqlite } from "@corbits-experimental/core-adapter-blobs-sqli
 import { createInboxSqlite } from "@corbits-experimental/core-adapter-inbox-sqlite";
 import { createLeaseSqlite } from "@corbits-experimental/core-adapter-lease-sqlite";
 import { createLogStoreSqlite } from "@corbits-experimental/core-adapter-log-store-sqlite";
-import type { Stores } from "./internal/local/stores.ts";
-import { leftBehind } from "./internal/app/left-behind.ts";
+import type { Stores } from "./internal/app/runtime/stores.ts";
+import { leftBehind } from "./internal/app/runtime/left-behind.ts";
 
 const BUSY = "PRAGMA busy_timeout = 5000";
 // Kept here, or a lock that nobody refers to would be let go.

@@ -19,9 +19,9 @@ import {
   type RunState,
   type StartOptions,
 } from "@corbits-experimental/core-protocol";
-import { speaking } from "../app/failed.ts";
-import type { Node } from "../app/node/serve.ts";
-import type { AnyDirector } from "../app/typed.ts";
+import { speaking } from "../failed.ts";
+import type { Node } from "../node/serve.ts";
+import type { AnyDirector } from "../typed.ts";
 import type { Assembled } from "./assemble.ts";
 import { inputs, making } from "./calls.ts";
 import type { Operator } from "./face.ts";

@@ -1,5 +1,5 @@
 import type { Failure } from "@corbits-experimental/core-protocol";
-import { Failed } from "../app/failed.ts";
+import { Failed } from "../failed.ts";
 
 // A node procedure's answer, or its refusal thrown: the Failure the hub
 // answers the same call with, in the hub's words.

@@ -1,6 +1,6 @@
-import type { Operator } from "../../local/face.ts";
-import type { Driven } from "../../local/runtime.ts";
-import type { Stores } from "../../local/stores.ts";
+import type { Operator } from "./face.ts";
+import type { Driven } from "./operator.ts";
+import type { Stores } from "./stores.ts";
 import {
   filledLog,
   runReport,
