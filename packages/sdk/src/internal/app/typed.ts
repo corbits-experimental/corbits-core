@@ -59,31 +59,28 @@ export function ending(where: string, d: Partial<Director>): void {
   );
 }
 
-/** A definition and its earlier versions, and theirs, the newest first. */
-export function versionsOf(d: AnyDirector): AnyDirector[] {
-  const found = new Set<AnyDirector>([d]);
-  for (const one of found) {
-    for (const before of one.previous ?? []) found.add(before);
-  }
-  return [...found];
-}
-
-/** `roots`, their earlier versions, and all that a run of any of them may start, however deep. */
-export function reachOf(roots: Iterable<AnyDirector>): Set<AnyDirector> {
-  const found = new Set<AnyDirector>(roots);
-  for (const one of found) {
-    for (const next of [...(one.previous ?? []), ...(one.directors ?? [])]) {
-      found.add(next);
-    }
-  }
+// `roots` and all that `next` leads to from them, the nearest first.
+function closed(
+  roots: Iterable<AnyDirector>,
+  next: (d: AnyDirector) => readonly AnyDirector[],
+): Set<AnyDirector> {
+  const found = new Set(roots);
+  for (const one of found) for (const d of next(one)) found.add(d);
   return found;
 }
+const earlier = (d: AnyDirector): readonly AnyDirector[] => d.previous ?? [];
+const started = (d: AnyDirector): readonly AnyDirector[] => d.directors ?? [];
+
+/** A definition and its earlier versions, and theirs, the newest first. */
+export const versionsOf = (d: AnyDirector): AnyDirector[] => [
+  ...closed([d], earlier),
+];
+
+/** `roots`, their earlier versions, and all that a run of any of them may start, however deep. */
+export const reachOf = (roots: Iterable<AnyDirector>): Set<AnyDirector> =>
+  closed(roots, (d) => [...earlier(d), ...started(d)]);
 
 /** `roots` and all that they start, their earlier versions left out. */
-export function currentOf(roots: Iterable<AnyDirector>): AnyDirector[] {
-  const found = new Set<AnyDirector>(roots);
-  for (const one of found) {
-    for (const next of one.directors ?? []) found.add(next);
-  }
-  return [...found];
-}
+export const currentOf = (roots: Iterable<AnyDirector>): AnyDirector[] => [
+  ...closed(roots, started),
+];
