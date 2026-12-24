@@ -14,6 +14,7 @@ import {
   type AppendRequest,
   type Parsed,
 } from "@corbits-experimental/core-protocol";
+import { badRequest } from "./http.ts";
 
 // Request checks, all through the protocol's parsers. Each gives the
 // request's own type, or the parser's message, which a 400 carries as
@@ -70,17 +71,15 @@ export const PORT_BODIES = {
   statBlobs: checker(StatBlobsRequest),
 };
 
-// A query parameter as a count of at least `min`; absent is undefined.
+// A query parameter as a count of at least `min`, 400 for any other; absent
+// is undefined.
 export function queryCount(
   name: string,
   value: string | undefined,
   min: number,
-): Checked<number | undefined> {
-  if (value === undefined) return { ok: true, value };
+): number | undefined {
+  if (value === undefined) return undefined;
   const count = /^\d+$/u.test(value) ? Number(value) : Number.NaN;
-  if (Number.isSafeInteger(count) && count >= min) {
-    return { ok: true, value: count };
-  }
-  const detail = `${name} must be an integer of at least ${String(min)}`;
-  return { ok: false, detail };
+  if (Number.isSafeInteger(count) && count >= min) return count;
+  throw badRequest(`${name} must be an integer of at least ${String(min)}`);
 }

@@ -7,7 +7,6 @@ import {
   jsonCodec,
   kindOf,
   prefixed,
-  problemOf,
   UnsupportedFormat,
   type Answer,
   type Call,
@@ -23,6 +22,7 @@ import {
   MAX_BODY_BYTES,
   Refusal,
   refusal,
+  refused,
   type App,
   type CallerOf,
 } from "./http.ts";
@@ -120,6 +120,7 @@ function failed(
   error: unknown,
   reply: (result: unknown) => Answer,
 ): Answer {
+  if (error instanceof Refusal) return reply(error);
   if (error instanceof CodecError) {
     return reply(refusal(400, "bad request", error.message));
   }
@@ -130,8 +131,7 @@ function failed(
   // A log in a format the hub does not read is its typed refusal
   //.
   if (error instanceof UnsupportedFormat) {
-    const { status, body } = problemOf(error.failure);
-    return reply(refusal(status, body.error, body.detail));
+    return reply(refused(error.failure));
   }
   ctx.onError(error);
   return reply(refusal(500, "internal error"));

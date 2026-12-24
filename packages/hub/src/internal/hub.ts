@@ -9,7 +9,9 @@ import {
   limitBody,
   limitDepth,
   noContent,
-  problem,
+  json,
+  refusal,
+  Refusal,
   refused,
   type App,
 } from "./http.ts";
@@ -38,15 +40,21 @@ export function createHub(options: HubOptions): Hub {
   app.use("*", limitDepth);
   workRoutes(app, ctx);
   runRoutes(app, ctx);
-  app.notFound(() => problem(404, "not found"));
+  app.notFound(() => {
+    throw refusal(404, "not found");
+  });
   // A port that rejected because the client went away has no one to answer;
   // a log in a format the hub does not read is its typed refusal; anything else is answered without its message, which may carry
   // details of the deployment, and told to `onError`.
   app.onError((error) => {
+    if (error instanceof Refusal) return json(error.body, error.status);
     if (error.name === "AbortError") return noContent(499);
-    if (error instanceof UnsupportedFormat) return refused(error.failure);
+    if (error instanceof UnsupportedFormat) {
+      const { status, body } = refused(error.failure);
+      return json(body, status);
+    }
     ctx.onError(error);
-    return problem(500, "internal error");
+    return json(refusal(500, "internal error").body, 500);
   });
   const fetch = (input: Request | string, init?: RequestInit) =>
     Promise.resolve(

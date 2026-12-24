@@ -18,7 +18,13 @@ import {
 import type { HubContext } from "./context.ts";
 import { afterAppend } from "./duties.ts";
 import { door } from "./door.ts";
-import { MAX_WAIT_MS, refusal, type Call, type Refusal } from "./http.ts";
+import {
+  badRequest,
+  MAX_WAIT_MS,
+  refusal,
+  type Call,
+  type Refusal,
+} from "./http.ts";
 import type { Check } from "./parse.ts";
 import { PORT_BODIES as B } from "./parse.ts";
 
@@ -127,14 +133,6 @@ export class BytesAnswer {
 // What a put is handed: its head, checked, and the bytes after it.
 export type BytesCall = PutBlobHead & { readonly bytes: ByteStream };
 
-// A put stating more than the node keeps in one blob, refused before any
-// of its bytes is read.
-export function tooLargeBlob(size: number, max: number): Refusal | undefined {
-  if (size <= max) return undefined;
-  const detail = `a blob is at most ${String(max)} bytes, and this put states ${String(size)}`;
-  return refusal(413, "too large", detail);
-}
-
 // A put as the node takes it, over any transport: refused before any byte
 // when it states more than `max`, and when it states nothing, its bytes cut
 // off past `max` before the store sees them, so no store need know the
@@ -145,9 +143,14 @@ export async function boundedPut(
   { runId, size, bytes }: BytesCall,
   max: number,
   signal?: AbortSignal,
-): Promise<PutBlobResult | Refusal> {
-  const large = size === undefined ? undefined : tooLargeBlob(size, max);
-  if (large !== undefined) return large;
+): Promise<PutBlobResult> {
+  if (size !== undefined && size > max) {
+    throw refusal(
+      413,
+      "too large",
+      `a blob is at most ${String(max)} bytes, and this put states ${String(size)}`,
+    );
+  }
   try {
     const put =
       size === undefined
@@ -156,13 +159,13 @@ export async function boundedPut(
     return await blobs.put(put, signal);
   } catch (error) {
     if (error instanceof BlobTooLargeError) {
-      return refusal(413, "too large", error.message);
+      throw refusal(413, "too large", error.message);
     }
     if (error instanceof RunClosedError) {
-      return refusal(409, RUN_CLOSED, error.message);
+      throw refusal(409, RUN_CLOSED, error.message);
     }
     if (!(error instanceof BlobSizeError)) throw error;
-    return refusal(400, "bad request", error.message);
+    throw badRequest(error.message);
   }
 }
 

@@ -12,7 +12,7 @@ import {
   badRequest,
   bodyOf,
   noContent,
-  problem,
+  refusal,
   refused,
   type App,
   type Ctx,
@@ -22,27 +22,29 @@ import { runOrUnstarted, visibleRun } from "./scope.ts";
 
 const asErase = checker(EraseRequest);
 
-const removed = (done: Removed): Response =>
-  done.ok ? noContent() : refused(done.error);
+function removed(done: Removed): Response {
+  if (!done.ok) throw refused(done.error);
+  return noContent();
+}
 
 const NO_ERASE =
   "erasing and deleting a run needs an operator credential with erase: true";
 
 // Removing content is for an operator whose credential grants it, of a run in its scope, as a read is.
-const mayRemove = (c: Ctx): boolean => {
+function mayRemove(c: Ctx): void {
   const caller = c.get("caller");
-  return caller.role === "operator" && caller.erase === true;
-};
+  if (caller.role === "operator" && caller.erase === true) return;
+  throw refusal(403, "forbidden", NO_ERASE);
+}
 
 // `POST /runs/:id/erase`: all of an ended run's content, the values named,
 // or the blobs nothing names.
 async function erase(ctx: HubContext, c: Ctx): Promise<Response> {
-  const found = await visibleRun(ctx, c, c.req.param("id") ?? "");
-  if (!found.ok) return refused(found.error);
-  const { runId } = found;
+  mayRemove(c);
+  const { runId } = await visibleRun(ctx, c, c.req.param("id") ?? "");
   const body = await bodyOf(c);
   const req = body === undefined ? undefined : asErase(body);
-  if (req?.ok === false) return badRequest(req.detail);
+  if (req?.ok === false) throw badRequest(req.detail);
   const { signal } = c.req.raw;
   const options = { principal: c.get("caller").id, signal };
   await settled(ctx, runId, signal);
@@ -65,15 +67,12 @@ async function erase(ctx: HubContext, c: Ctx): Promise<Response> {
 // naming who ordered it. A delete takes an id with no log too: what was
 // put or queued under it.
 export function removeRoutes(app: App, ctx: HubContext): void {
-  app.post("/runs/:id/erase", (c) =>
-    mayRemove(c) ? erase(ctx, c) : problem(403, "forbidden", NO_ERASE),
-  );
+  app.post("/runs/:id/erase", (c) => erase(ctx, c));
   app.delete("/runs/:id", async (c) => {
-    if (!mayRemove(c)) return problem(403, "forbidden", NO_ERASE);
-    const target = await runOrUnstarted(ctx, c);
-    if (target instanceof Response) return target;
+    mayRemove(c);
+    const runId = await runOrUnstarted(ctx, c);
     const { signal } = c.req.raw;
-    await settled(ctx, target.runId, signal);
-    return removed(await deleteRun(ctx, target.runId, signal));
+    await settled(ctx, runId, signal);
+    return removed(await deleteRun(ctx, runId, signal));
   });
 }

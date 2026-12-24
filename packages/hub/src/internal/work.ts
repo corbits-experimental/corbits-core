@@ -18,7 +18,6 @@ import { candidates, serve, settle, type Candidate } from "./duties.ts";
 import {
   json,
   MAX_WAIT_MS,
-  problem,
   Refusal,
   refusal,
   type Again,
@@ -270,7 +269,7 @@ export function workRoutes(app: App, ctx: HubContext): void {
   app.post("/work/directors", (c) => {
     const caller = c.get("caller");
     const trusted = caller.role !== "executor" || reachesEvery(caller);
-    if (!trusted) return problem(403, "forbidden", SEES_ALL);
+    if (!trusted) throw refusal(403, "forbidden", SEES_ALL);
     return json(ctx.served.directors());
   });
 }

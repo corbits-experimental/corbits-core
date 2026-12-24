@@ -10,13 +10,18 @@ import type { MiddlewareHandler } from "hono";
 import type { Presented } from "@corbits-experimental/core-protocol";
 import { bearer, forbidden, type Authenticated, type Refused } from "./auth.ts";
 
-// A refusal of a call of the binding, which the transport that carried the
-// call encodes with the call's codec.
-export class Refusal {
+// A refusal: `error` names its kind; `detail`, when there is one, says what
+// to fix in the words a runtime of `@corbits-experimental/core` throws for
+// the same mistake. An operation of the binding answers or throws one, and
+// the call's codec encodes it; an operator route throws it, and the app's
+// `onError` answers it as JSON.
+export class Refusal extends Error {
   constructor(
     readonly status: number,
     readonly body: Problem,
-  ) {}
+  ) {
+    super(body.error);
+  }
 }
 
 export function refusal(
@@ -28,6 +33,15 @@ export function refusal(
     error,
     ...(detail === undefined ? {} : { detail }),
   });
+}
+
+export const badRequest = (detail: string): Refusal =>
+  refusal(400, "bad request", detail);
+
+// A node procedure's refusal, as the HTTP binding answers it.
+export function refused(failure: Failure): Refusal {
+  const { status, body } = problemOf(failure);
+  return new Refusal(status, body);
 }
 
 // The caller of a call, authenticated and judged as when it arrived: a
@@ -80,7 +94,7 @@ export function admission(
     const admit = () =>
       admitted(callerOf, presentedBy(c.req.raw), false, c.req.path);
     const caller = await admit();
-    if (caller instanceof Refusal) return json(caller.body, caller.status);
+    if (caller instanceof Refusal) throw caller;
     c.set("caller", caller);
     c.set("again", admit);
     await next();
@@ -93,27 +107,6 @@ export function json(value: unknown, status = 200): Response {
 
 export function noContent(status = 204): Response {
   return new Response(null, { status });
-}
-
-// `error` names the kind of refusal; `detail`, when there is one, says what
-// to fix in the words a runtime of `@corbits-experimental/core` throws for the
-// same mistake.
-export function problem(
-  status: number,
-  error: string,
-  detail?: string,
-): Response {
-  const body: Problem = { error, ...(detail === undefined ? {} : { detail }) };
-  return json(body, status);
-}
-
-export const badRequest = (detail: string): Response =>
-  problem(400, "bad request", detail);
-
-// A node procedure's refusal, as the HTTP binding answers it.
-export function refused(failure: Failure): Response {
-  const { status, body } = problemOf(failure);
-  return json(body, status);
 }
 
 // The request's JSON body, or undefined when it has none or it does not
@@ -157,8 +150,9 @@ function nestsTooDeep(text: string): boolean {
 // the text it read.
 export const limitDepth: MiddlewareHandler = async (c, next) => {
   if (c.req.method !== "GET" && nestsTooDeep(await c.req.text())) {
-    const detail = `the body nests deeper than ${String(MAX_DEPTH)} arrays and objects, which no value may`;
-    return problem(400, "bad request", detail);
+    throw badRequest(
+      `the body nests deeper than ${String(MAX_DEPTH)} arrays and objects, which no value may`,
+    );
   }
   await next();
 };
@@ -173,10 +167,11 @@ export const MAX_BODY_BYTES = 64 * 1024 * 1024;
 
 export const limitBody = bodyLimit({
   maxSize: MAX_BODY_BYTES,
-  onError: () =>
-    problem(
+  onError: () => {
+    throw refusal(
       413,
       "too large",
       `a request body is at most ${String(MAX_BODY_BYTES)} bytes`,
-    ),
+    );
+  },
 });
