@@ -16,7 +16,7 @@ import {
   type Blobs,
   type LogStore,
 } from "../index.ts";
-import { mapBlobs } from "../conformance/cases/executor-versions.ts";
+import { mapBlobs } from "../conformance/cases/map-blobs.ts";
 
 const runId = "run-blobs";
 interface Signal {

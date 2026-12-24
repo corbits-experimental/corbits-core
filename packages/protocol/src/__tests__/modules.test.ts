@@ -10,7 +10,7 @@ import {
 import { moduleAdapterCases } from "../conformance/index.ts";
 import { conformance } from "../conformance/bun.ts";
 import { restart, runStarted } from "./transitions.ts";
-import { mapBlobs } from "../conformance/cases/executor-versions.ts";
+import { mapBlobs } from "../conformance/cases/map-blobs.ts";
 
 const payments = defineModule({
   name: "payments",
