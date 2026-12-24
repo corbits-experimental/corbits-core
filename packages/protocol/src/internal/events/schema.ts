@@ -1,3 +1,11 @@
+import {
+  MAX_DEPTH,
+  nestsTooDeep,
+  type Parsed,
+  lazy,
+  once,
+  parse,
+} from "../shapes/parse.ts";
 import { type, type Type } from "arktype";
 import { EventId, IntentId } from "../shapes/ids.ts";
 import { Failure } from "../shapes/misc.ts";
@@ -10,7 +18,6 @@ import {
 } from "./inputs.ts";
 import type { IntentEvent, OutcomeEvent } from "./intents.ts";
 import { PORT_OP_SCHEMAS } from "./port-ops.ts";
-import { lazy, once } from "../lazy.ts";
 import {
   classifyKind,
   isModuleKind,
@@ -38,30 +45,6 @@ export type DecisionDraft = DistributiveOmit<
   DecisionEvent,
   "seq" | "at" | "v" | "runId" | "id" | "actor" | "causationId"
 >;
-
-// What every parse returns, so no caller handles the schema library's own
-// error type.
-export type Parsed<T> =
-  { ok: true; value: T } | { ok: false; issues: string[] };
-
-// Typed by the schema's own inference.
-export function parse<S extends Type>(
-  schema: S,
-  value: unknown,
-): Parsed<S["infer"]> {
-  // A schema that transforms nothing answers a value it allows with that
-  // value, and `allows` is arktype's compiled check without the bookkeeping
-  // that builds messages, several times faster on a large event; only a
-  // refusal needs the messages.
-  if (!schema.internal.includesTransform && schema.allows(value)) {
-    return { ok: true, value: value as S["infer"] };
-  }
-  const out = schema(value) as S["infer"] | type.errors;
-  if (out instanceof type.errors) {
-    return { ok: false, issues: out.map((error) => error.message) };
-  }
-  return { ok: true, value: out };
-}
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -123,7 +106,7 @@ const eventVariants = once(() => variants(ENVELOPE));
 const newEventVariants = once(() => variants(NEW_ENVELOPE));
 
 // Each schema shares its name with the type it checks, as every exported
-// shape does. The unions are built on first use (lazy.ts); they are the
+// shape does. The unions are built on first use (`lazy`); they are the
 // published form, and a parse checks the one variant its kind names.
 export const Event: Type<Event> = lazy(
   () => union(eventVariants().values()) as unknown as Type<Event>,
@@ -182,24 +165,6 @@ function variantOf(table: Map<string, Type>, value: unknown): Type | string {
 
 // Read in the order a reader in another language reads:
 // the format first, then the one variant the kind names.
-// The deepest any value may nest: arrays and objects
-// along one path, the outermost counted. A reader in any language can walk
-// a value this deep on its stack.
-export const MAX_DEPTH = 64;
-
-// Whether `value` nests deeper than MAX_DEPTH, found without recursion so
-// a value however deep is measured, not walked into a stack overflow.
-export function nestsTooDeep(value: unknown): boolean {
-  const stack: [unknown, number][] = [[value, 1]];
-  for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
-    const [at, depth] = next;
-    if (typeof at !== "object" || at === null) continue;
-    if (depth > MAX_DEPTH) return true;
-    for (const inner of Object.values(at)) stack.push([inner, depth + 1]);
-  }
-  return false;
-}
-
 function parseByKind<T>(
   table: Map<string, Type>,
   value: unknown,

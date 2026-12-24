@@ -2,6 +2,13 @@
 // the transition rules.
 
 export {
+  BlobDescriptor,
+  BlobEntry,
+  BlobName,
+  MediaType,
+} from "../internal/shapes/blob.ts";
+export { MAX_DEPTH, parse, type Parsed } from "../internal/shapes/parse.ts";
+export {
   CredentialHandle,
   EventId,
   ExecutorId,
@@ -110,28 +117,21 @@ export {
   Event,
   isDecisionEvent,
   isModuleEvent,
-  MAX_DEPTH,
   type AnyIntentEvent,
   NewEvent,
   NewInput,
-  parse,
   parseEvent,
   parseLog,
   parseNewInput,
   type DecisionDraft,
   type EventKind,
-  type Parsed,
 } from "../internal/events/schema.ts";
 export {
-  BlobDescriptor,
-  BlobEntry,
   BlobHead,
-  BlobName,
   ByteRange,
   DeleteBlobsRequest,
   DeleteRunRequest,
   GetBlobRequest,
-  MediaType,
   PutBlobHead,
   PutBlobResult,
   StatBlobsRequest,

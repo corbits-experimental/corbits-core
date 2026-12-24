@@ -1,4 +1,5 @@
-import { parse, parseNewInput, type NewInput } from "../events/schema.ts";
+import { parse } from "../shapes/parse.ts";
+import { parseNewInput, type NewInput } from "../events/schema.ts";
 import { NODE_IDS } from "../shapes/ids.ts";
 import type { Sigs } from "../shapes/proof.ts";
 import { classifyKind } from "../events/kinds.ts";

@@ -1,4 +1,4 @@
-import { absentValues, type AbsentValue } from "../blobs/spill.ts";
+import { absentValues, type AbsentValue } from "../events/positions.ts";
 import { formatFailure } from "../events/envelope.ts";
 import type { Event } from "../events/schema.ts";
 import type { RunState } from "../projections/run-state.ts";

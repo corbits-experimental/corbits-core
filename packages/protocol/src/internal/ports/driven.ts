@@ -1,3 +1,5 @@
+import type { BlobDescriptor } from "../shapes/blob.ts";
+import { parentOf } from "../projections/readers.ts";
 import type { PortResult } from "../events/intents.ts";
 import type {
   DrivenPortName,
@@ -8,8 +10,7 @@ import type {
 import type { IntentId, Name, RunId } from "../shapes/ids.ts";
 import type { RunState } from "../projections/run-state.ts";
 import type { Labels } from "../shapes/misc.ts";
-import { parentOf } from "../node/child.ts";
-import type { BlobDescriptor, ByteRange, ByteStream } from "./blobs.ts";
+import type { ByteRange, ByteStream } from "./blobs.ts";
 
 // How a port reads the bytes a value names: the content
 // of the blob a descriptor names, or `range` of it in content offsets.

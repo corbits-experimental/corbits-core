@@ -1,6 +1,7 @@
+import { childTrigger } from "../internal/shapes/child-link.ts";
 import type { RunId } from "../index.ts";
 import { runState, type NodeDuties, type RunState } from "../index.ts";
-import { childEnded, childTrigger } from "../internal/node/child.ts";
+import { childEnded } from "../internal/node/child.ts";
 import { nodeDuties } from "../internal/node/node.ts";
 import { log } from "./transitions.ts";
 

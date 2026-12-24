@@ -1,4 +1,4 @@
-import { isFilled } from "../blobs/spill.ts";
+import { isFilled } from "../events/positions.ts";
 import { formatFailure } from "../events/envelope.ts";
 import type { Event } from "../events/schema.ts";
 import { schemeTag, type IntegrityScheme } from "./scheme.ts";

@@ -4,9 +4,13 @@ import { moduleFold } from "../modules/fold.ts";
 import { classifyKind } from "../events/kinds.ts";
 import type { Module } from "../modules/module.ts";
 import { runState, type RunState } from "../projections/run-state.ts";
-import { valueAt, withValue } from "../events/positions.ts";
+import {
+  valueAt,
+  withValue,
+  absentValues,
+  type AbsentValue,
+} from "../events/positions.ts";
 import type { ValuePosition } from "../shapes/value-ref.ts";
-import { absentValues, type AbsentValue } from "./spill.ts";
 
 type Fold = (events: readonly Event[], from?: RunState) => RunState;
 

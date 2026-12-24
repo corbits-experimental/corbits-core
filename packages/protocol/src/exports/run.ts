@@ -1,5 +1,9 @@
 // What runs a run: nodes, executors, inputs, readers and integrity.
 
+export {
+  absentValues,
+  type AbsentValue,
+} from "../internal/events/positions.ts";
 export { PROTOCOL_VERSION } from "../internal/version.ts";
 export {
   abortable,
@@ -18,13 +22,11 @@ export { imageBlock } from "../internal/shapes/content.ts";
 export { filledLog, type LogReader } from "../internal/blobs/filled-log.ts";
 export { heldAbsent, heldValues, notingReads } from "../internal/blobs/held.ts";
 export {
-  absentValues,
   fillEvents,
   MAX_EVENT_BYTES,
   spillEvents,
   SPILL_OVER_BYTES,
   tooLarge,
-  type AbsentValue,
   type SpillOptions,
 } from "../internal/blobs/spill.ts";
 export { jcs, jcsBytes, withinBytes } from "../internal/shapes/jcs.ts";
@@ -63,7 +65,6 @@ export {
 export { runClosed, RunClosedError } from "../internal/ports/run-closed.ts";
 export { withErasure } from "../internal/blobs/with-erasure.ts";
 export { withSpill } from "../internal/blobs/with-spill.ts";
-export { parentOf } from "../internal/node/child.ts";
 export {
   CodecError,
   type Codec,
@@ -213,6 +214,7 @@ export {
   treeUsage,
   type AnsweredGate,
   type ToolResultView,
+  parentOf,
 } from "../internal/projections/readers.ts";
 export { readState } from "../internal/node/read-state.ts";
 export {

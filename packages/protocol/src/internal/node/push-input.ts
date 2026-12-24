@@ -1,5 +1,5 @@
 import type { Accepted } from "../transition/accept.ts";
-import { spillOne, valueEntries, type SpillOptions } from "../blobs/spill.ts";
+import { spilledBy, spillOne, type SpillOptions } from "../blobs/spill.ts";
 import type { NewInput } from "../events/schema.ts";
 import type { RunId } from "../shapes/ids.ts";
 import { ENVELOPE_BYTES, findRun, noSuchRun } from "./operate.ts";
@@ -111,13 +111,4 @@ export async function pushInput(
   const put = spilledBy(given, input);
   if (put.length > 0) await blobs?.delete({ runId, ids: put }, signal);
   return pushed.error.code === "run-closed" ? noSuchRun(runId) : pushed;
-}
-
-// The blobs `stored` names that `given` did not: the values its spilling
-// put, under names never given before.
-function spilledBy(given: NewInput, stored: NewInput): string[] {
-  const had = new Set(valueEntries(given).map(({ blob }) => blob));
-  return valueEntries(stored)
-    .map(({ blob }) => blob)
-    .filter((blob) => !had.has(blob));
 }

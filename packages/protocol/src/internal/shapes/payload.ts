@@ -1,5 +1,5 @@
+import { parse } from "./parse.ts";
 import type { Type } from "arktype";
-import { parse } from "../events/schema.ts";
 
 // A typed value in a slot the kernel types `unknown` (a gate's `request`,
 // a pending tool call's `request`, `ToolResult.detail`, a signal's

@@ -4,12 +4,11 @@ import {
   childCancel,
   childEnded,
   childInput,
-  childTrigger,
   endOf,
-  parentOf,
+  childStart,
 } from "./child.ts";
 import { readState } from "./read-state.ts";
-import { spawnOrder } from "../projections/readers.ts";
+import { spawnOrder, parentOf } from "../projections/readers.ts";
 import { startRun, type StartDuty, type StartNode } from "./start.ts";
 import type { RunState } from "../projections/run-state.ts";
 import { RunClosedError } from "../ports/run-closed.ts";
@@ -25,26 +24,6 @@ import {
 } from "./duty.ts";
 
 type ChildView = RunState["children"][RunId];
-
-// A spawned child's start: on whose behalf and for what its parent runs
-//, under the version of its director the parent carries,
-// in the pool its `child.spawned` names and never the parent's, bounded as
-// it says.
-function childStart(parent: RunState, child: ChildView): StartDuty {
-  const { childRunId, directorRef, directorHash, pool, stepId, input } = child;
-  const { scheduleToStartMs } = child;
-  const { runId = "", principal, labels } = parent.status;
-  return {
-    runId: childRunId,
-    directorRef,
-    trigger: childTrigger(runId, stepId, input),
-    ...(directorHash === undefined ? {} : { directorHash }),
-    ...(pool === undefined ? {} : { pool }),
-    ...(scheduleToStartMs === undefined ? {} : { scheduleToStartMs }),
-    ...(principal === undefined ? {} : { principal }),
-    ...(labels === undefined ? {} : { labels }),
-  };
-}
 
 function childDuties(
   parent: RunState,

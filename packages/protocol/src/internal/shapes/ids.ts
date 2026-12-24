@@ -1,4 +1,5 @@
 import { type } from "arktype";
+import { safeInteger } from "./misc.ts";
 
 // The protocol constrains only the character set; minting and uniqueness
 // belong to whoever creates the id. Each id type is a plain
@@ -265,3 +266,8 @@ export function matchWord(pattern: string, word: string): boolean {
   if (wanted.pool === undefined) return pool === undefined;
   return pool !== undefined && matchName(wanted.pool, pool);
 }
+
+// A run's lease is numbered: 1 for its first, and each acquire one more than
+// the last, so a log store fences out a writer whose lease was handed over
+// by comparing numbers.
+export const LeaseNumber = safeInteger(1);

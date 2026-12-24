@@ -1,5 +1,5 @@
-import { PARENT_TRIGGER } from "../node/child.ts";
-import type { BlobEntry } from "../ports/blobs.ts";
+import type { BlobEntry } from "../shapes/blob.ts";
+import { PARENT_TRIGGER } from "../shapes/child-link.ts";
 import { classifyKind, type EventClass } from "./kinds.ts";
 
 // What spilling reads of an event, stored or new: its kind, its data and
@@ -153,4 +153,43 @@ export function storedForm(event: Carrier): string | undefined {
     }
   }
   return undefined;
+}
+
+// The entries of `event` that name a JSON value moved out of the log, not a
+// bytes value, which stays where it is.
+export const valueEntries = (event: Carrier): BlobEntry[] =>
+  (event.blobs ?? []).filter(({ mediaType }) => mediaType === undefined);
+
+// A value whose blob a reader could not get: erased, or never there. `seq`
+// is absent for an input not yet in a log.
+export interface AbsentValue {
+  readonly seq?: number;
+  readonly kind: string;
+  readonly path: string;
+  readonly blob: string;
+}
+
+// Every value `events` name that holds the empty value of its type: what a
+// reader of stored events lacks, and after filling, what was not there.
+export function absentValues(
+  events: readonly (Carrier & { readonly seq?: number })[],
+): AbsentValue[] {
+  return events.flatMap((event) =>
+    valueEntries(event)
+      .filter(({ path }) => isEmpty(valueAt(event.data, path)))
+      .map(({ path, blob }): AbsentValue => {
+        const { seq, kind } = event;
+        return seq === undefined
+          ? { kind, path, blob }
+          : { seq, kind, path, blob };
+      }),
+  );
+}
+
+// Whether an event holds a value its `blobs` names: it has been filled, and
+// is no longer what its chain covers.
+export function isFilled(event: Carrier): boolean {
+  return valueEntries(event).some(
+    ({ path }) => !isEmpty(valueAt(event.data, path)),
+  );
 }

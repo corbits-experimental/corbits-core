@@ -1,3 +1,4 @@
+import { once } from "../shapes/parse.ts";
 import { DECISIONS } from "./decisions.ts";
 import { INPUTS } from "./inputs.ts";
 import { PORT_OP_SCHEMAS } from "./port-ops.ts";
@@ -5,7 +6,6 @@ import {
   MODULE_KINDS,
   type ModuleKindSpelling,
 } from "../shapes/module-names.ts";
-import { once } from "../lazy.ts";
 
 // The four classes every event belongs to.
 export type EventClass = "decision" | "intent" | "outcome" | "input";

@@ -1,8 +1,9 @@
+import { valueEntries } from "../events/positions.ts";
 import type { Event } from "../events/schema.ts";
 import type { RunId } from "../shapes/ids.ts";
 import type { Blobs } from "../ports/blobs.ts";
 import type { LogStore } from "../ports/log-store.ts";
-import { erasedBy, valueEntries } from "./spill.ts";
+import { erasedBy } from "./spill.ts";
 
 // What a run's records cover of its blobs, folded as its log grows: each
 // spilled value's blob, where, and the records read so far.

@@ -1,4 +1,4 @@
-import { absentValues } from "../blobs/spill.ts";
+import { absentValues } from "../events/positions.ts";
 import type { PortResult } from "../events/intents.ts";
 import type { Event } from "../events/schema.ts";
 import type { Projection } from "../projections/projection.ts";

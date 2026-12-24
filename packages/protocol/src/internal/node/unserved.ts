@@ -1,4 +1,4 @@
-import { valueEntries } from "../blobs/spill.ts";
+import { valueEntries } from "../events/positions.ts";
 import type { NewEvent, NewInput } from "../events/schema.ts";
 import { refusedInput } from "../modules/serve.ts";
 import type { RunState } from "../projections/run-state.ts";

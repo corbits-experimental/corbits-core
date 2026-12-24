@@ -1,12 +1,11 @@
-import { childLink } from "../node/child.ts";
-import type { RunId } from "../shapes/ids.ts";
 import {
   BlobName,
   type BlobDescriptor,
   type BlobEntry,
-  type Blobs,
-  type ByteStream,
-} from "../ports/blobs.ts";
+} from "../shapes/blob.ts";
+import { childLink } from "../shapes/child-link.ts";
+import type { RunId } from "../shapes/ids.ts";
+import { type Blobs, type ByteStream } from "../ports/blobs.ts";
 import type { BytesReader } from "../ports/driven.ts";
 import { payloadPaths, valueAt, type Carrier } from "../events/positions.ts";
 

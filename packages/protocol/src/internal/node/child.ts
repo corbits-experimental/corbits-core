@@ -1,55 +1,36 @@
-import { type } from "arktype";
 import type { ChildEnd, ChildStatus, NewInput } from "../events/inputs.ts";
 import type { NewInput as AnyNewInput } from "../events/schema.ts";
 import { fnv1a64 } from "../shapes/hash.ts";
-import { NODE_IDS, RunId, StepId } from "../shapes/ids.ts";
+import { NODE_IDS, type RunId } from "../shapes/ids.ts";
 import { classifyKind } from "../events/kinds.ts";
 import type { ChildView } from "../projections/children.ts";
 import type { RunState } from "../projections/run-state.ts";
 import { treeUsage } from "../projections/readers.ts";
+import { childTrigger } from "../shapes/child-link.ts";
+import type { StartDuty } from "./start.ts";
 
 // The parent-child contract: what a node starts a child
 // with and what it pushes to either side. Built here so a node and a
 // director cannot disagree on the shape.
 
-// The trigger type a node starts a child with, and only it (§3.1).
-export const PARENT_TRIGGER = "parent";
-
-const ChildTriggerSchema = type({
-  type: `'${PARENT_TRIGGER}'`,
-  payload: {
-    parentRunId: RunId,
-    "stepId?": StepId,
-    input: { ref: "string" },
-  },
-});
-export type ChildTrigger = typeof ChildTriggerSchema.infer;
-
-export function childTrigger(
-  parentRunId: RunId,
-  stepId: StepId | undefined,
-  input: { ref: string },
-): ChildTrigger {
-  const payload =
-    stepId === undefined
-      ? { parentRunId, input }
-      : { parentRunId, stepId, input };
-  return { type: PARENT_TRIGGER, payload };
-}
-
-// The link a child's trigger carries; undefined for any trigger a node did
-// not start a child with.
-export function childLink(
-  trigger: unknown,
-): ChildTrigger["payload"] | undefined {
-  const parsed = ChildTriggerSchema(trigger);
-  return parsed instanceof type.errors ? undefined : parsed.payload;
-}
-
-// The link a child run was started with, read from its `run.started`
-// trigger; undefined for a run no parent started.
-export function parentOf(state: RunState): ChildTrigger["payload"] | undefined {
-  return childLink(state.status.trigger);
+// A spawned child's start: on whose behalf and for what its parent runs
+//, under the version of its director the parent carries,
+// in the pool its `child.spawned` names and never the parent's, bounded as
+// it says.
+export function childStart(parent: RunState, child: ChildView): StartDuty {
+  const { childRunId, directorRef, directorHash, pool, stepId, input } = child;
+  const { scheduleToStartMs } = child;
+  const { runId = "", principal, labels } = parent.status;
+  return {
+    runId: childRunId,
+    directorRef,
+    trigger: childTrigger(runId, stepId, input),
+    ...(directorHash === undefined ? {} : { directorHash }),
+    ...(pool === undefined ? {} : { pool }),
+    ...(scheduleToStartMs === undefined ? {} : { scheduleToStartMs }),
+    ...(principal === undefined ? {} : { principal }),
+    ...(labels === undefined ? {} : { labels }),
+  };
 }
 
 // How a child whose state is `state` ended, once it has: its status, its

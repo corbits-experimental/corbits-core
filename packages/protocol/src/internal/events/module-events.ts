@@ -1,4 +1,4 @@
-import type { BlobEntry } from "../ports/blobs.ts";
+import type { BlobEntry } from "../shapes/blob.ts";
 import { type, type Type } from "arktype";
 import type { Envelope } from "./envelope.ts";
 import type { PortResult } from "./intents.ts";

@@ -1,16 +1,9 @@
+import { parse, type Parsed, lazy } from "../shapes/parse.ts";
 import { type } from "arktype";
 import { storedForm } from "../events/positions.ts";
 import type { DeleteRunRequest } from "./blobs.ts";
-import {
-  NewEvent,
-  parse,
-  parseNewEvent,
-  type Event,
-  type Parsed,
-} from "../events/schema.ts";
-import { RunId } from "../shapes/ids.ts";
-import { lazy } from "../lazy.ts";
-import { LeaseNumber } from "./lease.ts";
+import { NewEvent, parseNewEvent, type Event } from "../events/schema.ts";
+import { RunId, LeaseNumber } from "../shapes/ids.ts";
 import { Labels, objectOnly, safeInteger } from "../shapes/misc.ts";
 
 // A store answers the first three; `ChainBroken` comes from a node's door,

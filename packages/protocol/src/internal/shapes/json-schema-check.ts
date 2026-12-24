@@ -1,5 +1,5 @@
+import { parse, type Parsed } from "./parse.ts";
 import type { Type } from "arktype";
-import { parse, type Parsed } from "../events/schema.ts";
 import { notAnArray } from "./misc.ts";
 
 const exact = new WeakMap<Type, Type>();

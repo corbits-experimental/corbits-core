@@ -1,3 +1,4 @@
+import { childLink, type ChildTrigger } from "../shapes/child-link.ts";
 import type { Event, EventKind } from "../events/schema.ts";
 import type { GateView } from "./gates.ts";
 import type { ChildrenView, ChildView } from "./children.ts";
@@ -149,4 +150,10 @@ export function totalUsage(state: RunState): TokenUsage {
     (sum, row) => addUsage(sum, row.usage),
     ZERO,
   );
+}
+
+// The link a child run was started with, read from its `run.started`
+// trigger; undefined for a run no parent started.
+export function parentOf(state: RunState): ChildTrigger["payload"] | undefined {
+  return childLink(state.status.trigger);
 }

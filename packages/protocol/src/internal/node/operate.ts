@@ -1,7 +1,7 @@
+import { MAX_DEPTH, nestsTooDeep, parse } from "../shapes/parse.ts";
+import { PARENT_TRIGGER } from "../shapes/child-link.ts";
 import { randomId } from "../ambient.ts";
-import { PARENT_TRIGGER } from "./child.ts";
 import { MAX_EVENT_BYTES, SIGS_FIX, signedOver } from "../blobs/spill.ts";
-import { MAX_DEPTH, nestsTooDeep, parse } from "../events/schema.ts";
 import { nameRefusal, RunId } from "../shapes/ids.ts";
 import type { StartRequest } from "./operator.ts";
 import type { RunState } from "../projections/run-state.ts";

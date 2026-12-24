@@ -1,4 +1,4 @@
-import type { Parsed } from "../events/schema.ts";
+import type { Parsed } from "./parse.ts";
 
 // A ref names a value outside the event that carries it: a run's output, a
 // child's input, a step's output. Values travel inline: `text:<string>`

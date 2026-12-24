@@ -1,5 +1,9 @@
-import { isEmpty, payloadPaths, valueAt } from "../events/positions.ts";
-import { valueEntries } from "../blobs/spill.ts";
+import {
+  isEmpty,
+  payloadPaths,
+  valueAt,
+  valueEntries,
+} from "../events/positions.ts";
 import type { Event } from "../events/schema.ts";
 import type { Draft } from "./node-task.ts";
 import { refuse, type Failure } from "../shapes/misc.ts";

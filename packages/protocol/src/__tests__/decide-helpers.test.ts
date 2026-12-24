@@ -1,6 +1,7 @@
+import { childTrigger } from "../internal/shapes/child-link.ts";
 import { expect, test } from "bun:test";
 import { isDecisionEvent, parseEvent, type Event } from "../index.ts";
-import { childEnded, childTrigger } from "../internal/node/child.ts";
+import { childEnded } from "../internal/node/child.ts";
 import { isInputEvent } from "../internal/events/schema.ts";
 
 const parent = "run-parent";

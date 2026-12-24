@@ -1,5 +1,5 @@
+import type { BlobEntry } from "../shapes/blob.ts";
 import type { NewEvent, NewInput } from "../events/schema.ts";
-import type { BlobEntry } from "../ports/blobs.ts";
 
 // JSON values equal whatever order their keys were written in.
 function same(a: unknown, b: unknown): boolean {

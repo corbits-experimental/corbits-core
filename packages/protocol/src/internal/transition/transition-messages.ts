@@ -1,4 +1,4 @@
-import { parentOf } from "../node/child.ts";
+import { parentOf } from "../projections/readers.ts";
 import type { Event } from "../events/schema.ts";
 import { NODE_IDS } from "../shapes/ids.ts";
 import { TO_PARENT } from "../projections/children.ts";
