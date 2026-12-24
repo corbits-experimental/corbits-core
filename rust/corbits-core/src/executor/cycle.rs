@@ -409,10 +409,7 @@ impl<'a> Cycle<'a> {
         if input_ids.is_empty() {
             return Ok(true);
         }
-        let ack = AckRequest {
-            run_id: self.envelope.run_id.clone(),
-            input_ids,
-        };
+        let ack = AckRequest::new(self.envelope.run_id.clone(), input_ids);
         tokio::select! {
             biased;
             () = self.lease.halt.cancelled() => Ok(false),
@@ -509,12 +506,8 @@ impl<'a> Cycle<'a> {
         else {
             return Ok(true);
         };
-        let append = AppendRequest {
-            run_id: self.envelope.run_id.clone(),
-            expected_seq: Some(self.state.head),
-            lease: self.envelope.lease,
-            events,
-        };
+        let run_id = self.envelope.run_id.clone();
+        let append = AppendRequest::new(run_id, self.envelope.lease, self.state.head, events);
         let appended = tokio::select! {
             biased;
             () = self.lease.halt.cancelled() => return Ok(false),

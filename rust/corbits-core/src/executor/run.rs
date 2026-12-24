@@ -372,12 +372,7 @@ impl Executor {
     /// after it, and nothing older lands once it did. Answers the log's
     /// head, or `None` when the lease is lost.
     async fn fence(&self, run_id: &Id, lease: &HeldLease) -> Result<Option<u64>, ExecutorError> {
-        let fence = AppendRequest {
-            run_id: run_id.clone(),
-            expected_seq: Some(0),
-            lease: lease.lease,
-            events: Vec::new(),
-        };
+        let fence = AppendRequest::new(run_id.clone(), lease.lease, 0, Vec::new());
         let fenced = tokio::select! {
             biased;
             () = lease.halt.cancelled() => return Ok(None),

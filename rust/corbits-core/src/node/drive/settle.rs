@@ -44,14 +44,6 @@ impl Look {
 
 const PULL_MAX: NonZeroU64 = NonZeroU64::new(1_000).unwrap();
 
-/// One run, asked for alone.
-fn only(run_id: &Id) -> WaitingRequest {
-    WaitingRequest {
-        limit: NonZeroU64::MIN,
-        run_id: Some(run_id.clone()),
-    }
-}
-
 fn abandoned_for(abandoned: &Abandoned) -> Waited {
     Waited {
         waited_ms: abandoned.waited_ms,
@@ -85,7 +77,12 @@ impl Node {
         if state.status.run_id.is_none() {
             return Ok(Look::default());
         }
-        let abandoned = asked(stop, self.lease.abandoned(only(run_id))).await?.pop();
+        let abandoned = asked(
+            stop,
+            self.lease.abandoned(WaitingRequest::only(run_id.clone())),
+        )
+        .await?
+        .pop();
         let mut seen = Seen {
             abandoned: abandoned.as_ref().map(abandoned_for),
             waiting: self.waiting(run_id, stop).await?,
@@ -118,7 +115,12 @@ impl Node {
         run_id: &Id,
         stop: &CancellationToken,
     ) -> Result<Option<Waited>, NodeError> {
-        let waiting = asked(stop, self.inbox.waiting(only(run_id))).await?.pop();
+        let waiting = asked(
+            stop,
+            self.inbox.waiting(WaitingRequest::only(run_id.clone())),
+        )
+        .await?
+        .pop();
         Ok(waiting.map(|run| Waited {
             waited_ms: run.waited_ms,
         }))

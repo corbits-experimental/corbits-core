@@ -270,12 +270,7 @@ impl Node {
                 let Some(held) = held else {
                     return Err(run_busy(run_id).into());
                 };
-                let retire = ReleaseRequest {
-                    run_id: run_id.clone(),
-                    lease: held.number,
-                    unfinished: false,
-                    retire: true,
-                };
+                let retire = ReleaseRequest::new(run_id.clone(), held.number).retire(true);
                 let retired = tidied(stop, self.lease.release(retire)).await;
                 if let ReleaseResult::Lost = retired.ok_or(NodeError::Aborted)?? {
                     return Err(run_busy(run_id).into());

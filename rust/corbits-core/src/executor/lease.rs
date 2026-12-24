@@ -112,7 +112,7 @@ impl HeldLease {
                 // could take the run until a lease nobody holds ran out.
                 let given_back = async {
                     if let Ok(Some(lease)) = acquiring.await {
-                        let release = release_request(run_id, lease, true);
+                        let release = ReleaseRequest::new(run_id.clone(), lease).unfinished(true);
                         let _ = executor.options.lease.release(release).await;
                     }
                 };
@@ -164,7 +164,7 @@ impl HeldLease {
         if hold != Hold::Held {
             return;
         }
-        let release = release_request(&shared.run_id, self.lease, unfinished);
+        let release = ReleaseRequest::new(shared.run_id.clone(), self.lease).unfinished(unfinished);
         // Past its expiry there is nothing left to give back.
         let released = timeout_at(expires, shared.port.release(release)).await;
         if matches!(released, Ok(Ok(_))) {
@@ -227,7 +227,7 @@ impl Shared {
                 () = sleep_until(expires) => return self.lose(Hold::Unconfirmed),
                 _ = ticks.tick() => {
                     let (port, at) = (self.port.clone(), Instant::now());
-                    let renew = renew_request(&self.run_id, self.lease, self.ttl);
+                    let renew = RenewRequest::new(self.run_id.clone(), self.lease, millis(self.ttl));
                     sent.spawn(async move { (at, port.renew(renew).await) });
                 }
             }
@@ -240,38 +240,18 @@ fn millis(ttl: Duration) -> NonZeroU64 {
     NonZeroU64::new(ms).unwrap_or(NonZeroU64::MIN)
 }
 
-fn renew_request(run_id: &Id, lease: u64, ttl: Duration) -> RenewRequest {
-    RenewRequest {
-        run_id: run_id.clone(),
-        lease,
-        ttl_ms: millis(ttl),
-    }
-}
-
-fn release_request(run_id: &Id, lease: u64, unfinished: bool) -> ReleaseRequest {
-    ReleaseRequest {
-        run_id: run_id.clone(),
-        lease,
-        unfinished,
-        retire: false,
-    }
-}
-
 async fn acquire(executor: &Executor, run_id: &Id) -> Result<Option<u64>, ExecutorError> {
     let options = &executor.options;
+    let ttl = millis(options.lease_ttl);
     if let Some(mut own) = executor.leases.take(run_id) {
-        let renew = renew_request(run_id, own.lease, options.lease_ttl);
+        let renew = RenewRequest::new(run_id.clone(), own.lease, ttl);
         let renewed = options.lease.renew(renew).await?;
         own.answered = true;
         if matches!(renewed, RenewResult::Renewed { .. }) {
             return Ok(Some(own.lease));
         }
     }
-    let acquire = AcquireRequest {
-        run_id: run_id.clone(),
-        executor_id: options.executor_id.clone(),
-        ttl_ms: millis(options.lease_ttl),
-    };
+    let acquire = AcquireRequest::new(run_id.clone(), options.executor_id.clone(), ttl);
     Ok(match options.lease.acquire(acquire).await? {
         AcquireResult::Acquired { lease, .. } => Some(lease),
         AcquireResult::Held { .. } | AcquireResult::Retired => None,

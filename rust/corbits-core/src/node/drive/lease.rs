@@ -64,12 +64,8 @@ impl Held {
     }
 
     fn request(&self) -> ReleaseRequest {
-        ReleaseRequest {
-            run_id: self.run_id.clone(),
-            lease: self.number,
-            unfinished: self.left != Left::Finished,
-            retire: false,
-        }
+        ReleaseRequest::new(self.run_id.clone(), self.number)
+            .unfinished(self.left != Left::Finished)
     }
 }
 
@@ -119,11 +115,8 @@ impl Node {
         if stop.is_cancelled() {
             return Err(NodeError::Aborted);
         }
-        let request = AcquireRequest {
-            run_id: run_id.clone(),
-            executor_id: self.executor_id.clone(),
-            ttl_ms: NonZeroU64::new(ttl_ms).unwrap_or(NonZeroU64::MIN),
-        };
+        let ttl_ms = NonZeroU64::new(ttl_ms).unwrap_or(NonZeroU64::MIN);
+        let request = AcquireRequest::new(run_id.clone(), self.executor_id.clone(), ttl_ms);
         let asking = acquired(self.lease.clone(), self.log_store.clone(), request);
         let asking = tokio::spawn(asking);
         let answer = tokio::select! {

@@ -211,10 +211,7 @@ impl Node {
         input_ids: Vec<InputId>,
         stop: &CancellationToken,
     ) -> Result<(), NodeError> {
-        let ack = AckRequest {
-            run_id: run_id.clone(),
-            input_ids,
-        };
+        let ack = AckRequest::new(run_id.clone(), input_ids);
         asked(stop, self.inbox.ack(ack)).await
     }
 }
