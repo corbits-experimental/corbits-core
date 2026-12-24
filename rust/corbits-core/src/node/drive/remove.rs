@@ -10,7 +10,7 @@ use super::state::Folded;
 use super::{asked, events_of, tidied, Node, NodeError};
 use crate::event::decision::ValueRef;
 use crate::event::text::Principal;
-use crate::event::{Decision, Event, Failure, Id, Payload};
+use crate::event::{Event, Failure, Id, Payload};
 use crate::node::erase::{
     delete_run, erase_run, erase_unnamed, plan_values, run_busy, Facts, Reconcile, Verdict,
     QUEUED_READ,
@@ -88,14 +88,7 @@ impl Drop for Forget<'_> {
 }
 
 fn has_ended(events: &[Event]) -> bool {
-    let ends = |event: &Event| {
-        matches!(
-            event.payload,
-            Payload::Decision(
-                Decision::RunCompleted(_) | Decision::RunFailed(_) | Decision::RunCancelled(_)
-            )
-        )
-    };
+    let ends = |event: &Event| matches!(&event.payload, Payload::Decision(it) if it.is_terminal());
     events.iter().any(ends)
 }
 
