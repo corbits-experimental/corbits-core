@@ -7,14 +7,13 @@
 
 import { join } from "node:path";
 import { createIsolationSubprocess } from "@corbits-experimental/core-adapter-isolation-subprocess";
-import { callTool, runLocal } from "@corbits-experimental/core-local";
-import { toolResults } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
+import { agent, toolResults } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 import { forecast } from "./06-secrets-in-a-sandbox.sidecar.ts";
 
-const agent = defineAgent({
-  id: "weatherman",
-  systemPrompt: "Forecast tomorrow's weather with your tool.",
+const weatherman = agent({
+  name: "weatherman",
+  instructions: "Forecast tomorrow's weather with your tool.",
   tools: [forecast],
   isolation: {
     spec: {
@@ -28,17 +27,19 @@ const agent = defineAgent({
 });
 
 await using isolation = createIsolationSubprocess();
-const result = await runLocal(agent, {
-  input: "Will it rain tomorrow?",
-  script: [callTool("forecast"), "No: sunny, 24C."],
+await using app = testRuntime({
+  replies: [forecast.calls(), "No: sunny, 24C."],
   secrets: { "weather-api-key": "sk-weather-7f3a" },
-  ports: { isolation },
+  adapters: { isolation },
 });
+const run = await app.start(weatherman, "Will it rain tomorrow?");
+await run.output();
+const state = await run.state();
 
 // The tool found the key: it answers "no key" without it.
-console.log(toolResults(result.state)[0]?.text); // "Sunny, 24C."
-console.log(JSON.stringify(result.events).includes("sk-weather-7f3a")); // false
+console.log(toolResults(state)[0]?.text); // "Sunny, 24C."
+console.log(JSON.stringify(await run.log()).includes("sk-weather-7f3a")); // false
 // The state knows that the sidecar holds `apiKey`, but it keeps only a
 // hash of the sealed key.
-console.log(Object.keys(result.state.isolation[0]?.delivered ?? {})); // ["apiKey"]
-console.log(result.state.isolation[0]?.status); // "stopped"
+console.log(Object.keys(state.isolation[0]?.delivered ?? {})); // ["apiKey"]
+console.log(state.isolation[0]?.status); // "stopped"

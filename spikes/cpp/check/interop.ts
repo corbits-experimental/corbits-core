@@ -48,8 +48,8 @@ import { createLogStoreMemory } from "../../../packages/adapters/log-store-memor
 import { createHubClient, type HubClient } from "../../../packages/client/src/index.ts";
 import { createHub } from "../../../packages/hub/src/index.ts";
 import { type Event, runState, validateTransition } from "../../../packages/protocol/src/index.ts";
-import { defineAgent, defineWorkflow, run } from "../../../packages/sdk/src/index.ts";
-import { createWorker } from "../../../packages/worker/src/index.ts";
+import { defineAgent, defineWorkflow, run } from "../../../packages/sdk/src/internal/lower.ts";
+import { worker as workerOf } from "../../../packages/service/src/index.ts";
 
 const spike = new URL("..", import.meta.url).pathname;
 const worker = join(spike, "build/dev/worker/corbits_worker");
@@ -482,11 +482,11 @@ async function desktopProof(): Promise<string[]> {
     });
     // The TypeScript worker could run a weather child itself: only the pool keeps it off.
     const weather = defineAgent({ id: "weather", systemPrompt: "Say the weather." });
-    await using _tsWorker = createWorker({
-      endpoint: served.endpoint,
+    await using _tsWorker = workerOf({
+      hub: served.endpoint,
       token: served.tokens.get("ts-main") ?? "",
-      directors: [relay, weather],
-      ports: { inference: createInferenceScripted({ script: ["The TypeScript worker ran it."] }) },
+      uses: [relay, weather],
+      inference: createInferenceScripted({ script: ["The TypeScript worker ran it."] }),
       backoffMs: 50,
     });
     const device = spawnWorker(served, "cpp-device", ["--serves", "weather", "--runs", "1"]);

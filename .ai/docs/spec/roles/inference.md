@@ -1,6 +1,6 @@
 # Role: inference
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 An inference adapter turns a conversation and tools into a model's next turn.
 

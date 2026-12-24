@@ -80,8 +80,18 @@ std::string index_path(std::string_view path, std::size_t i) {
   return std::string(path) + "[" + std::to_string(i) + "]";
 }
 
+// Whether a text, or a number, is what the shape takes, so that only this one
+// is wrong: then the issue says which it was, and else of what type.
+bool takes_type(json::Value v, const Shape& s) {
+  bool number = s.kind == Kind::integer || s.kind == Kind::number;
+  bool neither = s.kind == Kind::boolean || s.kind == Kind::object || s.kind == Kind::record ||
+                 s.kind == Kind::labels || s.kind == Kind::array || s.kind == Kind::tagged || s.kind == Kind::result;
+  return v.is_number() ? number : !v.is_string() || (!number && !neither);
+}
+
 void wrong(json::Value v, const Shape& s, std::string_view path, Issues& issues) {
-  issues.push_back(std::string(path) + " must be " + std::string(s.what) + " (was " + describe(v) + ")");
+  auto was = takes_type(v, s) ? describe(v) : v.is_string() ? "a string" : "a number";
+  issues.push_back(std::string(path) + " must be " + std::string(s.what) + " (was " + was + ")");
 }
 
 // What an integer's bounds say, when the shape sets any.
@@ -165,6 +175,13 @@ bool is_local_name(std::string_view s) {
   return !s.empty() && between(s[0], 'a', 'z') && std::all_of(s.begin(), s.end(), id_char);
 }
 
+bool is_input_kind(std::string_view s) {
+  constexpr std::string_view kPrefix = "input.";
+  auto colon = s.find(':');
+  return s.starts_with(kPrefix) && colon != std::string_view::npos &&
+         is_module_name(s.substr(kPrefix.size(), colon - kPrefix.size())) && is_local_name(s.substr(colon + 1));
+}
+
 void check(json::Value v, const Shape& s, std::string_view path, Issues& issues) {
   switch (s.kind) {
     case Kind::any: return;
@@ -213,6 +230,9 @@ void check(json::Value v, const Shape& s, std::string_view path, Issues& issues)
     }
     case Kind::module_name:
       if (!v.is_string() || !is_module_name(v.string())) wrong(v, s, path, issues);
+      return;
+    case Kind::input_kind:
+      if (!v.is_string() || !is_input_kind(v.string())) wrong(v, s, path, issues);
       return;
     case Kind::integer: {
       auto i = json::safe_integer(v);

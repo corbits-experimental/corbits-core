@@ -1,43 +1,39 @@
-// Some tools need a person to answer them. A handler that returns `pending`
-// does not answer the model yet. Instead the agent opens a gate: a point
-// where the run waits for someone outside it. The gate carries the
-// handler's `request`. `answer` closes the gate, its `content` becomes the
+// Some tools need a person to answer them. A tool that gives `pending` does
+// not answer the model yet. Instead the agent opens a gate: a point where
+// the run waits for someone outside it. The gate carries the tool's
+// `request`. `gate.answer` closes the gate, what it is given becomes the
 // tool's result, and the model reads that result next. `principal` records
 // who answered.
 
-import {
-  callTool,
-  createLocalRuntime,
-  defineTool,
-} from "@corbits-experimental/core-local";
-import { defineAgent } from "@corbits-experimental/core";
-import { type } from "arktype";
+import { agent, pending, tool, type } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const askUser = defineTool({
+const askUser = tool({
   name: "ask_user",
   description: "Ask the user a question and wait for the answer.",
   input: type({ question: "string" }),
-  handler: ({ question }) => ({ pending: { request: { question } } }),
+  run: ({ question }) => pending<string>({ question }),
 });
 
-const agent = defineAgent({
-  id: "planner",
-  systemPrompt: "Plan the team lunch. Ask the user what you do not know.",
+const planner = agent({
+  name: "planner",
+  instructions: "Plan the team lunch. Ask the user what you do not know.",
   tools: [askUser],
 });
 
-await using runtime = createLocalRuntime({
-  script: [
-    callTool("ask_user", { question: "How many people?" }),
+await using app = testRuntime({
+  replies: [
+    askUser.calls({ question: "How many people?" }),
     "Booked a table for 6.",
   ],
 });
 
-const waiting = await runtime.run(agent, { input: "Book lunch on Friday." });
-const [gate] = waiting.gates;
-console.log(waiting.waitingOn); // "answer"
-console.log(gate?.request); // {"question": "How many people?"}
+const run = await app.start(planner, "Book lunch on Friday.");
+const gate = await run.gate("ask_user");
+const { waitingOn } = await run.settled();
+console.log(waitingOn); // "answer"
+console.log(gate.request); // {"question": "How many people?"}
 
-await runtime.answer(gate, { content: "6", principal: "pat" });
-const finished = await runtime.run(waiting.runId);
-console.log(finished.status, finished.output); // "completed Booked a table for 6."
+await gate.answer("6", { principal: "pat" });
+const { status, output } = await run.settled();
+console.log(status, output); // "completed Booked a table for 6."

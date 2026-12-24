@@ -96,7 +96,8 @@ export function noContent(status = 204): Response {
 }
 
 // `error` names the kind of refusal; `detail`, when there is one, says what
-// to fix in the words `@corbits-experimental/core-local` throws for the same mistake.
+// to fix in the words a runtime of `@corbits-experimental/core` throws for the
+// same mistake.
 export function problem(
   status: number,
   error: string,

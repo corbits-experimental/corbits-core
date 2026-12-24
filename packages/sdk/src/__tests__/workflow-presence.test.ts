@@ -5,7 +5,7 @@ import {
   literal,
   type Selector,
   type WorkflowStep,
-} from "../index.ts";
+} from "../internal/lower.ts";
 import { step } from "./workflow-fixtures.ts";
 
 // What a workflow's output reads outside `firstOf` must be sure to have a

@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "durable-read.schema.json",
+  "title": "what a reader without the function says of its run",
+  "description": "The log's envelopes are filled as in workflow-decide.schema.json, and it is folded as it is: whether each event could follow the last is not judged. The answer is where the run stands (r[durable.read.phase]), `problem` in a parked one and the `error` of durable:ended once there is one; `waiting`, `owed`, `unanswered`, `unread` and `doubted` are step ids. `{ unread: true }` alone is the answer where one of the module's events is absent (r[durable.read.unread.events]), and `refused` that of r[durable.read.refused].",
+  "type": "object",
+  "$defs": {
+    "reading": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "waiting",
+        "owed",
+        "unanswered",
+        "unread",
+        "doubted"
+      ],
+      "properties": {
+        "phase": {
+          "enum": ["running", "parked", "undoing", "ended"]
+        },
+        "problem": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["why"],
+          "properties": {
+            "why": {
+              "enum": [
+                "unread",
+                "asks",
+                "begins",
+                "lets-go",
+                "gone",
+                "waits",
+                "ends"
+              ]
+            },
+            "step": {
+              "type": "string"
+            }
+          }
+        },
+        "error": {
+          "type": "object"
+        },
+        "waiting": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "owed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unanswered": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unread": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "doubted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clock", "log"],
+      "properties": {
+        "clock": {
+          "type": "string"
+        },
+        "log": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["refused"],
+          "properties": {
+            "refused": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code"],
+              "properties": {
+                "code": {
+                  "enum": ["module-version", "no-durable-module"]
+                }
+              }
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/reading"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["unread"],
+          "properties": {
+            "unread": {
+              "const": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

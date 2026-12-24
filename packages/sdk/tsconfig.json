@@ -5,5 +5,25 @@
     "types": ["bun"]
   },
   "include": ["src", "scripts"],
-  "references": [{ "path": "../protocol" }]
+  "exclude": ["src/__tests__/app/wrong"],
+  "references": [
+    { "path": "../adapter-kit" },
+    { "path": "../adapters/access-static" },
+    { "path": "../adapters/blobs-sqlite" },
+    { "path": "../adapters/crypto-webcrypto" },
+    { "path": "../adapters/inbox-memory" },
+    { "path": "../adapters/inbox-sqlite" },
+    { "path": "../adapters/inference-anthropic" },
+    { "path": "../adapters/inference-openai" },
+    { "path": "../adapters/inference-scripted" },
+    { "path": "../adapters/isolation-inprocess" },
+    { "path": "../adapters/lease-memory" },
+    { "path": "../adapters/lease-sqlite" },
+    { "path": "../adapters/log-store-memory" },
+    { "path": "../adapters/log-store-sqlite" },
+    { "path": "../adapters/messaging-memory" },
+    { "path": "../adapters/secrets-memory" },
+    { "path": "../executor" },
+    { "path": "../protocol" }
+  ]
 }

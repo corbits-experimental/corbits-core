@@ -8,24 +8,24 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLogStoreJsonl } from "@corbits-experimental/core-adapter-log-store-jsonl";
-import { runLocal } from "@corbits-experimental/core-local";
+import { agent, memory, run } from "@corbits-experimental/core";
+import { scripted } from "@corbits-experimental/core/testing";
 import {
   parseLog,
   runState,
   textOf,
 } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
 
 const logDir = mkdtempSync(join(tmpdir(), "intx-replay-"));
-const agent = defineAgent({ id: "greeter", systemPrompt: "Greet the user." });
-const { runId } = await runLocal(agent, {
-  input: "Hi, I'm Ada.",
-  script: ["Hello, Ada!"],
-  ports: { logStore: createLogStoreJsonl({ dir: logDir }) },
+const greeter = agent({ name: "greeter", instructions: "Greet the user." });
+await run(greeter, "Hi, I'm Ada.", {
+  runId: "ada",
+  inference: scripted(["Hello, Ada!"]),
+  stores: { ...memory(), logStore: createLogStoreJsonl({ dir: logDir }) },
 });
 
 // From here on, the code uses only the file and @corbits-experimental/core-protocol.
-const parsed = parseLog(readFileSync(join(logDir, runId, "log.jsonl"), "utf8"));
+const parsed = parseLog(readFileSync(join(logDir, "ada", "log.jsonl"), "utf8"));
 console.log(parsed.ok); // true
 if (!parsed.ok) throw new Error(parsed.issues.join("; "));
 const state = runState.fold(parsed.value);

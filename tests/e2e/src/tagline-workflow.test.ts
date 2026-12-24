@@ -1,13 +1,12 @@
-// The tagline workflow end to end: children started and reported by
-// @corbits-experimental/core-local, asserted on every run's folded state.
+// The tagline workflow end to end: children started and reported by a
+// runtime of one process, asserted on every run's folded state.
 
 import { expect, test } from "bun:test";
 import { createMessagingMemory } from "@corbits-experimental/core-adapter-messaging-memory";
-import { createLocalRuntime } from "@corbits-experimental/core-local";
-import { runTree, wordCountTool } from "./support.ts";
+import { testRuntime } from "@corbits-experimental/core/testing";
+import { runTree } from "./support.ts";
 import {
   PUBLISHED,
-  publishTool,
   SCRIPT,
   STUBBORN_SCRIPT,
   taglineWorkflow,
@@ -16,13 +15,11 @@ import {
 
 test("converges in two child iterations and publishes", async () => {
   const published: string[] = [];
-  await using runtime = createLocalRuntime({
-    tools: [wordCountTool, publishTool(published)],
-    script: SCRIPT,
-  });
-  const { runId, state } = await runtime.run(taglineWorkflow, {
-    trigger: TRIGGER,
-  });
+  await using app = testRuntime({ replies: SCRIPT });
+  const { runId, state } = await app.operator.run(
+    taglineWorkflow({ published }),
+    { trigger: TRIGGER },
+  );
   expect(state.status.status).toBe("completed");
   expect(state.steps["revise"]?.phase).toBe("completed");
   expect(state.steps["publish"]?.phase).toBe("completed");
@@ -30,7 +27,7 @@ test("converges in two child iterations and publishes", async () => {
   const iterations = Object.values(state.children);
   expect(iterations.map((c) => c?.status)).toEqual(["completed", "completed"]);
   // The parent, two iterations and the agent inside each: all ended.
-  const tree = await runTree(runtime, runId);
+  const tree = await runTree(app.operator, runId);
   expect(tree).toHaveLength(5);
   expect(tree.every((s) => s.status.status === "completed")).toBe(true);
   expect(published).toEqual([PUBLISHED]);
@@ -39,12 +36,13 @@ test("converges in two child iterations and publishes", async () => {
 test("a loop that never converges escalates instead of publishing", async () => {
   const published: string[] = [];
   const messaging = createMessagingMemory();
-  await using runtime = createLocalRuntime({
-    tools: [wordCountTool, publishTool(published)],
-    script: STUBBORN_SCRIPT,
-    ports: { messaging },
+  await using app = testRuntime({
+    replies: STUBBORN_SCRIPT,
+    adapters: { messaging },
   });
-  const { state } = await runtime.run(taglineWorkflow, { trigger: TRIGGER });
+  const { state } = await app.operator.run(taglineWorkflow({ published }), {
+    trigger: TRIGGER,
+  });
   expect(state.status.status).toBe("completed");
   expect(state.steps["revise"]?.phase).toBe("routed");
   expect(state.steps["giveUp"]?.phase).toBe("completed");

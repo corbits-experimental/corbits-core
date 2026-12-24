@@ -1,4 +1,5 @@
 import {
+  directorOf,
   filledLog,
   heldAbsent,
   isTerminal,
@@ -85,10 +86,10 @@ async function read(
 }
 
 // The run as this executor last saw it, read on from there, and its director,
-// resolved by the run's ref and the hash it is under before the lease is
-// taken (§8.3): a run with no director here, or one carrying a module it
-// has no adapter for or that does not read the run's version of it, is left
-// as it was (§5.1).
+// resolved by the run's ref and the hash it is under, or, where it is parked,
+// last went on under, before the lease is taken (§8.3): a run with no director
+// here, or one carrying a module it has no adapter for or that does not read
+// the run's version of it, is left as it was (§5.1).
 async function resolve(
   frame: Frame,
   runId: RunId,
@@ -102,10 +103,9 @@ async function resolve(
   };
   let seen = await read(frame, runId, kept ?? {});
   if ("message" in seen) return refused(seen);
-  const { directorRef: ref, directorHash, startHash } = seen.status;
+  const { directorRef: ref } = seen.status;
   if (ref === undefined) return { status: "idle", head: 0 };
-  const hash = directorHash ?? startHash;
-  const director = await options.directors(ref, hash);
+  const director = await directorOf(options.directors, seen);
   const waits = options.failUnresolved?.(ref) !== true;
   if (director === undefined && waits && !isTerminal(seen)) {
     states.delete(runId);

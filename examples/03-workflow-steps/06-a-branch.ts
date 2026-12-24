@@ -1,79 +1,48 @@
-// A branch is one step that decides, and a `when` at the head of each arm.
-// Here a compute step decides which way a refund goes, and each arm starts
-// with a `when` that reads that decision. The arm not taken is skipped. So
-// is every later step on that arm, and each of those records `by`: the
-// skipped step it comes after. Where the arms meet again, a step reads them
-// through `firstOf`, which takes the first of its operands that has a
-// value. So that step runs on whichever arm ran.
+// A branch is an `if` with an `else`. Here the amount decides which way a
+// refund goes: a small one is paid by a tool, and a large one is read by an
+// agent first. Each arm may have as many steps as it needs, and the code
+// after the arms runs whichever was taken. Only the steps of that arm are
+// in the log.
 
-import { defineTool, runLocal } from "@corbits-experimental/core-local";
-import { ofKind } from "@corbits-experimental/core-protocol";
-import {
-  compute,
-  defineAgent,
-  defineWorkflow,
-  equals,
-  firstOf,
-  from,
-  literal,
-  run,
-  tool,
-} from "@corbits-experimental/core";
-import { type } from "arktype";
+import { agent, tool, type, workflow } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const reviewer = defineAgent({
-  id: "reviewer",
-  systemPrompt: "Decide whether the refund you are given should be paid.",
+const reviewer = agent({
+  name: "reviewer",
+  instructions: "Decide whether the refund you are given should be paid.",
 });
-const refund = defineTool({
+const refund = tool({
   name: "refund",
   input: type({ order: "string", amount: "number" }),
-  handler: ({ order, amount }) => ({ order, refunded: amount }),
+  run: ({ order, amount }) => ({ order, refunded: amount }),
 });
 
-const routeClaim = (claim: { amount: number }): string =>
-  claim.amount <= 50 ? "pay" : "review";
-const routeIs = (arm: string) =>
-  equals(from("steps.route.output"), literal(arm));
-
-const workflow = defineWorkflow({
-  id: "refunds",
-  steps: {
-    route: compute(routeClaim),
-    pay: tool("refund", { input: from("input"), when: routeIs("pay") }),
-    paid: compute(
-      (payment: { refunded: number }) =>
-        `Refunded ${String(payment.refunded)}.`,
-      { after: ["pay"] },
-    ),
-    review: run(reviewer, { input: from("input"), when: routeIs("review") }),
-    reviewed: compute((verdict: string) => `Reviewed: ${verdict}`, {
-      after: ["review"],
-    }),
-    reply: compute((outcome: string) => `Dear customer: ${outcome}`, {
-      input: firstOf(from("steps.paid.output"), from("steps.reviewed.output")),
-    }),
+const refunds = workflow({
+  name: "refunds",
+  version: "1",
+  input: type({ order: "string", amount: "number" }),
+  uses: [reviewer, refund],
+  *run(flow, claim) {
+    let outcome: string;
+    if (claim.amount <= 50) {
+      const { refunded } = yield* flow.call(refund, claim);
+      outcome = `Refunded ${refunded}.`;
+    } else {
+      const verdict = yield* flow.child(reviewer, claim);
+      outcome = `Reviewed: ${verdict}`;
+    }
+    return `Dear customer: ${outcome}`;
   },
-  output: from("steps.reply.output"),
 });
 
-const smallClaim = await runLocal(workflow, {
-  input: { order: "A-1", amount: 20 },
-  tools: [refund],
+await using app = testRuntime({
+  replies: ["Pay it: the kettle arrived broken."],
 });
-console.log(smallClaim.output); // "Dear customer: Refunded 20."
-const skippedSteps = ofKind(smallClaim.events, "step.skipped").map(
-  (event) => event.data,
-);
-console.log(skippedSteps); // [{"stepId": "review"}, {"stepId": "reviewed", "by": "review"}]
 
-const largeClaim = await runLocal(workflow, {
-  input: { order: "A-2", amount: 500 },
-  script: ["Pay it: the kettle arrived broken."],
-  tools: [refund],
-});
-console.log(largeClaim.output); // "Dear customer: Reviewed: Pay it: the kettle arrived broken."
-const stepPhases = Object.values(largeClaim.state.steps).map(
-  (step) => `${step.stepId} ${step.phase}`,
-);
-console.log(stepPhases); // ["route completed", "pay skipped", "review completed", "paid skipped", "reviewed completed", "reply completed"]
+const smallClaim = await app.start(refunds, { order: "A-1", amount: 20 });
+console.log(await smallClaim.output()); // "Dear customer: Refunded 20."
+console.log(Object.keys((await smallClaim.state()).steps)); // ["refund"]
+
+const largeClaim = await app.start(refunds, { order: "A-2", amount: 500 });
+console.log(await largeClaim.output()); // "Dear customer: Reviewed: Pay it: the kettle arrived broken."
+console.log(Object.keys((await largeClaim.state()).steps)); // ["reviewer"]

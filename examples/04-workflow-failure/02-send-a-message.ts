@@ -1,48 +1,53 @@
-// A workflow can send a message to someone outside it. `send` makes a step
-// that sends one through the messaging port. Here that port is the memory
-// messaging adapter, which only keeps what it is given; a mail or HTTP adapter
-// would deliver it (08-swapping-adapters/07-a-message-from-outside). The
-// message step handles the refund's failure. It reads what the refund step
-// was given, `steps.refund.input`, and why it failed,
-// `steps.refund.error`.
+// A workflow sends a message to someone outside it with a tool, because a
+// message is one more thing it does in the world. Here the tool only keeps
+// what it is given; one that calls a mail service would deliver it. The
+// message is sent when the refund has failed. It says which order it was,
+// from the workflow's input, and why it failed, from the error.
 
-import { createMessagingMemory } from "@corbits-experimental/core-adapter-messaging-memory";
-import { defineTool, runLocal } from "@corbits-experimental/core-local";
 import {
-  defineWorkflow,
-  from,
-  object,
-  send,
+  Failed,
+  isFailed,
   tool,
+  type,
+  workflow,
 } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const refund = defineTool({
+const refund = tool({
   name: "refund",
-  handler: () => {
-    throw new Error("card expired");
+  input: type({ order: "string", amount: "number" }),
+  run: () => {
+    throw new Failed({ code: "expired", message: "card expired" });
+  },
+});
+const sent: object[] = [];
+const send = tool({
+  name: "send",
+  input: type({ to: "string", subject: "string", payload: "object" }),
+  run: (message) => void sent.push(message),
+});
+
+const refunding = workflow({
+  name: "refund",
+  version: "1",
+  input: type({ order: "string", amount: "number" }),
+  uses: [refund, send],
+  *run(flow, { order, amount }) {
+    try {
+      yield* flow.call(refund, { order, amount });
+    } catch (error) {
+      if (!isFailed(error, "expired")) throw error;
+      yield* flow.call(send, {
+        to: "ops@example.com",
+        subject: "Refund failed",
+        payload: { order, why: error.message },
+      });
+    }
   },
 });
 
-const workflow = defineWorkflow({
-  id: "refund",
-  steps: {
-    refund: tool("refund", { onFailure: "tellOps" }),
-    tellOps: send("ops@example.com", {
-      subject: "Refund failed",
-      input: object({
-        order: from("steps.refund.input.order"),
-        why: from("steps.refund.error.message"),
-      }),
-    }),
-  },
-});
+await using app = testRuntime();
+const run = await app.start(refunding, { order: "A-1042", amount: 30 });
 
-const messaging = createMessagingMemory();
-const result = await runLocal(workflow, {
-  input: { order: "A-1042", amount: 30 },
-  ports: { messaging },
-  tools: [refund],
-});
-
-console.log(result.status); // "completed"
-console.log(messaging.sent); // [{"to": "ops@example.com", "subject": "Refund failed", "payload": {"order": "A-1042", "why": "step refund: tool refund answered with an error: card expired"}}]
+console.log((await run.settled()).status); // "completed"
+console.log(sent); // [{"to": "ops@example.com", "subject": "Refund failed", "payload": {"order": "A-1042", "why": "card expired"}}]

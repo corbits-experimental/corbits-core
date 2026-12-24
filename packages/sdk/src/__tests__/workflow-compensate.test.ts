@@ -4,7 +4,7 @@ import {
   from,
   loadWorkflow,
   type WorkflowStep,
-} from "../index.ts";
+} from "../internal/lower.ts";
 import { h } from "./workflow-fixtures.ts";
 
 // What compensate does to a run is in the corpus

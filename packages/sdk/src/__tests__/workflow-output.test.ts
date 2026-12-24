@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Failure } from "@corbits-experimental/core-protocol";
-import { defineWorkflow, from, run, tool } from "../index.ts";
+import { defineWorkflow, from, run, tool } from "../internal/lower.ts";
 import { Log, STARTED } from "./log.ts";
 import { apply, childDone, editor, lines } from "./workflow-fixtures.ts";
 

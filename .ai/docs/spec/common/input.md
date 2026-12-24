@@ -1,6 +1,6 @@
 # Every role: input
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 ## Contents
 
@@ -151,6 +151,9 @@ Example `duties/node.jsonl#a-timer-set-is-owed-its-firing-at-its-time`:
   }
 }
 ```
+
+<a id="input.id.node-own.module"></a>
+**input.id.node-own.module** · MUST · rows — The module's input a node pushes in place of a cancel ([child.owed.input](../roles/node.md#child.owed.input)) has the id `<module>:_cancel`, in the module's own part.
 
 <a id="input.id.timer-only"></a>
 **input.id.timer-only** · MUST · rows — An id beginning `_timer-` is only `input.timer`'s, so no input can take the id a timer will fire with.

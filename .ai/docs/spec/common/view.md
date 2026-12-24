@@ -1,6 +1,6 @@
 # Every role: view
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 ## Contents
 
@@ -109,6 +109,11 @@ Why: so a list of runs shows which wait on a person.
 <a id="view.status.hashes"></a>
 **view.status.hashes** · MUST · rows — `directorHash` is the latest `director.resolved`'s and `startHash` `run.started`'s, so a run is under the first or, before it, the second.
 
+<a id="view.status.previous-hash"></a>
+**view.status.previous-hash** · MUST · rows — `previousHash` is the `directorHash` held before the latest `director.resolved` that recorded another; there is none while the run has had one hash.
+
+Why: a director that no longer fits its log can then say which version did.
+
 <a id="view.status.cancel-requested"></a>
 **view.status.cancel-requested** · MUST · rows — `cancelRequested` holds the `input.cancel` reason, origin and `principal`, never its `sigs` ([run.sigs.kernel.views](run.md#run.sigs.kernel.views)).
 
@@ -124,6 +129,11 @@ Type: [`StepView`](../../EXPORTS.md), [`StepPhase`](../../EXPORTS.md)
 
 <a id="view.steps.anew"></a>
 **view.steps.anew** · MUST · rows — Each event of a step writes its view anew from its own data, keeping the step's `attempt` where the event names none, the `input` its `step.started` gave and, into `scheduled` and `pending`, the failure's `error`.
+
+<a id="view.steps.settled-seq"></a>
+**view.steps.settled-seq** · MUST · rows — The view of a step in a settled phase (`completed`, `failed`, `routed`, `cancelled`, `skipped`) holds `settledSeq`, the `seq` of the event that put it there; one scheduled for another attempt has none.
+
+Why: a race is won by the step that settled first, and no other view says which did.
 
 <a id="view.steps.error-dropped"></a>
 **view.steps.error-dropped** · MUST · rows — `step.started`, `step.completed` and `step.failed` drop an earlier attempt's `error` (a `failed` step holds its own).
@@ -192,7 +202,12 @@ Type: [`TimerView`](../../EXPORTS.md)
 Type: [`ChildView`](../../EXPORTS.md)
 
 <a id="view.children.holds"></a>
-**view.children.holds** · MUST · rows — A `ChildView` holds its input ref, whether the parent asked it to stop, from `input.childEnded` its terminal status, output ref, `error` and `usage` ([child.end.view](child.md#child.end.view)), and the seq of its `child.spawned`.
+**view.children.holds** · MUST · rows — A `ChildView` holds its input ref, whether the parent asked it to stop and by which input ([view.children.cancel-input](#view.children.cancel-input)), from `input.childEnded` its terminal status, output ref, `error` and `usage` ([child.end.view](child.md#child.end.view)), and the seq of its `child.spawned`.
+
+<a id="view.children.cancel-input"></a>
+**view.children.cancel-input** · MUST · rows — `cancelInput` is the `input` of the first `child.cancelRequested` for the child, held until one without an `input` comes, after which there is none.
+
+Why: a parent may ask gently and then cancel, and a cancel is the last word.
 
 ## view.messages
 

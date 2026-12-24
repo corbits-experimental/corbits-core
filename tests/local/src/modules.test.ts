@@ -6,22 +6,15 @@ import { expect, test } from "bun:test";
 import { createInboxMemory } from "@corbits-experimental/core-adapter-inbox-memory";
 import { createLogStoreMemory } from "@corbits-experimental/core-adapter-log-store-memory";
 import {
-  createLocalRuntime,
-  virtualTime,
-} from "@corbits-experimental/core-local";
-import {
-  type Event,
-  type LogStore,
   defineModule,
-} from "@corbits-experimental/core-protocol";
-import {
-  call,
-  compute,
-  defineWorkflow,
-  from,
-  literal,
-  receive,
+  memory,
+  runtime,
+  type Duration,
+  type Event,
 } from "@corbits-experimental/core";
+import { plan } from "@corbits-experimental/core/plan";
+import { testRuntime } from "@corbits-experimental/core/testing";
+import type { LogStore } from "@corbits-experimental/core-protocol";
 import { type } from "arktype";
 
 const payments = defineModule({
@@ -41,35 +34,24 @@ const billing = defineModule({
   inputs: { paid: type({ invoice: "string" }) },
 });
 
-const settled = (timeoutMs?: number) =>
-  defineWorkflow({
-    id: "settle",
-    steps: {
-      settled: receive(
-        payments.inputs.settled,
-        timeoutMs === undefined ? {} : { timeoutMs },
-      ),
-    },
+const settled = (timeout?: Duration) =>
+  plan({ name: "settle" }, (p) => {
+    p.receive("settled", payments.inputs.settled, timeout ? { timeout } : {});
   });
 
+const retry = { attempts: 2, backoff: "1ms" } as const;
 const noCharge = payments.adapter({
   charge: () => ({ ok: true, output: { chargeId: "ch" } }),
 });
 
 test("a workflow step's key names its run, `<runId>/call-<stepId>`, the same on every attempt: two runs of one workflow charge under different keys, and a retry under its run's same key, which the adapter is given as it is [module.key.workflow-step][sdk.module.call.attempt][sdk.workflow.step.retry]", async () => {
   const keys: string[] = [];
-  const checkout = defineWorkflow({
-    id: "checkout",
-    steps: {
-      charge: call(payments.ops.charge, {
-        input: literal({ amount: 5 }),
-        retry: { attempts: 2, backoffMs: 1 },
-      }),
-    },
+  const checkout = plan({ name: "checkout" }, (p) => {
+    p.call("charge", payments.ops.charge, { amount: 5 }, { retry });
   });
-  await using runtime = createLocalRuntime({
-    ...virtualTime("2026-12-01T09:00:00Z"),
-    ports: {
+  await using app = testRuntime({
+    now: "2026-12-01T09:00:00Z",
+    adapters: {
       payments: payments.adapter({
         // The first call of each run fails, so each run retries once.
         charge: (_input, { key }) => {
@@ -82,10 +64,10 @@ test("a workflow step's key names its run, `<runId>/call-<stepId>`, the same on 
       }),
     },
   });
-  const first = await runtime.start(checkout);
-  const second = await runtime.start(checkout);
-  expect((await runtime.run(first)).status).toBe("completed");
-  expect((await runtime.run(second)).status).toBe("completed");
+  const first = await app.operator.start(checkout);
+  const second = await app.operator.start(checkout);
+  expect((await app.operator.run(first)).status).toBe("completed");
+  expect((await app.operator.run(second)).status).toBe("completed");
   const [a, b] = [keys[0] ?? "", keys[2] ?? ""];
   expect(keys).toEqual([a, a, b, b]);
   expect([a, b]).toEqual([`${first}/call-charge`, `${second}/call-charge`]);
@@ -93,23 +75,26 @@ test("a workflow step's key names its run, `<runId>/call-<stepId>`, the same on 
 });
 
 test("a `receive` step that starts takes the first input of its kind the run already holds: one pushed before the run's first cycle is queued and completes the step [sdk.module.receive.started]", async () => {
-  await using runtime = createLocalRuntime({ ports: { payments: noCharge } });
-  const runId = await runtime.start(settled());
-  await runtime.push(
+  await using app = testRuntime({ adapters: { payments: noCharge } });
+  const runId = await app.operator.start(settled());
+  await app.operator.push(
     runId,
     payments.inputs.settled({ chargeId: "ch_1" }, { id: "evt_1" }),
   );
-  const done = await runtime.run(runId);
+  const done = await app.operator.run(runId);
   expect(done.status).toBe("completed");
   expect(done.output).toEqual({ settled: { chargeId: "ch_1" } });
 });
 
 test("a module input pushed before the run's director.resolved is accepted and queued, and the executor records it input.refused unknown-module when the director does not carry its module [input.accept.before-resolved]", async () => {
-  await using runtime = createLocalRuntime({ ports: { payments: noCharge } });
-  const runId = await runtime.start(settled());
-  await runtime.push(runId, billing.inputs.paid({ invoice: "i" }, { id: "1" }));
-  expect((await runtime.run(runId)).waitingOn).toBe("input");
-  const refused = (await runtime.events(runId)).find(
+  await using app = testRuntime({ adapters: { payments: noCharge } });
+  const runId = await app.operator.start(settled());
+  await app.operator.push(
+    runId,
+    billing.inputs.paid({ invoice: "i" }, { id: "1" }),
+  );
+  expect((await app.operator.run(runId)).waitingOn).toBe("input");
+  const refused = (await app.operator.events(runId)).find(
     (event) => event.kind === "input.refused",
   );
   expect(refused?.data).toMatchObject({
@@ -120,64 +105,37 @@ test("a module input pushed before the run's director.resolved is accepted and q
 
 test("an input queued for a run that ends without waiting is recorded refused and acked [input.ended.acked][input.pulled#ended]", async () => {
   const inbox = createInboxMemory();
-  const checkout = defineWorkflow({
-    id: "checkout",
-    steps: {
-      charge: call(payments.ops.charge, { input: literal({ amount: 5 }) }),
-    },
+  const checkout = plan({ name: "checkout" }, (p) => {
+    p.call("charge", payments.ops.charge, { amount: 5 });
   });
-  await using runtime = createLocalRuntime({
-    ports: { inbox, payments: noCharge },
+  await using app = testRuntime({
+    stores: { ...memory(), inbox },
+    adapters: { payments: noCharge },
   });
-  const runId = await runtime.start(checkout);
+  const runId = await app.operator.start(checkout);
   const early = payments.inputs.settled({ chargeId: "ch" }, { id: "early" });
-  await runtime.push(runId, early);
-  expect((await runtime.run(runId)).status).toBe("completed");
-  const refused = (await runtime.events(runId)).at(-1);
+  await app.operator.push(runId, early);
+  expect((await app.operator.run(runId)).status).toBe("completed");
+  const refused = (await app.operator.events(runId)).at(-1);
   expect(refused?.kind).toBe("input.refused");
   expect(refused?.data).toMatchObject({ inputId: "payments:early" });
   expect(await inbox.pull({ runId, max: 10 })).toEqual([]);
 });
 
-// A clock that stands still and timers that fire only when told.
-function heldTime(): {
-  clock: () => Date;
-  setTimer: (fn: () => void, ms: number) => () => void;
-  pass(ms: number): void;
-} {
-  let now = Date.parse("2026-12-01T09:00:00Z");
-  const due = new Set<() => void>();
-  return {
-    clock: () => new Date(now),
-    setTimer: (fn) => {
-      due.add(fn);
-      return () => due.delete(fn);
-    },
-    pass: (ms) => {
-      now += ms;
-      for (const fn of due) fn();
-      due.clear();
-    },
-  };
-}
-
 test("run returns at once on a receive with a minute's deadline, and the deadline still fails the step [timer.deadline]", async () => {
-  const time = heldTime();
-  await using runtime = createLocalRuntime({
-    clock: time.clock,
-    setTimer: time.setTimer,
-    ports: { payments: noCharge },
+  await using app = testRuntime({
+    adapters: { payments: noCharge },
   });
-  const runId = await runtime.start(settled(60_000));
+  const runId = await app.operator.start(settled("60s"));
   const began = performance.now();
-  const parked = await runtime.run(runId);
+  const parked = await app.operator.run(runId);
   expect(performance.now() - began).toBeLessThan(1_000);
   expect([parked.status, parked.waitingOn]).toEqual(["running", "input"]);
-  time.pass(60_000);
+  await app.pass("60s");
   let ended: Event | undefined;
-  for await (const event of runtime.watch(runId)) ended = event;
+  for await (const event of app.operator.watch(runId)) ended = event;
   expect(ended?.kind).toBe("run.failed");
-  expect((await runtime.run(runId)).error?.code).toBe("timeout");
+  expect((await app.operator.run(runId)).error?.code).toBe("timeout");
 });
 
 test("looking at a module run again reads only what was appended since", async () => {
@@ -190,19 +148,19 @@ test("looking at a module run again reads only what was appended since", async (
       return store.read(req, signal);
     },
   };
-  await using runtime = createLocalRuntime({
-    ...virtualTime("2026-12-01T09:00:00Z"),
-    ports: { logStore, payments: noCharge },
+  await using app = runtime({
+    stores: { ...memory(), logStore },
+    adapters: { payments: noCharge },
   });
-  const { runId } = await runtime.run(settled());
-  await runtime.state(runId);
+  const { runId } = await app.operator.run(settled());
+  await app.operator.state(runId);
   reads.length = 0;
-  await runtime.push(
+  await app.operator.push(
     runId,
     payments.inputs.settled({ chargeId: "ch_1" }, { id: "evt_1" }),
   );
-  await runtime.run(runId);
-  await runtime.state(runId);
+  await app.operator.run(runId);
+  await app.operator.state(runId);
   expect(reads).not.toContain(1);
 });
 
@@ -218,28 +176,23 @@ function busyOnce() {
   };
   return { inputs, adapter: payments.adapter({ charge }) };
 }
-const charging = (options: Parameters<typeof call>[1]) =>
-  defineWorkflow({
-    id: "checkout",
-    steps: {
-      charge: call(payments.ops.charge, options),
-      ...(options?.onFailure ? { sorry: compute(() => "sorry") } : {}),
-    },
-  });
-const five = literal({ amount: 5 });
-const retry = { attempts: 2, backoffMs: 1 };
+const five = { amount: 5 };
 
 test("a `call` step calls its op with the step's input and the op's output is the step's; a failed attempt is tried again under `retry`, each attempt with its own intent id and the same key, `<runId>/call-<stepId>`, which the intent records [sdk.module.call][sdk.module.call.output][sdk.module.call.attempt][sdk.module.call.failure]", async () => {
   const { inputs, adapter } = busyOnce();
-  await using runtime = createLocalRuntime({
-    ...virtualTime("2026-12-01T09:00:00Z"),
-    ports: { payments: adapter },
+  await using app = testRuntime({
+    now: "2026-12-01T09:00:00Z",
+    adapters: { payments: adapter },
   });
-  const done = await runtime.run(charging({ input: five, retry }));
+  const done = await app.operator.run(
+    plan({ name: "checkout" }, (p) => {
+      p.call("charge", payments.ops.charge, five, { retry });
+    }),
+  );
   expect(done.output).toEqual({ charge: { chargeId: "ch" } });
   expect(inputs).toEqual([{ amount: 5 }, { amount: 5 }]);
   const key = `${done.runId}/call-charge`;
-  const intents = (await runtime.events(done.runId))
+  const intents = (await app.operator.events(done.runId))
     .filter((event) => event.kind === "intent.payments:charge")
     .map((event) => event.data);
   expect(intents).toEqual([
@@ -249,16 +202,27 @@ test("a `call` step calls its op with the step's input and the op's output is th
 });
 
 test("an op's failure is its `call` step's: with no attempt left it fails the run with that failure, or starts the step's `onFailure` step [sdk.module.call.failure]", async () => {
-  await using runtime = createLocalRuntime({
-    ports: { payments: busyOnce().adapter },
+  await using app = testRuntime({
+    adapters: { payments: busyOnce().adapter },
   });
-  const failed = await runtime.run(charging({ input: five }));
+  const failed = await app.operator.run(
+    plan({ name: "checkout" }, (p) => {
+      p.call("charge", payments.ops.charge, five);
+    }),
+  );
   expect(failed.error).toEqual({ message: "busy", retryable: true });
-  await using other = createLocalRuntime({
-    ports: { payments: busyOnce().adapter },
+  await using other = testRuntime({
+    adapters: { payments: busyOnce().adapter },
   });
-  const routed = await other.run(charging({ input: five, onFailure: "sorry" }));
-  const kinds = (await other.events(routed.runId)).map((event) => event.kind);
+  const routed = await other.operator.run(
+    plan({ name: "checkout" }, (p) => {
+      p.call("charge", payments.ops.charge, five, { onFailure: "sorry" });
+      p.compute("sorry", null, () => "sorry");
+    }),
+  );
+  const kinds = (await other.operator.events(routed.runId)).map(
+    (event) => event.kind,
+  );
   expect(kinds.slice(-4)).toEqual([
     "step.failed",
     "step.started",
@@ -270,16 +234,21 @@ test("an op's failure is its `call` step's: with no attempt left it fails the ru
 
 test('an input that does not fit the op\'s input shape fails the `call` step for good with `code: "invalid-input"`, naming the op: the op is not called and no retry is made [sdk.module.call.invalid-input]', async () => {
   const { inputs, adapter } = busyOnce();
-  await using runtime = createLocalRuntime({ ports: { payments: adapter } });
-  const workflow = charging({ input: from("input"), retry });
-  const failed = await runtime.run(workflow, { input: { amount: "five" } });
+  await using app = testRuntime({ adapters: { payments: adapter } });
+  // It says nothing of its input, so what does not fit comes to the step.
+  const workflow = plan({ name: "checkout" }, (p) => {
+    p.call("charge", payments.ops.charge, p.input as never, { retry });
+  });
+  const failed = await app.operator.run(workflow, {
+    input: { amount: "five" },
+  });
   expect(failed.error).toEqual({
     message:
       "step charge: its input does not fit payments@1/charge: amount must be a number (was a string)",
     code: "invalid-input",
   });
   expect(inputs).toEqual([]);
-  const starts = (await runtime.events(failed.runId)).filter(
+  const starts = (await app.operator.events(failed.runId)).filter(
     (event) => event.kind === "step.started",
   );
   expect(starts).toHaveLength(1);

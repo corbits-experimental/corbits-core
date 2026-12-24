@@ -3,8 +3,21 @@
 [workspace]
 resolver = "2"
 members = ["rust/corbits-fn", "examples/rust/*"]
-# The language spikes are their own projects.
-exclude = ["spikes", "codegen"]
+# These are workspaces of their own: Core in Rust is a native library, and
+# this one builds for WebAssembly.
+exclude = ["rust/corbits-core", "spikes", "codegen"]
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.82"
+repository = "https://github.com/corbits-experimental/corbits-core"
+
+[workspace.lints.rust]
+missing_docs = "warn"
+unsafe_op_in_unsafe_fn = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
 
 # Small modules: a function is loaded whole, and its bytes are what a
 # definition is hashed by.

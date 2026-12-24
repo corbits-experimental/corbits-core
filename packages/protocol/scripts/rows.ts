@@ -9,57 +9,13 @@
 // Usage: bun run conformance:rows [--testee "<command>"] [--also "<command>"]... [--conversations "<command>"] [--executor "<command>"]
 
 import { withAlso } from "./also.ts";
+import { stdioTestee } from "./stdio-testee.ts";
 import { conversations } from "./conversations.ts";
 import { scenarioRows } from "./executor-rows.ts";
 import { runReplayRows } from "../src/conformance/replay-rows.ts";
 import { readManifest } from "../src/conformance/manifest.ts";
 import { reportText } from "../src/conformance/report.ts";
-import {
-  referenceTestee,
-  runRows,
-  type Testee,
-  type TesteeAnswer,
-} from "../src/conformance/rows.ts";
-
-// A testee process spoken to over stdin and stdout, one JSON line each way.
-export function stdioTestee(command: string): {
-  testee: Testee;
-  close(): void;
-} {
-  const child = Bun.spawn(["sh", "-c", command], {
-    stdin: "pipe",
-    stdout: "pipe",
-    stderr: "inherit",
-  });
-  const waiting = new Map<number, (reply: TesteeAnswer) => void>();
-  void (async () => {
-    const decoder = new TextDecoder();
-    let held = "";
-    for await (const chunk of child.stdout) {
-      held += decoder.decode(chunk, { stream: true });
-      for (let end = held.indexOf("\n"); end >= 0; end = held.indexOf("\n")) {
-        const reply = JSON.parse(held.slice(0, end)) as { id: number };
-        held = held.slice(end + 1);
-        waiting.get(reply.id)?.(reply as never);
-        waiting.delete(reply.id);
-      }
-    }
-  })();
-  let next = 0;
-  const testee: Testee = (subject, given) => {
-    next += 1;
-    const id = next;
-    const reply = new Promise<TesteeAnswer>((resolve) => {
-      waiting.set(id, resolve);
-    });
-    void child.stdin.write(
-      `${JSON.stringify({ id, op: "call", subject, given })}\n`,
-    );
-    void child.stdin.flush();
-    return reply;
-  };
-  return { testee, close: () => void child.stdin.end() };
-}
+import { referenceTestee, runRows } from "../src/conformance/rows.ts";
 
 if (import.meta.main) {
   const args = process.argv.slice(2);

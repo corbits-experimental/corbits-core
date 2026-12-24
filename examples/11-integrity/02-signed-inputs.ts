@@ -9,22 +9,20 @@
 // signs, and anyone can check the message again later.
 
 import { createCryptoWebcrypto } from "@corbits-experimental/core-adapter-crypto-webcrypto";
-import { createInboxMemory } from "@corbits-experimental/core-adapter-inbox-memory";
 import {
   proofHolds,
   signProof,
 } from "@corbits-experimental/core-adapter-integrity-sha256";
 import { canonicalJson } from "@corbits-experimental/core-adapter-kit";
-import { createLocalRuntime } from "@corbits-experimental/core-local";
+import { agent, memory, ofKind } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 import {
-  ofKind,
   parse,
   Proof,
   type InboundMessage,
   type Inbox,
   type KeyPair,
 } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
 
 const webcrypto = createCryptoWebcrypto();
 const adaKeys = await webcrypto.generateSigningKeyPair();
@@ -73,23 +71,25 @@ const verifyingInbox = (inbox: Inbox): Inbox => ({
   },
 });
 
-const agent = defineAgent({
-  id: "clerk",
-  systemPrompt: "Note what Ada asks.",
-  conversation: "open",
+const clerk = agent({
+  name: "clerk",
+  instructions: "Note what Ada asks.",
+  conversation: true,
 });
-const inbox = verifyingInbox(createInboxMemory());
-await using runtime = createLocalRuntime({
-  ports: { inbox },
-  script: ["Ready.", "Noted."],
+const stores = memory();
+const inbox = verifyingInbox(stores.inbox);
+await using app = testRuntime({
+  stores: { ...stores, inbox },
+  replies: ["Ready.", "Noted."],
 });
-const { runId } = await runtime.run(agent, { input: "Start." });
+const chat = app.chat(clerk);
+await chat.send("Start.");
 
 // This push is what a messaging adapter does with a message it receives. A hub
 // that gets a refusal from the inbox answers the sender with 403.
 const pushMessage = (message: InboundMessage) =>
   inbox.push({
-    runId,
+    runId: chat.id,
     input: {
       kind: "input.message",
       data: { inputId: crypto.randomUUID(), message },
@@ -97,7 +97,7 @@ const pushMessage = (message: InboundMessage) =>
   });
 const message = { from: "ada", content: "Book the room." };
 console.log(await pushMessage(await signMessage(adaKeys, message))); // {"ok":true}
-console.log((await runtime.run(runId)).reply); // "Noted."
+console.log((await chat.run.settled()).reply); // "Noted."
 
 // Bob signing as Ada, and a message with no proof, never reach the run.
 console.log(await pushMessage(await signMessage(bobKeys, message))); // {"ok":false,"error":{"code":"denied","message":"the message is not signed by its sender"}}
@@ -105,7 +105,7 @@ console.log(await pushMessage(message)); // {"ok":false,"error":{"code":"denied"
 
 // The log holds the one message taken, and its signature still holds over
 // what the log keeps of it.
-const events = await runtime.events(runId);
+const events = await chat.run.log();
 const [takenMessage] = ofKind(events, "input.message").map(
   (event) => event.data,
 );

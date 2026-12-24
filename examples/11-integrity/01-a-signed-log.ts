@@ -6,20 +6,14 @@
 // events bare and is given no scheme and no key.
 
 import { createCryptoWebcrypto } from "@corbits-experimental/core-adapter-crypto-webcrypto";
-import { createInboxMemory } from "@corbits-experimental/core-adapter-inbox-memory";
-import { createInferenceScripted } from "@corbits-experimental/core-adapter-inference-scripted";
 import { createIntegritySha256 } from "@corbits-experimental/core-adapter-integrity-sha256";
-import { createLeaseMemory } from "@corbits-experimental/core-adapter-lease-memory";
-import { createLogStoreMemory } from "@corbits-experimental/core-adapter-log-store-memory";
-import { createHubClient } from "@corbits-experimental/core-client";
-import { createHub } from "@corbits-experimental/core-hub";
+import { agent, memory, type Event } from "@corbits-experimental/core";
+import { scripted } from "@corbits-experimental/core/testing";
+import { connect, hub, worker } from "@corbits-experimental/core-service";
 import {
   createRemotePorts,
   verifyLog,
-  type Event,
 } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
-import { createWorker } from "@corbits-experimental/core-worker";
 
 const crypto = createCryptoWebcrypto();
 const integrity = createIntegritySha256({
@@ -27,33 +21,29 @@ const integrity = createIntegritySha256({
   signingKey: await crypto.generateSigningKeyPair(),
 });
 
-const agent = defineAgent({ id: "greeter", systemPrompt: "Be brief." });
-await using hub = createHub({
-  ports: {
-    logStore: createLogStoreMemory(),
-    lease: createLeaseMemory(),
-    inbox: createInboxMemory(),
-  },
-  tokens: {
-    operator: [{ id: "op", token: "op" }],
-    executor: [{ id: "worker", token: "ex", serves: ["*"] }],
-  },
+const greeter = agent({ name: "greeter", instructions: "Be brief." });
+await using node = hub({
+  stores: memory(),
+  operators: { op: { token: "op" } },
+  workers: { worker: { token: "ex", serves: [greeter] } },
   integrity,
 });
-await using worker = createWorker({
-  ...hub.connect("ex"),
-  directors: [agent],
-  ports: { inference: createInferenceScripted({ script: ["Hello!"] }) },
+await using helper = worker({
+  hub: node.url,
+  token: "ex",
+  uses: [greeter],
+  inference: scripted(["Hello!"]),
 });
 
-const client = createHubClient(hub.connect("op"));
-const { runId, status } = await client.run(agent, { input: "Hi." });
-console.log(status); // "completed"
+const app = connect({ hub: node.url, token: "op" });
+const run = await app.start(greeter, "Hi.");
+console.log((await run.settled()).status); // "completed"
 
 // Anyone who holds the log and the node's public key can check the log
 // with the scheme alone. Every event names that one key: the hub's door
-// admitted it, from the worker its actor names.
-const events = await client.events(runId);
+// admitted it, from the worker its actor names. `stored` gives the events
+// as they were signed.
+const events = await run.log({ stored: true });
 const trusted = [integrity.key];
 const schemes = [createIntegritySha256({ crypto })];
 console.log((await verifyLog(events, { schemes, trusted })).ok); // true
@@ -70,12 +60,12 @@ const tampered = events.map((event) =>
     : event,
 );
 const tamperedCheck = await verifyLog(tampered, { schemes, trusted });
-console.log(tamperedCheck); // {"ok":false,"seq":8,"reason":"seq 8: its proof does not hold"}
+console.log(tamperedCheck); // {"ok":false,"seq":6,"reason":"seq 6: its proof does not hold"}
 
 // The hub signs only what its door admits. A caller with the operator
 // token may append to a log directly, as the conformance suites do, but on
 // a node that signs, the door refuses: it would prove what it wrote.
-await using remote = createRemotePorts(hub.connect("op"));
+await using remote = createRemotePorts({ endpoint: node.url, token: "op" });
 const {
   seq: _seq,
   prev: _prev,

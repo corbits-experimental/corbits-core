@@ -74,7 +74,7 @@ export const FIELDS = {
   wait: { wait: "" },
   race: { race: "racers" },
 } satisfies Record<string, Readonly<Record<string, string>>>;
-type Kind = keyof typeof FIELDS;
+export type Kind = keyof typeof FIELDS;
 const KINDS = Object.keys(FIELDS) as Kind[];
 
 // A child run: a director the workflow holds, or one named by its address,

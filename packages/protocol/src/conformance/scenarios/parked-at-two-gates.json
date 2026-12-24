@@ -1,0 +1,334 @@
+{
+  "id": "parked-at-two-gates",
+  "rule": "of two gates that a run was parked at, only the one opened under the hash the run is under says where it goes back to",
+  "rules": ["exec.resolve", "director-version.parked"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h1"
+      }
+    },
+    {
+      "seq": 3,
+      "kind": "input.signal",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "data": {
+        "inputId": "s0",
+        "signalName": "n",
+        "signalId": "s0",
+        "payload": {}
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 3,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h2"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "gate.opened",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 3,
+      "data": {
+        "gateId": "workflow-changed-1",
+        "type": "approval",
+        "request": {
+          "problem": {
+            "why": "version",
+            "stepsNoLongerThere": ["s"],
+            "stepsOfAnotherKind": []
+          }
+        },
+        "parked": {
+          "directorHash": "h2",
+          "wentOnHash": "h1"
+        }
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "input.signal",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "data": {
+        "inputId": "s1",
+        "signalName": "n",
+        "signalId": "s1",
+        "payload": {}
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 6,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h3"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "gate.opened",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 6,
+      "data": {
+        "gateId": "durable-changed-1",
+        "type": "approval",
+        "request": {
+          "problem": {
+            "why": "begins",
+            "step": "s"
+          }
+        },
+        "parked": {
+          "directorHash": "h3",
+          "wentOnHash": "h2"
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h2",
+    "decisions": [
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "s2"
+            }
+          }
+        },
+        "state": {
+          "status": {
+            "directorHash": "h2"
+          }
+        },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "gate.cleared",
+              "data": {
+                "gateId": "durable-changed-1"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "s3"
+            }
+          }
+        },
+        "state": {
+          "status": {
+            "directorHash": "h1"
+          }
+        },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "gate.cleared",
+              "data": {
+                "gateId": "workflow-changed-1"
+              }
+            }
+          },
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ]
+  },
+  "executors": {
+    "a": {
+      "hash": "h3",
+      "previous": ["h2", "h1"]
+    }
+  },
+  "steps": [
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "s2",
+          "signalName": "n",
+          "signalId": "s2",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 11
+      }
+    },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "s3",
+          "signalName": "n",
+          "signalId": "s3",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "done",
+        "head": 15
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 9,
+        "kind": "input.signal",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "s2",
+          "signalName": "n",
+          "signalId": "s2",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 10,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 9,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h2"
+        }
+      },
+      {
+        "seq": 11,
+        "kind": "gate.cleared",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 9,
+        "data": {
+          "gateId": "durable-changed-1"
+        }
+      },
+      {
+        "seq": 12,
+        "kind": "input.signal",
+        "actor": {
+          "executorId": "a",
+          "lease": 4
+        },
+        "data": {
+          "inputId": "s3",
+          "signalName": "n",
+          "signalId": "s3",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 13,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 4
+        },
+        "cause": 12,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 14,
+        "kind": "gate.cleared",
+        "actor": {
+          "executorId": "a",
+          "lease": 4
+        },
+        "cause": 12,
+        "data": {
+          "gateId": "workflow-changed-1"
+        }
+      },
+      {
+        "seq": 15,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "a",
+          "lease": 4
+        },
+        "cause": 12,
+        "data": {}
+      }
+    ]
+  }
+}

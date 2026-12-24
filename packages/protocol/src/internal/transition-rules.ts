@@ -68,7 +68,7 @@ export const TRANSITION_RULES = {
   "module-declared": rule(
     "undeclared-module",
     "module kinds",
-    "the latest `director.resolved` declares the kind's module",
+    "the latest `director.resolved` declares the kind's module, but for an outcome whose `intentId` names an intent in flight, whatever its kind",
   ),
   "erased-before": rule(
     "erasure",
@@ -108,7 +108,7 @@ export const TRANSITION_RULES = {
   "signal-name-free": rule(
     "signal-name",
     "`input.signal`",
-    "`signalName` is not spelled as a module input's kind",
+    "`signalName` is neither spelled as a module input's kind nor `input.message`",
   ),
   "timer-input-id": rule(
     "timer",

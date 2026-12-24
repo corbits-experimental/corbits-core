@@ -8,7 +8,7 @@ import {
   literal,
   type Selector,
   type WorkflowStep,
-} from "../index.ts";
+} from "../internal/lower.ts";
 import { step } from "./workflow-fixtures.ts";
 
 // A step no run can run is refused. Which

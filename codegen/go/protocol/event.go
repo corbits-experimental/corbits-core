@@ -1,6 +1,7 @@
 // Package protocol is the protocol's types as go-jsonschema generates them
-// from the published schema, and the one thing it cannot generate: an event
-// union, read by picking its member from the event's kind.
+// from the published schema, and what it cannot generate, the unions of an
+// event: the event itself, read by picking its member from its kind; an
+// outcome's result (result.go); and a reference to a value (value_ref.go).
 package protocol
 
 //go:generate go run ../cmd/split ../../../packages/protocol/schema/protocol.schema.json ../gen/leaf.schema.json kinds_gen.go

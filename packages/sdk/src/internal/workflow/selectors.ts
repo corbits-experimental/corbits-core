@@ -164,6 +164,40 @@ export function evaluate(selector: Selector, ctx: SelectorContext): Resolved {
   };
 }
 
+// The JSON text of what a selector reads, or undefined where it reads nothing.
+// An `object`'s keys are written in the order `evaluate` takes them, which a
+// JavaScript object cannot hold: it puts "9" before "10", and both first.
+function textOf(selector: Selector, ctx: SelectorContext): string | undefined {
+  if ("object" in selector) {
+    const fields = Object.keys(selector.object)
+      .toSorted()
+      .flatMap((key) => {
+        const text = textOf(selector.object[key]!, ctx);
+        return text === undefined ? [] : [`${JSON.stringify(key)}:${text}`];
+      });
+    return `{${fields.join(",")}}`;
+  }
+  if ("list" in selector) {
+    const items = selector.list.map((one) => textOf(one, ctx) ?? "null");
+    return `[${items.join(",")}]`;
+  }
+  if ("firstOf" in selector) {
+    const first = selector.firstOf.find((one) => {
+      const read = evaluate(one, ctx);
+      return read.ok && read.value !== undefined;
+    });
+    return first && textOf(first, ctx);
+  }
+  const read = evaluate(selector, ctx);
+  return read.ok ? JSON.stringify(read.value) : undefined;
+}
+
+// The ref to what a selector that resolves reads.
+export const refOf = (
+  selector: Selector,
+  ctx: SelectorContext,
+): { ref: string } => ({ ref: `json:${textOf(selector, ctx) ?? "null"}` });
+
 export function nested(selector: Selector): readonly Selector[] {
   if ("object" in selector) {
     const { object } = selector;

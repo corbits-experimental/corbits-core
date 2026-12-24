@@ -1,0 +1,1073 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "durable-step.schema.json",
+  "title": "the record of a durable function's step, version 1: the value of its step.started input",
+  "description": "The schema itself is of what an engine writes; `$defs/readable` is of what a reader takes, the other side of r[durable.read.unreadable] but for three things no schema says: that a value nests at most 32 deep, that `until` names a day and an hour there are, and that an undo's `with` does not hold the key of its `outputAs`; and `$defs/readableStep` the same of a step whose id is not `durable-stop` and does not begin with `undo-`. A step the function began has `n`, its place among those recorded, and one key of what it asks for (r[durable.step.asks]); `undo` is that key only where it holds a `step` and stands alone (`undoing`), and else the step's own undo. An undo always has `idempotent` and `retry` and has neither `n` nor `undo`: in the record of the step it takes back (`undoOf`) it may have `outputAs`, and in its own (`undo`) it has none. `durable-stop` is `{ stop: {} }`. An engine writes no other key; a reader lets be one it does not know (r[durable.shapes.open]).",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/begun"
+    },
+    {
+      "$ref": "#/$defs/undoing"
+    },
+    {
+      "$ref": "#/$defs/undo"
+    },
+    {
+      "$ref": "#/$defs/stop"
+    }
+  ],
+  "$defs": {
+    "begun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n"],
+      "oneOf": [
+        {
+          "required": ["call"]
+        },
+        {
+          "required": ["op"]
+        },
+        {
+          "required": ["child"]
+        },
+        {
+          "required": ["prompt"]
+        },
+        {
+          "required": ["gate"]
+        },
+        {
+          "required": ["signal"]
+        },
+        {
+          "required": ["message"]
+        },
+        {
+          "required": ["input"]
+        },
+        {
+          "required": ["sleep"]
+        },
+        {
+          "required": ["until"]
+        },
+        {
+          "required": ["now"]
+        }
+      ],
+      "properties": {
+        "call": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tool", "with"],
+          "properties": {
+            "tool": {
+              "type": "string"
+            },
+            "with": {
+              "type": "object"
+            }
+          }
+        },
+        "op": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["module", "op", "with"],
+          "properties": {
+            "module": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string"
+            },
+            "with": true
+          }
+        },
+        "child": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["director", "with"],
+          "properties": {
+            "director": {
+              "type": "string"
+            },
+            "hash": {
+              "type": "string"
+            },
+            "with": true
+          }
+        },
+        "prompt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source", "instructions", "about"],
+          "properties": {
+            "source": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["sourceId"],
+              "properties": {
+                "sourceId": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                }
+              }
+            },
+            "instructions": {
+              "type": "string"
+            },
+            "about": {
+              "type": "string"
+            }
+          }
+        },
+        "gate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "enum": ["approval", "answer"]
+            },
+            "request": true
+          }
+        },
+        "signal": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "of": {
+              "type": "string"
+            }
+          }
+        },
+        "message": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "pattern": "^input\\.[a-z][a-z0-9-]*:[a-z][A-Za-z0-9_-]*$"
+            }
+          }
+        },
+        "sleep": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ms"],
+          "properties": {
+            "ms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3153600000000
+            }
+          }
+        },
+        "until": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at"],
+          "properties": {
+            "at": {
+              "type": "string"
+            }
+          }
+        },
+        "now": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        },
+        "retry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["attempts", "backoffMs"],
+          "properties": {
+            "attempts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "backoffMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000
+            },
+            "maxBackoffMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000
+            },
+            "only": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "unless": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          }
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3153600000000
+        },
+        "idempotent": {
+          "const": true
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "undo": {
+          "$ref": "#/$defs/undoOf"
+        }
+      }
+    },
+    "undoOf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["idempotent", "retry"],
+      "oneOf": [
+        {
+          "required": ["call"]
+        },
+        {
+          "required": ["op"]
+        },
+        {
+          "required": ["child"]
+        }
+      ],
+      "properties": {
+        "call": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tool", "with"],
+          "properties": {
+            "tool": {
+              "type": "string"
+            },
+            "with": {
+              "type": "object"
+            }
+          }
+        },
+        "op": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["module", "op", "with"],
+          "properties": {
+            "module": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string"
+            },
+            "with": true
+          }
+        },
+        "child": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["director", "with"],
+          "properties": {
+            "director": {
+              "type": "string"
+            },
+            "hash": {
+              "type": "string"
+            },
+            "with": true
+          }
+        },
+        "retry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["attempts", "backoffMs"],
+          "properties": {
+            "attempts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "backoffMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000
+            },
+            "maxBackoffMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000
+            },
+            "only": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "unless": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          }
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3153600000000
+        },
+        "idempotent": {
+          "const": true
+        },
+        "outputAs": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "anyOf": [
+        {
+          "not": {
+            "required": ["outputAs"]
+          }
+        },
+        {
+          "properties": {
+            "op": {
+              "properties": {
+                "with": {
+                  "type": "object"
+                }
+              }
+            },
+            "child": {
+              "properties": {
+                "with": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "undo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["idempotent", "retry"],
+      "oneOf": [
+        {
+          "required": ["call"]
+        },
+        {
+          "required": ["op"]
+        },
+        {
+          "required": ["child"]
+        }
+      ],
+      "properties": {
+        "call": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tool", "with"],
+          "properties": {
+            "tool": {
+              "type": "string"
+            },
+            "with": {
+              "type": "object"
+            }
+          }
+        },
+        "op": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["module", "op", "with"],
+          "properties": {
+            "module": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string"
+            },
+            "with": true
+          }
+        },
+        "child": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["director", "with"],
+          "properties": {
+            "director": {
+              "type": "string"
+            },
+            "hash": {
+              "type": "string"
+            },
+            "with": true
+          }
+        },
+        "retry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["attempts", "backoffMs"],
+          "properties": {
+            "attempts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "backoffMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000
+            },
+            "maxBackoffMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000
+            },
+            "only": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "unless": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          }
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3153600000000
+        },
+        "idempotent": {
+          "const": true
+        }
+      }
+    },
+    "stop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stop"],
+      "properties": {
+        "stop": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        }
+      }
+    },
+    "undoing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n", "undo"],
+      "properties": {
+        "undo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["step"],
+          "properties": {
+            "step": {
+              "type": "string"
+            }
+          }
+        },
+        "retry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["attempts", "backoffMs"],
+          "properties": {
+            "attempts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "backoffMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000
+            },
+            "maxBackoffMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000
+            },
+            "only": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "unless": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          }
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3153600000000
+        },
+        "idempotent": {
+          "const": true
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "readable": {
+      "type": "object",
+      "properties": {
+        "call": {
+          "type": "object",
+          "required": ["tool", "with"],
+          "properties": {
+            "tool": {
+              "type": "string"
+            },
+            "with": {
+              "type": "object"
+            }
+          }
+        },
+        "op": {
+          "type": "object",
+          "required": ["module", "op"],
+          "properties": {
+            "module": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string"
+            }
+          }
+        },
+        "child": {
+          "type": "object",
+          "required": ["director"],
+          "properties": {
+            "director": {
+              "type": "string"
+            },
+            "hash": {
+              "type": "string"
+            }
+          }
+        },
+        "prompt": {
+          "type": "object",
+          "required": ["source", "instructions", "about"],
+          "properties": {
+            "source": {
+              "type": "object",
+              "required": ["sourceId"],
+              "properties": {
+                "sourceId": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                }
+              }
+            },
+            "instructions": {
+              "type": "string"
+            },
+            "about": {
+              "type": "string"
+            }
+          }
+        },
+        "gate": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "enum": ["approval", "answer"]
+            }
+          }
+        },
+        "signal": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "not": {
+                "anyOf": [
+                  {
+                    "const": "input.message"
+                  },
+                  {
+                    "pattern": "^input\\.[a-z][a-z0-9-]*:[a-z][A-Za-z0-9_-]*$"
+                  }
+                ]
+              }
+            },
+            "of": {
+              "type": "string"
+            }
+          }
+        },
+        "message": {
+          "type": "object"
+        },
+        "input": {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "pattern": "^input\\.[a-z][a-z0-9-]*:[a-z][A-Za-z0-9_-]*$",
+              "not": {
+                "const": "input.durable:stop"
+              }
+            }
+          }
+        },
+        "sleep": {
+          "type": "object",
+          "required": ["ms"],
+          "properties": {
+            "ms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3153600000000
+            }
+          }
+        },
+        "until": {
+          "type": "object",
+          "required": ["at"],
+          "properties": {
+            "at": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+            }
+          }
+        },
+        "now": {
+          "type": "object"
+        },
+        "stop": {
+          "type": "object"
+        },
+        "undo": {
+          "type": "object"
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "retry": {
+          "type": "object",
+          "required": ["attempts", "backoffMs"],
+          "properties": {
+            "attempts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "backoffMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000
+            },
+            "maxBackoffMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000
+            },
+            "only": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "unless": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3153600000000
+        },
+        "idempotent": {
+          "const": true
+        }
+      },
+      "oneOf": [
+        {
+          "required": ["call"]
+        },
+        {
+          "required": ["op"]
+        },
+        {
+          "required": ["child"]
+        },
+        {
+          "required": ["prompt"]
+        },
+        {
+          "required": ["gate"]
+        },
+        {
+          "required": ["signal"]
+        },
+        {
+          "required": ["message"]
+        },
+        {
+          "required": ["input"]
+        },
+        {
+          "required": ["sleep"]
+        },
+        {
+          "required": ["until"]
+        },
+        {
+          "required": ["now"]
+        },
+        {
+          "required": ["stop"]
+        },
+        {
+          "required": ["undo"],
+          "properties": {
+            "undo": {
+              "required": ["step"],
+              "properties": {
+                "step": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": ["call"]
+              },
+              {
+                "required": ["op"]
+              },
+              {
+                "required": ["child"]
+              },
+              {
+                "required": ["prompt"]
+              },
+              {
+                "required": ["gate"]
+              },
+              {
+                "required": ["signal"]
+              },
+              {
+                "required": ["message"]
+              },
+              {
+                "required": ["input"]
+              },
+              {
+                "required": ["sleep"]
+              },
+              {
+                "required": ["until"]
+              },
+              {
+                "required": ["now"]
+              },
+              {
+                "required": ["stop"]
+              }
+            ]
+          }
+        }
+      ],
+      "anyOf": [
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": ["call"]
+              },
+              {
+                "required": ["op"]
+              },
+              {
+                "required": ["child"]
+              },
+              {
+                "required": ["prompt"]
+              },
+              {
+                "required": ["gate"]
+              },
+              {
+                "required": ["signal"]
+              },
+              {
+                "required": ["message"]
+              },
+              {
+                "required": ["input"]
+              },
+              {
+                "required": ["sleep"]
+              },
+              {
+                "required": ["until"]
+              },
+              {
+                "required": ["now"]
+              },
+              {
+                "required": ["stop"]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "undo": {
+              "$ref": "#/$defs/readableUndo"
+            }
+          }
+        }
+      ]
+    },
+    "readableUndo": {
+      "type": "object",
+      "properties": {
+        "call": {
+          "type": "object",
+          "required": ["tool", "with"],
+          "properties": {
+            "tool": {
+              "type": "string"
+            },
+            "with": {
+              "type": "object"
+            }
+          }
+        },
+        "op": {
+          "type": "object",
+          "required": ["module", "op"],
+          "properties": {
+            "module": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string"
+            }
+          }
+        },
+        "child": {
+          "type": "object",
+          "required": ["director"],
+          "properties": {
+            "director": {
+              "type": "string"
+            },
+            "hash": {
+              "type": "string"
+            }
+          }
+        },
+        "retry": {
+          "type": "object",
+          "required": ["attempts", "backoffMs"],
+          "properties": {
+            "attempts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "backoffMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000
+            },
+            "maxBackoffMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000
+            },
+            "only": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "unless": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3153600000000
+        },
+        "idempotent": {
+          "const": true
+        },
+        "outputAs": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "oneOf": [
+        {
+          "required": ["call"]
+        },
+        {
+          "required": ["op"]
+        },
+        {
+          "required": ["child"]
+        }
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": ["prompt"]
+          },
+          {
+            "required": ["gate"]
+          },
+          {
+            "required": ["signal"]
+          },
+          {
+            "required": ["message"]
+          },
+          {
+            "required": ["input"]
+          },
+          {
+            "required": ["sleep"]
+          },
+          {
+            "required": ["until"]
+          },
+          {
+            "required": ["now"]
+          },
+          {
+            "required": ["stop"]
+          },
+          {
+            "required": ["undo"]
+          },
+          {
+            "required": ["n"]
+          }
+        ]
+      },
+      "anyOf": [
+        {
+          "not": {
+            "required": ["outputAs"]
+          }
+        },
+        {
+          "properties": {
+            "call": {
+              "required": ["with"],
+              "properties": {
+                "with": {
+                  "type": "object"
+                }
+              }
+            },
+            "op": {
+              "required": ["with"],
+              "properties": {
+                "with": {
+                  "type": "object"
+                }
+              }
+            },
+            "child": {
+              "required": ["with"],
+              "properties": {
+                "with": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "readableStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/readable"
+        },
+        {
+          "required": ["n"]
+        }
+      ]
+    }
+  }
+}

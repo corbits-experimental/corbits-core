@@ -36,6 +36,7 @@ const PAYLOADS: Readonly<Record<string, readonly string[]>> = {
   "step.completed": ["/output/ref"],
   "step.failed": ["/error/message"],
   "child.spawned": ["/input/ref"],
+  "child.cancelRequested": ["/input/data"],
   "message.sent": under("/message", MESSAGE),
   "gate.opened": ["/request", "/call/arguments"],
   "turn.appended": ["/turn/content"],

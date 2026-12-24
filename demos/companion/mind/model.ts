@@ -1,38 +1,34 @@
 // The mind's model: Anthropic's when ANTHROPIC_API_KEY is set, otherwise
-// the scripted adapter answering by cue. A cue reads the conversation the
+// one answering by cue. A cue reads the conversation the
 // request carries, never how many requests came before, so any mind worker
 // answers a request as any other would, a worker that took the run over
 // from a dead one included. It thinks for a while before it answers, so a
 // worker can be killed mid-thought.
-import { createInferenceAnthropic } from "@corbits-experimental/core-adapter-inference-anthropic";
+import { anthropic, type RuntimeOptions } from "@corbits-experimental/core";
 import {
-  createInferenceScripted,
-  say,
-  type InferenceRequest,
-  type ScriptedReply,
-} from "@corbits-experimental/core-adapter-inference-scripted";
-import type { Inference, Turn } from "@corbits-experimental/core-protocol";
-import { TIMING } from "./config.ts";
+  calls,
+  scripted,
+  type Answers,
+} from "@corbits-experimental/core/testing";
+import type { ContentBlock, Turn } from "@corbits-experimental/core-protocol";
+import { TIMING, TOOLS } from "./config.ts";
+
+// It reads ANTHROPIC_API_KEY itself, once it is first asked.
+export const mindModel = anthropic("claude-sonnet-5-5");
 
 type Reply =
   | { readonly say: string }
-  // `id` names the call, so the task a call starts has a run id that reads
-  // as the tool it came from.
-  | {
-      readonly call: string;
-      readonly id: string;
-      readonly args: Record<string, unknown>;
-    };
+  | { readonly call: string; readonly args: Record<string, unknown> };
 
 interface Cue {
-  // Matched against the latest user turn: its text, or `tool:<name>:<id>`
-  // and `tool-error:<name>:<id>` for a tool's result.
+  // Matched against the latest user turn: its text, or `tool:<name>:<screen>`
+  // and `tool-error:<name>:<screen>` for a tool's result, `screen` the one of
+  // SCREENS it was asked to show.
   readonly when: RegExp;
   readonly reply: Reply;
 }
 
-// The screens the scripted mind shows, by the id of the call that shows
-// each: the story's tilt, and one of each other widget for a live body.
+// The screens the scripted mind shows, by the names its cues know them by: the story's tilt, and one of each other widget for a live body.
 const SCREENS = {
   tilt: [
     "root = Stack([title, tilt, choices])",
@@ -73,13 +69,17 @@ const SCREENS = {
   ],
 } as const;
 
-const show = (id: keyof typeof SCREENS): Reply => ({
-  call: "show_screen",
-  id,
-  args: { source: SCREENS[id].join("\n") },
+const show = (screen: keyof typeof SCREENS): Reply => ({
+  call: TOOLS.screen,
+  args: { source: SCREENS[screen].join("\n") },
 });
+type ToolCall = Extract<ContentBlock, { type: "tool_call" }>;
+const shownBy = (call: ToolCall | undefined): string =>
+  Object.entries(SCREENS).find(
+    ([, lines]) => lines.join("\n") === call?.arguments["source"],
+  )?.[0] ?? "";
 
-export const CUES: readonly Cue[] = [
+const CUES: readonly Cue[] = [
   { when: /mind has started/u, reply: { say: "[asleep] Zzz..." } },
   {
     when: /body core2 just woke/u,
@@ -161,7 +161,7 @@ export const CUES: readonly Cue[] = [
   { when: /task finished/u, reply: { say: "[proud] Downloads is tidy!" } },
   {
     when: /tidy/iu,
-    reply: { call: "tidy_folder", id: "tidy", args: { folder: "Downloads" } },
+    reply: { call: TOOLS.tidy, args: { folder: "Downloads" } },
   },
   {
     when: /about yourself/iu,
@@ -197,19 +197,15 @@ const FALLBACK: Reply = {
 function cueText(turns: readonly Turn[]): string {
   const last = turns.findLast((t) => t.role === "user");
   if (!last) return "";
-  const calls = new Map(
-    turns
-      .flatMap((t) => t.content)
-      .flatMap((b) =>
-        b.type === "tool_call" ? [[b.id, b.name] as const] : [],
-      ),
-  );
   // Inputs that arrive together share one user turn: the cue is the last.
   const block = last.content.at(-1);
   if (block?.type === "text") return block.text;
   if (block?.type !== "tool_result") return "";
-  const name = calls.get(block.callId) ?? "";
-  return `${block.isError ? "tool-error" : "tool"}:${name}:${block.callId}`;
+  const call = turns
+    .flatMap((t) => t.content)
+    .filter((b) => b.type === "tool_call")
+    .findLast((b) => b.id === block.callId);
+  return `${block.isError ? "tool-error" : "tool"}:${call?.name ?? ""}:${shownBy(call)}`;
 }
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {
@@ -223,34 +219,20 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 // The reply the cues give a request, after the model's thinking time.
-export async function answer(
-  request: InferenceRequest,
-  signal: AbortSignal,
-): Promise<ScriptedReply> {
+const byCue: Answers = async ({ turns }, signal) => {
   await sleep(TIMING.thinkMs, signal);
-  const text = cueText(request.turns);
+  const text = cueText(turns);
   const reply = CUES.find((c) => c.when.test(text))?.reply ?? FALLBACK;
-  if ("say" in reply) return say(reply.say);
-  // The turn's place in the conversation keeps each call's id its own.
-  const id = `${reply.id}${String(request.turns.length)}`;
-  return {
-    content: [
-      { type: "tool_call", id, name: reply.call, arguments: reply.args },
-    ],
-  };
-}
+  return "say" in reply ? reply.say : calls(reply.call, reply.args);
+};
 
-// The key is read here and handed to the adapter alone; it is never logged.
-export function createModel(): { inference: Inference; kind: string } {
-  const apiKey = process.env["ANTHROPIC_API_KEY"];
-  if (apiKey !== undefined && apiKey !== "") {
-    return {
-      inference: createInferenceAnthropic({ apiKey }),
-      kind: "anthropic",
-    };
-  }
-  return {
-    inference: createInferenceScripted({ script: answer }),
-    kind: "scripted cues",
-  };
+// Who answers in the model's place, where it has no key, and what the mind
+// says of it. The key itself is never logged.
+export function answers(): {
+  readonly inference?: NonNullable<RuntimeOptions["inference"]>;
+  readonly kind: string;
+} {
+  return process.env["ANTHROPIC_API_KEY"]
+    ? { kind: "anthropic" }
+    : { inference: scripted(byCue), kind: "scripted cues" };
 }

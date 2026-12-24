@@ -5,6 +5,7 @@ import {
   type ManifestFile,
 } from "../manifest.ts";
 import type { ReportLine } from "../report.ts";
+import { TesteeDied } from "./died.ts";
 import type { Hello, SteppedRow, Testee } from "./row.ts";
 import { runRow } from "./run.ts";
 
@@ -15,7 +16,7 @@ export async function runConversations(
   testee: Testee,
   only?: ReadonlySet<string>,
 ): Promise<ReportLine[]> {
-  const hello = await testee.hello();
+  const hello = await orDied(testee.hello());
   const rows = readManifest()
     .files.filter(
       (file) => file.family === "stepped" && (only?.has(file.path) ?? true),
@@ -32,9 +33,16 @@ export async function runConversations(
 
 const validator = corpusValidator();
 
+// A testee whose process ended fails the row, and those after it.
+const orDied = <T>(asked: Promise<T>): Promise<T | TesteeDied> =>
+  asked.catch((error: unknown) => {
+    if (error instanceof TesteeDied) return error;
+    throw error;
+  });
+
 async function lineOf(
   testee: Testee,
-  hello: Hello,
+  hello: Hello | TesteeDied,
   file: ManifestFile,
   row: SteppedRow,
 ): Promise<ReportLine> {
@@ -44,11 +52,17 @@ async function lineOf(
     const why = broken.map((e) => `${e.at} ${e.why}`).join("; ");
     return { ...base, result: "fail", reason: `breaks its schema: ${why}` };
   }
+  if (hello instanceof TesteeDied) {
+    return { ...base, result: "fail", reason: hello.message };
+  }
   if (!(hello.ports ?? []).includes(row.port)) {
     const reason = `the testee serves no ${row.port} port`;
     return { ...base, result: "skipped", reason };
   }
-  const report = await runRow(row, testee, hello.offers ?? []);
+  const report = await orDied(runRow(row, testee, hello.offers ?? []));
+  if (report instanceof TesteeDied) {
+    return { ...base, result: "fail", reason: report.message };
+  }
   const step = report.step === undefined ? "" : `step ${String(report.step)}: `;
   const why =
     report.message ?? report.missing?.map((m) => `requires ${m}`).join(", ");

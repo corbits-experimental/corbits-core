@@ -25,12 +25,16 @@ import {
   wait,
   wasm,
   type LoopContext,
-} from "../index.ts";
+} from "../internal/lower.ts";
 import { library, TRAP } from "./wasm-fixtures.ts";
 import { editor } from "./workflow-fixtures.ts";
+import { running } from "./workflow-running.ts";
 
 const shorter = (round: LoopContext): boolean =>
   String(round.output).length > 9;
+const again = (round: LoopContext): object => ({
+  text: `Shorter: ${String(round.output)}`,
+});
 const publishing = {
   name: "publish",
   description: "Publish.",
@@ -39,14 +43,19 @@ const publishing = {
 const registry = {
   directors: [editor],
   tools: [publishing],
-  functions: { shorter, count: (text: string) => text.length },
+  functions: { shorter, again, count: (text: string) => text.length },
 };
 const reply = { from: "steps.shorten.output" };
 
 const document = {
   id: "launch",
   steps: {
-    shorten: { loop: "editor", while: "shorter", maxIterations: 3 },
+    shorten: {
+      loop: "editor",
+      while: "shorter",
+      carry: "again",
+      maxIterations: 3,
+    },
     count: { compute: "count", after: ["shorten"] },
     publish: {
       tool: "publish",
@@ -76,7 +85,7 @@ const said = from("steps.shorten.output");
 const inCode = defineWorkflow({
   id: "launch",
   steps: {
-    shorten: loop(editor, { while: shorter, maxIterations: 3 }),
+    shorten: loop(editor, { while: shorter, carry: again, maxIterations: 3 }),
     count: compute(registry.functions.count, { after: ["shorten"] }),
     publish: tool("publish", {
       when: equals(said, literal("Short.")),
@@ -127,7 +136,7 @@ const step = (doc: object) => ({ steps: { ...document.steps, ...doc } });
 
 test("`loadWorkflow` refuses a document naming a function, director or tool the registry does not hold, its message naming the workflow, the step and what is not held [sdk.stored.refused#unheld]", () => {
   expect(refused(step({ count: { compute: "words" } }))).toBe(
-    "workflow launch: step count: names the function words, which the registry does not hold; it holds shorter, count",
+    "workflow launch: step count: names the function words, which the registry does not hold; it holds shorter, again, count",
   );
   expect(
     refused(
@@ -265,4 +274,13 @@ test("a registry names a child it does not hold, and a document reads a ref and 
   });
   expect(loaded.hash).toBe(defined.hash);
   expect(loaded.directors ?? []).toEqual([]);
+});
+
+test("a step named __proto__ is a step like any other: it runs, and its output is among the run's [sdk.stored.load]", () => {
+  const steps = JSON.parse('{ "__proto__": { "compute": "one" } }') as unknown;
+  const functions = { one: () => 1 };
+  const one = running(loadWorkflow({ id: "w", steps }, { functions }));
+  expect(one.state().status.output).toEqual({
+    ref: 'json:{"__proto__":1}',
+  });
 });

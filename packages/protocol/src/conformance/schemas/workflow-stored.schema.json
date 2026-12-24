@@ -502,7 +502,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["loop"],
+          "required": ["loop", "while", "maxIterations"],
           "properties": {
             "after": {
               "$ref": "#/$defs/placement/properties/after"
@@ -830,7 +830,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["loop"],
+          "required": ["loop", "while", "maxIterations"],
           "properties": {
             "timeoutMs": {
               "type": "integer",
@@ -1021,7 +1021,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["loop"],
+          "required": ["loop", "while", "maxIterations"],
           "properties": {
             "timeoutMs": {
               "type": "integer",

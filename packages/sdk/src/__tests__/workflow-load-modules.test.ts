@@ -13,7 +13,7 @@ import {
   literal,
   loadWorkflow,
   receive,
-} from "../index.ts";
+} from "../internal/lower.ts";
 
 const payments = (version: number) =>
   defineModule({

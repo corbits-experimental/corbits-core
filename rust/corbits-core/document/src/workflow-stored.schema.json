@@ -1,0 +1,1109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workflow-stored.schema.json",
+  "title": "A workflow stored as JSON: what loadWorkflow takes, each step named by the one key that says what it calls",
+  "description": "Structure only. What a loader also refuses (a name its registry does not hold, a cycle, a path that reads nothing, a step that can never run, ...) is in the rows of workflow/stored/ by code (rule sdk.stored.refused-code). A step's kinds and fields are those of FIELDS in packages/sdk/src/internal/workflow/steps.ts, which a test compares with this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "steps"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "The workflow's ref, a name."
+    },
+    "steps": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/step"
+      },
+      "description": "Steps by id; ids are protocol ids."
+    },
+    "tools": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "description": "The tools its tool steps call, by name among registry.tools."
+    },
+    "output": {
+      "$ref": "#/$defs/selector"
+    }
+  },
+  "$defs": {
+    "function": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A function by name among registry.functions."
+    },
+    "director": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "description": "A director by ref among registry.directors."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ref"],
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/selector"
+            },
+            "refs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "description": "A ref a selector reads as the step starts; refs, the names it may read."
+        }
+      ]
+    },
+    "selector": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["from"],
+          "properties": {
+            "from": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["literal"],
+          "properties": {
+            "literal": true
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["object"],
+          "properties": {
+            "object": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/selector"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["list"],
+          "properties": {
+            "list": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/selector"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["firstOf"],
+          "properties": {
+            "firstOf": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/selector"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["equals"],
+          "properties": {
+            "equals": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/$defs/selector"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["merge"],
+          "properties": {
+            "merge": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/selector"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "placement": {
+      "type": "object",
+      "properties": {
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "input": {
+          "$ref": "#/$defs/selector"
+        },
+        "onFailure": {
+          "type": "string",
+          "minLength": 1
+        },
+        "compensate": {
+          "type": "string",
+          "minLength": 1
+        },
+        "when": {
+          "$ref": "#/$defs/selector"
+        }
+      },
+      "description": "What places a step in the workflow; a map's step and a racer take none of it."
+    },
+    "step": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["run"],
+          "properties": {
+            "after": {
+              "$ref": "#/$defs/placement/properties/after"
+            },
+            "input": {
+              "$ref": "#/$defs/placement/properties/input"
+            },
+            "onFailure": {
+              "$ref": "#/$defs/placement/properties/onFailure"
+            },
+            "compensate": {
+              "$ref": "#/$defs/placement/properties/compensate"
+            },
+            "when": {
+              "$ref": "#/$defs/placement/properties/when"
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "run": {
+              "$ref": "#/$defs/director"
+            },
+            "pool": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "$ref": "#/$defs/selector"
+                }
+              ],
+              "description": "A pool by name, or a selector read as the step starts."
+            },
+            "pools": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "scheduleToStartMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "retry": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["attempts", "backoffMs"],
+              "properties": {
+                "attempts": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "backoffMs": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tool"],
+          "properties": {
+            "after": {
+              "$ref": "#/$defs/placement/properties/after"
+            },
+            "input": {
+              "$ref": "#/$defs/placement/properties/input"
+            },
+            "onFailure": {
+              "$ref": "#/$defs/placement/properties/onFailure"
+            },
+            "compensate": {
+              "$ref": "#/$defs/placement/properties/compensate"
+            },
+            "when": {
+              "$ref": "#/$defs/placement/properties/when"
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "tool": {
+              "type": "string",
+              "minLength": 1
+            },
+            "retry": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["attempts", "backoffMs"],
+              "properties": {
+                "attempts": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "backoffMs": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["call"],
+          "properties": {
+            "after": {
+              "$ref": "#/$defs/placement/properties/after"
+            },
+            "input": {
+              "$ref": "#/$defs/placement/properties/input"
+            },
+            "onFailure": {
+              "$ref": "#/$defs/placement/properties/onFailure"
+            },
+            "compensate": {
+              "$ref": "#/$defs/placement/properties/compensate"
+            },
+            "when": {
+              "$ref": "#/$defs/placement/properties/when"
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "call": {
+              "type": "string",
+              "pattern": "^[^:]+:[^:]+$",
+              "description": "`<module>:<op>` among registry.modules."
+            },
+            "retry": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["attempts", "backoffMs"],
+              "properties": {
+                "attempts": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "backoffMs": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["send"],
+          "properties": {
+            "after": {
+              "$ref": "#/$defs/placement/properties/after"
+            },
+            "input": {
+              "$ref": "#/$defs/placement/properties/input"
+            },
+            "onFailure": {
+              "$ref": "#/$defs/placement/properties/onFailure"
+            },
+            "compensate": {
+              "$ref": "#/$defs/placement/properties/compensate"
+            },
+            "when": {
+              "$ref": "#/$defs/placement/properties/when"
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "send": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subject": {
+              "type": "string"
+            },
+            "retry": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["attempts", "backoffMs"],
+              "properties": {
+                "attempts": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "backoffMs": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["receive"],
+          "properties": {
+            "after": {
+              "$ref": "#/$defs/placement/properties/after"
+            },
+            "input": {
+              "$ref": "#/$defs/placement/properties/input"
+            },
+            "onFailure": {
+              "$ref": "#/$defs/placement/properties/onFailure"
+            },
+            "compensate": {
+              "$ref": "#/$defs/placement/properties/compensate"
+            },
+            "when": {
+              "$ref": "#/$defs/placement/properties/when"
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "receive": {
+              "type": "string",
+              "pattern": "^[^:]+:[^:]+$",
+              "description": "`<module>:<input>` among registry.modules."
+            },
+            "where": {
+              "$ref": "#/$defs/function"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["compute"],
+          "properties": {
+            "after": {
+              "$ref": "#/$defs/placement/properties/after"
+            },
+            "input": {
+              "$ref": "#/$defs/placement/properties/input"
+            },
+            "onFailure": {
+              "$ref": "#/$defs/placement/properties/onFailure"
+            },
+            "compensate": {
+              "$ref": "#/$defs/placement/properties/compensate"
+            },
+            "when": {
+              "$ref": "#/$defs/placement/properties/when"
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "compute": {
+              "$ref": "#/$defs/function"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["map"],
+          "properties": {
+            "after": {
+              "$ref": "#/$defs/placement/properties/after"
+            },
+            "input": {
+              "$ref": "#/$defs/placement/properties/input"
+            },
+            "onFailure": {
+              "$ref": "#/$defs/placement/properties/onFailure"
+            },
+            "compensate": {
+              "$ref": "#/$defs/placement/properties/compensate"
+            },
+            "when": {
+              "$ref": "#/$defs/placement/properties/when"
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "map": {
+              "$ref": "#/$defs/item"
+            },
+            "concurrency": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "tolerate": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["loop", "while", "maxIterations"],
+          "properties": {
+            "after": {
+              "$ref": "#/$defs/placement/properties/after"
+            },
+            "input": {
+              "$ref": "#/$defs/placement/properties/input"
+            },
+            "onFailure": {
+              "$ref": "#/$defs/placement/properties/onFailure"
+            },
+            "compensate": {
+              "$ref": "#/$defs/placement/properties/compensate"
+            },
+            "when": {
+              "$ref": "#/$defs/placement/properties/when"
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "loop": {
+              "$ref": "#/$defs/director"
+            },
+            "pool": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "$ref": "#/$defs/selector"
+                }
+              ],
+              "description": "A pool by name, or a selector read as the step starts."
+            },
+            "pools": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "scheduleToStartMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "while": {
+              "$ref": "#/$defs/function"
+            },
+            "carry": {
+              "$ref": "#/$defs/function"
+            },
+            "maxIterations": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["wait"],
+          "properties": {
+            "after": {
+              "$ref": "#/$defs/placement/properties/after"
+            },
+            "input": {
+              "$ref": "#/$defs/placement/properties/input"
+            },
+            "onFailure": {
+              "$ref": "#/$defs/placement/properties/onFailure"
+            },
+            "compensate": {
+              "$ref": "#/$defs/placement/properties/compensate"
+            },
+            "when": {
+              "$ref": "#/$defs/placement/properties/when"
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "wait": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["forMs"],
+                  "properties": {
+                    "forMs": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["until"],
+                  "properties": {
+                    "until": {
+                      "$ref": "#/$defs/selector"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["race"],
+          "properties": {
+            "after": {
+              "$ref": "#/$defs/placement/properties/after"
+            },
+            "input": {
+              "$ref": "#/$defs/placement/properties/input"
+            },
+            "onFailure": {
+              "$ref": "#/$defs/placement/properties/onFailure"
+            },
+            "compensate": {
+              "$ref": "#/$defs/placement/properties/compensate"
+            },
+            "when": {
+              "$ref": "#/$defs/placement/properties/when"
+            },
+            "race": {
+              "type": "object",
+              "minProperties": 2,
+              "additionalProperties": {
+                "$ref": "#/$defs/racer"
+              },
+              "description": "Racers by name, each `<race>-<name>` in the log."
+            }
+          }
+        }
+      ]
+    },
+    "item": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["run"],
+          "properties": {
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "run": {
+              "$ref": "#/$defs/director"
+            },
+            "pool": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "$ref": "#/$defs/selector"
+                }
+              ],
+              "description": "A pool by name, or a selector read as the step starts."
+            },
+            "pools": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "scheduleToStartMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "retry": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["attempts", "backoffMs"],
+              "properties": {
+                "attempts": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "backoffMs": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tool"],
+          "properties": {
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "tool": {
+              "type": "string",
+              "minLength": 1
+            },
+            "retry": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["attempts", "backoffMs"],
+              "properties": {
+                "attempts": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "backoffMs": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["call"],
+          "properties": {
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "call": {
+              "type": "string",
+              "pattern": "^[^:]+:[^:]+$",
+              "description": "`<module>:<op>` among registry.modules."
+            },
+            "retry": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["attempts", "backoffMs"],
+              "properties": {
+                "attempts": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "backoffMs": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["send"],
+          "properties": {
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "send": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subject": {
+              "type": "string"
+            },
+            "retry": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["attempts", "backoffMs"],
+              "properties": {
+                "attempts": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "backoffMs": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["receive"],
+          "properties": {
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "receive": {
+              "type": "string",
+              "pattern": "^[^:]+:[^:]+$",
+              "description": "`<module>:<input>` among registry.modules."
+            },
+            "where": {
+              "$ref": "#/$defs/function"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["compute"],
+          "properties": {
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "compute": {
+              "$ref": "#/$defs/function"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["loop", "while", "maxIterations"],
+          "properties": {
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "loop": {
+              "$ref": "#/$defs/director"
+            },
+            "pool": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "$ref": "#/$defs/selector"
+                }
+              ],
+              "description": "A pool by name, or a selector read as the step starts."
+            },
+            "pools": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "scheduleToStartMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "while": {
+              "$ref": "#/$defs/function"
+            },
+            "carry": {
+              "$ref": "#/$defs/function"
+            },
+            "maxIterations": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["wait"],
+          "properties": {
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "wait": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["forMs"],
+                  "properties": {
+                    "forMs": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["until"],
+                  "properties": {
+                    "until": {
+                      "$ref": "#/$defs/selector"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "description": "A map's step: any kind but a map or a race, placed by its map."
+    },
+    "racer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["run"],
+          "properties": {
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "run": {
+              "$ref": "#/$defs/director"
+            },
+            "pool": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "$ref": "#/$defs/selector"
+                }
+              ],
+              "description": "A pool by name, or a selector read as the step starts."
+            },
+            "pools": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "scheduleToStartMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "retry": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["attempts", "backoffMs"],
+              "properties": {
+                "attempts": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "backoffMs": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tool"],
+          "properties": {
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "tool": {
+              "type": "string",
+              "minLength": 1
+            },
+            "retry": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["attempts", "backoffMs"],
+              "properties": {
+                "attempts": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "backoffMs": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["receive"],
+          "properties": {
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "receive": {
+              "type": "string",
+              "pattern": "^[^:]+:[^:]+$",
+              "description": "`<module>:<input>` among registry.modules."
+            },
+            "where": {
+              "$ref": "#/$defs/function"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["loop", "while", "maxIterations"],
+          "properties": {
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "loop": {
+              "$ref": "#/$defs/director"
+            },
+            "pool": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "$ref": "#/$defs/selector"
+                }
+              ],
+              "description": "A pool by name, or a selector read as the step starts."
+            },
+            "pools": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "scheduleToStartMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "while": {
+              "$ref": "#/$defs/function"
+            },
+            "carry": {
+              "$ref": "#/$defs/function"
+            },
+            "maxIterations": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["wait"],
+          "properties": {
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "wait": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["forMs"],
+                  "properties": {
+                    "forMs": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["until"],
+                  "properties": {
+                    "until": {
+                      "$ref": "#/$defs/selector"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "description": "A racer: a step that waits for something outside the run."
+    }
+  }
+}

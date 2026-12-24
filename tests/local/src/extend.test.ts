@@ -2,42 +2,32 @@
 // derived, on a local runtime.
 
 import { expect, test } from "bun:test";
-import { createInferenceScripted } from "@corbits-experimental/core-adapter-inference-scripted";
-import {
-  callTool,
-  createLocalRuntime,
-  defineTool,
-  virtualTime,
-} from "@corbits-experimental/core-local";
-import { defineModule, type Cause } from "@corbits-experimental/core-protocol";
-import {
-  defineAgent,
-  defineWorkflow,
-  extend,
-  wait,
-} from "@corbits-experimental/core";
+import { agent, defineModule, extend, tool } from "@corbits-experimental/core";
+import { plan } from "@corbits-experimental/core/plan";
+import { testRuntime } from "@corbits-experimental/core/testing";
+import type { Cause } from "@corbits-experimental/core-protocol";
 import { type } from "arktype";
 
-const transfer = defineTool({
+const transfer = tool({
   name: "transfer",
   description: "Hand the customer to billing.",
-  handler: () => "Transferred.",
+  run: () => "Transferred.",
 });
-const invoices = defineTool({
+const invoices = tool({
   name: "invoices",
-  handler: () => "One open invoice.",
+  run: () => "One open invoice.",
 });
-const triage = defineAgent({
-  id: "triage",
-  systemPrompt: "Route the customer.",
+const triage = agent({
+  name: "triage",
+  instructions: "Route the customer.",
   tools: [transfer],
-  conversation: "open",
+  conversation: true,
 });
-const billing = defineAgent({
-  id: "billing",
-  systemPrompt: "Answer billing questions.",
+const billing = agent({
+  name: "billing",
+  instructions: "Answer billing questions.",
   tools: [invoices],
-  conversation: "open",
+  conversation: true,
 });
 const handoff = defineModule({
   name: "handoff",
@@ -65,26 +55,19 @@ const desk = extend(triage, {
 });
 
 test("a handoff between two agents: the prompt and tools change at the switch [sdk.extend.decides][sdk.extend.tools][sdk.extend.modules]", async () => {
-  const inference = createInferenceScripted({
-    script: [callTool("transfer"), "Billing here.", "You owe 5 EUR."],
-  });
-  await using runtime = createLocalRuntime({
-    tools: [transfer, invoices],
-    ports: { inference },
+  await using app = testRuntime({
+    replies: [transfer.calls(), "Billing here.", "You owe 5 EUR."],
   });
   expect(desk.ref).toBe("desk");
   expect(desk.tools?.map((t) => t.name)).toEqual(["transfer", "invoices"]);
   expect(desk.modules?.map((m) => m.name)).toEqual(["handoff"]);
-  const { runId, reply } = await runtime.run(desk, { input: "My bill?" });
+  const { runId, reply } = await app.operator.run(desk, { input: "My bill?" });
   expect(reply).toBe("Billing here.");
-  await runtime.send(runId, "How much?");
-  const { state } = await runtime.run(runId);
+  await app.operator.send(runId, "How much?");
+  const { state } = await app.operator.run(runId);
   expect(handoff.read(state).switched).toEqual([{ to: "billing" }]);
   expect(
-    inference.requests.map((r) => [
-      r.options?.systemPrompt,
-      r.tools.map((t) => t.name),
-    ]),
+    app.asked.map((r) => [r.options?.systemPrompt, r.tools.map((t) => t.name)]),
   ).toEqual([
     ["Route the customer.", ["transfer"]],
     ["Answer billing questions.", ["invoices"]],
@@ -94,9 +77,8 @@ test("a handoff between two agents: the prompt and tools change at the switch [s
 
 test("a layer's own timer comes back to it by name, and never reaches the director it wraps [sdk.extend.context.id][sdk.extend.context.mine][sdk.extend.inner]", async () => {
   const seen: string[] = [];
-  const flow = defineWorkflow({
-    id: "flow",
-    steps: { rest: wait({ forMs: 1000 }) },
+  const flow = plan({ name: "flow" }, (p) => {
+    p.wait("rest", "1s");
   });
   const nudged = extend(flow, {
     id: "nudge",
@@ -113,10 +95,10 @@ test("a layer's own timer comes back to it by name, and never reaches the direct
       ];
     },
   });
-  await using runtime = createLocalRuntime({
-    ...virtualTime("2026-03-02T09:00:00Z"),
+  await using app = testRuntime({
+    now: "2026-03-02T09:00:00Z",
   });
-  const done = await runtime.run(nudged, { input: "x" });
+  const done = await app.operator.run(nudged, { input: "x" });
   expect(done.status).toBe("completed");
   expect(seen).toEqual(["ping"]);
   expect(nudged.hash).not.toBe(flow.hash);

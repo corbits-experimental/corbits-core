@@ -24,6 +24,8 @@ export interface RunStatusView {
   // The run is under the first, or before it the second.
   readonly directorHash?: string;
   readonly startHash?: string;
+  // The hash recorded before `directorHash`, where it was another.
+  readonly previousHash?: string;
   // The pool `run.started` names: where the run runs.
   readonly pool?: Name;
   // How long after `startedAt` the node fails the run if no executor has
@@ -49,11 +51,40 @@ export interface RunStatusView {
   >;
 }
 
+// Kept under a symbol, since it is no part of the state every language
+// answers alike.
+const REPLACED = Symbol("replaced");
+
+// The last `director.resolved` of a run that put another hash in the place of
+// `from`: its seq, and how many of the log's have, this one among them. A
+// director asked at that very head has just taken the run over.
+export interface Replaced {
+  readonly from: string;
+  readonly seq: number;
+  readonly times: number;
+}
+
+type Kept = Writable<RunStatusView> & { [REPLACED]?: Replaced };
+
+// What a director sees of a run that comes from another version; undefined
+// for one that only ever had one.
+export function replacedHash(state: {
+  readonly status: RunStatusView;
+}): Replaced | undefined {
+  return (state.status as Kept)[REPLACED];
+}
+
 // The director now deciding, and the modules it declares.
 function resolved(
-  view: Writable<RunStatusView>,
-  data: DecisionData<"director.resolved">,
+  view: Kept,
+  { seq, data }: DecisionEvent<"director.resolved">,
 ): void {
+  const from = view.directorHash;
+  if (from !== undefined && from !== data.directorHash) {
+    const times = (view[REPLACED]?.times ?? 0) + 1;
+    view[REPLACED] = { from, seq, times };
+    view.previousHash = from;
+  }
   view.directorHash = data.directorHash;
   const { modules } = data;
   if (modules && modules.length > 0) view.modules = modules;
@@ -89,7 +120,7 @@ export const runStatus: Reducer<RunStatusView, Writable<RunStatusView>> = {
         cell.set(started(event));
         break;
       case "director.resolved":
-        resolved(cell.edit(), event.data);
+        resolved(cell.edit(), event);
         break;
       case "gate.opened":
         cell.edit().openGates += 1;

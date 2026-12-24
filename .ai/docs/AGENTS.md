@@ -10,7 +10,7 @@ pre-commit hook runs it.
 ## Layering
 
 - `packages/protocol` (`@corbits-experimental/core-protocol`) imports no workspace package.
-- `packages/executor`, `packages/sdk`, `packages/hub` and
+- `packages/executor`, `packages/hub` and
   `packages/client` (`@corbits-experimental/core-client`, the hub's typed client) import
   `@corbits-experimental/core-protocol` and nothing else from the workspace.
 - `packages/adapter-kit` (`@corbits-experimental/core-adapter-kit`) is shared, non-normative code
@@ -18,10 +18,17 @@ pre-commit hook runs it.
 - Every `packages/adapters/*` imports `@corbits-experimental/core-protocol` and
   `@corbits-experimental/core-adapter-kit` and nothing else from the workspace; never another
   adapter.
-- `packages/local` (`@corbits-experimental/core-local`) and `packages/worker` (`@corbits-experimental/core-worker`)
-  are the composition layer: each imports `@corbits-experimental/core-protocol`,
-  `@corbits-experimental/core-executor`, `@corbits-experimental/core-adapter-kit` and adapters, and nothing else
-  (never the SDK, the hub or each other). No other package imports them.
+- `packages/sdk` (`@corbits-experimental/core`) is what an application imports. It has two
+  halves. `src/internal/app` and `src/internal/local` are the composition
+  layer: they import `@corbits-experimental/core-protocol`, `@corbits-experimental/core-executor`,
+  `@corbits-experimental/core-adapter-kit` and adapters, and never the hub, its client or the
+  service. Everything else under `src/internal` is the engine, which turns
+  definitions into directors: it imports `@corbits-experimental/core-protocol` and itself, and
+  nothing of the other half.
+- `packages/service` (`@corbits-experimental/core-service`) is a hub, a worker and a client for a
+  program that runs in several processes. It stands over all the others and may
+  import any of them. Of the packages, only this one imports
+  `@corbits-experimental/core`, and none imports this one.
 - `apps/*`, `examples/` and `tests/*` may import any workspace package. An
   app is a deployable process: it has a `src/main.ts`. An example is one
   file, `examples/NN-chapter/NN-slug.ts`, and may import nothing else of
@@ -41,9 +48,11 @@ first.
 ## Public and private API
 
 - A package's public API is exactly its `package.json` `exports` map, and that
-  map has only `"."` pointing at `./src/index.ts` (plus
-  `@corbits-experimental/core-protocol/conformance`, the runner-agnostic cases and golden logs,
-  and `@corbits-experimental/core-protocol/conformance/bun`, their bun:test binders). No `main`,
+  map has only `"."` pointing at `./src/index.ts`. Two packages have more:
+  `@corbits-experimental/core-protocol` has `/conformance`, the runner-agnostic cases and golden
+  logs, and `/conformance/bun`, their bun:test binders; `@corbits-experimental/core` has
+  `/testing`, `/sqlite`, `/stored`, `/plan` (experimental), `/lint`, and
+  `/node`, which is there for `@corbits-experimental/core-service` alone. No `main`,
   `module`, `types`, wildcards or `src/` subpaths.
 - Import another package by its name, never by a path into it and never by a
   relative path that leaves your package.

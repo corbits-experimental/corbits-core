@@ -22,4 +22,11 @@ namespace corbits {
 // nothing is lost.
 [[nodiscard]] json::Shared ref_value(std::string_view ref);
 
+// What a turn's `content` says: its text, refusal and safety blocks joined by
+// new lines, without the white space around them.
+[[nodiscard]] std::string text_of(json::Value content);
+// The same of a tool result's `content`: a text as it is, not trimmed, blocks
+// as above, and anything structured as its canonical JSON.
+[[nodiscard]] std::string text_of_result(json::Value content);
+
 }  // namespace corbits

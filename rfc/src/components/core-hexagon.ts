@@ -128,7 +128,7 @@ for (const [port, angle, adapters] of PORT_LIST) {
 nodes.push(
   {
     id: "helpers",
-    label: "defineAgent\ndefineWorkflow",
+    label: "agent\nworkflow",
     at: onEdge(PART_LINE, 285),
     tone: "layer",
   },

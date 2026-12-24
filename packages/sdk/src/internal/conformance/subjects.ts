@@ -3,6 +3,7 @@ import {
   type Testee,
 } from "@corbits-experimental/core-protocol/conformance";
 import { AGENT_SUBJECTS } from "./subjects-agent.ts";
+import { DURABLE_SUBJECTS } from "./subjects-durable.ts";
 import type { Subject } from "./subjects-common.ts";
 import { WASM_SUBJECTS } from "./subjects-wasm.ts";
 import { WORKFLOW_SUBJECTS } from "./subjects-workflow.ts";
@@ -12,6 +13,7 @@ import { WORKFLOW_SUBJECTS } from "./subjects-workflow.ts";
 // subjects live in their own file.
 const SUBJECTS: Readonly<Record<string, Subject>> = {
   ...AGENT_SUBJECTS,
+  ...DURABLE_SUBJECTS,
   ...WASM_SUBJECTS,
   ...WORKFLOW_SUBJECTS,
 };

@@ -44,10 +44,9 @@
     "@corbits-experimental/core-client": "workspace:*",
     "@corbits-experimental/core-executor": "workspace:*",
     "@corbits-experimental/core-hub": "workspace:*",
-    "@corbits-experimental/core-local": "workspace:*",
+    "@corbits-experimental/core-service": "workspace:*",
     "@corbits-experimental/core-protocol": "workspace:*",
     "@corbits-experimental/core": "workspace:*",
-    "@corbits-experimental/core-worker": "workspace:*",
     "arktype": "catalog:"
   },
   "devDependencies": {

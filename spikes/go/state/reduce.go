@@ -52,6 +52,10 @@ func (s *Run) applyDecision(e event.Event) {
 	case event.RunStartedData:
 		s.start(e, d)
 	case event.DirectorResolvedData:
+		if had := s.Status.DirectorHash; had != nil && *had != d.DirectorHash {
+			s.Status.PreviousHash = had
+			s.replacedSeq = e.Seq
+		}
 		s.Status.DirectorHash = &d.DirectorHash
 		s.Status.Modules = nil
 		if len(d.Modules) > 0 {
@@ -100,14 +104,20 @@ func (s *Run) applyDecision(e event.Event) {
 			Input: d.Input, SpawnedSeq: e.Seq,
 		}
 	case event.ChildCancelRequestedData:
-		s.updateChild(d.ChildRunID, func(c *Child) { c.CancelRequested = true })
+		s.updateChild(d.ChildRunID, func(c *Child) {
+			// A cancel is the last word: no input asked for after one counts.
+			if !c.CancelRequested || d.Input == nil {
+				c.CancelInput = d.Input
+			}
+			c.CancelRequested = true
+		})
 	case event.ValuesErasedData:
 		// Only an erasure of every value marks the run erased (§3.7).
 		if d.Values == nil {
 			s.Status.Erased = e.At
 		}
 	default:
-		s.applyStep(e.Data)
+		s.applyStep(e.Data, e.Seq)
 	}
 }
 
@@ -149,30 +159,33 @@ func (s *Run) end(status, at string) {
 
 // applyStep writes a step's view anew from each event of it, keeping the
 // input its step.started gave (§6, steps).
-func (s *Run) applyStep(data event.Data) {
+func (s *Run) applyStep(data event.Data, seq int64) {
 	switch d := data.(type) {
 	case event.StepStartedData:
-		s.putStep(Step{StepID: d.StepID, Phase: PhaseRunning, Attempt: d.Attempt, Input: &d.Input})
+		s.putStep(Step{StepID: d.StepID, Phase: PhaseRunning, Attempt: d.Attempt, Input: &d.Input}, seq)
 	case event.StepCompletedData:
-		s.putStep(Step{StepID: d.StepID, Phase: PhaseCompleted, Attempt: d.Attempt, Output: &d.Output, InputID: d.InputID})
+		s.putStep(Step{StepID: d.StepID, Phase: PhaseCompleted, Attempt: d.Attempt, Output: &d.Output, InputID: d.InputID}, seq)
 	case event.StepFailedData:
 		phase := PhaseFailed
 		if d.RoutedTo != "" {
 			phase = PhaseRouted
 		}
-		s.putStep(Step{StepID: d.StepID, Phase: phase, Attempt: d.Attempt, Error: &d.Error, RoutedTo: d.RoutedTo})
+		s.putStep(Step{StepID: d.StepID, Phase: phase, Attempt: d.Attempt, Error: &d.Error, RoutedTo: d.RoutedTo}, seq)
 	case event.StepAttemptScheduledData:
-		s.putStep(Step{StepID: d.StepID, Phase: PhaseScheduled, Attempt: d.NextAttempt, TimerID: d.TimerID, Error: s.Steps[d.StepID].Error})
+		s.putStep(Step{StepID: d.StepID, Phase: PhaseScheduled, Attempt: d.NextAttempt, TimerID: d.TimerID, Error: s.Steps[d.StepID].Error}, seq)
 	case event.StepSkippedData:
-		s.putStep(Step{StepID: d.StepID, Phase: PhaseSkipped, By: d.By})
+		s.putStep(Step{StepID: d.StepID, Phase: PhaseSkipped, By: d.By}, seq)
 	case event.CancelPropagatedData:
 		if st, ok := s.Steps[d.StepID]; ok && !st.Settled() {
-			s.putStep(Step{StepID: d.StepID, Phase: PhaseCancelled, Attempt: st.Attempt, By: d.By})
+			s.putStep(Step{StepID: d.StepID, Phase: PhaseCancelled, Attempt: st.Attempt, By: d.By}, seq)
 		}
 	}
 }
 
-func (s *Run) putStep(st Step) {
+func (s *Run) putStep(st Step, seq int64) {
+	if st.Settled() {
+		st.SettledSeq = seq
+	}
 	if st.Input == nil {
 		st.Input = s.Steps[st.StepID].Input
 	}
@@ -243,7 +256,7 @@ func (s *Run) fireTimer(timerID string) {
 	}
 	for _, st := range s.Steps {
 		if st.Phase == PhaseScheduled && st.TimerID == timerID {
-			s.putStep(Step{StepID: st.StepID, Phase: PhasePending, Attempt: st.Attempt, Error: st.Error})
+			s.putStep(Step{StepID: st.StepID, Phase: PhasePending, Attempt: st.Attempt, Error: st.Error}, 0)
 		}
 	}
 }

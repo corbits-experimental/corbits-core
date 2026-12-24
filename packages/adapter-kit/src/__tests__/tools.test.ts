@@ -36,6 +36,16 @@ const tools = createToolsFromHandlers({
       isError: true,
       error: { code: "sold-out", message: "none left" },
     })),
+    tool("gone", () => ({
+      content: "sold out",
+      isError: true,
+      error: { code: "sold-out", message: "sold out", retryable: false },
+    })),
+    tool("busy", () => ({
+      content: "come back",
+      isError: true,
+      error: { code: "busy", message: "come back", retryAfterMs: 30_000 },
+    })),
     tool("throws", () => {
       throw new Error("disk full");
     }),
@@ -72,6 +82,8 @@ conformance(
       grants: [],
     },
     failing: { call: { id: "c2", name: "failed", arguments: {} }, grants: [] },
+    notAgain: { call: { id: "c6", name: "gone", arguments: {} }, grants: [] },
+    sayingWhen: { call: { id: "c7", name: "busy", arguments: {} }, grants: [] },
     pending: {
       input: {
         call: { id: "c3", name: "ask", arguments: { amount: 3 } },

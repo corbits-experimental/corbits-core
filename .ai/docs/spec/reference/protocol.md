@@ -1,6 +1,6 @@
 # Reference: protocol
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 `@corbits-experimental/core-protocol`, its tooling and its conformance harness. These are facts of this TypeScript implementation; no other implementation is bound by them.
 
@@ -80,7 +80,7 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 2. Resolve the director and the hash the run is under, and fold the run with its modules.
 
-   [exec.resolve](../roles/executor.md#exec.resolve) · MUST · rows — The executor resolves `run.started.directorRef` and the hash the run is under with `directors`, and folds the run with the director's modules.
+   [exec.resolve](../roles/executor.md#exec.resolve) · MUST · rows — The executor resolves `run.started.directorRef` and the hash the run is under with `directors`, whose director's modules fold the run. A parked run is resolved by the hash it last went on under ([director-version.parked](../common/director-version.md#director-version.parked)) where that very version is held.
 
    [exec.resolve.unresolved](../roles/executor.md#exec.resolve.unresolved) · MUST · rows — A run that resolves to `undefined` and has not ended is `unresolved`: nothing is written and no lease is taken.
 
@@ -592,7 +592,7 @@ Why: they carry bytes and never cross a wire.
 | withIntegrity, when the event at `expectedSeq` is not there as it reads the log, never hands the store the append's events: it sends a fencing append with the request's lease, and answers LeaseLost when the store does and SequenceConflict otherwise                                           | [integrity.door.behind](../roles/node.md#integrity.door.behind), [integrity.door.behind.answer](../roles/node.md#integrity.door.behind.answer)                                                                                      |
 
 <a id="port.module.served"></a>
-**port.module.served** · MUST · unchecked — A module adapter is not a port of `Ports`: a module's ops are served by an adapter given under the module's name, beside the ports (`ExecutorOptions.ports.<module>`, and through it `@corbits-experimental/core-local`'s `ports`, a worker's `ports`).
+**port.module.served** · MUST · unchecked — A module adapter is not a port of `Ports`: a module's ops are served by an adapter given under the module's name, beside the ports (`ExecutorOptions.ports.<module>`, and through it the `adapters` of a `runtime` and of a `worker`).
 
 <a id="port.module.adapter"></a>
 **port.module.adapter** · MUST · types
@@ -603,7 +603,7 @@ Type: [`ModuleAdapter`](../../EXPORTS.md), [`ModuleOp`](../../EXPORTS.md)
 **port.module.adapter.typed** · MUST · unchecked — A module's `adapter({ ... })` types each function from the module's shapes and returns a `ModuleAdapter<name>`, branded with the module's name.
 
 <a id="port.module.checked-ports"></a>
-**port.module.checked-ports** · MUST · unchecked — Every node's `ports` (`ExecutorOptions`, `@corbits-experimental/core-local`'s, a worker's) is checked as written by `CheckedPorts`: under a port's name only that port, and under any other name only that module's adapter.
+**port.module.checked-ports** · MUST · ts — Every node's ports (the `ports` of `ExecutorOptions`, the `adapters` of a `runtime` and of a `worker`) are checked as written by `CheckedPorts`: under a port's name only that port, and under any other name only that module's adapter.
 
 <a id="port.module.cases"></a>
 **port.module.cases** · MUST · unchecked — `moduleAdapterCases` takes the fixture `ModuleFixture = { module; calls }`, `calls` an input per op the adapter answers without error, and holds an adapter to:
@@ -1005,13 +1005,14 @@ Why: TypeScript checks an object literal for keys its type lacks only against a 
 ## director-version
 
 <a id="director-version.pick"></a>
-**director-version.pick** · MUST · ts — `pickDirector(directors, previous, ref, hash)` is the rule every node in this repository uses, through `directorRegistry` or, on a hub, over the `{ ref, hash }` a worker's claim names:
+**director-version.pick** · MUST · ts — `pickDirector(directors, previous, ref, hash, wentOn)` is the rule every node in this repository uses, through `directorRegistry` or, on a hub, over the `{ ref, hash }` a worker's claim names:
 
-| key        | when                                                                                             | answer                                                                                                                              |
-| ---------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `no-hash`  | no hash                                                                                          | the director of that ref among `directors`, never one of `previous`                                                                 |
-| `held`     | a hash held, among `directors` or `previous` or anything they reach through `Director.directors` | that director, and nothing is recorded                                                                                              |
-| `not-held` | a hash not held                                                                                  | the director of that ref among `directors` takes the run over, and the first batch decided under it begins with `director.resolved` |
+| key        | when                                                                                                                                                     | answer                                                                                                                              |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `parked`   | `wentOn`, the hash a parked run last went on under ([director-version.parked](../common/director-version.md#director-version.parked)), held as in `held` | that director, whatever `hash` is, and where that is another the first batch decided under it begins with `director.resolved`       |
+| `no-hash`  | no hash                                                                                                                                                  | the director of that ref among `directors`, never one of `previous`                                                                 |
+| `held`     | a hash held, among `directors` or `previous` or anything they reach through `Director.directors`                                                         | that director, and no other hash is recorded                                                                                        |
+| `not-held` | a hash not held                                                                                                                                          | the director of that ref among `directors` takes the run over, and the first batch decided under it begins with `director.resolved` |
 
 ## director
 
@@ -1508,7 +1509,7 @@ Why: so a reader tells the values apart without a cast.
 **readers.report.every-node** · MUST · ts — Every node reports a run with `runReport`, so a local runtime and the hub agree on it by construction.
 
 <a id="readers.settled.run-stops"></a>
-**readers.settled.run-stops** · MUST · ts — `@corbits-experimental/core-local`'s `runtime.run` and the client's `run` both stop on `isSettled`.
+**readers.settled.run-stops** · MUST · ts — The `run` of a runtime's `operator` (`@corbits-experimental/core`) and the client's `run` both stop on `isSettled`.
 
 ## reading
 
@@ -1525,7 +1526,7 @@ Type: [`filledLog`](../../EXPORTS.md), [`LogReader`](../../EXPORTS.md)
 ## run
 
 <a id="run.unserved.local"></a>
-**run.unserved.local** · MUST · ts — `@corbits-experimental/core-local` settles each run before it drives it, so its own executor takes the run first unless the run is started and left undriven past its bound.
+**run.unserved.local** · MUST · ts — The local runtime of `@corbits-experimental/core` settles each run before it drives it, so its own executor takes the run first unless the run is started and left undriven past its bound.
 
 <a id="run.failure.build"></a>
 **run.failure.build** · MUST · types

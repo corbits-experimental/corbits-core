@@ -176,7 +176,7 @@ func (b *batch) apply(cmds []Command, causeID string) *event.Failure {
 	}
 	mark := len(b.staged)
 	for _, c := range cmds {
-		data, err := b.dataOf(c)
+		data, err := EventData(c, b.r.x.opts.IDs)
 		var f event.Failure
 		if err != nil {
 			f = failureOf(err)
@@ -201,8 +201,15 @@ func (b *batch) apply(cmds []Command, causeID string) *event.Failure {
 	return nil
 }
 
-// dataOf is the event a command asks for.
-func (b *batch) dataOf(c Command) (event.Data, error) {
+// EventData is the data of the event a command asks for. An intent whose
+// command names no id is given one by mint.
+func EventData(c Command, mint func() string) (event.Data, error) {
+	intentID := func(given string) string {
+		if given == "" {
+			return mint()
+		}
+		return given
+	}
 	switch c := c.(type) {
 	case Append:
 		d, ok := c.Decision.(Draft)
@@ -223,11 +230,11 @@ func (b *batch) dataOf(c Command) (event.Data, error) {
 		if err != nil {
 			return nil, invalidCommands("issue of %s.%s: %v", c.Port, c.Op, err)
 		}
-		return event.NewIntent(c.Port, c.Op, b.intentID(c.IntentID), input), nil
+		return event.NewIntent(c.Port, c.Op, intentID(c.IntentID), input), nil
 	case Module:
 		data := map[string]any{"data": c.Data}
 		if event.Classify(c.Kind).Class == event.ClassIntent {
-			data = map[string]any{"intentId": b.intentID(c.IntentID), "input": c.Data}
+			data = map[string]any{"intentId": intentID(c.IntentID), "input": c.Data}
 			if c.Key != "" {
 				data["key"] = c.Key
 			}
@@ -239,13 +246,6 @@ func (b *batch) dataOf(c Command) (event.Data, error) {
 		return event.DecodeData(c.Kind, raw)
 	}
 	return nil, invalidCommands("unknown command %T", c)
-}
-
-func (b *batch) intentID(given string) string {
-	if given == "" {
-		return b.r.x.opts.IDs()
-	}
-	return given
 }
 
 // stopSidecars ends a batch that ended the run with a stop of each live

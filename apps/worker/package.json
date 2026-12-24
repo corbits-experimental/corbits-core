@@ -17,7 +17,6 @@
     "@corbits-experimental/core-adapter-crypto-webcrypto": "workspace:*",
     "@corbits-experimental/core-adapter-inference-anthropic": "workspace:*",
     "@corbits-experimental/core-adapter-inference-openai": "workspace:*",
-    "@corbits-experimental/core-adapter-inference-scripted": "workspace:*",
     "@corbits-experimental/core-adapter-isolation-docker": "workspace:*",
     "@corbits-experimental/core-adapter-isolation-inprocess": "workspace:*",
     "@corbits-experimental/core-adapter-isolation-subprocess": "workspace:*",
@@ -33,8 +32,9 @@
     "@corbits-experimental/core-adapter-messaging-http": "workspace:*",
     "@corbits-experimental/core-adapter-messaging-mail": "workspace:*",
     "@corbits-experimental/core-adapter-messaging-memory": "workspace:*",
-    "@corbits-experimental/core-protocol": "workspace:*",
-    "@corbits-experimental/core-worker": "workspace:*"
+    "@corbits-experimental/core": "workspace:*",
+    "@corbits-experimental/core-service": "workspace:*",
+    "@corbits-experimental/core-protocol": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:"

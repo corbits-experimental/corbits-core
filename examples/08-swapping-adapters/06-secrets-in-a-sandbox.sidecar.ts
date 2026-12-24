@@ -4,12 +4,13 @@
 // speaks the isolation protocol over stdio. Imported, it only lends the
 // agent its tool.
 
-import { defineTool, runSidecar } from "@corbits-experimental/core-adapter-kit";
+import { runSidecar } from "@corbits-experimental/core-adapter-kit";
+import { tool } from "@corbits-experimental/core";
 
-export const forecast = defineTool({
+export const forecast = tool({
   name: "forecast",
   description: "Tomorrow's weather, from a paid weather API.",
-  handler: (_args, { credential }) =>
+  run: (_input, { credential }) =>
     credential("apiKey") === "sk-weather-7f3a" ? "Sunny, 24C." : "no key",
 });
 

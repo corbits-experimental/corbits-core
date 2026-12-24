@@ -244,6 +244,8 @@ export {
 } from "../internal/projections/isolation.ts";
 export { runState, type RunState } from "../internal/projections/run-state.ts";
 export {
+  type Replaced,
+  replacedHash,
   type RunStatus,
   type RunStatusView,
 } from "../internal/projections/run-status.ts";

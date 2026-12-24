@@ -44,7 +44,7 @@ async function hear(scene: Scene, line: BodyChild): Promise<Heard> {
   const audio = audioOf(line);
   const body = line.body === "core2" ? scene.core2 : scene.basic;
   if (!audio) throw new Error(`${line.childRunId} holds no sound`);
-  const source = await scene.client.bytes(MIND_RUN).open(audio);
+  const source = await scene.pip.bytes(audio);
   const made = soundOf(await readAll(source));
   const wav = join(scene.audioDir, `${line.body}-${line.childRunId}.wav`);
   const played = soundOf(new Uint8Array(await readFile(wav)));
@@ -118,7 +118,7 @@ async function speaksOver(
   scene: Scene,
   after: number,
 ): Promise<{ input: Event; recording: Attachment }> {
-  const { core2, records, fixture, client } = scene;
+  const { core2, records, fixture, pip } = scene;
   core2.send(`listen ${fixture}`);
   const line = (await core2.line(/^heard sha256-/u)).split(" ");
   const [, blob = "?", size, , held] = line;
@@ -137,7 +137,7 @@ async function speaksOver(
     `core2 put ${String(size)} bytes of speech into run pip and told it, as principal person, holding at most ${String(held)} of them`,
   );
   if (!recording) throw new Error("the input names no recording");
-  const bytes = await readAll(await client.bytes(MIND_RUN).open(recording));
+  const bytes = await readAll(await pip.bytes(recording));
   const fixtureBytes = new Uint8Array(await readFile(fixture));
   check(
     Buffer.compare(bytes, fixtureBytes) === 0,
@@ -187,7 +187,7 @@ async function forgotten(
   recording: Attachment,
   turn: Event,
 ): Promise<void> {
-  const { records, client, dataDir } = scene;
+  const { records, pip, dataDir } = scene;
   const erased = await records.event(
     "the recording erased",
     "values.erased",
@@ -212,9 +212,8 @@ async function forgotten(
     claims.length === 0,
     "no tool outcome of run pip claims an erasure: the run erases none of its own values",
   );
-  const absent = await client
-    .bytes(MIND_RUN)
-    .open(recording)
+  const absent = await pip
+    .bytes(recording)
     .then(() => false)
     .catch(() => true);
   check(absent, "the recording's bytes now read absent");
@@ -231,9 +230,9 @@ async function forgotten(
 // The person speaks while Pip is speaking: core2 stops to listen, the mind
 // hears it and answers, and the keeper erases the recording.
 export async function listens(scene: Scene): Promise<void> {
-  const { client, records, core2, shoot } = scene;
+  const { pip, records, core2, shoot } = scene;
   const from = await since(records);
-  await client.send(MIND_RUN, "Tell me about yourself.");
+  await pip.send("Tell me about yourself.");
   const speaking = await working(records, from, "I'm Pip", "core2");
   // A line longer than the bubble holds: its first page.
   const line = said(speaking);
@@ -265,7 +264,7 @@ export async function declines(scene: Scene): Promise<void> {
   const basic = scene.wake("basic");
   await sounds(basic, 0, "startup");
   await wokeQuietly(records, "basic", after);
-  await scene.client.send(MIND_RUN, "Are you still there?");
+  await scene.pip.send("Are you still there?");
   const greeting = await records.child(
     "basic's answer",
     { ref: "say", body: "basic", since: from },

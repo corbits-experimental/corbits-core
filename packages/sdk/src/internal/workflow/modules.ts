@@ -9,8 +9,9 @@ import {
 import type { Draft } from "../draft.ts";
 import { modulesOf } from "../modules.ts";
 import type { Flow } from "./definition.ts";
-import { completeStep, failStep, takes, runningEffect } from "./record.ts";
+import { completeStep, failStep, takes } from "./record.ts";
 import { refusal } from "./refusal.ts";
+import { runningEffect } from "./under-way.ts";
 import { primitive, runs, stepIds, view } from "./views.ts";
 
 // The workflow's steps that use a module: `call` calls an op and `receive`
@@ -44,6 +45,8 @@ export function onModuleInput(
   flow: Flow,
   event: ModuleInputEvent,
 ): void {
+  // A parked run keeps it, for the steps that go on to take.
+  if (d.held) return;
   const { inputId, data } = event.data;
   for (const stepId of stepIds(d.state, flow)) {
     const def = primitive(flow, stepId);
@@ -65,8 +68,7 @@ export function onCall(
   intent: ModuleIntentEvent,
 ): void {
   const [step, def] = runningEffect(d, flow, intent);
-  // A module outcome answers only a call, whatever its id says.
-  if (!step || !def || !("call" in def)) return;
+  if (!step) return;
   const { result } = event.data;
   if (result.ok) completeStep(d, step, jsonRef(result.output));
   else failStep(d, def, step, result.error);

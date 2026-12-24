@@ -41,6 +41,11 @@ func main() {
 			leaf[name] = forGenerator(def)
 		}
 	}
+	for name, def := range defs {
+		if !inUnion(name) {
+			liftOutput(name, def.(schema), leaf)
+		}
+	}
 	kinds := kindTables(defs, leaf)
 	out, err := json.MarshalIndent(schema{"$schema": doc["$schema"], "$defs": leaf}, "", " ")
 	if err != nil {
@@ -110,6 +115,28 @@ var unions = map[string]string{"Event": "eventKinds", "NewEvent": "newEventKinds
 // event a reader must refuse in each member's terms, where `interface{}`
 // would take any value.
 var inner = map[string]bool{"ValueRef": true}
+
+// liftOutput types an outcome's `result`, a union of an output and a
+// failure told apart by `ok`, as the hand-written Result of its output
+// (protocol/result.go), the output a def of its own.
+func liftOutput(name string, def, leaf schema) {
+	properties, _ := def["properties"].(schema)
+	result, _ := properties["result"].(schema)
+	union, _ := result["anyOf"].([]any)
+	for _, member := range union {
+		member := member.(schema)["properties"].(schema)
+		ok, _ := member["ok"].(schema)
+		if output, has := member["output"].(schema); has && len(union) == 2 && ok["const"] == true {
+			of := "any"
+			if len(output) > 0 {
+				leaf[name+".output"] = forGenerator(output)
+				of = typeName(name + ".output")
+			}
+			leaf[name].(schema)["properties"].(schema)["result"] =
+				schema{"goJSONSchema": schema{"type": "Result[" + of + "]"}}
+		}
+	}
+}
 
 // A schema as go-jsonschema can take it: a reference to a hand-written
 // union names the Go type of the union's name; any other union is a

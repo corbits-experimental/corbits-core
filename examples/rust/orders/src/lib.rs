@@ -49,8 +49,8 @@ struct Settlement {
 
 // A receive's `where`: the settlement that arrived, and the step's input,
 // the charge it waits on.
-fn settles((settlement, charge_id): (Settlement, String)) -> Result<bool, String> {
-    Ok(settlement.charge_id == charge_id && settlement.paid)
+fn settles(settlement: Settlement, charge_id: String) -> bool {
+    settlement.charge_id == charge_id && settlement.paid
 }
 
 corbits_fn::export!(validate, settles);

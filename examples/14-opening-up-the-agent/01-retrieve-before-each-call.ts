@@ -5,11 +5,8 @@
 // the cause, and its `show` gives the passages to the model. The search and
 // the passages are in the log like any other event.
 
-import { createInferenceScripted } from "@corbits-experimental/core-adapter-inference-scripted";
-import { createLocalRuntime } from "@corbits-experimental/core-local";
-import { defineModule, textOf } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
-import { type } from "arktype";
+import { agent, defineModule, textOf, type } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
 const knowledgeBase = defineModule({
   name: "kb",
@@ -21,10 +18,10 @@ const knowledgeBase = defineModule({
   },
 });
 
-const librarian = defineAgent({
-  id: "librarian",
-  systemPrompt: "Answer from the passages you are shown.",
-  conversation: "open",
+const librarian = agent({
+  name: "librarian",
+  instructions: "Answer from the passages you are shown.",
+  conversation: true,
   modules: [knowledgeBase],
   before: ({ state, cause }) => {
     const searchOutcome = knowledgeBase.ops.search.outcome(cause);
@@ -40,12 +37,9 @@ const librarian = defineAgent({
   },
 });
 
-const inference = createInferenceScripted({
-  script: ["Ten days.", "On the first."],
-});
-await using runtime = createLocalRuntime({
-  ports: {
-    inference,
+await using app = testRuntime({
+  replies: ["Ten days.", "On the first."],
+  adapters: {
     kb: knowledgeBase.adapter({
       search: ({ query }) => ({
         ok: true,
@@ -59,18 +53,13 @@ await using runtime = createLocalRuntime({
   },
 });
 
-const { runId, reply } = await runtime.run(librarian, {
-  input: "How long is a refund?",
-});
-console.log(reply); // "Ten days."
-await runtime.send(runId, "When are invoices sent?");
-console.log((await runtime.run(runId)).reply); // "On the first."
+const chat = app.chat(librarian);
+console.log(await chat.send("How long is a refund?")); // "Ten days."
+console.log(await chat.send("When are invoices sent?")); // "On the first."
 
 // The model read each question with what the search found.
-const requestTurns = inference.requests.map((request) =>
-  request.turns.map((turn) => textOf(turn)),
-);
-console.log(requestTurns.map((turns) => turns.at(-1))); // ["How long is a refund?\nRefunds take ten days.", "When are invoices sent?\nInvoices go out on the first."]
-const events = await runtime.events(runId);
+const lastTurns = app.asked.map(({ turns }) => turns.at(-1));
+console.log(lastTurns.map((turn) => turn && textOf(turn))); // ["How long is a refund?\nRefunds take ten days.", "When are invoices sent?\nInvoices go out on the first."]
+const events = await chat.run.log();
 const searches = events.filter((event) => event.kind.startsWith("intent.kb"));
 console.log(searches.length); // 2

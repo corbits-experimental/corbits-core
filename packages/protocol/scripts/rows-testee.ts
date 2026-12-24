@@ -18,7 +18,7 @@ import {
   referenceTestee,
 } from "../src/conformance/rows.ts";
 import { withAlso } from "./also.ts";
-import { stdioTestee } from "./rows.ts";
+import { stdioTestee } from "./stdio-testee.ts";
 
 const also = withAlso(referenceTestee, process.argv.slice(2), stdioTestee);
 

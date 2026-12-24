@@ -1,6 +1,6 @@
 # Role: reader
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 A reader reads a run's log, in any language, and folds its views.
 
@@ -288,3 +288,6 @@ Why: JavaScript, for one, lists keys that look like integers, `"2"` before `"10"
 
 <a id="view.order.spawned"></a>
 **view.order.spawned** · MUST · rows — A reader that needs the children in an order takes the order they were spawned, `spawnedSeq`, which `spawnOrder(children): ChildView[]` sorts by.
+
+<a id="view.order.settled"></a>
+**view.order.settled** · MUST · rows — A reader that needs the steps in the order they settled takes the order of `settledSeq`.

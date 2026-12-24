@@ -159,6 +159,8 @@ struct Book {
   void resolving(const std::string& executor, std::optional<std::string_view> hash) {
     const auto& held = state.status.director_hash ? state.status.director_hash : state.status.start_hash;
     if (hash == held) return;
+    // A parked run is resolved under the hash it last went on under too.
+    if (hash && hash == state.went_on_under()) return;
     problem(executor + " resolved the director under " + std::string(hash.value_or("no hash")) + ", not " +
             held.value_or("none"));
   }

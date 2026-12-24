@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { runLocal, virtualTime } from "@corbits-experimental/core-local";
+import { testRuntime } from "@corbits-experimental/core/testing";
 import {
   textRef,
   type Command,
@@ -30,7 +30,8 @@ const moving: Director = {
 };
 
 test("a timer set again before it fires fires at its new time only [timer.replaces]", async () => {
-  const ran = await runLocal(moving, virtualTime("2026-11-24T10:00:00.000Z"));
+  await using app = testRuntime({ now: "2026-11-24T10:00:00.000Z" });
+  const ran = await app.operator.run(moving);
   expect(ran.status).toBe("completed");
   expect(ran.state.status.endedAt).toBe("2026-11-24T10:02:00.000Z");
 });

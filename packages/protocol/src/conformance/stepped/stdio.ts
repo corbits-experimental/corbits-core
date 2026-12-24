@@ -1,10 +1,13 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import { TesteeDied, whyDied } from "./died.ts";
 import type { Hello, Json, Outcome, Started, Testee } from "./row.ts";
 import { replyOutcome, type WireReply } from "./wire.ts";
 
 // The runner side of the stdio contract (wire.ts): a testee process in any
 // language, spawned from `command`, as a `Testee`.
+
+const ignored = (): void => {};
 
 interface Waiting {
   settle(reply: WireReply): void;
@@ -24,9 +27,19 @@ export function stdioTestee(command: string): Testee & { end(): void } {
     waiting.delete(reply.id);
     held?.settle(reply);
   });
+  let died: string | undefined;
+  // `close` comes once all the process wrote is read.
+  child.on("close", (code, signal) => {
+    died = whyDied(code ?? signal);
+    for (const [id, held] of waiting) held.settle({ id, died });
+    waiting.clear();
+  });
+  // A write to a process that is gone: `close` says so.
+  child.stdin.on("error", ignored);
   let ids = 0;
   const send = (op: string, fields: Record<string, Json | undefined>) => {
     const id = (ids += 1);
+    if (died !== undefined) return { id, reply: Promise.resolve({ id, died }) };
     const reply = new Promise<WireReply>((settle) => {
       waiting.set(id, { settle });
     });
@@ -38,6 +51,7 @@ export function stdioTestee(command: string): Testee & { end(): void } {
     fields: Record<string, Json | undefined> = {},
   ) => {
     const reply = await send(op, fields).reply;
+    if ("died" in reply) throw new TesteeDied(reply.died);
     if ("error" in reply)
       throw new Error(`the testee could not ${op}: ${reply.error}`);
     return "ok" in reply ? reply.ok : null;
@@ -80,6 +94,8 @@ function testeeOver(
         fed: options.fed === true,
       });
       const outcome: Promise<Outcome> = reply.then(replyOutcome);
+      // One that is never awaited is no error of the runner's.
+      outcome.catch(ignored);
       if (!options.fed) return { id, outcome };
       const reading = new Promise<void>((resolve) => {
         const held = waiting.get(id);
@@ -89,7 +105,8 @@ function testeeOver(
     },
     feed: async (started, bytes, last) =>
       void (await ask("feed", { call: started.id, bytes, end: last })),
-    cancel: (started) => void ask("cancel", { call: started.id }),
+    cancel: (started) =>
+      void ask("cancel", { call: started.id }).catch(ignored),
     advance: async (ms) => {
       await ask("advance", { ms });
       if (clock !== undefined) clock += ms;

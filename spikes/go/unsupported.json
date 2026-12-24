@@ -1,0 +1,4 @@
+{
+  "the workflows of the SDK stored as documents, which Core in Rust runs": ["workflow/"],
+  "a port of tools: the Go core is given one": ["conversations/tools.jsonl"]
+}

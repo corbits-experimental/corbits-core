@@ -1,27 +1,21 @@
-// The order of 04-an-order in code, without the `returns` shape of
-// validate's output, because a document cannot hold one. This file holds
-// the module, agent, tools and Rust functions that the document in
-// 05-an-order-as-a-document names, and the workflow whose hash the document
+// The order of 04-an-order as a plan, without a shape for what `validate`
+// gives, because a document cannot hold one. This file holds the module,
+// agent, tools and Rust functions that the document in
+// 05-an-order-as-a-document names, and the plan whose hash the document
 // matches.
 
 import { readFileSync } from "node:fs";
-import { defineTool } from "@corbits-experimental/core-local";
-import { defineModule } from "@corbits-experimental/core-protocol";
 import {
-  call,
-  compute,
-  defineAgent,
-  defineWorkflow,
-  from,
-  map,
-  object,
-  receive,
-  run,
+  agent,
+  defineModule,
+  pending,
   tool,
+  type,
   wasm,
 } from "@corbits-experimental/core";
-import { type } from "arktype";
+import { plan } from "@corbits-experimental/core/plan";
 
+const Order = type({ id: "string", cents: "number", channels: "string[]" });
 export const payments = defineModule({
   name: "payments",
   ops: {
@@ -33,18 +27,19 @@ export const payments = defineModule({
   },
   inputs: { settled: type({ chargeId: "string", paid: "boolean" }) },
 });
-export const writer = defineAgent({
-  id: "writer",
-  systemPrompt: "Write the customer a one-line thank-you for the order.",
+export const writer = agent({
+  name: "writer",
+  instructions: "Write the customer a one-line thank-you for the order.",
 });
-export const askReviewer = defineTool({
+export const askReviewer = tool({
   name: "ask_reviewer",
-  handler: (order) => ({ pending: { request: order } }),
+  input: type({ input: "string" }),
+  run: (order) => pending<string>(order),
 });
-export const notify = defineTool({
+export const notify = tool({
   name: "notify",
   input: type({ input: "string" }),
-  handler: ({ input }) => {
+  run: ({ input }) => {
     if (input === "fax") throw new Error("no fax line");
     return `told by ${input}`;
   },
@@ -53,35 +48,43 @@ export const notify = defineTool({
 export const orderRules = await wasm(
   readFileSync(new URL("../rust/orders/orders.wasm", import.meta.url)),
 );
-const validated = (field: string) => from(`steps.validate.output.${field}`);
+interface Validated {
+  id: string;
+  cents: number;
+  channels: string[];
+  review: boolean;
+  summary: string;
+}
+type Receipt = { chargeId: string; paid: boolean };
+const validate = orderRules.fn<[typeof Order.infer], Validated>("validate");
+const settles = orderRules.fn<[Receipt, string], boolean>("settles");
 
-export const inCode = defineWorkflow({
-  id: "order",
-  steps: {
-    validate: compute(orderRules.fn("validate")),
-    draft: run(writer, { input: validated("summary") }),
-    review: tool("ask_reviewer", {
-      after: ["draft"],
-      input: validated("summary"),
-      when: validated("review"),
-    }),
-    charge: call(payments.ops.charge, {
-      after: ["draft", "review"],
-      input: object({ order: validated("id"), cents: validated("cents") }),
-    }),
-    paid: receive(payments.inputs.settled, {
-      input: from("steps.charge.output.chargeId"),
-      where: orderRules.fn("settles"),
-      timeoutMs: 86_400_000,
-    }),
-    notify: map(tool("notify"), {
-      after: ["paid"],
-      input: validated("channels"),
-      tolerate: 1,
-    }),
-  },
-  output: object({
-    reply: from("steps.draft.output"),
-    told: from("steps.notify.output"),
-  }),
+export const inCode = plan({ name: "order", input: Order }, (p) => {
+  const checked = p.compute("validate", p.input, validate);
+  const draft = p.run("draft", writer, checked.summary);
+  // The person is asked only once the reply is written, so the review
+  // comes `after` the draft, though it does not read it.
+  const review = p.call("review", askReviewer, checked.summary, {
+    after: [draft],
+    when: checked.review,
+  });
+  // The charge waits for the draft and the review to settle. When no
+  // review is due, the review is skipped and the charge follows the
+  // draft. When one is due, the charge waits for the person's answer.
+  const charge = p.call(
+    "charge",
+    payments.ops.charge,
+    { order: checked.id, cents: checked.cents },
+    { after: [draft, review] },
+  );
+  const paid = p.receive("paid", payments.inputs.settled, {
+    of: charge.chargeId,
+    where: settles,
+    timeout: "24h",
+  });
+  const told = p.each("notify", checked.channels, notify, {
+    after: [paid],
+    tolerate: 1,
+  });
+  return { reply: draft, told };
 });

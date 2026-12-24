@@ -3,7 +3,7 @@
 # the list (iostream, filesystem, thread, regex, locale, chrono, ctime, the
 # C stdio) fails, so a new dependency on the OS is a decision, not a slip.
 set(allowed
-  algorithm array charconv cmath cstddef cstdint cstdlib cstring deque functional
+  algorithm array charconv cmath coroutine cstddef cstdint cstdlib cstring deque functional
   iterator initializer_list limits map memory optional set span string string_view type_traits
   unordered_map unordered_set utility variant vector)
 

@@ -4,39 +4,36 @@
 // maps each sender to their open conversation. A message from someone with
 // no conversation is turned away.
 
-import { createInboxMemory } from "@corbits-experimental/core-adapter-inbox-memory";
 import { createMessagingHttp } from "@corbits-experimental/core-adapter-messaging-http";
-import { createLocalRuntime } from "@corbits-experimental/core-local";
-import { createBlobsMemory } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
+import { agent, memory } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const agent = defineAgent({
-  id: "concierge",
-  systemPrompt: "Book tables for the user. Be brief.",
-  conversation: "open",
+const concierge = agent({
+  name: "concierge",
+  instructions: "Book tables for the user. Be brief.",
+  conversation: true,
 });
 
-// The runtime's own inbox and blob store, which a posted message and its
-// attachments go to.
-const inbox = createInboxMemory();
-const blobs = createBlobsMemory();
+// A posted message goes to the runtime's own inbox, and its attachments to
+// the runtime's own blob store.
+const stores = memory();
 const runIdBySender = new Map<string, string>();
 const messaging = createMessagingHttp({
-  inbox,
-  blobs,
+  inbox: stores.inbox,
+  blobs: stores.blobs,
   resolveRun: (message) => runIdBySender.get(message.from ?? ""),
 });
-await using runtime = createLocalRuntime({
-  ports: { inbox, blobs, messaging },
-  script: ["For how many?", "Booked: a table for 2 at 8."],
+await using app = testRuntime({
+  stores,
+  adapters: { messaging },
+  replies: ["For how many?", "Booked: a table for 2 at 8."],
 });
 await using server = Bun.serve({ port: 0, fetch: messaging.receive });
 
 // A messaging adapter can only continue a run, so the run is started here.
-const { runId } = await runtime.run(agent, {
-  input: "A table tonight, please.",
-});
-runIdBySender.set("ada@example.com", runId);
+const chat = app.chat(concierge);
+await chat.send("A table tonight, please.");
+runIdBySender.set("ada@example.com", chat.id);
 
 // The body of each post is an `InboundMessage`.
 const fromAda = await fetch(server.url, {
@@ -49,4 +46,6 @@ const fromBob = await fetch(server.url, {
 });
 console.log([fromAda.status, fromBob.status]); // [202, 404]
 
-console.log((await runtime.run(runId)).reply); // "Booked: a table for 2 at 8."
+// The message did not come through `chat.send`, so the run is asked for
+// what it said to it.
+console.log((await chat.run.settled()).reply); // "Booked: a table for 2 at 8."

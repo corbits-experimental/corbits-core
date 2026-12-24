@@ -1,6 +1,6 @@
 # Every role: transition
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 ## Contents
 
@@ -360,7 +360,7 @@ Example `parse/refused.jsonl#an-unknown-kernel-kind`:
 ## transition.module-declared
 
 <a id="transition.module-declared"></a>
-**transition.module-declared** · MUST · rows — the latest `director.resolved` declares the kind's module (refused `undeclared-module`; judges module kinds).
+**transition.module-declared** · MUST · rows — the latest `director.resolved` declares the kind's module, but for an outcome whose `intentId` names an intent in flight, whatever its kind (refused `undeclared-module`; judges module kinds).
 
 Example `transitions/refused.jsonl#a-module-decision-the-director-does-not-declare`:
 
@@ -587,7 +587,7 @@ Example `transitions/refused.jsonl#a-kernel-input-id-holding-a-colon`:
 ## transition.signal-name-free
 
 <a id="transition.signal-name-free"></a>
-**transition.signal-name-free** · MUST · rows — `signalName` is not spelled as a module input's kind (refused `signal-name`; judges `input.signal`).
+**transition.signal-name-free** · MUST · rows — `signalName` is neither spelled as a module input's kind nor `input.message` (refused `signal-name`; judges `input.signal`).
 
 ## transition.timer-input-id
 

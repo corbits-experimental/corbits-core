@@ -11,13 +11,8 @@
 //   send    {runId, input}  a message for a run
 //   events  {runId}  its log
 
-import {
-  createLocalRuntime,
-  virtualTime,
-} from "@corbits-experimental/core-local";
-import { createInboxMemory } from "@corbits-experimental/core-adapter-inbox-memory";
-import { createLeaseMemory } from "@corbits-experimental/core-adapter-lease-memory";
-import { createLogStoreMemory } from "@corbits-experimental/core-adapter-log-store-memory";
+import { memory } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 import { textRef, type Director } from "@corbits-experimental/core-protocol";
 import { callsTestee, type Asked, type CallWorld } from "./calls.ts";
 
@@ -47,31 +42,30 @@ const made = (given: unknown): Director[] =>
     director(d.ref, d.hash, d.does),
   );
 
+// Older versions belong to a definition, and a row may hold one with no
+// newer of its ref: this one holds them, and no run is of it.
+const holding = (previous: readonly Director[]) => ({
+  ...director("holder", "h", "ends"),
+  previous,
+});
+
 function world(): CallWorld {
-  const ports = {
-    logStore: createLogStoreMemory(),
-    lease: createLeaseMemory(),
-    inbox: createInboxMemory(),
-  };
+  const stores = memory();
   const held = new Map<string, Director>();
-  let runtime = createLocalRuntime({ ports });
+  let app = testRuntime({ stores, now: AT });
   const opened = async ({ directors, previous }: Asked): Promise<void> => {
-    await runtime[Symbol.asyncDispose]();
+    await app[Symbol.asyncDispose]();
     held.clear();
     for (const given of made(directors)) held.set(given.ref, given);
-    runtime = createLocalRuntime({
-      ports,
-      directors: [...held.values()],
-      previous: made(previous),
-      ...virtualTime(AT),
-    });
+    const uses = [...held.values(), holding(made(previous))];
+    app = testRuntime({ stores, uses, now: AT });
   };
   const run = async ({ ref, runId, ...start }: Asked) => {
     const named = held.get(String(ref));
     const report =
       named === undefined
-        ? await runtime.run(String(runId))
-        : await runtime.run(named, {
+        ? await app.operator.run(String(runId))
+        : await app.operator.run(named, {
             ...start,
             ...(runId === undefined ? {} : { runId: String(runId) }),
           });
@@ -81,11 +75,12 @@ function world(): CallWorld {
     calls: {
       open: opened,
       run,
-      send: ({ runId, input }) => runtime.send(String(runId), String(input)),
-      events: ({ runId }) => runtime.events(String(runId)),
+      send: ({ runId, input }) =>
+        app.operator.send(String(runId), String(input)),
+      events: ({ runId }) => app.operator.events(String(runId)),
     },
     close: async () => {
-      await runtime[Symbol.asyncDispose]();
+      await app[Symbol.asyncDispose]();
     },
   };
 }

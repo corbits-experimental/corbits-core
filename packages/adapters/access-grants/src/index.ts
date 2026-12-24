@@ -101,10 +101,15 @@ const outranks = (a: Compiled, b: Compiled): boolean =>
     : a.specificity > b.specificity;
 
 // Throws on a malformed grant: configuration errors surface at startup.
-export function createAccessGrants(options: AccessGrantsOptions): Access {
+// Its rules are there to be read, so that a runtime can say which of them names
+// a tool that nobody carries.
+export function createAccessGrants(
+  options: AccessGrantsOptions,
+): Access & Pick<AccessGrantsOptions, "rules"> {
   const grants = options.rules.map((rule, index) => compile(rule, index));
   const clock = options.clock ?? ((): Date => new Date());
   return {
+    rules: options.rules,
     decide({ agent, action, resource, context = {} }, portContext, signal) {
       if (signal.aborted) return Promise.resolve(aborted());
       const now = clock();

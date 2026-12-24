@@ -8,7 +8,7 @@
 //   bun demos/companion/story.ts [--shots DIR] [--audio DIR]
 import { mkdir, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import type { HubClient } from "@corbits-experimental/core-client";
+import type { Connected } from "@corbits-experimental/core-service";
 import { asks, composes, moves, resumes, stops, taps, wakes } from "./beats.ts";
 import { MIND_RUN, type Body } from "./mind/config.ts";
 import { buildBodies, Launch, startMind } from "./mind/launch.ts";
@@ -49,18 +49,19 @@ async function shoot(
 
 // Before the story: Pip's mind, its keeper and its first body, and a talk
 // about a desk.
-async function setup(client: HubClient, records: Records): Promise<Scene> {
+async function setup(app: Connected, records: Records): Promise<Scene> {
+  const pip = app.open(MIND_RUN);
   const fixture = await makeFixture(dataDir);
   const minds = Object.fromEntries(
     (await launch.minds()).map((m) => [m.name, m]),
   );
-  await startMind(client);
+  await startMind(app);
   await launch.keeper();
   const wake: Scene["wake"] = (body: Body) =>
     launch.body(body, { headless: true, audioDir });
   const core2 = wake("core2");
   await records.child("core2's first words", { ref: "say", body: "core2" });
-  await client.send(MIND_RUN, "I'm leveling my new standing desk today.");
+  await pip.send("I'm leveling my new standing desk today.");
   await records.child(
     "an answer about the desk",
     { ref: "say", body: "core2" },
@@ -68,7 +69,7 @@ async function setup(client: HubClient, records: Records): Promise<Scene> {
   );
   const basic = wake("basic");
   return {
-    client,
+    pip,
     records,
     minds,
     core2,
@@ -81,8 +82,8 @@ async function setup(client: HubClient, records: Records): Promise<Scene> {
   };
 }
 
-async function story(client: HubClient): Promise<void> {
-  const scene = await setup(client, new Records(client));
+async function story(app: Connected): Promise<void> {
+  const scene = await setup(app, new Records(app));
   console.log("beat 1: a body wakes and remembers");
   await wakes(scene);
   console.log("beat 2: a screen the mind composed");

@@ -70,6 +70,8 @@ Result<std::vector<Command>, std::string> parse_commands(json::Shared list);
 // Why a list of a director's commands is none a run may take, before
 // anything is staged, or none. Whether each event fits its shape, its size
 // and the transition rules is judged as it is staged.
+// Whether only a node may fail a run with this code.
+[[nodiscard]] bool is_node_code(std::string_view code);
 [[nodiscard]] std::optional<std::string> check_commands(std::span<const Command> commands,
                                                         std::string_view director_ref, Modules modules);
 

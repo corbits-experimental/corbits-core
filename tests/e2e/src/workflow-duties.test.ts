@@ -3,22 +3,18 @@
 // stopped mid-child is in stores.test.ts.
 
 import { expect, test } from "bun:test";
-import { createLocalRuntime } from "@corbits-experimental/core-local";
-import { childOf, eventually, hanging, wordCountTool } from "./support.ts";
-import {
-  publishTool,
-  SCRIPT,
-  taglineWorkflow,
-  TRIGGER,
-} from "./tagline-workflow.ts";
+import { runtime as runtimeOf } from "@corbits-experimental/core";
+import { scripted } from "@corbits-experimental/core/testing";
+import { childOf, eventually, hangingWordCount } from "./support.ts";
+import { SCRIPT, taglineWorkflow, TRIGGER } from "./tagline-workflow.ts";
 
 test("cancelling a workflow cancels its running child and grandchild", async () => {
-  const stuck = hanging(wordCountTool);
-  await using runtime = createLocalRuntime({
-    tools: [stuck.tool, publishTool([])],
-    script: SCRIPT,
+  const stuck = hangingWordCount();
+  await using app = runtimeOf({ inference: scripted(SCRIPT) });
+  const runtime = app.operator;
+  const runId = await runtime.start(taglineWorkflow({ measure: stuck.tool }), {
+    trigger: TRIGGER,
   });
-  const runId = await runtime.start(taglineWorkflow, { trigger: TRIGGER });
   const driving = runtime.run(runId);
   await stuck.called;
   const iteration = await childOf(runtime, runId);

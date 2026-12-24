@@ -39,6 +39,11 @@ func (s *Shape) Check(raw json.RawMessage) []string {
 	if err != nil {
 		return []string{err.Error()}
 	}
+	return s.CheckValue(v)
+}
+
+// CheckValue is Check for a value decoded already, as Decode has it.
+func (s *Shape) CheckValue(v any) []string {
 	var is issues
 	s.node.check(v, "", &is)
 	return is

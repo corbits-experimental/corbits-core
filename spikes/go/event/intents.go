@@ -60,3 +60,8 @@ type ModuleInputData struct {
 func (d ModuleDecisionData) Kind() string { return d.kind }
 func (d ModuleInputData) Kind() string    { return d.kind }
 func (d ModuleInputData) ID() string      { return d.InputID }
+
+// NewModuleInput is the input of a module's kind, under an input id.
+func NewModuleInput(kind, inputID string, data json.RawMessage) ModuleInputData {
+	return ModuleInputData{kind: kind, InputID: inputID, Data: data}
+}

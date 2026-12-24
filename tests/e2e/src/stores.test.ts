@@ -1,16 +1,16 @@
-// The tagline workflow end to end through @corbits-experimental/core-local on each
+// The tagline workflow end to end through a runtime of one process on each
 // persistent store family (log store, lease and inbox from the same family),
 // and a runtime stopped mid tool call whose runs a second runtime finishes
 // from what the stores kept, on memory as on the persistent families.
 
 import { afterEach, expect, test } from "bun:test";
-import { createLocalRuntime } from "@corbits-experimental/core-local";
+import { runtime } from "@corbits-experimental/core";
+import { scripted } from "@corbits-experimental/core/testing";
 import { postgresFamily, sqlite } from "./sql-families.ts";
 import { jsonl, memory, type Backing, type Family } from "./store-families.ts";
-import { childOf, hanging, runTree, wordCountTool } from "./support.ts";
+import { childOf, hangingWordCount, runTree, withBlobs } from "./support.ts";
 import {
   PUBLISHED,
-  publishTool,
   SCRIPT,
   taglineWorkflow,
   TRIGGER,
@@ -37,17 +37,17 @@ for (const family of families) {
   test(`${family.name}: the workflow converges and publishes`, async () => {
     const backing = await open(family);
     const published: string[] = [];
-    await using runtime = createLocalRuntime({
-      ports: backing.connect(),
-      tools: [wordCountTool, publishTool(published)],
-      script: SCRIPT,
+    await using app = runtime({
+      stores: withBlobs(backing.connect()),
+      inference: scripted(SCRIPT),
     });
-    const { runId, state } = await runtime.run(taglineWorkflow, {
-      trigger: TRIGGER,
-    });
+    const { runId, state } = await app.operator.run(
+      taglineWorkflow({ published }),
+      { trigger: TRIGGER },
+    );
     expect(state.status.status).toBe("completed");
     expect(state.steps["publish"]?.phase).toBe("completed");
-    const tree = await runTree(runtime, runId);
+    const tree = await runTree(app.operator, runId);
     expect(tree).toHaveLength(5);
     expect(tree.every((s) => s.status.status === "completed")).toBe(true);
     expect(published).toEqual([PUBLISHED]);
@@ -57,17 +57,20 @@ for (const family of families) {
 for (const family of [memory, jsonl, sqlite]) {
   test(`${family.name}: a runtime stopped mid tool call is finished by the next`, async () => {
     const backing = await open(family);
-    const stuck = hanging(wordCountTool);
+    const stuck = hangingWordCount();
     const published: string[] = [];
-    const first = createLocalRuntime({
-      ports: backing.connect(),
-      tools: [stuck.tool, publishTool(published)],
-      script: SCRIPT.slice(0, 1),
+    const killed = runtime({
+      stores: withBlobs(backing.connect()),
+      inference: scripted(SCRIPT.slice(0, 1)),
     });
-    const runId = await first.start(taglineWorkflow, { trigger: TRIGGER });
+    const first = killed.operator;
+    const runId = await first.start(
+      taglineWorkflow({ published, measure: stuck.tool }),
+      { trigger: TRIGGER },
+    );
     const driving = first.run(runId);
     await stuck.called;
-    await first[Symbol.asyncDispose]();
+    await killed[Symbol.asyncDispose]();
     await driving;
     const agent = await childOf(first, await childOf(first, runId));
     expect((await first.state(runId)).status.status).toBe("running");
@@ -75,14 +78,14 @@ for (const family of [memory, jsonl, sqlite]) {
       "intent.tools.run",
     ]);
 
-    const second = createLocalRuntime({
-      ports: backing.connect(),
-      directors: [taglineWorkflow],
-      tools: [wordCountTool, publishTool(published)],
-      script: SCRIPT.slice(1),
+    const next = runtime({
+      stores: withBlobs(backing.connect()),
+      uses: [taglineWorkflow({ published })],
+      inference: scripted(SCRIPT.slice(1)),
     });
+    const second = next.operator;
     const { state } = await second.run(runId);
-    await second[Symbol.asyncDispose]();
+    await next[Symbol.asyncDispose]();
     expect(state.status.status).toBe("completed");
     expect(state.steps["publish"]?.phase).toBe("completed");
     expect(published).toEqual([PUBLISHED]);

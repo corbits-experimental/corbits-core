@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 
 namespace corbits::json {
 
@@ -639,6 +640,56 @@ bool equal(Value a, Value b) {
     }
   }
   return false;
+}
+
+// --- the canonical form -----------------------------------------------
+
+namespace {
+
+std::u16string utf16(std::string_view s) {
+  std::u16string out;
+  for (std::size_t i = 0; i < s.size();) {
+    auto lead = static_cast<unsigned char>(s[i]);
+    std::size_t n = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : lead < 0xF0 ? 3 : 4;
+    std::uint32_t c = n == 1 ? lead : lead & (0xFFU >> (n + 1));
+    for (std::size_t j = 1; j < n; ++j) c = c << 6 | (static_cast<unsigned char>(s[i + j]) & 0x3FU);
+    i += n;
+    if (c >= 0x10000) {
+      out += static_cast<char16_t>(0xD7C0 + (c >> 10));
+      out += static_cast<char16_t>(0xDC00 + (c & 0x3FF));
+    } else {
+      out += static_cast<char16_t>(c);
+    }
+  }
+  return out;
+}
+
+void write_canonical(Writer& w, Value v) {
+  if (v.is_array()) {
+    w.begin_array();
+    for (auto item : v.items()) write_canonical(w, item);
+    w.end_array();
+  } else if (v.is_object()) {
+    std::map<std::u16string, Member> members;
+    for (auto m : v.members()) members.emplace(utf16(m.key), m);
+    w.begin_object();
+    for (const auto& [_, m] : members) {
+      w.key(m.key);
+      write_canonical(w, m.value);
+    }
+    w.end_object();
+  } else {
+    w.value(v);
+  }
+}
+
+}  // namespace
+
+std::string canonical(Value v) {
+  std::string out;
+  Writer w(out);
+  write_canonical(w, v);
+  return out;
 }
 
 }  // namespace corbits::json

@@ -4,19 +4,13 @@
 import { afterAll, expect, test } from "bun:test";
 import * as nodeCrypto from "node:crypto";
 import { createCryptoWebcrypto } from "@corbits-experimental/core-adapter-crypto-webcrypto";
-import { createInboxMemory } from "@corbits-experimental/core-adapter-inbox-memory";
-import { createInferenceScripted } from "@corbits-experimental/core-adapter-inference-scripted";
 import { proofHolds } from "@corbits-experimental/core-adapter-integrity-sha256";
 import { canonicalJson } from "@corbits-experimental/core-adapter-kit";
-import { createLeaseMemory } from "@corbits-experimental/core-adapter-lease-memory";
-import { createLogStoreMemory } from "@corbits-experimental/core-adapter-log-store-memory";
-import { createHubClient } from "@corbits-experimental/core-client";
-import type { HubError } from "@corbits-experimental/core-client";
-import { createHub } from "@corbits-experimental/core-hub";
-import { createBlobsMemory } from "@corbits-experimental/core-protocol";
+import { agent, type Failed } from "@corbits-experimental/core";
+import { connect, hub, worker } from "@corbits-experimental/core-service";
+import { sqlite } from "@corbits-experimental/core/sqlite";
+import { scripted } from "@corbits-experimental/core/testing";
 import type { Sigs } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
-import { createWorker } from "@corbits-experimental/core-worker";
 import * as parties from "./01-a-party-request.party.ts";
 
 const { answer, answerProblem, idOf, request, requestProblem } = parties;
@@ -185,7 +179,7 @@ test("An answer's signatures hold whatever its `content`, and fail when its `dec
 });
 
 // Globex: a hub whose door takes the parties in `customers`, and a worker.
-const quoter = defineAgent({ id: "quoter", systemPrompt: "Quote." });
+const quoter = agent({ name: "quoter", instructions: "Quote." });
 const customers = new Set([acme.id]);
 const authenticate = parties.door(verifiers, GLOBEX, {
   gateEvent: async () => gate,
@@ -193,33 +187,27 @@ const authenticate = parties.door(verifiers, GLOBEX, {
   knows: (id: string) => customers.has(id),
 });
 const globex = () =>
-  createHub({
-    ports: {
-      logStore: createLogStoreMemory(),
-      lease: createLeaseMemory(),
-      inbox: createInboxMemory(),
-      blobs: createBlobsMemory(),
-    },
-    tokens: {
-      operator: [{ id: "op", token: "op", erase: true }],
-      executor: [{ id: "worker", token: "ex", serves: ["*"] }],
-    },
+  hub({
+    stores: sqlite(":memory:"),
+    operators: { op: { token: "op", erase: true } },
+    workers: { worker: { token: "ex", serves: [quoter] } },
     authenticate,
-    spill: { over: 0 },
+    erasable: true,
   });
-const hub = globex();
+const node = globex();
 const script = ["40 EUR.", "40 EUR.", "40 EUR.", "40 EUR."];
-const worker = createWorker({
-  ...hub.connect("ex"),
-  directors: [quoter],
-  ports: { inference: createInferenceScripted({ script }) },
+const working = worker({
+  hub: node.url,
+  token: "ex",
+  uses: [quoter],
+  inference: scripted(script),
 });
 afterAll(async () => {
-  await worker[Symbol.asyncDispose]();
-  await hub[Symbol.asyncDispose]();
+  await working[Symbol.asyncDispose]();
+  await node[Symbol.asyncDispose]();
 });
-const operator = createHubClient(hub.connect("op"));
-const asAcme = createHubClient(hub.connect("acme"));
+const { operator } = connect({ hub: node.url, token: "op" });
+const asAcme = connect({ hub: node.url, token: "acme" }).operator;
 // What a start came to: "started", or the door's or the node's refusal.
 const start = (
   asking: Signed,
@@ -228,7 +216,7 @@ const start = (
 ) =>
   at.start("quoter", asking).then(
     () => "started",
-    (error: HubError) => error.failure[by],
+    (error: Failed) => error[by],
   );
 const answered = async (from: parties.Party) => {
   const body = JSON.stringify(await answer(from, GLOBEX, gate, approval));
@@ -269,7 +257,7 @@ test("A repeat of a request is refused `run-exists` while its run's log is kept 
 
 test("A node whose stores were replaced has forgotten a deleted run's id and starts its request again [party.limits.replay]", async () => {
   await using fresh = globex();
-  const again = createHubClient(fresh.connect("acme"));
+  const again = connect({ hub: fresh.url, token: "acme" }).operator;
   expect(await start(pinned, "code", again)).toBe("started");
 });
 

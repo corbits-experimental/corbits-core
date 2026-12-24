@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "jsPlugins": ["./packages/sdk/src/lint.cjs"],
   "categories": {
     "correctness": "error",
     "suspicious": "error",
@@ -8,6 +9,7 @@
     "pedantic": "error"
   },
   "rules": {
+    "core/yield-star": "error",
     "typescript/no-explicit-any": "error",
     "typescript/consistent-type-imports": "error",
     "typescript/explicit-module-boundary-types": "error",
@@ -145,7 +147,11 @@
       }
     },
     {
-      "files": ["packages/*/src/internal/ambient.ts"],
+      "files": [
+        "packages/*/src/internal/ambient.ts",
+        "packages/sdk/src/internal/app/**",
+        "packages/sdk/src/internal/local/**"
+      ],
       "rules": {
         "no-restricted-globals": "off",
         "no-restricted-properties": "off",

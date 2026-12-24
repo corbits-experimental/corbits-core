@@ -1,59 +1,50 @@
-// `compute` makes a step from a plain function. The function reads only the
-// step's input, and what it returns is the step's output, kept in the log
-// like any other step's. Here a writer drafts a tagline, a function counts
-// its words, and a critic reads the tagline with its count. The workflow's
-// `output` chooses what the run completes with, in place of every step's
-// output.
+// Between two steps, a workflow computes in plain code. Here a writer
+// drafts a tagline, the function counts its words, and a critic reads the
+// tagline with its count. The count is no step and is not in the log. After
+// a crash the function runs again from its top: the draft comes from the
+// log, and the words are counted again. So plain code must be pure, giving
+// the same result each time. What varies, or costs much, belongs in a tool,
+// whose result the log keeps.
 
-import { runLocal } from "@corbits-experimental/core-local";
-import { refValue } from "@corbits-experimental/core-protocol";
 import {
-  compute,
-  defineAgent,
-  defineWorkflow,
-  from,
-  object,
-  run,
+  agent,
+  ofKind,
+  refValue,
+  type,
+  workflow,
 } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const writer = defineAgent({
-  id: "writer",
-  systemPrompt: "Write a one-line tagline for the product you are given.",
+const writer = agent({
+  name: "writer",
+  instructions: "Write a one-line tagline for the product you are given.",
 });
-const critic = defineAgent({
-  id: "critic",
-  systemPrompt: "Say whether the tagline you are given is short enough.",
+const critic = agent({
+  name: "critic",
+  instructions: "Say whether the tagline you are given is short enough.",
 });
 
-const workflow = defineWorkflow({
-  id: "tagline",
-  steps: {
-    draft: run(writer),
-    // The function must be pure. The log keeps what it returned, so a run
-    // that resumes reads that answer and does not call the function again.
-    measure: compute(
-      (tagline: string) => ({ tagline, words: tagline.split(/\s+/u).length }),
-      { after: ["draft"] },
-    ),
-    review: run(critic, { after: ["measure"] }),
+const review = workflow({
+  name: "tagline",
+  version: "1",
+  input: type("string"),
+  uses: [writer, critic],
+  *run(flow, product) {
+    const tagline = yield* flow.child(writer, product);
+    const words = tagline.split(/\s+/u).length;
+    const verdict = yield* flow.child(critic, { tagline, words });
+    return { tagline, verdict };
   },
-  output: object({
-    tagline: from("steps.draft.output"),
-    verdict: from("steps.review.output"),
-  }),
 });
 
-const result = await runLocal(workflow, {
-  input: "a solar kettle",
-  script: ["Boil water with sunshine.", "Short enough."],
+await using app = testRuntime({
+  replies: ["Boil water with sunshine.", "Short enough."],
 });
+const run = await app.start(review, "a solar kettle");
 
-console.log(result.output); // {"tagline": "Boil water with sunshine.", "verdict": "Short enough."}
-console.log(refValue(result.state.steps["measure"]?.output)); // {"tagline": "Boil water with sunshine.", "words": 4}
-// The function runs inside the workflow, not as work sent outside it, so
-// its step starts and completes with no event in between.
-const eventKinds = result.events.map((event) => event.kind);
-const measureStarted = result.events.findIndex(
-  (event) => event.kind === "step.started" && event.data.stepId === "measure",
-);
-console.log(eventKinds.slice(measureStarted, measureStarted + 3)); // ["step.started", "step.completed", "step.started"]
+console.log(await run.output()); // {"tagline": "Boil water with sunshine.", "verdict": "Short enough."}
+const criticRun = Object.values((await run.state()).children).at(-1);
+console.log(refValue(criticRun?.input)); // {"tagline": "Boil water with sunshine.", "words": 4}
+// The log has a step for each agent, and none for the count.
+const stepsStarted = ofKind(await run.log(), "step.started");
+console.log(stepsStarted.map((event) => event.data.stepId)); // ["writer", "critic"]

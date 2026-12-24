@@ -9,7 +9,7 @@ import {
   type ToolCall,
   type Turn,
 } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "../index.ts";
+import { defineAgent } from "../internal/lower.ts";
 import { at, Log } from "./log.ts";
 
 export const tools = [

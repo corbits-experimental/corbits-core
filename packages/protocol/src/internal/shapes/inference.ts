@@ -22,7 +22,15 @@ export const ToolResult = type({
   content: ResultContent,
   "detail?": "unknown",
   "isError?": "boolean",
-  "error?": { "+": "reject", code: "string", message: "string" },
+  // What a tool says of its own failure: `retryable` and `retryAfterMs` are a
+  // Failure's.
+  "error?": {
+    "+": "reject",
+    code: "string",
+    message: "string",
+    "retryable?": "boolean",
+    "retryAfterMs?": "0 <= number <= 86400000",
+  },
   "pending?": objectOnly(type({ "+": "reject", "request?": "unknown" })),
 });
 export type ToolResult = typeof ToolResult.infer;

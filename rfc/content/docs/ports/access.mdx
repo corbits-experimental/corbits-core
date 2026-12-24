@@ -45,9 +45,9 @@ type GrantRef = { grantId: string };
 <Accordion title="Rules for an adapter">
 
 - `decide` is idempotent: a repeat answers the same.
-- A request from `defineAgent` has `agent` `agent:<id>`, `action` `tool:<name>` and `resource` `run:<runId>`.
+- A request from an `agent` has `agent` `agent:<id>`, `action` `tool:<name>` and `resource` `run:<runId>`.
 - The tool call carries the rules in `matched` to the [tools](/docs/ports/tools) port as `grants`.
-- With `deny`, `defineAgent` gives the `reason` to the model.
+- With `deny`, an `agent` gives the `reason` to the model.
 
 </Accordion>
 </Accordions>

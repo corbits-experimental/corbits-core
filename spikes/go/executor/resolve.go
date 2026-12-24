@@ -66,7 +66,7 @@ func (r *runner) resolve(ctx context.Context) (*Result, error) {
 	if s.DirectorHash != nil {
 		hash = *s.DirectorHash
 	}
-	r.director = r.x.opts.Directors(s.DirectorRef, hash)
+	r.director = r.held(seen, hash)
 	fails := r.x.opts.FailUnresolved != nil && r.x.opts.FailUnresolved(s.DirectorRef)
 	if r.director == nil && !fails && !seen.Ended() {
 		return stopped(Unresolved, seen.Head, nil), nil
@@ -85,6 +85,19 @@ func (r *runner) resolve(ctx context.Context) (*Result, error) {
 	}
 	r.st = seen
 	return nil, nil
+}
+
+// held is the director a run is resolved to: the one of the hash it last went
+// on under, where it is parked and that is held, else as Directors resolve
+// the hash it is under.
+func (r *runner) held(s *module.States, hash string) Director {
+	ref := s.Status.DirectorRef
+	if wentOn, parked := s.WentOnUnder(); parked && wentOn != hash {
+		if d := r.x.opts.Directors(ref, wentOn); d != nil && d.Ref() == ref && d.Hash() == wentOn {
+			return d
+		}
+	}
+	return r.x.opts.Directors(ref, hash)
 }
 
 // read folds what the log holds past k's state, its spilled values put

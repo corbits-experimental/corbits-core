@@ -1,8 +1,9 @@
-// Runs the protocol's language-neutral rows on the spikes in other
-// languages: builds each one's testee, asks it every row, conversation and
+// Runs the protocol's language-neutral rows on the implementations in other
+// languages, Core in Rust (rust/corbits-core) and the spikes in Go and C++:
+// builds each one's testee, asks it every row, conversation and
 // executor scenario through the same runner as the reference
 // (packages/protocol/scripts/rows.ts), and prints what passed. A row that
-// fails, or that is skipped without spikes/unsupported.json, or the spike's
+// fails, or that is skipped without spikes/unsupported.json, or its
 // own unsupported.json, naming its family, fails the check, and so does a
 // name there that skips nothing.
 // Not part of `bun run check`: it needs Go, cargo and CMake (DEV.md), and a
@@ -13,10 +14,11 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-interface Spike {
+interface Implementation {
+  readonly dir: string;
   readonly compiler: string;
   // The build, given where a testee may be written, and the testee it makes.
-  // Its commands run one after another, in the spike's folder.
+  // Its commands run one after another, in its folder.
   readonly build: (out: string) => readonly (readonly string[])[];
   readonly testee: (out: string) => string;
 }
@@ -27,15 +29,17 @@ interface Row {
 }
 
 const root = join(import.meta.dir, "..");
-const rust = join(root, "spikes/rust");
+const rust = join(root, "rust/corbits-core");
 
-const spikes: Readonly<Record<string, Spike>> = {
+const implementations: Readonly<Record<string, Implementation>> = {
   go: {
+    dir: join(root, "spikes/go"),
     compiler: "go",
     build: (out) => [["go", "build", "-o", join(out, "go"), "./cmd/testee"]],
     testee: (out) => join(out, "go"),
   },
   rust: {
+    dir: rust,
     compiler: "cargo",
     build: () => [
       ["cargo", "build", "--quiet", "--release", "--bin", "testee"],
@@ -49,6 +53,7 @@ const spikes: Readonly<Record<string, Spike>> = {
     },
   },
   cpp: {
+    dir: join(root, "spikes/cpp"),
     compiler: "cmake",
     build: () => [
       ["cmake", "--preset", "dev", "--log-level=WARNING"],
@@ -115,16 +120,21 @@ async function builds(
   return false;
 }
 
-async function check(name: string, spike: Spike, out: string): Promise<number> {
-  if (Bun.which(spike.compiler) === null) {
-    console.log(`${name}: not run, ${spike.compiler} is not installed`);
+async function check(
+  name: string,
+  implementation: Implementation,
+  out: string,
+): Promise<number> {
+  const { dir, compiler } = implementation;
+  if (Bun.which(compiler) === null) {
+    console.log(`${name}: not run, ${compiler} is not installed`);
     return 0;
   }
-  if (!(await builds(spike.build(out), join(root, "spikes", name)))) {
+  if (!(await builds(implementation.build(out), dir))) {
     console.log(`${name}: does not build`);
     return 1;
   }
-  const testee = spike.testee(out);
+  const testee = implementation.testee(out);
   if (!existsSync(testee)) {
     console.log(`${name}: its build left no testee at ${testee}`);
     return 1;
@@ -138,7 +148,7 @@ async function check(name: string, spike: Spike, out: string): Promise<number> {
     .map((line) => JSON.parse(line) as Row);
   const count = (result: Row["result"]): number =>
     rows.filter((r) => r.result === result).length;
-  const own = familiesOf(join(root, "spikes", name, "unsupported.json"));
+  const own = familiesOf(join(dir, "unsupported.json"));
   const problems = wrong(rows, [...shared, ...own]);
   console.log(
     `${name}: ${String(count("pass"))} pass, ${String(count("fail"))} fail, ${String(count("skipped"))} out of its scope`,
@@ -148,14 +158,15 @@ async function check(name: string, spike: Spike, out: string): Promise<number> {
 }
 
 const asked = process.argv.slice(2);
-const names = asked.length > 0 ? asked : Object.keys(spikes);
+const names = asked.length > 0 ? asked : Object.keys(implementations);
 const out = mkdtempSync(join(tmpdir(), "spikes-rows-"));
 try {
   const problems = await Promise.all(
     names.map((name) => {
-      const spike = spikes[name];
-      if (spike === undefined) throw new Error(`no spike ${name}`);
-      return check(name, spike, out);
+      const implementation = implementations[name];
+      if (implementation === undefined)
+        throw new Error(`no implementation in ${name}`);
+      return check(name, implementation, out);
     }),
   );
   if (problems.some((n) => n > 0)) process.exitCode = 1;

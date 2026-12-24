@@ -2,15 +2,14 @@
 // answers its caller, and nothing it read is kept past the erase.
 
 import { expect, test } from "bun:test";
-import { createLocalRuntime } from "@corbits-experimental/core-local";
+import { defineModule, memory } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 import {
-  defineModule,
   type Blobs,
   type Director,
   createBlobsMemory,
 } from "@corbits-experimental/core-protocol";
 import { type } from "arktype";
-import { memoryStores } from "./support.ts";
 
 // The total of the amounts charged, folded only from intents whose input
 // the reader holds.
@@ -44,7 +43,8 @@ const order: Director = {
 
 // A blob store whose reads, once `hold` is called, wait for `release`,
 // each serving the bytes the store held when it was asked. `hold` answers
-// once a read waits.
+// once a read waits. Its first `close` deletes what it is asked to and then
+// fails, as a store that dies half way would.
 function heldBlobs(): Blobs & {
   hold: () => Promise<void>;
   release: () => void;
@@ -52,6 +52,7 @@ function heldBlobs(): Blobs & {
   const store = createBlobsMemory();
   const waiting: (() => void)[] = [];
   let held: (() => void) | undefined;
+  let dies = true;
   return {
     ...store,
     get: async (req, signal) => {
@@ -63,6 +64,12 @@ function heldBlobs(): Blobs & {
         });
       }
       return bytes;
+    },
+    close: async (req, signal) => {
+      await store.close(req, signal);
+      if (!dies) return;
+      dies = false;
+      throw new Error("blob store down");
     },
     hold: () =>
       new Promise((resolve) => {
@@ -77,25 +84,30 @@ function heldBlobs(): Blobs & {
 
 test("a module state read before its run was erased is not kept past the erase [erase.forget]", async () => {
   const blobs = heldBlobs();
-  const ports = {
-    ...memoryStores(),
-    blobs,
-    payments: payments.adapter({
-      charge: () => ({ ok: true, output: { chargeId: "ch" } }),
-    }),
+  const options = {
+    stores: { ...memory(), blobs },
+    adapters: {
+      payments: payments.adapter({
+        charge: () => ({ ok: true, output: { chargeId: "ch" } }),
+      }),
+    },
+    spill: { over: 0 },
+    uses: [order],
   };
-  const options = { ports, spill: { over: 0 }, directors: [order] };
-  await using first = createLocalRuntime(options);
-  const { runId } = await first.run(order);
+  await using first = testRuntime(options);
+  const { runId } = await first.operator.run(order);
   // A second node on the same stores, which has read the run's state but
   // folded none of its module states.
-  await using runtime = createLocalRuntime(options);
-  await runtime.events(runId);
+  await using app = testRuntime(options);
+  await app.operator.events(runId);
   const held = blobs.hold();
-  const inFlight = runtime.state(runId);
+  const inFlight = app.operator.state(runId);
   await held;
-  await runtime.erase(runId);
+  // The content is gone, and no event of the log says so yet.
+  await expect(app.operator.erase(runId)).rejects.toThrow("blob store down");
   blobs.release();
   expect(payments.read(await inFlight)).toEqual({ total: 5 });
-  expect(payments.read(await runtime.state(runId))).toEqual({ total: 0 });
+  expect(payments.read(await app.operator.state(runId))).toEqual({ total: 0 });
+  await app.operator.erase(runId);
+  expect(payments.read(await app.operator.state(runId))).toEqual({ total: 0 });
 });

@@ -1,0 +1,656 @@
+[workspace]
+members = ["conformance", "derive", "document"]
+default-members = [".", "conformance", "derive", "document"]
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.88"
+repository = "https://github.com/corbits-experimental/corbits-core"
+
+[workspace.dependencies]
+async-trait = "0.1"
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+# `float_roundtrip`: a double is read as the one that was written; without it
+# one in ten is off by its last bit.
+# `preserve_order`: a value read from the log or a document is written with its
+# keys as they were, as every other language writes it.
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
+tokio = "1"
+tokio-util = "0.7"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Every value here is read; marking each getter adds noise, not safety.
+must_use_candidate = "allow"
+return_self_not_must_use = "allow"
+# Each error is its own type, documented where it is declared.
+missing_errors_doc = "allow"
+# A `match` on `Some` and `None` reads as plainly as `if let ... else`.
+single_match_else = "allow"
+
+[package]
+name = "corbits-core"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+description = "Corbits Core in Rust: durable agent runs as an append-only event log, with a reducer, an executor and a node."
+documentation = "https://docs.rs/corbits-core"
+readme = "README.md"
+keywords = ["corbits", "agents", "workflow", "durable", "event-log"]
+categories = ["asynchronous", "development-tools"]
+include = ["/src", "/examples", "/README.md"]
+# Each is listed below: cargo finds none in a folder of its own.
+autoexamples = false
+
+[features]
+default = ["http"]
+# The executor's ports over a hub's HTTP binding.
+http = ["dep:reqwest", "dep:rustls", "dep:rustls-native-certs", "dep:rustls-webpki"]
+
+[dependencies]
+async-trait.workspace = true
+# Ed25519, X25519, HKDF and AES-GCM: no cryptography is written here.
+aws-lc-rs = { version = "1", default-features = false, features = ["alloc", "aws-lc-sys"] }
+base64.workspace = true
+corbits-core-derive = { version = "=0.1.0", path = "derive" }
+corbits-core-document = { version = "=0.1.0", path = "document" }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-manual-roots-no-provider"], optional = true }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"], optional = true }
+rustls-native-certs = { version = "0.8", optional = true }
+rustls-webpki = { version = "0.103", default-features = false, features = ["std"], optional = true }
+serde.workspace = true
+serde_json.workspace = true
+serde_path_to_error = "0.1"
+thiserror = "2"
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
+tokio-util.workspace = true
+# Wipes a private key's bytes; aws-lc-rs brings it already.
+zeroize = "1"
+
+[dev-dependencies]
+# Workflows are driven with what others make to drive futures.
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
+tokio = { workspace = true, features = ["io-util", "net", "rt-multi-thread", "signal", "test-util"] }
+tokio-rustls = { version = "0.26", default-features = false }
+
+# The examples, a block per chapter: `examples/README.md` says what each
+# teaches. An example's name is its file's without the number, so that a new one
+# may renumber its chapter and no command changes. A chapter with no block below
+# its name has no example yet.
+
+# 01-agents
+
+[[example]]
+name = "hello"
+path = "examples/01-agents/01-hello.rs"
+
+[[example]]
+name = "a-tool"
+path = "examples/01-agents/02-a-tool.rs"
+
+[[example]]
+name = "a-tool-fails"
+path = "examples/01-agents/03-a-tool-fails.rs"
+
+[[example]]
+name = "what-a-tool-works-on"
+path = "examples/01-agents/04-what-a-tool-works-on.rs"
+
+[[example]]
+name = "a-conversation"
+path = "examples/01-agents/05-a-conversation.rs"
+
+[[example]]
+name = "structured-io"
+path = "examples/01-agents/06-structured-io.rs"
+
+[[example]]
+name = "inference-options"
+path = "examples/01-agents/07-inference-options.rs"
+
+[[example]]
+name = "a-model-of-your-own"
+path = "examples/01-agents/08-a-model-of-your-own.rs"
+
+[[example]]
+name = "two-models"
+path = "examples/01-agents/09-two-models.rs"
+
+[[example]]
+name = "retries"
+path = "examples/01-agents/10-retries.rs"
+
+[[example]]
+name = "max-turns"
+path = "examples/01-agents/11-max-turns.rs"
+
+# 02-people-in-the-loop
+
+[[example]]
+name = "ask-a-person"
+path = "examples/02-people-in-the-loop/01-ask-a-person.rs"
+
+[[example]]
+name = "choices-and-an-attachment"
+path = "examples/02-people-in-the-loop/02-choices-and-an-attachment.rs"
+
+[[example]]
+name = "needs-approval"
+path = "examples/02-people-in-the-loop/03-needs-approval.rs"
+
+[[example]]
+name = "policy"
+path = "examples/02-people-in-the-loop/04-policy.rs"
+
+[[example]]
+name = "a-gate-nobody-answers"
+path = "examples/02-people-in-the-loop/05-a-gate-nobody-answers.rs"
+test = true
+
+[[example]]
+name = "cancel"
+path = "examples/02-people-in-the-loop/06-cancel.rs"
+
+# 03-workflows
+
+[[example]]
+name = "two-steps"
+path = "examples/03-workflows/01-two-steps.rs"
+
+[[example]]
+name = "two-steps-document"
+path = "examples/03-workflows/01-two-steps-document.rs"
+
+[[example]]
+name = "a-prompt"
+path = "examples/03-workflows/02-a-prompt.rs"
+
+[[example]]
+name = "a-prompt-document"
+path = "examples/03-workflows/02-a-prompt-document.rs"
+
+[[example]]
+name = "plain-rust-between"
+path = "examples/03-workflows/03-plain-rust-between.rs"
+
+[[example]]
+name = "plain-rust-between-document"
+path = "examples/03-workflows/03-plain-rust-between-document.rs"
+
+[[example]]
+name = "a-conditional-step"
+path = "examples/03-workflows/04-a-conditional-step.rs"
+
+[[example]]
+name = "a-conditional-step-document"
+path = "examples/03-workflows/04-a-conditional-step-document.rs"
+
+[[example]]
+name = "a-branch"
+path = "examples/03-workflows/05-a-branch.rs"
+
+[[example]]
+name = "a-branch-document"
+path = "examples/03-workflows/05-a-branch-document.rs"
+
+[[example]]
+name = "steps-at-once"
+path = "examples/03-workflows/06-steps-at-once.rs"
+
+[[example]]
+name = "fan-out"
+path = "examples/03-workflows/07-fan-out.rs"
+test = true
+
+[[example]]
+name = "an-agent-as-a-step"
+path = "examples/03-workflows/08-an-agent-as-a-step.rs"
+
+[[example]]
+name = "an-agent-as-a-step-document"
+path = "examples/03-workflows/08-an-agent-as-a-step-document.rs"
+
+[[example]]
+name = "test-a-workflow"
+path = "examples/03-workflows/09-test-a-workflow.rs"
+test = true
+
+# 04-workflow-failure
+
+[[example]]
+name = "retry"
+path = "examples/04-workflow-failure/01-retry.rs"
+test = true
+
+[[example]]
+name = "retry-document"
+path = "examples/04-workflow-failure/01-retry-document.rs"
+
+[[example]]
+name = "a-tool-says-not-again"
+path = "examples/04-workflow-failure/02-a-tool-says-not-again.rs"
+
+[[example]]
+name = "undo"
+path = "examples/04-workflow-failure/03-undo.rs"
+
+[[example]]
+name = "idempotent"
+path = "examples/04-workflow-failure/04-idempotent.rs"
+
+[[example]]
+name = "go-on-without-a-step"
+path = "examples/04-workflow-failure/05-go-on-without-a-step.rs"
+
+[[example]]
+name = "tell-someone"
+path = "examples/04-workflow-failure/06-tell-someone.rs"
+
+[[example]]
+name = "tell-someone-document"
+path = "examples/04-workflow-failure/06-tell-someone-document.rs"
+
+[[example]]
+name = "a-step-after-several"
+path = "examples/04-workflow-failure/07-a-step-after-several.rs"
+
+[[example]]
+name = "a-step-after-several-document"
+path = "examples/04-workflow-failure/07-a-step-after-several-document.rs"
+
+[[example]]
+name = "what-it-must-produce"
+path = "examples/04-workflow-failure/08-what-it-must-produce.rs"
+
+[[example]]
+name = "what-it-must-produce-document"
+path = "examples/04-workflow-failure/08-what-it-must-produce-document.rs"
+
+[[example]]
+name = "refused-document"
+path = "examples/04-workflow-failure/09-refused-document.rs"
+
+# 05-workflow-time-and-events
+
+[[example]]
+name = "approval"
+path = "examples/05-workflow-time-and-events/01-approval.rs"
+test = true
+
+[[example]]
+name = "a-loop"
+path = "examples/05-workflow-time-and-events/02-a-loop.rs"
+
+[[example]]
+name = "a-loop-document"
+path = "examples/05-workflow-time-and-events/02-a-loop-document.rs"
+
+[[example]]
+name = "one-step-per-item"
+path = "examples/05-workflow-time-and-events/03-one-step-per-item.rs"
+
+[[example]]
+name = "one-step-per-item-document"
+path = "examples/05-workflow-time-and-events/03-one-step-per-item-document.rs"
+
+[[example]]
+name = "approve-mid-workflow"
+path = "examples/05-workflow-time-and-events/04-approve-mid-workflow.rs"
+
+[[example]]
+name = "approve-mid-workflow-document"
+path = "examples/05-workflow-time-and-events/04-approve-mid-workflow-document.rs"
+
+[[example]]
+name = "workflow-of-workflows"
+path = "examples/05-workflow-time-and-events/05-workflow-of-workflows.rs"
+
+[[example]]
+name = "workflow-of-workflows-document"
+path = "examples/05-workflow-time-and-events/05-workflow-of-workflows-document.rs"
+
+[[example]]
+name = "a-wait-and-a-deadline"
+path = "examples/05-workflow-time-and-events/06-a-wait-and-a-deadline.rs"
+
+[[example]]
+name = "a-wait-and-a-deadline-document"
+path = "examples/05-workflow-time-and-events/06-a-wait-and-a-deadline-document.rs"
+
+[[example]]
+name = "a-person-or-a-deadline"
+path = "examples/05-workflow-time-and-events/07-a-person-or-a-deadline.rs"
+test = true
+
+[[example]]
+name = "a-person-or-a-deadline-document"
+path = "examples/05-workflow-time-and-events/07-a-person-or-a-deadline-document.rs"
+
+[[example]]
+name = "a-workflow-that-charges-and-waits"
+path = "examples/05-workflow-time-and-events/08-a-workflow-that-charges-and-waits.rs"
+
+[[example]]
+name = "a-workflow-that-charges-and-waits-document"
+path = "examples/05-workflow-time-and-events/08-a-workflow-that-charges-and-waits-document.rs"
+
+[[example]]
+name = "the-receipt-for-this-charge"
+path = "examples/05-workflow-time-and-events/09-the-receipt-for-this-charge.rs"
+
+[[example]]
+name = "the-receipt-for-this-charge-document"
+path = "examples/05-workflow-time-and-events/09-the-receipt-for-this-charge-document.rs"
+
+[[example]]
+name = "whichever-comes-first"
+path = "examples/05-workflow-time-and-events/10-whichever-comes-first.rs"
+
+[[example]]
+name = "whichever-comes-first-document"
+path = "examples/05-workflow-time-and-events/10-whichever-comes-first-document.rs"
+
+[[example]]
+name = "a-signal"
+path = "examples/05-workflow-time-and-events/11-a-signal.rs"
+test = true
+
+# 06-workflow-versions
+
+[[example]]
+name = "does-it-fit"
+path = "examples/06-workflow-versions/01-does-it-fit.rs"
+test = true
+
+[[example]]
+name = "pinning-across-a-deploy"
+path = "examples/06-workflow-versions/02-pinning-across-a-deploy.rs"
+
+[[example]]
+name = "a-parked-run"
+path = "examples/06-workflow-versions/03-a-parked-run.rs"
+
+# 07-workflow-documents
+
+[[example]]
+name = "document-support"
+path = "examples/07-workflow-documents/01-document-support.rs"
+
+[[example]]
+name = "document-fan-out"
+path = "examples/07-workflow-documents/02-document-fan-out.rs"
+test = true
+
+[[example]]
+name = "document-loop"
+path = "examples/07-workflow-documents/03-document-loop.rs"
+test = true
+
+[[example]]
+name = "document-compensate"
+path = "examples/07-workflow-documents/04-document-compensate.rs"
+test = true
+
+[[example]]
+name = "document-deadline"
+path = "examples/07-workflow-documents/05-document-deadline.rs"
+test = true
+
+[[example]]
+name = "document-per-customer"
+path = "examples/07-workflow-documents/06-document-per-customer.rs"
+test = true
+
+# 08-durability-and-audit
+
+[[example]]
+name = "the-log-is-the-run"
+path = "examples/08-durability-and-audit/01-the-log-is-the-run.rs"
+
+[[example]]
+name = "replay-from-a-file"
+path = "examples/08-durability-and-audit/02-replay-from-a-file.rs"
+
+[[example]]
+name = "read-a-skip"
+path = "examples/08-durability-and-audit/03-read-a-skip.rs"
+
+[[example]]
+name = "survive-a-restart"
+path = "examples/08-durability-and-audit/04-survive-a-restart.rs"
+
+[[example]]
+name = "die-at-every-place"
+path = "examples/08-durability-and-audit/05-die-at-every-place.rs"
+
+[[example]]
+name = "rewind-a-conversation"
+path = "examples/08-durability-and-audit/06-rewind-a-conversation.rs"
+
+[[example]]
+name = "who-answered-and-what-it-cost"
+path = "examples/08-durability-and-audit/07-who-answered-and-what-it-cost.rs"
+
+[[example]]
+name = "stores-of-your-own"
+path = "examples/08-durability-and-audit/08-stores-of-your-own.rs"
+test = true
+
+# 09-operating
+
+[[example]]
+name = "runs"
+path = "examples/09-operating/01-runs.rs"
+
+[[example]]
+name = "standing"
+path = "examples/09-operating/02-standing.rs"
+
+[[example]]
+name = "follow"
+path = "examples/09-operating/03-follow.rs"
+
+[[example]]
+name = "before-a-deploy"
+path = "examples/09-operating/04-before-a-deploy.rs"
+
+[[example]]
+name = "two-workers"
+path = "examples/09-operating/05-two-workers.rs"
+
+# 10-under-the-hood
+
+[[example]]
+name = "approval-draft"
+path = "examples/10-under-the-hood/01-approval-draft.rs"
+test = true
+
+[[example]]
+name = "module"
+path = "examples/10-under-the-hood/02-module.rs"
+test = true
+
+[[example]]
+name = "a-director-of-your-own"
+path = "examples/10-under-the-hood/03-a-director-of-your-own.rs"
+test = true
+
+[[example]]
+name = "drive-the-executor"
+path = "examples/10-under-the-hood/04-drive-the-executor.rs"
+
+[[example]]
+name = "decorate-a-port"
+path = "examples/10-under-the-hood/05-decorate-a-port.rs"
+
+[[example]]
+name = "an-access-policy"
+path = "examples/10-under-the-hood/06-an-access-policy.rs"
+
+# 11-a-hub-and-workers
+
+[[example]]
+name = "worker"
+path = "examples/11-a-hub-and-workers/01-worker.rs"
+required-features = ["http"]
+
+[[example]]
+name = "document-worker"
+path = "examples/11-a-hub-and-workers/02-document-worker.rs"
+required-features = ["http"]
+
+# 12-who-a-run-is-for
+
+[[example]]
+name = "labels-reach-a-tool"
+path = "examples/12-who-a-run-is-for/01-labels-reach-a-tool.rs"
+
+# 13-integrity
+
+[[example]]
+name = "a-signed-log"
+path = "examples/13-integrity/01-a-signed-log.rs"
+
+[[example]]
+name = "signed-inputs"
+path = "examples/13-integrity/02-signed-inputs.rs"
+
+[[example]]
+name = "another-integrity-scheme"
+path = "examples/13-integrity/03-another-integrity-scheme.rs"
+
+# 14-modules
+
+[[example]]
+name = "notes"
+path = "examples/14-modules/01-notes.rs"
+
+[[example]]
+name = "an-op-made-once"
+path = "examples/14-modules/02-an-op-made-once.rs"
+
+[[example]]
+name = "read-without-the-module"
+path = "examples/14-modules/03-read-without-the-module.rs"
+
+# 15-opening-up-the-agent
+
+[[example]]
+name = "retrieve-before-each-call"
+path = "examples/15-opening-up-the-agent/01-retrieve-before-each-call.rs"
+
+[[example]]
+name = "a-handoff"
+path = "examples/15-opening-up-the-agent/02-a-handoff.rs"
+
+[[example]]
+name = "a-budget-that-asks"
+path = "examples/15-opening-up-the-agent/03-a-budget-that-asks.rs"
+
+[[example]]
+name = "a-check-before-done"
+path = "examples/15-opening-up-the-agent/04-a-check-before-done.rs"
+test = true
+
+[[example]]
+name = "compaction"
+path = "examples/15-opening-up-the-agent/05-compaction.rs"
+
+[[example]]
+name = "an-agent-as-a-tool"
+path = "examples/15-opening-up-the-agent/06-an-agent-as-a-tool.rs"
+
+# 16-large-payloads-and-erasure
+
+[[example]]
+name = "a-large-input"
+path = "examples/16-large-payloads-and-erasure/01-a-large-input.rs"
+
+[[example]]
+name = "erase-a-signed-log"
+path = "examples/16-large-payloads-and-erasure/02-erase-a-signed-log.rs"
+
+[[example]]
+name = "a-log-moved-without-its-blobs"
+path = "examples/16-large-payloads-and-erasure/03-a-log-moved-without-its-blobs.rs"
+
+[[example]]
+name = "erase-one-message"
+path = "examples/16-large-payloads-and-erasure/04-erase-one-message.rs"
+test = true
+
+[[example]]
+name = "an-image-through-a-run"
+path = "examples/16-large-payloads-and-erasure/05-an-image-through-a-run.rs"
+
+# 17-two-parties
+
+[[example]]
+name = "a-party-request"
+path = "examples/17-two-parties/01-a-party-request.rs"
+
+# 18-children-by-name
+
+[[example]]
+name = "a-child-in-a-pool"
+path = "examples/18-children-by-name/01-a-child-in-a-pool.rs"
+
+[[example]]
+name = "a-pool-chosen-at-run-time"
+path = "examples/18-children-by-name/02-a-pool-chosen-at-run-time.rs"
+
+[[example]]
+name = "a-start-deadline"
+path = "examples/18-children-by-name/03-a-start-deadline.rs"
+
+[[example]]
+name = "a-child-reopened-on-earlier-turns"
+path = "examples/18-children-by-name/04-a-child-reopened-on-earlier-turns.rs"
+
+# 19-programs
+
+[[example]]
+name = "chat"
+path = "examples/19-programs/01-chat.rs"
+
+[[example]]
+name = "host"
+path = "examples/19-programs/02-host.rs"
+
+[[example]]
+name = "order-saga"
+path = "examples/19-programs/03-order-saga.rs"
+test = true
+
+[[example]]
+name = "planner"
+path = "examples/19-programs/04-planner.rs"
+test = true
+
+[[example]]
+name = "document-order"
+path = "examples/19-programs/05-document-order.rs"
+test = true
+
+[[example]]
+name = "document-built"
+path = "examples/19-programs/06-document-built.rs"
+test = true
+
+[[example]]
+name = "document-service"
+path = "examples/19-programs/07-document-service.rs"
+
+[[example]]
+name = "an-order"
+path = "examples/19-programs/08-an-order.rs"
+test = true
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints]
+workspace = true

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { defineWorkflow, loop, wasm } from "../index.ts";
+import { defineWorkflow, loop, wasm } from "../internal/lower.ts";
 import { library, TRAP } from "./wasm-fixtures.ts";
 import { Log, STARTED } from "./log.ts";
 import {

@@ -1,8 +1,8 @@
 # Reference: sdk
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
-`@corbits-experimental/core-sdk`. These are facts of this TypeScript implementation; no other implementation is bound by them.
+The engine inside `@corbits-experimental/core`: what a definition compiles to. The step and selector functions these rules name are not exported; `plan` (`core/plan`) and `load` (`core/stored`) write and read the same steps. These are facts of this TypeScript implementation; no other implementation is bound by them.
 
 ## Contents
 
@@ -17,13 +17,13 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 ## sdk
 
 <a id="sdk.package.imports"></a>
-**sdk.package.imports** · MUST · ts — The SDK imports `@corbits-experimental/core-protocol` and nothing else from the workspace.
+**sdk.package.imports** · MUST · ts — The SDK's engine, `packages/sdk/src/internal` but for `app/` and `local/`, imports `@corbits-experimental/core-protocol` and nothing else from the workspace.
 
 <a id="sdk.package.no-ports"></a>
-**sdk.package.no-ports** · MUST · unchecked — The SDK never touches a port and never runs anything; the executor runs what it produces, and `@corbits-experimental/core-local` runs it in one process.
+**sdk.package.no-ports** · MUST · unchecked — The SDK's engine ([sdk.package.imports](#sdk.package.imports)) never touches a port and runs no director; the executor runs what it produces, and the `runtime` of the same package runs it in one process.
 
 <a id="sdk.agent.smallest"></a>
-**sdk.agent.smallest** · MUST · rows — The smallest agent is `defineAgent({ id, systemPrompt })`.
+**sdk.agent.smallest** · MUST · rows — The smallest definition of an agent is `{ id, systemPrompt }`.
 
 Example `agent/define.jsonl#the-smallest-agent`:
 
@@ -33,6 +33,8 @@ Example `agent/define.jsonl#the-smallest-agent`:
   "answer": { "defined": "editor" }
 }
 ```
+
+Why: `agent({ name, instructions, tools: "port" })` writes it: a definition's `id` is the `name`, its `systemPrompt` the `instructions`, its `source` the `model`, and its `maxTurns` is `limits.turnsPerReply`.
 
 <a id="sdk.agent.spec"></a>
 **sdk.agent.spec** · MUST · ts — Every field of `AgentSpec` but `id` and `systemPrompt` may be left out. Those with a default:
@@ -76,7 +78,7 @@ Why: so no other definition can be made to share it.
 **sdk.agent.hash.defaults** · MUST · rows — The director's hash covers the spec with its defaults filled in, so a default spelled out hashes as one left out.
 
 <a id="sdk.agent.define.throws"></a>
-**sdk.agent.define.throws** · MUST · rows — `defineAgent` throws, naming the field, on:
+**sdk.agent.define.throws** · MUST · rows — Defining an agent throws, naming the field of its definition, on:
 
 | field                                                            | what throws                                                                                                                                                                                           |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -128,7 +130,7 @@ Why: so a tools adapter's own definitions (tools-posix's, an MCP server's) need 
 **sdk.agent.tools.no-port** · MUST · unchecked — A node with no tools port lists none ([exec.dispatch.tools-list](../roles/executor.md#exec.dispatch.tools-list)), so an agent that names no tools runs there with none.
 
 <a id="sdk.agent.decide"></a>
-**sdk.agent.decide** · MUST · unchecked — `defineAgent` returns a `Director` whose `decide` is a pure function over `RunState` ([director.decide.pure](../roles/director.md#director.decide.pure)).
+**sdk.agent.decide** · MUST · unchecked — An agent's definition is a `Director` whose `decide` is a pure function over `RunState` ([director.decide.pure](../roles/director.md#director.decide.pure)).
 
 <a id="sdk.agent.started"></a>
 **sdk.agent.started** · MUST · rows — On `started` the agent seeds the conversation, then issues `inference.complete` (with no `tools`, `tools.list` first, [sdk.agent.tools.listed](#sdk.agent.tools.listed)).
@@ -480,7 +482,7 @@ Why: a provider refuses a call sent without its result and a result without its 
 **sdk.agent.isolation.ending** · MUST · rows — The agent ends a run as it would without isolation; the executor stops every live sidecar in the batch that ends it ([ending.sidecars.stopped](../roles/executor.md#ending.sidecars.stopped)).
 
 <a id="sdk.agent.isolation.local"></a>
-**sdk.agent.isolation.local** · MUST · ts — `@corbits-experimental/core-local` runs such an agent unchanged: its default isolation adapter runs the same `tools` in-process sidecars, and `secrets` gives its default secrets adapter each credential by handle.
+**sdk.agent.isolation.local** · MUST · ts — A `runtime` of `@corbits-experimental/core` runs such an agent unchanged: its default isolation adapter runs the same `tools` in-process sidecars, and `secrets` gives its default secrets adapter each credential by handle.
 
 <a id="sdk.agent.authorization.request"></a>
 **sdk.agent.authorization.request** · MUST · rows — A tool call that asks access, but a run tool's ([sdk.agent.run-tool.access](#sdk.agent.run-tool.access)), is an `access.decide` request in these access words ([port.access.words](../roles/access.md#port.access.words)), which a policy (an `access-static` rule, a grant pattern, a Cedar policy) matches:
@@ -742,7 +744,7 @@ Why: `decide` answers the same for the same log ([director.decide.pure](../roles
 **sdk.function.recorded-once** · MUST · ts — A function's answer is recorded once (a compute's output, a loop's next iteration or its end, the input a receive took) and read from the log afterwards, never worked out again.
 
 <a id="sdk.workflow.define.signature"></a>
-**sdk.workflow.define.signature** · MUST · unchecked — `defineWorkflow({ id, steps, tools?, accepts?, output? })` checks the steps and returns one `Director`.
+**sdk.workflow.define.signature** · MUST · ts — A workflow of steps is defined by `{ id, steps, tools?, accepts?, output?, takesOver? }`: its steps are checked, and it is one `Director`.
 
 <a id="sdk.workflow.define.tools.offered"></a>
 **sdk.workflow.define.tools.offered** · MUST · ts — The director offers `tools` as given, as an agent does.
@@ -757,34 +759,7 @@ Why: `decide` answers the same for the same log ([director.decide.pure](../roles
 **sdk.workflow.define.output.any-step** · MAY · unchecked — `output` may read any step.
 
 <a id="sdk.workflow.define.throws.message"></a>
-**sdk.workflow.define.throws.message** · MUST · rows — What `defineWorkflow` throws on each case of [sdk.workflow.define.refuses](../roles/sdk.md#sdk.workflow.define.refuses) names the workflow, then the step (or `its output`) and what to change (`workflow order: step ship: ...`).
-
-Example `workflow/stored/presence.jsonl#defineworkflow-refuses-a-step-that-reads-the-error-of-a-step`:
-
-```json
-{
-  "given": {
-    "workflow": {
-      "id": "w",
-      "steps": {
-        "a": { "compute": "a" },
-        "b": {
-          "compute": "b",
-          "after": ["a"],
-          "input": { "from": "steps.a.error" }
-        }
-      }
-    },
-    "registry": {
-      "functions": {
-        "a": { "fn": "const", "value": 1 },
-        "b": { "fn": "const", "value": 1 }
-      }
-    }
-  },
-  "answer": { "refused": { "code": "error-read" } }
-}
-```
+**sdk.workflow.define.throws.message** · MUST · ts — What is thrown on each case of [sdk.workflow.define.refuses](../roles/sdk.md#sdk.workflow.define.refuses) names the workflow, then the step (or `its output`) and what to change (`workflow order: step ship: ...`). `no-steps` and `cycle` name no one step.
 
 <a id="sdk.workflow.define.directors"></a>
 **sdk.workflow.define.directors** · MUST · ts — A workflow's `directors` are the directors its steps, racers, loops and maps start, but a child only named ([sdk.workflow.child.named](../roles/sdk.md#sdk.workflow.child.named)).
@@ -814,9 +789,6 @@ Why: so `directorRegistry([review])` ([director.registry.resolves](../common/dir
 
 <a id="sdk.workflow.step.loop.state"></a>
 **sdk.workflow.step.loop.state** · MUST · unchecked — Loop iterations are child runs; the parent's `runState.children` projection is the loop's state.
-
-<a id="sdk.workflow.step.map.item.kind"></a>
-**sdk.workflow.step.map.item.kind** · MUST · unchecked — A map's step is any step but a map or a race.
 
 <a id="sdk.workflow.step.returns"></a>
 **sdk.workflow.step.returns** · MUST · ts — `returns` on a `run`, a `tool` or a `compute` is a shape the step's output must fit.
@@ -964,6 +936,9 @@ Why: So `firstOf` is how a selector reads anything that may be missing, a step t
 
 <a id="sdk.workflow.running.values"></a>
 **sdk.workflow.running.values** · MUST · unchecked — Values cross steps and runs as protocol refs ([value.ref.inline](../common/value.md#value.ref.inline)): `jsonRef` for step inputs and outputs and the run's output, `textRef` for an agent's reply.
+
+<a id="sdk.workflow.changed.reserved"></a>
+**sdk.workflow.changed.reserved** · MUST · unchecked — A gate id that begins with `workflow-changed-` is the SDK's own.
 
 <a id="sdk.module.carried"></a>
 **sdk.module.carried** · MUST · ts — The workflow's director carries each module its `call` and `receive` steps name ([module.declared.director](protocol.md#module.declared.director)).
@@ -1140,9 +1115,9 @@ Example `wasm/fuel.jsonl#example-clock`:
     "calls": [
       {
         "said": "{\"ok\":1.0}",
-        "spent": 3199,
+        "spent": 2621,
         "shipped": "{\"ok\":1.0}",
-        "again": 3199
+        "again": 2621
       }
     ]
   }
@@ -1156,10 +1131,13 @@ Example `wasm/fuel.jsonl#example-clock`:
 **sdk.wasm.not-for-tenants** · MUST · unchecked — It is not yet safe to run a tenant's code this way: the rewriter that counts the fuel is tested against seeded random programs and has had no outside review.
 
 <a id="sdk.stored.load"></a>
-**sdk.stored.load** · MUST · ts — `loadWorkflow(document, registry: WorkflowRegistry)` loads a workflow written as JSON, as a tool writes it or a database keeps it: what `defineWorkflow` takes, each step and selector as the data its helper answers.
+**sdk.stored.load** · MUST · ts — `load(document, { uses, functions })` loads a workflow written as JSON, as a tool writes it or a database keeps it: a definition ([sdk.workflow.define.signature](#sdk.workflow.define.signature)), each step and selector as the data its helper answers.
+
+<a id="sdk.stored.takes-over"></a>
+**sdk.stored.takes-over** · MUST · ts — `load(document, { uses, takesOver })` names the hashes of the earlier versions whose runs the workflow takes over unasked ([sdk.workflow.changed.parks](../roles/sdk.md#sdk.workflow.changed.parks)). They are no part of its hash.
 
 <a id="sdk.stored.named"></a>
-**sdk.stored.named** · MUST · ts — What is not data in a stored workflow is named:
+**sdk.stored.named** · MUST · ts — What is not data in a stored workflow is named, and the registry holds it:
 
 | what                                                                          | among                                                                        | as                                                                          |
 | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -1168,11 +1146,13 @@ Example `wasm/fuel.jsonl#example-clock`:
 | a `call`'s op and a `receive`'s input                                         | `registry.modules` (modules made by `defineModule`)                          | `<module>:<name>`, the spelling of its kinds in the log (`payments:charge`) |
 | a `compute`'s function, a receive's `where`, and a loop's `while` and `carry` | `registry.functions`, a WebAssembly library or a table of the registry's own |                                                                             |
 
+Why: `load` makes the registry: its tools, directors and modules are what `uses` lists, and its functions are `functions`.
+
 <a id="sdk.stored.selector"></a>
 **sdk.stored.selector** · MUST · ts — A selector is its data: `{ "from": path }`, `{ "literal": value }`, `{ "object": { "k": selector } }`, `{ "list": [selector] }`, `{ "firstOf": [selector] }`, `{ "equals": [a, b] }`, `{ "merge": [selector] }`.
 
 <a id="sdk.stored.same-hash"></a>
-**sdk.stored.same-hash** · MUST · ts — A stored workflow loads to the same director, with the same hash, as the same workflow written with `defineWorkflow`.
+**sdk.stored.same-hash** · MUST · ts — A stored workflow loads to the same director, with the same hash, as the same workflow defined in code.
 
 <a id="sdk.stored.no-version"></a>
 **sdk.stored.no-version** · MUST · ts — The name of an op or input in a stored workflow carries no version: the version of the module the registry holds decides it, and the hash records it.
@@ -1196,16 +1176,16 @@ Example `wasm/fuel.jsonl#example-clock`:
 **sdk.person.gate-timeout** · MUST · rows — With `gateTimeoutMs`, an agent's gate of either kind that nobody answers in time is cleared and its call refused ([gate.stops-waiting](../roles/director.md#gate.stops-waiting)).
 
 <a id="sdk.agent.define.codes"></a>
-**sdk.agent.define.codes** · MUST · rows — Each refusal of `defineAgent` ([sdk.agent.define.throws](#sdk.agent.define.throws)) carries, beside its message, a stable `code`:
+**sdk.agent.define.codes** · MUST · rows — Each refusal of an agent's definition ([sdk.agent.define.throws](#sdk.agent.define.throws)) carries, beside its message, a stable `code`:
 
 | key                       | when                                                                                                                                                      | answer                    | example                                                 |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------- |
 | `id-empty`                | the `id` is not a name: it is empty ([name.refusal.name](../common/name.md#name.refusal.name))                                                            | `id-empty`                | `agent/define.jsonl#an-empty-id`                        |
 | `id-empty-segment`        | the `id` is not a name: it has an empty segment ([name.refusal.name](../common/name.md#name.refusal.name))                                                | `id-empty-segment`        | `agent/define.jsonl#an-id-with-an-empty-segment`        |
-| `id-wildcard`             | the `id` is not a name: it holds `*` ([name.refusal.name](../common/name.md#name.refusal.name))                                                           | `id-wildcard`             |                                                         |
-| `id-uppercase`            | the `id` is not a name: it holds an uppercase letter ([name.refusal.name](../common/name.md#name.refusal.name))                                           | `id-uppercase`            |                                                         |
+| `id-wildcard`             | the `id` is not a name: it holds `*` ([name.refusal.name](../common/name.md#name.refusal.name))                                                           | `id-wildcard`             | `agent/define.jsonl#an-id-with-a-star`                  |
+| `id-uppercase`            | the `id` is not a name: it holds an uppercase letter ([name.refusal.name](../common/name.md#name.refusal.name))                                           | `id-uppercase`            | `agent/define.jsonl#an-id-in-upper-case`                |
 | `id-character`            | the `id` is not a name: it holds a character other than lowercase letters, digits, `-` and `/` ([name.refusal.name](../common/name.md#name.refusal.name)) | `id-character`            | `agent/define.jsonl#an-id-with-a-space`                 |
-| `id-too-long`             | the `id` is not a name: it is too long ([name.refusal.name](../common/name.md#name.refusal.name))                                                         | `id-too-long`             |                                                         |
+| `id-too-long`             | the `id` is not a name: it is too long ([name.refusal.name](../common/name.md#name.refusal.name))                                                         | `id-too-long`             | `agent/define.jsonl#an-id-too-long`                     |
 | `max-turns`               | `maxTurns` is not a positive integer                                                                                                                      | `max-turns`               | `agent/define.jsonl#max-turns-of-0`                     |
 | `retry-attempts`          | `retry.attempts` is not a positive integer                                                                                                                | `retry-attempts`          | `agent/define.jsonl#no-retry-attempts`                  |
 | `retry-backoff`           | `retry.backoffMs` is negative                                                                                                                             | `retry-backoff`           | `agent/define.jsonl#a-negative-retry-backoff`           |
@@ -1231,3 +1211,19 @@ Example `agent/define.jsonl#an-empty-id`:
   "answer": { "refused": { "code": "id-empty" } }
 }
 ```
+
+<a id="sdk.durable.only-steps"></a>
+**sdk.durable.only-steps** · MUST · ts — A durable function waits only for its steps: one that waits with none to wait for fails with the code `not-a-step`.
+
+Why: what else it waited for would be lost with the process.
+
+<a id="sdk.durable.step-name"></a>
+**sdk.durable.step-name** · MUST · ts — A step the author gives no name is named for its tool, its director, its `op`, its signal or the input it receives, `undoing-<step>` for an `undo`, and else by its key, `sleep` for `until` too.
+
+<a id="sdk.durable.defaults"></a>
+**sdk.durable.defaults** · MUST · ts — Where its author says nothing the SDK writes `idempotent` for a prompt and for an op whose module declares it, never for a call or a child, and for an undo a `retry` of 10 attempts from 1000 ms.
+
+Why: an engine supplies no default ([durable.step.record](../roles/durable.md#durable.step.record)).
+
+<a id="sdk.durable.kept"></a>
+**sdk.durable.kept** · MUST · ts — The reference keeps the functions of the runs it decided last, 64 to a director, and runs one from its start where anything the log holds of its last decision differs from what it wrote.

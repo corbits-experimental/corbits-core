@@ -1,9 +1,10 @@
 import { createCryptoWebcrypto } from "@corbits-experimental/core-adapter-crypto-webcrypto";
+import { worker, type Working } from "@corbits-experimental/core-service";
 import type {
   DrivenPortName,
   Ports,
+  Tools,
 } from "@corbits-experimental/core-protocol";
-import { createWorker, type Worker } from "@corbits-experimental/core-worker";
 import { required, type Env } from "@corbits-experimental/core-adapter-kit";
 import {
   choose,
@@ -19,9 +20,13 @@ import { SECRETS } from "./secrets.ts";
 import { TOOLS } from "./tools.ts";
 
 // The driven ports the environment chooses (README.md), one variable each.
-export function portsFrom(
-  base: Omit<Wiring, "crypto">,
-): Pick<Ports, DrivenPortName> {
+// No tools port: the runs' own tools are all there are.
+export function portsFrom(base: Omit<Wiring, "crypto">): Omit<
+  Pick<Ports, DrivenPortName>,
+  "tools"
+> & {
+  readonly tools: Tools | undefined;
+} {
   const wiring = { ...base, crypto: createCryptoWebcrypto() };
   const messaging = choose(wiring, "MESSAGING", MESSAGING);
   return {
@@ -38,24 +43,28 @@ export function portsFrom(
 // supplies the directors, and for the scripted and local adapters the script
 // and the tools. Disposing it disposes the worker, then the adapters that
 // own processes or connections.
-export async function createWorkerApp(env: Env): Promise<Worker> {
+export async function createWorkerApp(env: Env): Promise<Working> {
   const module = (await import(
     Bun.resolveSync(required(env, "DIRECTORS"), process.cwd())
   )) as DirectorModule;
   const stack = new AsyncDisposableStack();
   try {
     const concurrency = numberOf(env, "CONCURRENCY");
-    const worker = createWorker({
-      ...hubOf(env),
+    const { endpoint, ...hub } = hubOf(env);
+    const { access, inference, ...ports } = portsFrom({ env, module, stack });
+    const working = worker({
+      ...hub,
+      hub: endpoint,
       ...(concurrency === undefined ? {} : { concurrency }),
-      directors: Object.values(module.directors),
-      ports: { ...module.adapters, ...portsFrom({ env, module, stack }) },
+      uses: Object.values(module.directors),
+      access,
+      inference,
+      adapters: { ...module.adapters, ...ports },
     });
-    stack.defer(() => worker[Symbol.asyncDispose]());
-    // SIGTERM and the end of `await using` may both dispose it.
+    stack.defer(() => working[Symbol.asyncDispose]());
     let closed: Promise<void> | undefined;
     return {
-      stopped: worker.stopped,
+      stopped: working.stopped,
       [Symbol.asyncDispose]: () => (closed ??= stack.disposeAsync()),
     };
   } catch (error) {

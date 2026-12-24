@@ -31,6 +31,8 @@ struct StatusView {
   RunStatus status = RunStatus::pending;
   int open_gates = 0;
   std::optional<std::string> run_id, started_id, director_ref, director_hash, start_hash, principal, pool;
+  std::optional<std::string> previous_hash;  // the hash held before director_hash, where it was another
+  std::int64_t replaced_seq = 0;             // of the director.resolved that set it; no part of the JSON
   std::optional<std::int64_t> schedule_to_start_ms;
   std::optional<std::string> started_at, ended_at;
   json::Shared modules, trigger, labels, output, error;
@@ -44,6 +46,8 @@ struct StepView {
   std::int64_t attempt = 0;
   std::optional<std::string> timer_id, input_id, routed_to, by;
   json::Shared input, output, error;
+  std::int64_t settled_seq = 0;  // the seq of the event that settled it, 0 until one has
+  std::int64_t first_seq = 0;    // of its first event, which orders steps by when they began; no part of the JSON
 };
 
 struct ConversationEntry {
@@ -55,6 +59,13 @@ struct GateView {
   std::string gate_id;
   json::Shared data;  // the gate.opened payload
   std::string opened_at;
+
+  // The hash that parked a run and the one it last went on under, as the
+  // `parked` of the gate names them; none for a gate no run is parked at.
+  struct Park {
+    std::string_view under, went_on;
+  };
+  [[nodiscard]] std::optional<Park> park() const;
 };
 
 struct Await {
@@ -86,6 +97,9 @@ struct ChildView {
   std::string child_run_id;
   json::Shared spawned;  // the child.spawned payload: directorRef, directorHash, stepId, input
   bool cancel_requested = false;
+  // The { kind, data } the first request asked for in the cancel's place,
+  // until a plain cancel outdoes it.
+  json::Shared cancel_input;
   std::int64_t spawned_seq = 0;
   json::Shared end;  // the end input.childEnded carried, once it came
 };
@@ -164,6 +178,17 @@ struct RunState {
   [[nodiscard]] const Event* in_flight_intent(std::string_view intent_id) const;
   [[nodiscard]] const TimerView* timer(std::string_view timer_id) const;
   [[nodiscard]] const GateView* gate(std::string_view gate_id) const;
+  // The open gates that parked the run as the cause of a decision came, whoever
+  // opened them. The state that decision is given already holds the hash it is
+  // made under: a gate is held against the one before that.
+  [[nodiscard]] std::vector<const GateView*> parked_gates() const;
+  // The hash the log held before, where the last event replaced it: whoever
+  // decides now is the first to under director_hash.
+  [[nodiscard]] std::optional<std::string_view> replaced_hash() const;
+  // The hash a parked run last went on under, which it goes back to wherever
+  // that version is held. A gate opened under another hash than the one the
+  // run is under is left from before, and says nothing of it.
+  [[nodiscard]] std::optional<std::string_view> went_on_under() const;
   [[nodiscard]] const SidecarView* sidecar(std::string_view sidecar_id) const;
 };
 

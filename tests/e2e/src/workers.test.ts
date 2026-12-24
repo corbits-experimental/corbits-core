@@ -2,39 +2,34 @@
 // it holds, and one that cannot reach or authenticate to the hub says so.
 
 import { expect, test } from "bun:test";
-import {
-  callTool,
-  createInferenceScripted,
-} from "@corbits-experimental/core-adapter-inference-scripted";
-import { defineTool } from "@corbits-experimental/core-adapter-kit";
 import { createExecutor } from "@corbits-experimental/core-executor";
 import { createHubClient } from "@corbits-experimental/core-client";
+import { agent, pending, tool, type Agent } from "@corbits-experimental/core";
+import { worker, type Working } from "@corbits-experimental/core-service";
+import { scripted } from "@corbits-experimental/core/testing";
 import {
   claim,
   EXEC,
-  EXECUTOR,
   memoryHub,
   OPERATOR,
   type TestHub,
 } from "@corbits-experimental/core-tests-hub";
-import { defineAgent } from "@corbits-experimental/core";
-import { createWorker, type Worker } from "@corbits-experimental/core-worker";
-import { allowAll } from "./hub-support.ts";
+import { allowAll, reach } from "./hub-support.ts";
 import { eventually } from "./support.ts";
 
-const alpha = defineAgent({ id: "alpha", systemPrompt: "a" });
-const beta = defineAgent({ id: "beta", systemPrompt: "b" });
+const alpha = agent({ name: "alpha", instructions: "a" });
+const beta = agent({ name: "beta", instructions: "b" });
 
 // A worker holding `director` that records the runs each claim offered it.
 function recording(
   hub: TestHub["hub"],
-  director: typeof alpha,
+  director: Agent,
   offered: Map<string, Set<string>>,
-): Worker {
+): Working {
   const seen = new Set<string>();
   offered.set(director.ref, seen);
-  return createWorker({
-    ...hub.connect(EXECUTOR),
+  return worker({
+    ...reach(hub),
     fetch: async (url, init) => {
       const response = await hub.fetch(url, init);
       if (!url.endsWith("/work/claim")) return response;
@@ -42,15 +37,9 @@ function recording(
       for (const runId of body.runIds) seen.add(runId);
       return response;
     },
-    directors: [director],
+    uses: [director],
     backoffMs: 5,
-    // No tools port: the default serves the tools the directors carry, here
-    // none, so an agent that names no tools lists none.
-    ports: {
-      inference: createInferenceScripted({
-        script: ["ok", "ok", "ok", "ok", "ok"],
-      }),
-    },
+    inference: scripted(["ok", "ok", "ok", "ok", "ok"]),
   });
 }
 
@@ -82,10 +71,10 @@ test("two workers holding different directors, and no tools, complete every run,
 
 test("a claim the hub cannot answer reaches onError, and the worker carries on [hub.workers.on-error]", async () => {
   const errors: unknown[] = [];
-  await using worker = createWorker({
-    endpoint: "http://127.0.0.1:1",
+  await using _ = worker({
+    hub: "http://127.0.0.1:1",
     token: "ex",
-    directors: [alpha],
+    uses: [alpha],
     backoffMs: 5,
     onError: (error, runId) => {
       expect(runId).toBeUndefined();
@@ -97,21 +86,14 @@ test("a claim the hub cannot answer reaches onError, and the worker carries on [
 
 test("a worker runs the tools its directors carry; `client.run(director, start)` starts the run as `start` does, waits until it settles and reports it with its `runId`, and `client.run(runId)` right after an answer waits for the run to take the answer [client.run.start][client.run.queued][readers.settled.run-stops.http]", async () => {
   const { hub } = memoryHub();
-  const ask = defineTool({
-    name: "ask",
-    handler: () => ({ pending: { request: "colour?" } }),
-  });
-  const asker = defineAgent({ id: "asker", systemPrompt: "a", tools: [ask] });
-  await using worker = createWorker({
-    ...hub.connect(EXECUTOR),
-    directors: [asker],
+  const ask = tool({ name: "ask", run: () => pending<string>("colour?") });
+  const asker = agent({ name: "asker", instructions: "a", tools: [ask] });
+  await using _ = worker({
+    ...reach(hub),
+    uses: [asker],
     backoffMs: 5,
-    ports: {
-      inference: createInferenceScripted({
-        script: [callTool("ask"), "Blue it is."],
-      }),
-      access: allowAll(),
-    },
+    inference: scripted([ask.calls(), "Blue it is."]),
+    access: allowAll(),
   });
   const client = createHubClient(hub.connect(OPERATOR));
   const waiting = await client.run(asker, { input: "pick" });
@@ -130,26 +112,22 @@ test("a worker runs each run's tool with its own director's handler, and the run
   const { hub } = memoryHub();
   const seen: string[] = [];
   const lookup = (answer: string) =>
-    defineTool({
+    tool({
       name: "lookup",
-      handler: (_args, { context }) => {
+      run: (_input, { context }) => {
         seen.push(`${answer} ${context.labels?.["team"] ?? ""}`);
         return answer;
       },
     });
-  const tools = (id: string) =>
-    defineAgent({ id, systemPrompt: id, tools: [lookup(id)] });
-  const [first, second] = [tools("first"), tools("second")];
-  await using worker = createWorker({
-    ...hub.connect(EXECUTOR),
-    directors: [first, second],
+  const looking = (name: string) =>
+    agent({ name, instructions: name, tools: [lookup(name)] });
+  const [first, second] = [looking("first"), looking("second")];
+  await using _ = worker({
+    ...reach(hub),
+    uses: [first, second],
     backoffMs: 5,
-    ports: {
-      inference: createInferenceScripted({
-        script: [callTool("lookup"), "done"],
-      }),
-      access: allowAll(),
-    },
+    inference: scripted([lookup("any").calls(), "done"]),
+    access: allowAll(),
   });
   const client = createHubClient(hub.connect(OPERATOR));
   const labels = { team: "billing" };
@@ -160,25 +138,25 @@ test("a worker runs each run's tool with its own director's handler, and the run
 });
 
 test("a worker refuses a director offering a tool nobody can run", () => {
-  const bare = defineAgent({
-    id: "bare",
-    systemPrompt: "b",
+  const bare = agent({
+    name: "bare",
+    instructions: "b",
     tools: [{ name: "t", description: "", inputSchema: {} }],
   });
-  expect(() =>
-    createWorker({ ...memoryHub().hub.connect(EXECUTOR), directors: [bare] }),
-  ).toThrow("director bare offers tool t, which has no handler");
+  expect(() => worker({ ...reach(memoryHub().hub), uses: [bare] })).toThrow(
+    "director bare offers tool t, which has no handler",
+  );
 });
 
 test("a worker runs its runs on the executor its factory makes, whose executorId is given: the one work.identity answered the worker's credential [executor.id.given]", async () => {
   const { hub } = memoryHub();
   const made: string[] = [];
   const ran = new Set<string>();
-  await using worker = createWorker({
-    ...hub.connect(EXECUTOR),
-    directors: [alpha],
+  await using _ = worker({
+    ...reach(hub),
+    uses: [alpha],
     backoffMs: 5,
-    ports: { inference: createInferenceScripted({ script: ["ok"] }) },
+    inference: scripted(["ok"]),
     executor: (options) => {
       made.push(options.executorId);
       const executor = createExecutor(options);
@@ -209,9 +187,9 @@ test("a run its executor refused the worker tells `onError` as `refused (<code>)
   let tries = 0;
   const told: string[] = [];
   const refusal = { code: "module-version", message: "it reads none" };
-  await using worker = createWorker({
-    ...hub.connect(EXECUTOR),
-    directors: [alpha],
+  await using _ = worker({
+    ...reach(hub),
+    uses: [alpha],
     backoffMs: 1,
     onError: (error) => told.push((error as Error).message),
     executor: () => ({
@@ -234,43 +212,50 @@ test("a run its executor refused the worker tells `onError` as `refused (<code>)
 });
 
 test("a run whose cycle threw is told to `onError` with its id and tried again after `backoffMs`, when the hub next offers it [hub.workers.retried]", async () => {
-  const { hub } = memoryHub({ clock: hurried() });
+  const { hub } = memoryHub();
+  const client = createHubClient(hub.connect(OPERATOR));
+  const runId = await client.start(alpha.ref, { input: "hi" });
   const errors: unknown[] = [];
-  let tries = 0;
-  await using worker = createWorker({
-    ...hub.connect(EXECUTOR),
-    directors: [alpha],
-    backoffMs: 1,
-    onError: (error, runId) => errors.push([(error as Error).message, runId]),
+  const tries: number[] = [];
+  await using _ = worker({
+    ...reach(hub),
+    // A hub that offers the run to every claim: the pause is the worker's.
+    fetch: async (url, init) => {
+      if (!url.endsWith("/work/claim")) return hub.fetch(url, init);
+      await Bun.sleep(1);
+      return Response.json({ runIds: [runId] });
+    },
+    uses: [alpha],
+    backoffMs: 200,
+    onError: (error, of) => errors.push([(error as Error).message, of]),
     executor: () => ({
       run: () => {
-        tries += 1;
+        tries.push(performance.now());
         return Promise.reject(new Error("cycle broke"));
       },
       stop: () => Promise.resolve(),
     }),
   });
-  const client = createHubClient(hub.connect(OPERATOR));
-  const runId = await client.start(alpha.ref, { input: "hi" });
-  await eventually(() => Promise.resolve(tries >= 2));
+  await eventually(() => Promise.resolve(tries.length >= 2));
   expect(errors[0]).toEqual(["cycle broke", runId]);
+  // A timer may fire a little early.
+  const [first = 0, second = 0] = tries;
+  expect(second - first).toBeGreaterThan(190);
 });
 
 test("a worker appends a large result inline, the hub spills it to its blob store, and a reader gets it whole [hub.read.filled][blob.spill.writer-inline]", async () => {
   const { hub } = memoryHub({ spill: {} });
-  const dump = defineTool({ name: "dump", handler: () => "x".repeat(20_000) });
-  const reader = defineAgent({
-    id: "reader",
-    systemPrompt: "r",
+  const dump = tool({ name: "dump", run: () => "x".repeat(20_000) });
+  const reader = agent({
+    name: "reader",
+    instructions: "r",
     tools: [dump],
   });
-  await using worker = createWorker({
-    ...hub.connect(EXECUTOR),
-    directors: [reader],
+  await using _ = worker({
+    ...reach(hub),
+    uses: [reader],
     backoffMs: 5,
-    ports: {
-      inference: createInferenceScripted({ script: [callTool("dump"), "ok"] }),
-    },
+    inference: scripted([dump.calls(), "ok"]),
   });
   const client = createHubClient(hub.connect(OPERATOR));
   const { runId, status } = await client.run(reader, { input: "go" });

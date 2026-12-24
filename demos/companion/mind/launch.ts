@@ -4,16 +4,13 @@ import { spawn } from "bun";
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import {
-  createHubClient,
-  HubError,
-  type HubClient,
-} from "@corbits-experimental/core-client";
+import { isFailed } from "@corbits-experimental/core";
+import { connect, type Connected } from "@corbits-experimental/core-service";
+import { companion } from "./companion.ts";
 import {
   BODIES,
   LABELS,
   MIND_POOL,
-  MIND_REF,
   MIND_RUN,
   SHOWN,
   type Body,
@@ -85,15 +82,12 @@ export class Launch {
     return child;
   }
 
-  async hub(): Promise<HubClient> {
+  async hub(): Promise<Connected> {
     const hub = this.start("hub", ["bun", join(HERE, "hub.ts")], {
       COMPANION_DATA: this.dataDir,
     });
     this.endpoint = (await hub.line(/^hub /u)).slice("hub ".length);
-    return createHubClient({
-      endpoint: this.endpoint,
-      token: this.credentials.operator,
-    });
+    return connect({ hub: this.endpoint, token: this.credentials.operator });
   }
 
   async mind(name: Mind): Promise<Child> {
@@ -184,21 +178,23 @@ const ENDED = new Set(["completed", "failed", "cancelled"]);
 // the conversation outlives every process. One that has ended decides
 // nothing any more, so a launch that finds it so says why rather than
 // leave Pip mute.
-export async function startMind(client: HubClient): Promise<void> {
-  const found = await client.state(MIND_RUN).catch((error: unknown) => {
-    if (error instanceof HubError && error.status === 404) return null;
-    throw error;
-  });
+export async function startMind(app: Connected): Promise<void> {
+  const found = await app
+    .open(MIND_RUN)
+    .state()
+    .catch((error: unknown) => {
+      if (isFailed(error, "no-such-run")) return null;
+      throw error;
+    });
   if (found === null) {
-    await client.start(MIND_REF, {
+    await app.start(companion, SHOWN.started, {
       runId: MIND_RUN,
       pool: MIND_POOL,
       labels: { ...LABELS },
-      input: SHOWN.started,
     });
     return;
   }
-  const { status, error } = found.state.status;
+  const { status, error } = found.status;
   if (ENDED.has(status)) {
     throw new Error(
       `run ${MIND_RUN} has ended, ${status}${error ? ` (${error.message})` : ""}: to start a new conversation, move hub.db in its data directory aside (credentials.env keeps the devices' tokens)`,

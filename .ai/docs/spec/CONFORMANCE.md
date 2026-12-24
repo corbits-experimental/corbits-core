@@ -1,6 +1,6 @@
 # Conformance
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 ## Contents
 
@@ -18,14 +18,14 @@ Everything starts at `packages/protocol/src/conformance/manifest.json`. It names
 
 | family     | files | what it holds                                                             |
 | ---------- | ----- | ------------------------------------------------------------------------- |
-| `pure`     | 99    | rows of a pure function, `subject`: any language runs them                |
+| `pure`     | 109   | rows of a pure function, `subject`: any language runs them                |
 | `fixture`  | 2     | a fixture read whole                                                      |
 | `stepped`  | 67    | conversations: each step a call and what it answers                       |
 | `harness`  | 5     | rows that still name a world only a TypeScript test builds                |
 | `golden`   | 28    | a log read whole, with the views it folds to                              |
 | `states`   | 28    | a log read whole, with the run state it folds to                          |
 | `table`    | 3     | a table read whole                                                        |
-| `scenario` | 109   | an executor's run against a scripted world                                |
+| `scenario` | 120   | an executor's run against a scripted world                                |
 | `adapter`  | 26    | rows of an adapter's `subject`: a testee that holds the adapter runs them |
 
 ## Running the rows without bun
@@ -51,13 +51,13 @@ A runner may ask another process instead of linking an implementation: one JSON 
 
 - `bun run conformance:rows [--testee "<command>"]`: the reference runner, in process or against a testee.
 - `bun run conformance:go`: a runner in Go with only its standard library (`conformance-go/`), run against the reference's testee and on its own Go subjects; it shows the corpus needs no TypeScript.
-- `bun run conformance:spikes [go] [rust] [cpp]`: the reference runner against the Go, Rust and C++ implementations in `spikes/`; `spikes/unsupported.json` lists what is out of their scope, and `spikes/cpp/unsupported.json` what is out of C++'s alone.
+- `bun run conformance:spikes [go] [rust] [cpp]`: the reference runner against Core in Rust (`rust/corbits-core`) and the Go and C++ implementations in `spikes/`; `spikes/unsupported.json` lists what is out of their scope, and `unsupported.json` in a spike's own folder what is out of its scope alone.
 
 ## Portable share
 
 For each role, of its protocol `must` rules: how many a check could show, and of those how many a data row or a scenario shows, how many only an exported type states, how many TypeScript alone checks, and how many nothing does. A rule no finite check can show, in any language, is `unobservable`: it says why, and counts in no share.
 
-Overall: portable share 100.0% (rows show 1516 of 1516 observable protocol must rules); rows cite 192 of the 251 cases of those rules by key (76.5%).
+Overall: portable share 100.0% (rows show 1677 of 1677 observable protocol must rules); rows cite 281 of the 337 cases of those rules by key (83.4%).
 
 The rules still owed a row are listed in `spec/owed.txt`, which only shrinks.
 
@@ -65,11 +65,12 @@ The rules still owed a row are listed in `spec/owed.txt`, which only shrinks.
 | ---------- | ---------- | ---- | ----- | --- | --------- | ------------ | -------------- |
 | access     | 6          | 6    | 0     | 0   | 0         | 0            | 100.0%         |
 | adapter    | 48         | 48   | 0     | 0   | 0         | 7            | 100.0%         |
-| every role | 423        | 423  | 0     | 0   | 0         | 41           | 100.0%         |
+| every role | 429        | 429  | 0     | 0   | 0         | 41           | 100.0%         |
 | blobs      | 19         | 19   | 0     | 0   | 0         | 1            | 100.0%         |
 | client     | 1          | 1    | 0     | 0   | 0         | 0            | 100.0%         |
 | crypto     | 9          | 9    | 0     | 0   | 0         | 0            | 100.0%         |
-| director   | 18         | 18   | 0     | 0   | 0         | 4            | 100.0%         |
+| director   | 20         | 20   | 0     | 0   | 0         | 4            | 100.0%         |
+| durable    | 122        | 122  | 0     | 0   | 0         | 1            | 100.0%         |
 | executor   | 138        | 138  | 0     | 0   | 0         | 1            | 100.0%         |
 | hub        | 173        | 173  | 0     | 0   | 0         | 6            | 100.0%         |
 | inbox      | 22         | 22   | 0     | 0   | 0         | 0            | 100.0%         |
@@ -79,11 +80,11 @@ The rules still owed a row are listed in `spec/owed.txt`, which only shrinks.
 | lease      | 23         | 23   | 0     | 0   | 0         | 0            | 100.0%         |
 | log-store  | 38         | 38   | 0     | 0   | 0         | 1            | 100.0%         |
 | messaging  | 4          | 4    | 0     | 0   | 0         | 0            | 100.0%         |
-| node       | 286        | 286  | 0     | 0   | 0         | 7            | 100.0%         |
+| node       | 287        | 287  | 0     | 0   | 0         | 7            | 100.0%         |
 | operator   | 0          | 0    | 0     | 0   | 0         | 4            | -              |
-| reader     | 27         | 27   | 0     | 0   | 0         | 7            | 100.0%         |
+| reader     | 28         | 28   | 0     | 0   | 0         | 7            | 100.0%         |
 | runner     | 90         | 90   | 0     | 0   | 0         | 12           | 100.0%         |
-| sdk        | 156        | 156  | 0     | 0   | 0         | 0            | 100.0%         |
+| sdk        | 187        | 187  | 0     | 0   | 0         | 0            | 100.0%         |
 | secrets    | 4          | 4    | 0     | 0   | 0         | 0            | 100.0%         |
 | tools      | 5          | 5    | 0     | 0   | 0         | 0            | 100.0%         |
 

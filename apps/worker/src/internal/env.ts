@@ -6,24 +6,26 @@ import {
   type Env,
   type Tool,
 } from "@corbits-experimental/core-adapter-kit";
-import type { ScriptedReply } from "@corbits-experimental/core-adapter-inference-scripted";
+import type { WorkOptions } from "@corbits-experimental/core-service";
+import type { ModelReply } from "@corbits-experimental/core/testing";
 import {
   cborCodec,
   jsonCodec,
   type Crypto,
-  type Director,
   type ModuleAdapter,
   type RemotePortsOptions,
 } from "@corbits-experimental/core-protocol";
 
-// What the module named by DIRECTORS exports: the directors by ref, and for
-// the scripted inference the script. The local tools and in-process
-// isolation adapters run the tools the directors carry, and `tools` beside
-// them, which win by name. `adapters` holds the adapter of each module the
-// directors use, by the module's name.
+// An agent or a workflow, which may hold its earlier versions.
+type Definition = WorkOptions["uses"][number];
+
+// What the module named by DIRECTORS exports: the agents and workflows by
+// ref, and for the scripted inference the replies it gives. `tools` are
+// for the names no director of the run carries code for. `adapters` holds the adapter of
+// each module the directors use, by the module's name.
 export interface DirectorModule {
-  readonly directors: Readonly<Record<string, Director>>;
-  readonly script?: readonly ScriptedReply[];
+  readonly directors: Readonly<Record<string, Definition>>;
+  readonly script?: readonly ModelReply[];
   readonly tools?: readonly Tool[];
   readonly adapters?: Readonly<Record<string, ModuleAdapter>>;
 }
@@ -42,9 +44,19 @@ export interface Wiring {
 // default.
 export type Choices<T, W = Wiring> = Readonly<Record<string, (wiring: W) => T>>;
 
-// The module's `tools`, then those the calling run's director carries.
+// `all`, then their earlier versions and all that any of them starts.
+function reached(all: readonly Definition[]): Definition[] {
+  const found = new Set(all);
+  for (const { previous = [], directors = [] } of found) {
+    for (const next of [...previous, ...directors]) found.add(next);
+  }
+  return [...found];
+}
+
+// The module's `tools`, then those the calling run's director carries: what
+// a sidecar in this process runs.
 export const moduleTools = ({ module }: Wiring): DirectorTools =>
-  directorTools(Object.values(module.directors), module.tools);
+  directorTools(reached(Object.values(module.directors)), module.tools);
 
 export function choose<T, W extends Wiring>(
   wiring: W,

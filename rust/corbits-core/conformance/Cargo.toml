@@ -1,0 +1,28 @@
+[package]
+name = "corbits-core-conformance"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+description = "corbits-core judged by the shared conformance rows: its testee, and the tests that read the corpus"
+
+[dependencies]
+async-trait.workspace = true
+base64.workspace = true
+corbits-core = { path = ".." }
+serde.workspace = true
+serde_json.workspace = true
+# `test-util`: a scenario's time is the runtime's own.
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync", "test-util", "time"] }
+tokio-util.workspace = true
+
+[dev-dependencies]
+# Random workflows are driven with what others make to drive futures.
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+
+[[bin]]
+name = "testee"
+path = "src/main.rs"
+
+[lints]
+workspace = true

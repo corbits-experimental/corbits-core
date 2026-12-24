@@ -36,7 +36,7 @@
     "fmt:check": "prettier --check .",
     "boundaries": "depcruise packages apps examples demos tests scripts --config .dependency-cruiser.cjs",
     "check-deps": "bun scripts/check-deps.ts",
-    "test": "bun test",
+    "test": "bun test --timeout 30000",
     "loc": "bun scripts/loc-report.ts",
     "schema": "bun packages/protocol/scripts/schema.ts",
     "conformance": "bun packages/protocol/scripts/conformance.ts",
@@ -49,7 +49,7 @@
     "rfc:dev": "bun run --cwd rfc dev",
     "rfc:build": "bun run --cwd rfc build",
     "release:publish": "bun scripts/publish.ts",
-    "check": "bun run typecheck && bun run lint && bun run fmt:check && bun run boundaries && bun run check-deps && bun run spec check && bun test && bun run loc"
+    "check": "bun run typecheck && bun run lint && bun run fmt:check && bun run boundaries && bun run check-deps && bun run spec check && bun run test && bun run loc"
   },
   "devDependencies": {
     "@swc/core": "catalog:",

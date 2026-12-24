@@ -17,7 +17,7 @@ export const PORT_ROLES: readonly string[] =
   );
 export const ROLES: ReadonlySet<string> = new Set([
   ...PORT_ROLES,
-  ..."executor director node hub client sdk reader operator".split(" "),
+  ..."executor director node hub client sdk durable reader operator".split(" "),
   ..."adapter any runner".split(" "),
 ]);
 export const ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/u;

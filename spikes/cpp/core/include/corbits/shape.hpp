@@ -24,6 +24,7 @@ enum class Kind : std::uint8_t {
   blob_name,    // sha256-<64 hex> (§3.7)
   media_type,   // type/subtype, RFC 6838 restricted names (§3.7)
   module_name,  // [a-z][a-z0-9-]*, not intent, outcome or input (§3.8)
+  input_kind,   // the kind of a module's input, input.<module>:<name>
   integer,      // a whole number within min..max, at most ±(2^53 − 1)
   number,       // any number within min..max
   boolean,
@@ -123,5 +124,6 @@ void check(json::Value v, const Shape& s, std::string_view path, Issues& issues)
 [[nodiscard]] bool is_blob_name(std::string_view s);
 [[nodiscard]] bool is_module_name(std::string_view s);
 [[nodiscard]] bool is_local_name(std::string_view s);  // [a-z][A-Za-z0-9_-]*
+[[nodiscard]] bool is_input_kind(std::string_view s);
 
 }  // namespace corbits::shape

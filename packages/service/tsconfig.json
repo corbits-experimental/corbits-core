@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "types": ["bun"]
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../adapter-kit" },
+    { "path": "../client" },
+    { "path": "../executor" },
+    { "path": "../hub" },
+    { "path": "../sdk" },
+    { "path": "../protocol" }
+  ]
+}

@@ -4,20 +4,13 @@
 // data directory, never anywhere the person keeps real files.
 import { mkdir, readdir, rename } from "node:fs/promises";
 import { extname, join } from "node:path";
-import { defineTool } from "@corbits-experimental/core-adapter-kit";
-import type { Director } from "@corbits-experimental/core-protocol";
-import { defineWorkflow, from, tool, wait } from "@corbits-experimental/core";
+import { tool, type, workflow } from "@corbits-experimental/core";
 import { TASK_REF, TIMING } from "./config.ts";
 
-const FOLDER_SCHEMA = {
-  type: "object",
-  properties: { folder: { type: "string" } },
-  required: ["folder"],
-} as const;
+const Folder = type({ folder: "string" });
 
 // The folder a run names, inside the data directory: a bare name only.
-function folderOf(args: Record<string, unknown>): string {
-  const name = String(args["folder"] ?? "");
+function folderOf({ folder: name }: typeof Folder.infer): string {
   if (!/^[A-Za-z0-9 _-]{1,40}$/u.test(name)) {
     throw new Error(`folder ${JSON.stringify(name)} is not a plain name`);
   }
@@ -31,19 +24,19 @@ async function files(folder: string): Promise<string[]> {
   return entries.filter((e) => e.isFile()).map((e) => e.name);
 }
 
-export const listFolder = defineTool({
+export const listFolder = tool({
   name: "list_folder",
   description: "List the files of a folder.",
-  inputSchema: FOLDER_SCHEMA,
-  handler: async (args) => (await files(folderOf(args))).join(", "),
+  input: Folder,
+  run: async (input) => (await files(folderOf(input))).join(", "),
 });
 
-export const moveFiles = defineTool({
+export const moveFiles = tool({
   name: "move_files",
   description: "Sort a folder's files into one folder per extension.",
-  inputSchema: FOLDER_SCHEMA,
-  handler: async (args) => {
-    const folder = folderOf(args);
+  input: Folder,
+  run: async (input) => {
+    const folder = folderOf(input);
     const moved = await Promise.all(
       (await files(folder)).map(async (name) => {
         const kind = extname(name).slice(1).toLowerCase() || "other";
@@ -56,13 +49,14 @@ export const moveFiles = defineTool({
   },
 });
 
-export const tidy: Director = defineWorkflow({
-  id: TASK_REF,
-  tools: [listFolder, moveFiles],
-  steps: {
-    look: tool("list_folder", { input: from("input") }),
-    work: wait({ forMs: TIMING.tidyWorkMs, after: ["look"] }),
-    move: tool("move_files", { input: from("input"), after: ["work"] }),
+export const tidy = workflow({
+  name: TASK_REF,
+  version: "1",
+  input: Folder,
+  uses: [listFolder, moveFiles],
+  *run(flow, input) {
+    yield* flow.call(listFolder, input);
+    yield* flow.sleep(TIMING.tidyWork);
+    return yield* flow.call(moveFiles, input);
   },
-  output: from("steps.move.output"),
 });

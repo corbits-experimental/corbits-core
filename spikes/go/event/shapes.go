@@ -3,6 +3,9 @@ package event
 import (
 	"encoding/json"
 	"strings"
+	"unicode"
+
+	"intx/jsonv"
 )
 
 // Ref names a value outside the event that carries it (§3.7).
@@ -127,7 +130,13 @@ func ToolResultBlock(callID, text string) Block {
 	return b
 }
 
-// TextOf joins the words a person reads in blocks.
+// isBlank says whether ECMAScript's trim takes a character off: it does a
+// byte order mark, which Go's does not, and not U+0085, which Go's does.
+func isBlank(r rune) bool {
+	return '\t' <= r && r <= '\r' || r == '\u2028' || r == '\u2029' || r == '\ufeff' || unicode.Is(unicode.Zs, r)
+}
+
+// TextOf joins the words a person reads in blocks, and trims the whole.
 func TextOf(blocks []Block) string {
 	var parts []string
 	for _, b := range blocks {
@@ -135,11 +144,11 @@ func TextOf(blocks []Block) string {
 			parts = append(parts, t)
 		}
 	}
-	return strings.TrimSpace(strings.Join(parts, "\n"))
+	return strings.TrimFunc(strings.Join(parts, "\n"), isBlank)
 }
 
-// ContentText is the text of a tool's content: a string, blocks, or any
-// other value as its JSON.
+// ContentText is the text of a tool's content: a string as it is, blocks, or
+// any other value as its canonical JSON.
 func ContentText(raw json.RawMessage) string {
 	var text string
 	if json.Unmarshal(raw, &text) == nil {
@@ -149,7 +158,11 @@ func ContentText(raw json.RawMessage) string {
 	if json.Unmarshal(raw, &blocks) == nil {
 		return TextOf(blocks)
 	}
-	return string(raw)
+	v, err := jsonv.Decode(raw)
+	if err != nil {
+		return string(raw)
+	}
+	return string(jsonv.Canonical(v))
 }
 
 // ToolCall is a call of tool Name; Arguments is an open slot.

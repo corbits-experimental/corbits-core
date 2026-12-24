@@ -6,13 +6,9 @@
 //
 // It prints `hub <endpoint>` once it listens, on a port of its own unless
 // PORT names one.
-import { Database } from "bun:sqlite";
 import { join } from "node:path";
-import { createBlobsSqlite } from "@corbits-experimental/core-adapter-blobs-sqlite";
-import { createInboxSqlite } from "@corbits-experimental/core-adapter-inbox-sqlite";
-import { createLeaseSqlite } from "@corbits-experimental/core-adapter-lease-sqlite";
-import { createLogStoreSqlite } from "@corbits-experimental/core-adapter-log-store-sqlite";
 import { createHub } from "@corbits-experimental/core-hub";
+import { sqlite } from "@corbits-experimental/core/sqlite";
 import {
   BODIES,
   BODY_REFS,
@@ -30,14 +26,12 @@ const dataDir = process.env["COMPANION_DATA"];
 if (dataDir === undefined) throw new Error("COMPANION_DATA is not set");
 const credentials = readCredentials(dataDir);
 
-const database = new Database(join(dataDir, "hub.db"), { create: true });
+const stores = sqlite(join(dataDir, "hub.db"));
+// Not `hub(..)` of core-service, whose operators each have one token and
+// whose workers may start all they serve and nothing else: here two bodies
+// act as one person, and a mind starts what only a body may serve.
 const hub = createHub({
-  ports: {
-    logStore: createLogStoreSqlite({ database }),
-    lease: createLeaseSqlite({ database }),
-    inbox: createInboxSqlite({ database }),
-    blobs: createBlobsSqlite({ database }),
-  },
+  ports: stores,
   tokens: {
     operator: [
       { id: "operator", token: credentials.operator },
@@ -89,7 +83,7 @@ console.log(`hub http://127.0.0.1:${String(server.port)}`);
 async function stop(): Promise<void> {
   await server.stop(true);
   await hub[Symbol.asyncDispose]();
-  database.close();
+  stores[Symbol.dispose]();
   process.exit(0);
 }
 process.on("SIGTERM", () => void stop());

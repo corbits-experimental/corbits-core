@@ -3,6 +3,7 @@ import type { Name, RunId } from "./ids.ts";
 import {
   childCancel,
   childEnded,
+  childInput,
   childTrigger,
   endOf,
   parentOf,
@@ -85,11 +86,13 @@ function childDuties(
     return;
   }
   // No child outlives its parent: a live child is cancelled when its parent
-  // asks, and when its parent ends, asked or not.
-  const cancel = childCancel(parentRunId);
-  const owed = child.cancelRequested || ended;
-  if (owed && !state.inputIds.has(cancel.data.inputId)) {
-    duties.push.push({ runId: childRunId, input: cancel });
+  // asks, and when its parent ends, asked or not. A parent that goes on may
+  // have asked for an input in the cancel's place.
+  if (!child.cancelRequested && !ended) return;
+  const asked = ended ? undefined : childInput(child, state);
+  const input = asked ?? childCancel(parentRunId);
+  if (!state.inputIds.has(input.data.inputId)) {
+    duties.push.push({ runId: childRunId, input });
   }
 }
 

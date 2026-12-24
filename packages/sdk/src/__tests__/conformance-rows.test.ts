@@ -12,7 +12,7 @@ import { sdkTestee } from "../internal/conformance/subjects.ts";
 // by the manifest, through the one matching rule, a line of the report each.
 
 const files = readManifest().files.filter((file) =>
-  file.requires?.includes("sdk"),
+  file.requires?.some((need) => need === "sdk" || need === "durable"),
 );
 const lines = await runRows(sdkTestee, new Set(files.map((f) => f.path)));
 

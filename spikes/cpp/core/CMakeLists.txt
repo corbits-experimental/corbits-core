@@ -2,6 +2,7 @@
 # neither exceptions nor RTTI, and every warning an error.
 add_library(corbits_core STATIC
   src/json.cpp
+  src/values.cpp
   src/pointer.cpp
   src/sha256.cpp
   src/names.cpp
@@ -19,6 +20,8 @@ add_library(corbits_core STATIC
   src/refs.cpp
   src/transition.cpp
   src/director.cpp
+  src/durable_log.cpp
+  src/durable.cpp
   src/executor.cpp
   src/memory.cpp
 )

@@ -1,34 +1,32 @@
-// A step does not have to be an agent. `tool` calls a tool directly, with
-// the step's input as its arguments and no model in between. The tool's
-// result is the step's output. Nothing is scripted here, because no model
-// is asked anything.
+// A step does not have to be an agent. `flow.call` calls a tool directly,
+// with no model in between. What the tool gives is the step's value, and
+// its type is known: a field that `stock_level` does not give is an error
+// in the editor. `run` runs a workflow once and gives what it returns.
+// Nothing is scripted here, because no model is asked anything.
 
-import { defineTool, runLocal } from "@corbits-experimental/core-local";
-import { defineWorkflow, tool } from "@corbits-experimental/core";
-import { type } from "arktype";
+import { run, tool, type, workflow } from "@corbits-experimental/core";
 
-const stockLevel = defineTool({
+const stockLevel = tool({
   name: "stock_level",
   input: type({ sku: "string" }),
-  handler: ({ sku }) => ({ sku, units: 2 }),
+  run: ({ sku }) => ({ sku, units: 2 }),
 });
-const placeOrder = defineTool({
+const placeOrder = tool({
   name: "place_order",
   input: type({ sku: "string", units: "number" }),
-  handler: ({ sku, units }) => `Ordered ${10 - units} of ${sku}.`,
+  run: ({ sku, units }) => `Ordered ${10 - units} of ${sku}.`,
 });
 
-const workflow = defineWorkflow({
-  id: "restock",
-  steps: {
-    count: tool("stock_level"),
-    order: tool("place_order", { after: ["count"] }),
+const restock = workflow({
+  name: "restock",
+  version: "1",
+  input: type({ sku: "string" }),
+  uses: [stockLevel, placeOrder],
+  *run(flow, { sku }) {
+    const count = yield* flow.call(stockLevel, { sku });
+    const order = yield* flow.call(placeOrder, count);
+    return { count, order };
   },
 });
 
-const result = await runLocal(workflow, {
-  input: { sku: "KETTLE-1" },
-  tools: [stockLevel, placeOrder],
-});
-
-console.log(result.output); // {"count": {"sku": "KETTLE-1", "units": 2}, "order": "Ordered 8 of KETTLE-1."}
+console.log(await run(restock, { sku: "KETTLE-1" })); // {"count": {"sku": "KETTLE-1", "units": 2}, "order": "Ordered 8 of KETTLE-1."}

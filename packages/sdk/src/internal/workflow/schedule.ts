@@ -9,7 +9,13 @@ import type { Flow } from "./definition.ts";
 import { afterOnly, selectorsOf, sources } from "./after.ts";
 import { fillMap } from "./map.ts";
 import { fillRace } from "./race.ts";
-import { evaluate, lacking, stepField, type Selector } from "./selectors.ts";
+import {
+  evaluate,
+  lacking,
+  refOf,
+  stepField,
+  type Selector,
+} from "./selectors.ts";
 import { startStep } from "./start.ts";
 import { idOrder, type WorkflowStep } from "./steps.ts";
 import { LIVE, selectorContext, view } from "./views.ts";
@@ -128,9 +134,10 @@ function skippedWhy(d: Draft, output: Selector): string {
 
 // The first step, in step-id order, whose failure fails the run: one
 // with no route; one routed by `compensate`, whatever became of the step it
-// names; one routed by `onFailure` to a step that was skipped. A step that
-// ran as a compensation is not among them, so a compensation that fails
-// never replaces the error it compensates for.
+// names; one routed by `onFailure` to a step that was skipped, or to one of
+// another version's that never began and is not there now. A step that ran as
+// a compensation is not among them, so a compensation that fails never
+// replaces the error it compensates for.
 function failing(
   d: Draft,
   flow: Flow,
@@ -142,13 +149,16 @@ function failing(
   const compensations = new Set(
     views.filter((step) => compensated(step)).map((step) => step.routedTo),
   );
+  const taken = (id: string): boolean =>
+    view(d.state, id) === undefined
+      ? Object.hasOwn(flow.steps, id)
+      : view(d.state, id)?.phase !== "skipped";
   return views.find(
     (step) =>
       !compensations.has(step.stepId) &&
       (step.phase === "failed" ||
         compensated(step) ||
-        (step.phase === "routed" &&
-          view(d.state, step.routedTo ?? "")?.phase === "skipped")),
+        (step.phase === "routed" && !taken(step.routedTo ?? ""))),
   );
 }
 
@@ -162,8 +172,9 @@ function finish(d: Draft, flow: Flow): void {
     return;
   }
   if (flow.output) {
-    const output = evaluate(flow.output, selectorContext(d.state));
-    if (output.ok) return d.complete(jsonRef(output.value));
+    const ctx = selectorContext(d.state);
+    const output = evaluate(flow.output, ctx);
+    if (output.ok) return d.complete(refOf(flow.output, ctx));
     const message = `workflow ${flow.id}: its output did not resolve: ${output.message}${skippedWhy(d, flow.output)}`;
     return d.fail({ message, code: "invalid-output" });
   }
@@ -180,7 +191,7 @@ function finish(d: Draft, flow: Flow): void {
 // decision, wherever the workflow declares them); then end the run once
 // nothing can move.
 export function schedule(d: Draft, flow: Flow): void {
-  if (d.ended || d.state.status.cancelRequested) return;
+  if (d.held || d.ended || d.state.status.cancelRequested) return;
   for (let before = -1; before !== d.commands.length;) {
     before = d.commands.length;
     for (const id of idOrder(flow.steps)) {

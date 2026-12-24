@@ -18,7 +18,7 @@ import {
   tool,
   type Selector,
   type WorkflowStep,
-} from "../index.ts";
+} from "../internal/lower.ts";
 import { Log, STARTED } from "./log.ts";
 import { editor, h, lines } from "./workflow-fixtures.ts";
 

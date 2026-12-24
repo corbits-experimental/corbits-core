@@ -1,9 +1,8 @@
 // The DIRECTORS module of worker-app.test.ts's module run: a workflow that
 // charges through a module, with the module's adapter beside it.
 
-import { defineModule } from "@corbits-experimental/core-protocol";
-import { call, defineWorkflow, literal } from "@corbits-experimental/core";
-import { type } from "arktype";
+import { defineModule, type } from "@corbits-experimental/core";
+import { plan } from "@corbits-experimental/core/plan";
 
 const payments = defineModule({
   name: "payments",
@@ -16,11 +15,8 @@ const payments = defineModule({
 });
 
 export const directors = {
-  checkout: defineWorkflow({
-    id: "checkout",
-    steps: {
-      charge: call(payments.ops.charge, { input: literal({ amount: 5 }) }),
-    },
+  checkout: plan({ name: "checkout" }, (p) => {
+    p.call("charge", payments.ops.charge, { amount: 5 });
   }),
 };
 

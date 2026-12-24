@@ -3,13 +3,12 @@
 > Non-normative. This page explains; it binds nothing. Every requirement is a
 > rule record, printed in full on the pages under [spec/](spec/CONFORMANCE.md)
 > and shown by `bun run spec show <id>`. Where this guide touches a
-> requirement it links the rule, and a change to that rule makes this
-> paragraph stale until someone confirms it.
+> requirement it links the rule.
 
 Interchange is a protocol for running durable, auditable, portable agents on
 top of swappable adapters. A run of an agent or a workflow is a log of events.
-Everything else, what the run is doing, who it is waiting for, what it cost,
-is read from that log. Any process that holds the run's lease can pick the run
+What the run is doing, who it waits for and what it cost are read from that
+log. Any process that holds the run's lease can pick the run
 up where the log says it stands.
 
 ## The pieces
@@ -38,7 +37,7 @@ workflow definition compiles to. Given the run's state and one cause (an
 outcome or an input), it answers commands: append these decisions, issue
 these intents, complete, fail. It never touches a port, and it answers the
 same for the same log ([director.decide.pure](spec/roles/director.md#director.decide.pure)).
-The SDK's `defineAgent` and `defineWorkflow` build directors.
+The SDK's `agent` and `workflow` build directors.
 
 **Executor.** What drives a director over the ports. It holds the run's
 lease, reads the log, folds it to a state, asks the director, appends what the
@@ -55,9 +54,8 @@ signs its events and authenticates its callers. It takes any executor a
 factory makes ([exec.factory](spec/reference/protocol.md#exec.factory)).
 
 **Hub.** A node served over HTTP: a door that authenticates every call, a
-control plane that starts runs and routes inputs, and workers that claim runs
-and execute them. The hub keeps no database of its own; what it serves it
-folds from logs.
+control plane that starts runs and routes inputs, and workers that claim and
+execute runs. It keeps no database; what it serves it folds from logs.
 
 **Ports and adapters.** A port is an interface for one capability. There are
 twelve: the four storage ports (log store, lease, inbox, blob store), and
@@ -133,8 +131,8 @@ port: it learns which lease is current from the appends it is sent.
 ## One run, end to end
 
 Take the golden log `agent-tool-call` in the conformance corpus: an agent
-with a weather tool is asked about the weather in Paris. Its fifteen events
-tell the whole story.
+with a weather tool is asked about the weather in Paris. It has fifteen
+events.
 
 1. **The node starts the run.** A client asks for a run of the director
    `weather` with a message. The node acquires the run's lease, appends
@@ -144,8 +142,7 @@ tell the whole story.
 2. **An executor takes the run.** It acquires the lease (another holder
    answers `busy`, [exec.lease.busy](spec/roles/executor.md#exec.lease.busy))
    and then fences: an append with no events, which makes its lease the
-   current one and shuts out any earlier holder
-   (at once, before it has anything to write). Nothing else is written or
+   current one and shuts out any earlier holder. Nothing else is written or
    called under that lease until the fence is answered
    ([exec.order.fence-first](spec/roles/executor.md#exec.order.fence-first)).
 
@@ -172,9 +169,9 @@ tell the whole story.
    `run.completed` (seq 15). Nothing is in flight, so the run is `done`; the
    executor releases the lease clean.
 
-Every view of this run, its status, its conversation, its tool results, its
-cost, is a pure fold of those fifteen events. A reader in Go can compute the
-same views from the same file, and the corpus pins the answers.
+Every view of this run, its conversation and its cost among them, is a pure
+fold of those fifteen events. A reader in Go computes the same views from the
+same file, and the corpus pins the answers.
 
 Now suppose the executor had crashed after appending the intent at seq 8 and
 before the tool answered. The next executor that takes the run reads the log,
@@ -196,15 +193,14 @@ printed as data on the reference page
 implementation. What another executor is held to is what an observer can see:
 the exact log, the content of every call, result and release, and a short,
 closed list of orderings across ports, each of which names the defect it
-prevents (the `exec.order.*` rules on the executor's page, with the
-intent-before-call, fence-first, one-batch-per-cause and append-before-ack
-rules above). How many reads it makes, in what order it starts one batch's
+prevents (the `exec.order.*` rules on the executor's page, and the rules
+above). How many reads it makes, in what order it starts one batch's
 calls, how often it renews: those are its own.
 
 The reference node works the same way: each of its tasks is a pure verdict
 over facts and a driver that makes the store calls
 ([node-task.drive](spec/reference/protocol.md#node-task.drive)), so what it
-decides is pinned as rows and how it calls the stores is its own business.
+decides is pinned as rows and how it calls the stores is its own.
 Where the order across stores is the point, a rule says so: a deleted run's
 content goes before its log
 ([erase.delete-run.order](spec/roles/node.md#erase.delete-run.order)).
@@ -222,6 +218,94 @@ a lower lease is `LeaseLost`; an empty append fences; a stale `expectedSeq` is
 has a key, and a conversation row cites the case it shows as
 `log.append.answers#sequence-conflict`.
 
+## Durable functions
+
+There are two ways to write a workflow, and they are different things. A
+workflow of steps is a document: a set of steps, their order, and what each
+reads, all of it data
+([sdk.workflow.decision-data](spec/roles/sdk.md#sdk.workflow.decision-data)).
+It can be drawn, checked and hashed before it runs. A durable function is
+ordinary code, with the language's own `if`, loops and `try`, and only running
+it says what comes next. When the program knows the steps, write the function;
+when they are stored, edited or generated, the document (Rust:
+`DocumentBuilder`). In the log, a durable function's run declares the module
+`durable` ([durable.run](spec/roles/durable.md#durable.run)).
+
+In TypeScript it is the `run` of a `workflow`, a generator that waits at
+`yield*`:
+
+```ts
+*run(flow, { id, cents }) {
+  const undo = () => flow.call(refund, { order: id });
+  const paid = yield* flow.call(charge, { cents }, { undo });
+  yield* flow.call(pack, { order: id });
+  return paid;
+}
+```
+
+The [SDK's guide](../../packages/sdk/GUIDE.md) teaches both forms.
+
+**Replay.** The function is run again from its start in every decision. A step
+the log holds as settled answers at once, and the function is handed such
+answers in the order they settled
+([durable.order](spec/roles/durable.md#durable.order)), so a race has the same
+winner every time. What it does after the last is new and recorded. So it reads
+no clock, random number or file but through steps. An engine may
+keep the function where it stands and run it on
+([durable.runs.kept](spec/roles/durable.md#durable.runs.kept)); the log is the
+same.
+
+**Doubt.** A call that timed out, or whose port broke, may have gone through:
+it is in doubt ([durable.doubted](spec/roles/durable.md#durable.doubted)). It
+is tried again only where marked `idempotent`
+([durable.retry.when](spec/roles/durable.md#durable.retry.when)), and is owed
+its undo though the function went on.
+
+**Undo.** A step may carry the call that takes it back. Once the function fails
+or is stopped, those owed run from the log alone, last step first
+([durable.undo.order](spec/roles/durable.md#durable.undo.order)). The undo of a step in doubt waits for the answer first
+([durable.undo.waits](spec/roles/durable.md#durable.undo.waits)). `outputAs`
+hands the undo what the step gave
+([durable.undo.output](spec/roles/durable.md#durable.undo.output)). A function
+may take back one step and go on, with `yield* flow.undo(step)`
+([durable.undo.asked](spec/roles/durable.md#durable.undo.asked)); one that
+returns meanwhile lets go of that undo.
+
+**Changed code.** While it catches up, the function is held against its log.
+One that no longer fits parks the run and asks a person
+([durable.changed.parks](spec/roles/durable.md#durable.changed.parks)): the
+gate's `parked` marks it
+([director-version.parked](spec/common/director-version.md#director-version.parked)).
+It is tried again on approval, or once other code is deployed
+([durable.changed.tried](spec/roles/durable.md#durable.changed.tried)). Each
+park opens a gate of its own. Drain the workers on old code first, for one
+may take the run back.
+
+A step in the log goes on by it, whatever the new code carries
+([durable.step.refused.held](spec/roles/durable.md#durable.step.refused.held)).
+An attempt or undo to come needs its module or child, else fails with
+`not-carried`
+([durable.retry.not-carried](spec/roles/durable.md#durable.retry.not-carried)).
+
+**Stop or cancel.** A stop ends the function and undoes what it did
+([durable.stop](spec/roles/durable.md#durable.stop)). Its children are stopped
+too, and waited for
+([durable.stop.children](spec/roles/durable.md#durable.stop.children)). A
+cancel ends the run at once and undoes nothing
+([durable.cancel](spec/roles/durable.md#durable.cancel)); a reader can still
+say what is owed
+([durable.read.owed](spec/roles/durable.md#durable.read.owed)).
+
+## A workflow document that changes
+
+Hold the earlier version in `previous`, and its runs end under it. Else they
+go on under the new one unasked, changed prompts and tools too. A run that did a step now gone, or is in one now of another
+kind, waits for a person
+([sdk.workflow.changed.parks](spec/roles/sdk.md#sdk.workflow.changed.parks)),
+unless `takesOver` names the version's hash. Leave to start a child is
+for one address
+([sdk.workflow.changed.child-address](spec/roles/sdk.md#sdk.workflow.changed.child-address)).
+
 ## How the specification is kept
 
 There are no hand-written specification documents. The source of truth is:
@@ -237,7 +321,7 @@ There are no hand-written specification documents. The source of truth is:
 - **Rows**: language-neutral data in `packages/protocol/src/conformance/`,
   each citing the rules it shows. The manifest lists every file.
 - **Checks in TypeScript**: suite cases and bun tests whose titles end with
-  the ids they show, in brackets.
+  the ids they show.
 - **`spec/lock.json`**: a fingerprint of each rule's statement and the checks
   that cite it. Change a rule's statement and every check citing it goes
   stale until someone looks and confirms.
@@ -283,14 +367,12 @@ To change a rule:
    reports what your change broke; `bun run check` before you are done.
 
 To rename a rule, `bun run spec rename <old> <new>` rewrites every citation
-and keeps the old id in `was`, so a citation written elsewhere in the meantime
-still resolves.
+and keeps the old id in `was`, so one written elsewhere still resolves.
 
 A new requirement starts as a new rule record. If nothing checks it yet, give
 it `unchecked` with the reason; the gate refuses a `must` rule with neither a
-check, a type nor a reason. A protocol `must` rule that no row shows is also
-owed one: `spec/owed.txt` lists them, and the gate refuses a rule that joins
-the list unlisted, or one listed that a row now shows. The list only shrinks.
+check, a type nor a reason. A protocol `must` rule that no row shows is owed
+one: `spec/owed.txt` lists them, and the list only shrinks.
 
 ## Running conformance
 

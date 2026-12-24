@@ -7,9 +7,9 @@ Corbits Core provides all the components you need to take any agentic applicatio
 Corbits Core is currently an experimental project. As such, the following things will keep improving:
 
 - README.md prose outside of this one is still generated
-- Every observable protocol rule is now checked by language-neutral data. The TypeScript implementation passes all of it; the Go, Rust and C++ spikes pass every row in their scope, which leaves out the hub, the SDK and the outside-service adapters ([read more here](#protocol-specification-and-conformance-testing))
+- Every observable protocol rule is now checked by language-neutral data. The TypeScript implementation passes all of it; the Rust, Go and C++ implementations pass every row in their scope, which leaves out the hub, the SDK and the outside-service adapters ([read more here](#protocol-specification-and-conformance-testing))
 - Though the main goals and outcomes of the experiment have been achieved, the code still needs review, cleanup and further strengthening
-- Spikes (the C++, Go and Rust implementations of the protocol) are partial in nature and need lots of love; the C++ one is an executor's core and has no node
+- Core in Rust (`rust/corbits-core`) has no hub, SDK or adapters yet, and the spikes (the C++ and Go implementations of the protocol) are partial in nature and need lots of love; the C++ one is an executor's core and has no node
 - Examples, though minimalistic, are still not fully curated and edited
 - Documentation does not exist outside the human written [proposal documentation](#proposal-documentation)
 
@@ -96,38 +96,30 @@ There are three types of ports.
 Below is a real simple agent that has a weather tool exposed to it and uses Anthropic inference to talk about today's weather.
 
 ```typescript
-import { defineAgent } from "@corbits-experimental/core";
-import { defineTool, runLocal } from "@corbits-experimental/core-local";
-import { createInferenceAnthropic } from "@corbits-experimental/core-adapter-inference-anthropic";
-import { type } from "arktype";
+import { agent, anthropic, run, tool, type } from "@corbits-experimental/core";
 // your own code that calls a weather forecasting service
 import { getForecast } from "./forecast.ts";
 
-const weather = defineTool({
+const weather = tool({
   name: "weather",
   description: "Today's weather in a city.",
   input: type({ city: "string" }),
-  handler: ({ city }) => getForecast(city),
+  run: ({ city }) => getForecast(city),
 });
 
-const agent = defineAgent({
-  id: "forecaster",
-  systemPrompt: "Answer questions about the weather with the weather tool.",
+const forecaster = agent({
+  name: "forecaster",
+  // The key is read from ANTHROPIC_API_KEY.
+  model: anthropic("claude-sonnet-5-5"),
+  instructions: "Answer questions about the weather with the weather tool.",
   tools: [weather],
 });
 
-const result = await runLocal(agent, {
-  input: "Do I need an umbrella in Lisbon?",
-  ports: {
-    inference: createInferenceAnthropic({
-      apiKey: process.env.ANTHROPIC_API_KEY!,
-    }),
-  },
-});
-
 // e.g. "Yes, bring one: rain until evening."
-console.log(result.output);
+console.log(await run(forecaster, "Do I need an umbrella in Lisbon?"));
 ```
+
+The [guide](packages/sdk/GUIDE.md) goes on from here, one step at a time: conversations, approvals, workflows, restarts and several processes. If you come from version 0.48, [MOVING.md](packages/sdk/MOVING.md) names the new form of everything you used.
 
 You can find more examples in the [`examples/`](examples/README.md) folder.
 
@@ -137,19 +129,20 @@ You can find more examples in the [`examples/`](examples/README.md) folder.
 ├── packages/
 │   ├── protocol/      ← events, log rules, ports and the conformance suites
 │   ├── executor/      ← reference implementation of the executor in TypeScript
-│   ├── sdk/           ← defineAgent and defineWorkflow
+│   ├── sdk/           ← `core`: agents, tools, workflows and the runtime that runs them
+│   ├── service/       ← `core-service`: a hub, workers and a client in a few lines
 │   ├── hub/           ← the control plane: serves work and the ports over HTTP
 │   ├── client/        ← typed client of the hub's operator routes
-│   ├── worker/        ← reference implementation of a worker in TypeScript
-│   ├── local/         ← a single-process agent runtime
 │   ├── adapter-kit/   ← shared code for adapters
 │   └── adapters/      ← adapters for the various ports
 ├── apps/
 │   ├── hub/           ← deployable hub for multi process setups
 │   └── worker/        ← deployable worker for multi process setups
+├── rust/
+│   ├── corbits-core/  ← Core in Rust: the protocol, an executor and a node
+│   └── corbits-fn/    ← the crate a workflow's function in Rust is written with
 ├── spikes/            ← spikes for implementations of the protocol in various programming languages
 │   ├── go/            ← the protocol in Go, written from the spec
-│   ├── rust/          ← the protocol in Rust, written from the spec
 │   └── cpp/           ← the protocol in C++20, sized for a microcontroller
 ├── examples/
 └── tests/             ← boundary, replay, hub and end-to-end tests
@@ -191,7 +184,7 @@ Explicit linking between rules and tests allows maintainers to reason about prot
 
 If you look around the repository you'll notice that this is still work in progress.
 
-As of the time of writing this README, all 1,516 of the protocol's observable MUST rules are checked by the language-neutral spec. Rules no finite test can observe, and rules that only describe this TypeScript implementation, are recorded as such and not counted. See [CONFORMANCE.md](.ai/docs/spec/CONFORMANCE.md) for the per-role breakdown.
+As of the time of writing this README, all 1,674 of the protocol's observable MUST rules are checked by the language-neutral spec. Rules no finite test can observe, and rules that only describe this TypeScript implementation, are recorded as such and not counted. See [CONFORMANCE.md](.ai/docs/spec/CONFORMANCE.md) for the per-role breakdown.
 
 ## Running examples
 

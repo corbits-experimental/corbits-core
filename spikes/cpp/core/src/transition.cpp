@@ -137,7 +137,10 @@ bool known_kind(const RunState&, const Event& e) {
   return !std::holds_alternative<UnknownKind>(e.kind_of());
 }
 
+// The answer of a call in flight needs no module declared: code that dropped
+// the module may have taken the run over since, and nothing else could end it.
 bool module_declared(const RunState& s, const Event& e) {
+  if (e.cls() == EventClass::outcome && s.in_flight_intent(e.intent_id().value_or("")) != nullptr) return true;
   if (s.status.modules.empty()) return false;
   auto name = module_of(e);
   for (auto m : s.status.modules.value().items()) {
@@ -190,9 +193,8 @@ bool input_id_partition(const RunState&, const Event& e) {
 }
 
 bool signal_name_free(const RunState&, const Event& e) {
-  auto kind = classify_kind(str(e, "signalName"));
-  const auto* m = std::get_if<ModuleKind>(&kind);
-  return m == nullptr || m->cls != EventClass::input;
+  auto name = str(e, "signalName");
+  return name != kernel(input_message).name && !shape::is_input_kind(name);
 }
 
 bool timer_input_id(const RunState&, const Event& e) {
@@ -430,7 +432,7 @@ Text input_partition(S, E e) {
   return cat({e.kind(), " has input id ", id, ", which belongs to a timer"});
 }
 Text signal_name(S, E e) {
-  return cat({"input.signal named ", str(e, "signalName"), ": that name is a module input's kind"});
+  return cat({"input.signal named ", str(e, "signalName"), ": that name awaits another input"});
 }
 Text timer_input_id(S, E e) {
   return cat({"input.timer must have input id ", timer_input(str(e, "timerId"))});

@@ -11,9 +11,9 @@ struct Measured {
     words: usize,
 }
 
-fn measure(tagline: String) -> Result<Measured, String> {
+fn measure(tagline: String) -> Measured {
     let words = tagline.split_whitespace().count();
-    Ok(Measured { tagline, words })
+    Measured { tagline, words }
 }
 
 // What a loop's `while` and `carry` are asked with.
@@ -22,12 +22,12 @@ struct Round {
     output: String,
 }
 
-fn too_long(round: Round) -> Result<bool, String> {
-    Ok(round.output.split(' ').count() > 3)
+fn too_long(round: Round) -> bool {
+    round.output.split(' ').count() > 3
 }
 
-fn trimmed(round: Round) -> Result<String, String> {
-    Ok(round.output.trim().to_string())
+fn trimmed(round: Round) -> String {
+    round.output.trim().to_string()
 }
 
 corbits_fn::export!(measure, too_long, trimmed);

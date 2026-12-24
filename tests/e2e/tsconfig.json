@@ -79,16 +79,13 @@
       "path": "../../packages/executor"
     },
     {
-      "path": "../../packages/local"
+      "path": "../../packages/service"
     },
     {
       "path": "../../packages/protocol"
     },
     {
       "path": "../../packages/sdk"
-    },
-    {
-      "path": "../../packages/worker"
     },
     {
       "path": "../hub"

@@ -3,34 +3,34 @@
 // endpoint its token may not travel to is refused before anything is sent.
 
 import { afterAll, afterEach, expect, spyOn, test } from "bun:test";
-import { createInferenceScripted } from "@corbits-experimental/core-adapter-inference-scripted";
 import { createHubClient } from "@corbits-experimental/core-client";
 import {
   EXECUTOR,
   memoryHub,
   OPERATOR,
 } from "@corbits-experimental/core-tests-hub";
-import { defineAgent } from "@corbits-experimental/core";
+import { agent } from "@corbits-experimental/core";
+import { worker as workerOf } from "@corbits-experimental/core-service";
+import { scripted } from "@corbits-experimental/core/testing";
 import { createRemotePorts } from "@corbits-experimental/core-protocol";
 import {
   match,
   readVectors,
 } from "@corbits-experimental/core-protocol/conformance";
-import { createWorker } from "@corbits-experimental/core-worker";
+import { reach } from "./hub-support.ts";
 import { eventually } from "./support.ts";
 
-const chat = defineAgent({ id: "chat", systemPrompt: "Chat." });
+const chat = agent({ name: "chat", instructions: "Chat." });
 
-const stderr = spyOn(console, "error").mockImplementation(() => {});
+const stderr = spyOn(console, "warn").mockImplementation(() => {});
 afterEach(() => stderr.mockClear());
 afterAll(() => stderr.mockRestore());
 
 test("a token the hub refuses stops the worker: stopped rejects saying so, and disposing it does not throw [hub.workers.refused]", async () => {
   const { hub } = memoryHub();
-  const worker = createWorker({
-    ...hub.connect(EXECUTOR),
-    token: "not-a-token",
-    directors: [chat],
+  const worker = workerOf({
+    ...reach(hub, "not-a-token"),
+    uses: [chat],
   });
   await expect(worker.stopped).rejects.toThrow(
     "the hub at http://localhost refused this worker's token (401): unauthorized",
@@ -39,10 +39,10 @@ test("a token the hub refuses stops the worker: stopped rejects saying so, and d
 });
 
 test("a 4xx from a server that is not a hub stops the worker and says to check endpoint [hub.workers.refused]", async () => {
-  const worker = createWorker({
-    endpoint: "https://elsewhere.test",
+  const worker = workerOf({
+    hub: "https://elsewhere.test",
     token: "t",
-    directors: [chat],
+    uses: [chat],
     fetch: () =>
       Promise.resolve(new Response("<html>Not Found</html>", { status: 404 })),
   });
@@ -56,17 +56,17 @@ test("a claim answered 503, 429 or 408 is reported and tried again, and the work
   const { hub } = memoryHub();
   const busy = [503, 429, 408];
   const errors: unknown[] = [];
-  await using worker = createWorker({
-    ...hub.connect(EXECUTOR),
+  await using worker = workerOf({
+    ...reach(hub),
     fetch: (url, init) => {
       const status = url.endsWith("/work/claim") ? busy.shift() : undefined;
       return status === undefined
         ? hub.fetch(url, init)
         : Promise.resolve(new Response(null, { status }));
     },
-    directors: [chat],
+    uses: [chat],
     backoffMs: 5,
-    ports: { inference: createInferenceScripted({ script: ["Hi."] }) },
+    inference: scripted(["Hi."]),
     onError: (error) => errors.push(error),
   });
   const client = createHubClient(hub.connect(OPERATOR));
@@ -89,8 +89,8 @@ async function answerTo({ operation, status }: Scripted): Promise<string> {
   const { hub } = memoryHub();
   const route = `/${operation.replace(".", "/")}`;
   let calls = 0;
-  const worker = createWorker({
-    ...hub.connect(EXECUTOR),
+  const worker = workerOf({
+    ...reach(hub),
     fetch: (url, init) => {
       if (!url.endsWith(route)) return hub.fetch(url, init);
       calls += 1;
@@ -98,7 +98,7 @@ async function answerTo({ operation, status }: Scripted): Promise<string> {
       const body = JSON.stringify({ error: "scripted", detail: "scripted" });
       return Promise.resolve(new Response(body, { status }));
     },
-    directors: [chat],
+    uses: [chat],
     backoffMs: 5,
     onError: () => {},
   });
@@ -123,19 +123,30 @@ for (const row of readVectors<Scripted, string>("work/claim-answers.jsonl")) {
 }
 
 test("a worker given no onError writes what it carries on from to stderr [hub.workers.on-error]", async () => {
-  await using worker = createWorker({
-    endpoint: "http://localhost",
+  let tries = 0;
+  await using worker = workerOf({
+    hub: "http://localhost",
     token: "t",
-    directors: [chat],
+    uses: [chat],
     backoffMs: 5,
-    fetch: () => Promise.reject(new Error("connection refused")),
+    fetch: () => {
+      tries += 1;
+      return Promise.reject(
+        new Error(`refused ${String(Math.ceil(tries / 2))}`),
+      );
+    },
   });
-  await eventually(() => Promise.resolve(stderr.mock.calls.length >= 2));
-  expect(stderr).toHaveBeenCalledWith("worker: claim: connection refused");
+  // Told of each trouble once, though it is met at one try after the other.
+  await eventually(() => Promise.resolve(tries >= 5));
+  expect(stderr.mock.calls.slice(0, 2)).toEqual([
+    ["worker: the hub at http://localhost cannot be reached: refused 1"],
+    ["worker: the hub at http://localhost cannot be reached: refused 2"],
+  ]);
 });
 
 test("a worker, a hub client and remote ports refuse to be made for a token over plain http to a host that is not loopback, unless told insecure [op.operator.client-security][op.operator.client-security.http][wire.endpoint.judged.http]", async () => {
-  const hub = { endpoint: "http://hub.lan", token: EXECUTOR };
+  const endpoint = "http://hub.lan";
+  const hub = { endpoint, token: EXECUTOR };
   const sent: string[] = [];
   const fetch = (url: string): Promise<Response> => {
     sent.push(url);
@@ -143,7 +154,13 @@ test("a worker, a hub client and remote ports refuse to be made for a token over
   };
   const makers = [
     (insecure: boolean) =>
-      createWorker({ ...hub, insecure, fetch, directors: [chat] }),
+      workerOf({
+        hub: endpoint,
+        token: EXECUTOR,
+        insecure,
+        fetch,
+        uses: [chat],
+      }),
     (insecure: boolean) => createHubClient({ ...hub, insecure, fetch }),
     (insecure: boolean) => createRemotePorts({ ...hub, insecure, fetch }),
   ];
@@ -154,5 +171,5 @@ test("a worker, a hub client and remote ports refuse to be made for a token over
   }
   expect(sent).toEqual([]);
   const [worker] = makers.map((make) => make(true));
-  await (worker as ReturnType<typeof createWorker>)[Symbol.asyncDispose]();
+  await (worker as ReturnType<typeof workerOf>)[Symbol.asyncDispose]();
 });

@@ -5,9 +5,9 @@ import {
 } from "@corbits-experimental/core-protocol";
 
 // A refusal from the hub: its status, its `error`, and as the message the
-// `detail` in the words `@corbits-experimental/core-local` throws for the same mistake.
-// `failure` is the Failure a `LocalError` carries for it, so one catch reads
-// `failure.code` on either node. Never the token.
+// `detail` in the words a runtime of `@corbits-experimental/core` throws for
+// the same mistake. `failure` is the Failure it stands for, whose `code` that
+// runtime's `Failed` carries too. Never the token.
 export class HubError extends Error {
   readonly failure: Failure;
   constructor(

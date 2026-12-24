@@ -1,3 +1,0 @@
-# The repository builds for WebAssembly by default; the spike is a native program.
-[build]
-target = "host-tuple"

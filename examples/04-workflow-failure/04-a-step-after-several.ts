@@ -1,89 +1,70 @@
-// A step comes after every step it reads and every step in its `after`,
-// and it waits until all of them have settled. Then it runs only if what it
-// reads has a value, none of the steps in its `after` was lost to a
-// failure, and at least one of them completed. Otherwise it is skipped.
-// This is how an order never ships unpaid. `ship` comes after the packing
-// and the charge. A declined card hands the charge's failure to
-// `apologize`, so the charge is lost, and the shipping is skipped `by` the
-// charge.
+// A step comes after every step written above it, and it runs only if the
+// function gets that far. This is how an order never ships unpaid: `ship`
+// stands after the packing and the charge, in the same `try`. When the card
+// is declined, the charge throws, the function goes on in `catch`, and it
+// never comes to the lines between. The receipt and the shipping need no
+// condition of their own.
 
 import {
-  defineTool,
-  runLocal,
-  type RunLocalResult,
-} from "@corbits-experimental/core-local";
-import { ofKind } from "@corbits-experimental/core-protocol";
-import {
-  defineWorkflow,
-  from,
-  merge,
+  Failed,
+  isFailed,
   tool,
-  type WorkflowStep,
+  type,
+  workflow,
+  type Run,
 } from "@corbits-experimental/core";
-import { type } from "arktype";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const pack = defineTool({ name: "pack", handler: () => "packed" });
-const charge = defineTool({
+const pack = tool({ name: "pack", run: () => "packed" });
+const charge = tool({
   name: "charge",
   input: type({ cents: "number" }),
-  handler: ({ cents }) => {
-    if (cents > 10_000) throw new Error("card declined");
+  run: ({ cents }) => {
+    if (cents > 10_000) {
+      throw new Failed({ code: "declined", message: "card declined" });
+    }
     return { chargeId: "ch_1" };
   },
 });
-const ship = defineTool({ name: "ship", handler: (order) => order });
-const receipt = defineTool({ name: "receipt", handler: (paid) => paid });
-const apologize = defineTool({ name: "apologize", handler: () => "sorry" });
-const tools = [pack, charge, ship, receipt, apologize];
+const Paid = type({ cents: "number", chargeId: "string" });
+const receipt = tool({ name: "receipt", input: Paid, run: (paid) => paid });
+const ship = tool({ name: "ship", input: Paid, run: (paid) => paid });
+const apologize = tool({
+  name: "apologize",
+  input: type({ why: "string" }),
+  run: () => "sorry",
+});
 
-const defineOrder = (shippingSteps: Record<string, WorkflowStep>) =>
-  defineWorkflow({
-    id: "order",
-    steps: {
-      pack: tool("pack"),
-      charge: tool("charge", {
-        after: ["pack"],
-        input: from("input"),
-        onFailure: "apologize",
-      }),
-      apologize: tool("apologize", {
-        input: from("steps.charge.error.message"),
-      }),
-      ...shippingSteps,
-    },
-  });
-const stepPhases = (orderRun: RunLocalResult): string[] =>
-  Object.values(orderRun.state.steps).map(
+const order = workflow({
+  name: "order",
+  version: "1",
+  input: type({ cents: "number" }),
+  uses: [pack, charge, receipt, ship, apologize],
+  *run(flow, { cents }) {
+    const packed = yield* flow.call(pack, {});
+    try {
+      const { chargeId } = yield* flow.call(charge, { cents });
+      yield* flow.call(receipt, { cents, chargeId });
+      const shipped = yield* flow.call(ship, { cents, chargeId });
+      return { pack: packed, charge: { chargeId }, ship: shipped };
+    } catch (error) {
+      if (!isFailed(error, "declined")) throw error;
+      const sorry = yield* flow.call(apologize, { why: error.message });
+      return { pack: packed, apologize: sorry };
+    }
+  },
+});
+const stepPhases = async (orderRun: Run): Promise<string[]> =>
+  Object.values((await orderRun.state()).steps).map(
     (step) => `${step.stepId} ${step.phase}`,
   );
-const skippedSteps = (orderRun: RunLocalResult): unknown[] =>
-  ofKind(orderRun.events, "step.skipped").map((event) => event.data);
-const declinedCard = { input: { cents: 40_000 }, tools };
 
-const shipsAfterCharge = defineOrder({
-  ship: tool("ship", { after: ["pack", "charge"], input: from("input") }),
-});
-const unpaid = await runLocal(shipsAfterCharge, declinedCard);
-console.log(stepPhases(unpaid)); // ["pack completed", "charge routed", "apologize completed", "ship skipped"]
-console.log(skippedSteps(unpaid)); // [{"stepId": "ship", "by": "charge"}]
+await using app = testRuntime();
 
-// A skip passes down the line. The receipt reads the charge, so the charge
-// skips it. The shipping comes after the receipt, so the receipt skips it.
-const shipsAfterReceipt = defineOrder({
-  receipt: tool("receipt", { input: from("steps.charge.output") }),
-  ship: tool("ship", { after: ["pack", "receipt"], input: from("input") }),
-});
-console.log(skippedSteps(await runLocal(shipsAfterReceipt, declinedCard))); // [{"stepId": "receipt", "by": "charge"}, {"stepId": "ship", "by": "receipt"}]
+const unpaid = await app.start(order, { cents: 40_000 });
+console.log(await unpaid.output()); // {"pack": "packed", "apologize": "sorry"}
+console.log(await stepPhases(unpaid)); // ["pack completed", "charge failed", "apologize completed"]
 
-// This shipping reads the charge's output, so it needs the charge and
-// ships only once the card is paid. `merge` joins the objects its operands
-// read into one object; a later key wins.
-const shipsWithCharge = defineOrder({
-  ship: tool("ship", {
-    after: ["pack"],
-    input: merge(from("input"), from("steps.charge.output")),
-  }),
-});
-const paid = await runLocal(shipsWithCharge, { input: { cents: 4000 }, tools });
-console.log(paid.output); // {"charge": {"chargeId": "ch_1"}, "pack": "packed", "ship": {"cents": 4000, "chargeId": "ch_1"}}
-console.log(skippedSteps(paid)); // [{"stepId": "apologize", "by": "charge"}]
+const paid = await app.start(order, { cents: 4000 });
+console.log(await paid.output()); // {"pack": "packed", "charge": {"chargeId": "ch_1"}, "ship": {"cents": 4000, "chargeId": "ch_1"}}
+console.log(await stepPhases(paid)); // ["pack completed", "charge completed", "receipt completed", "ship completed"]

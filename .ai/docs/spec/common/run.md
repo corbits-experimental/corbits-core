@@ -1,6 +1,6 @@
 # Every role: run
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 ## Contents
 
@@ -86,7 +86,7 @@ Example `parse/valid.jsonl#a-director-resolved`:
 **run.stop.by-cancel** · MUST · rows — Without `by`, an `input.cancel` stopped the step.
 
 <a id="run.stop.by-racer"></a>
-**run.stop.by-racer** · MUST · rows — With `by`, the step lost a race to `by`: both were racers of one step (a workflow's `race`), `by` settled first, completed or failed, and this one was let go in the decision that settled it.
+**run.stop.by-racer** · MUST · rows — With `by`, the step was let go because `by` settled first, completed or failed: another racer of the same step (a workflow's `race`), or the step a durable function was last handed ([durable.let-go](../roles/durable.md#durable.let-go)).
 
 <a id="run.stop.by-racer.goes-on"></a>
 **run.stop.by-racer.goes-on** · MUST · rows — A step stopped with `by` needs no cancellation request; the run goes on.

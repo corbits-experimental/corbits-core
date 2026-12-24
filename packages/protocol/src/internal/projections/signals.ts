@@ -1,7 +1,7 @@
 import type { DecisionData } from "../events/decisions.ts";
 import type { InputData } from "../events/inputs.ts";
 import type { SignalId } from "../ids.ts";
-import type { Cell, Reducer } from "./projection.ts";
+import { keyed, type Cell, type Reducer } from "./projection.ts";
 
 export type AwaitedSignal = DecisionData<"signal.awaited">;
 export type ReceivedSignal = Omit<
@@ -77,11 +77,11 @@ export function findAwait(
 }
 
 export const signals: Reducer<SignalsView, SignalsDraft> = {
-  init: () => ({ awaited: [], unmatched: [], observed: {} }),
+  init: () => ({ awaited: [], unmatched: [], observed: keyed() }),
   copy: (view) => ({
     awaited: [...view.awaited],
     unmatched: [...view.unmatched],
-    observed: { ...view.observed },
+    observed: keyed(view.observed),
   }),
   step: (cell, event) => {
     switch (event.kind) {

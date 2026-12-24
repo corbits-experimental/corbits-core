@@ -1,6 +1,6 @@
 # Role: tools
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 A tools adapter lists tools and runs a call of one.
 
@@ -12,7 +12,7 @@ A tools adapter lists tools and runs a call of one.
 ## port
 
 <a id="port.tools.result"></a>
-**port.tools.result** · MUST · rows — `tools.run` answers with a `ToolResult = { callId: string; content: ResultContent; detail?: unknown; isError?: boolean; error?: { code: string; message: string }; pending?: { request?: unknown } }`.
+**port.tools.result** · MUST · rows — `tools.run` answers with a `ToolResult = { callId: string; content: ResultContent; detail?: unknown; isError?: boolean; error?: { code: string; message: string; retryable?: boolean; retryAfterMs?: number }; pending?: { request?: unknown } }`. In `error`, `retryable` and `retryAfterMs` say what they say in a `Failure` ([run.failure.retry-after](../common/run.md#run.failure.retry-after)).
 
 <a id="port.tools.result.detail"></a>
 **port.tools.result.detail** · MUST · rows — `content` is what the model reads and `detail` is for the application, never shown to the model.

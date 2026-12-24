@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Failure } from "@corbits-experimental/core-protocol";
-import { compute, defineWorkflow } from "../index.ts";
+import { compute, defineWorkflow } from "../internal/lower.ts";
 import { firstDecision as decided } from "./workflow-fixtures.ts";
 
 // What a workflow decides is in the corpus (conformance/workflow/decide/);

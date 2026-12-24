@@ -7,6 +7,7 @@ package main
 // head its event's seq.
 
 import (
+	"encoding/json"
 	"path"
 	"strings"
 )
@@ -20,17 +21,18 @@ func replayLines(corpus string, m manifest, t *testee, preferBuiltin bool, typeO
 		}
 		name := strings.TrimSuffix(strings.TrimPrefix(file.Path, "states/"), ".jsonl")
 		l := line{Row: "states/" + name, Rules: rules}
-		events := []any{}
+		events := []json.RawMessage{}
 		for _, event := range rowsOf(path.Join(corpus, "golden", name+".jsonl")) {
-			events = append(events, event)
+			events = append(events, event.text)
 		}
 		want := []any{}
 		for _, s := range rowsOf(path.Join(corpus, file.Path)) {
-			state, _ := s["state"].(map[string]any)
-			state["head"] = s["seq"]
-			want = append(want, map[string]any{"seq": s["seq"], "legal": true, "state": state})
+			state, _ := s.value["state"].(map[string]any)
+			state["head"] = s.value["seq"]
+			want = append(want, map[string]any{"seq": s.value["seq"], "legal": true, "state": state})
 		}
-		got, skip := answer(t, preferBuiltin, "run.replay", map[string]any{"events": events})
+		given, _ := json.Marshal(map[string]any{"events": events})
+		got, skip := answer(t, preferBuiltin, "run.replay", given)
 		miss := ""
 		if skip == "" {
 			mt := &matcher{exact: true, bindings: map[string]any{}, typeOf: typeOf}

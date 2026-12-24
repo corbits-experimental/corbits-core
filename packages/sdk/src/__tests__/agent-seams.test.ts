@@ -13,7 +13,7 @@ import {
   extend,
   type After,
   type SeamContext,
-} from "../index.ts";
+} from "../internal/lower.ts";
 import { at, RUN, STARTED } from "./log.ts";
 import { begun, mailer } from "./agent-fixtures.ts";
 

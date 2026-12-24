@@ -3,7 +3,6 @@
 // the hub stored it, so the run goes on and the value is spilled once.
 
 import { expect, test } from "bun:test";
-import { createInferenceScripted } from "@corbits-experimental/core-adapter-inference-scripted";
 import {
   createHubClient,
   type HubClient,
@@ -13,29 +12,36 @@ import {
   type Event,
 } from "@corbits-experimental/core-protocol";
 import {
-  EXECUTOR,
   memoryHub,
   memoryPorts,
   OPERATOR,
 } from "@corbits-experimental/core-tests-hub";
-import {
-  defineAgent,
-  defineWorkflow,
-  from,
-  run,
-} from "@corbits-experimental/core";
-import { createWorker } from "@corbits-experimental/core-worker";
+import { agent, extend, type, workflow } from "@corbits-experimental/core";
+import { worker } from "@corbits-experimental/core-service";
+import { scripted } from "@corbits-experimental/core/testing";
+import { reach } from "./hub-support.ts";
 
 // Answers the message it starts on and one more, then completes.
-const listener = defineAgent({
-  id: "listener",
-  systemPrompt: "l",
-  conversation: {
-    until: ({ state }) =>
-      state.conversation.filter(({ turn }) => turn.role === "assistant")
-        .length >= 2,
+const listener = extend(
+  agent({ name: "listener", instructions: "l", conversation: true }),
+  {
+    id: "until_two",
+    decide: (ctx) => {
+      const commands = ctx.inner();
+      const replies = [
+        ...ctx.state.conversation.map(({ turn }) => turn),
+        ...commands.flatMap((c) =>
+          c.type === "append" && c.event.kind === "turn.appended"
+            ? [c.event.data.turn]
+            : [],
+        ),
+      ].filter(({ role }) => role === "assistant");
+      return replies.length < 2
+        ? commands
+        : [...commands, { type: "complete" }];
+    },
   },
-});
+);
 
 // The kind of the last event of a run's stream, which ends with the run.
 async function ending(client: HubClient, runId: string): Promise<string> {
@@ -68,13 +74,11 @@ for (const [what, spill, content] of [
         },
       },
     });
-    await using worker = createWorker({
-      ...hub.connect(EXECUTOR),
-      directors: [listener],
+    await using _ = worker({
+      ...reach(hub),
+      uses: [listener],
       backoffMs: 5,
-      ports: {
-        inference: createInferenceScripted({ script: ["One.", "Two."] }),
-      },
+      inference: scripted(["One.", "Two."]),
     });
     const client = createHubClient(hub.connect(OPERATOR));
     const { runId, waitingOn } = await client.run(listener, { input: "hi" });
@@ -99,10 +103,15 @@ for (const [what, spill, content] of [
 }
 
 // A step that runs a child agent, whose reply is its output.
-const writer = defineAgent({ id: "writer", systemPrompt: "w" });
-const commission = defineWorkflow({
-  id: "commission",
-  steps: { write: run(writer, { input: from("input") }) },
+const writer = agent({ name: "writer", instructions: "w" });
+const commission = workflow({
+  name: "commission",
+  version: "1",
+  input: type("string"),
+  uses: [writer],
+  *run(flow, input) {
+    return yield* flow.child(writer, input);
+  },
 });
 
 for (const [what, spill] of [
@@ -112,11 +121,11 @@ for (const [what, spill] of [
   test(`a child's large output handed to its parent, ${what}, is spilled again into the parent, whose log names it at \`/end/output/ref\` and reads it whole; the parent's worker pulls it and the parent completes [blob.hand-off.spilled]`, async () => {
     const { hub } = memoryHub({ spill });
     const output = "x".repeat(20_000);
-    await using worker = createWorker({
-      ...hub.connect(EXECUTOR),
-      directors: [commission, writer],
+    await using _ = worker({
+      ...reach(hub),
+      uses: [commission],
       backoffMs: 5,
-      ports: { inference: createInferenceScripted({ script: [output] }) },
+      inference: scripted([output]),
     });
     const client = createHubClient(hub.connect(OPERATOR));
     const done = await client.run(commission, { input: "go" });

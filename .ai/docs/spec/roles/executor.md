@@ -1,6 +1,6 @@
 # Role: executor
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 An executor drives a director over the ports: it holds a run's lease, appends to its log and calls its ports.
 
@@ -313,7 +313,9 @@ Why: so a log copied to a store without its blobs waits for them rather than bei
 Why: Nothing is decided on an ended run.
 
 <a id="exec.resolve"></a>
-**exec.resolve** · MUST · rows — The executor resolves `run.started.directorRef` and the hash the run is under with `directors`, and folds the run with the director's modules.
+**exec.resolve** · MUST · rows — The executor resolves `run.started.directorRef` and the hash the run is under with `directors`, whose director's modules fold the run. A parked run is resolved by the hash it last went on under ([director-version.parked](../common/director-version.md#director-version.parked)) where that very version is held.
+
+Why: a parked run then goes back by itself once the version it fits is held again, though the one that parked it is held too.
 
 <a id="exec.resolve.unresolved"></a>
 **exec.resolve.unresolved** · MUST · rows — A run that resolves to `undefined` and has not ended is `unresolved`: nothing is written and no lease is taken.

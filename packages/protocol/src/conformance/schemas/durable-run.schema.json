@@ -1,0 +1,1021 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "durable-run.schema.json",
+  "title": "a durable function driven over a feed of causes: the log it writes, and what a reader says of it",
+  "description": "The function is `program`, run by an interpreter written with the implementation's own durable functions, as an author writes one; it exists for the rows alone. A block is a list of statements, run in order. `await` awaits a step: a selector stands where a value goes, `name` names the step, else it is named for its tool, its director, its `op` or its signal's name, `undoing-<step>` for `undo { step }`, and else by its key, `sleep` for `until`; `retry`, `timeoutMs`, `idempotent` and `undo`, its `outputAs` too, are asked for exactly as given; where one is absent the interpreter asks for none, whatever the SDK's default, and a number is given to the SDK as it stands, so that it can refuse it. An `undo` that is no `{ step }` of a step that asks for something else is passed to the SDK whole, every key as given, for the same reason: with none or several kinds, or of a kind no undo may have, with an `n`, an `undo` or any `outputAs`, it is the SDK's to refuse. `try` runs `catch` when a step or a `fail` in it failed or a step in it was refused (r[durable.step.refused]), `as` holding `{ code, message }`, null for one there is none of, and runs `finally` when it ends in any way, being let go included. `all` runs its blocks as the branches of a group and gives a list of their values in the order named; `each` does so for each item of a list; `most` bounds how many run at once. `race` runs its racers' blocks, begun in the order listed, and gives `{ winner, value }`. The first failure of a branch fails its group or race. `repeat` runs its block, then again until `until` holds; `if`, `set`, `return` and `fail` are what they say. A branch starts with a copy of the variables, and its value is what it returns, else null. A selector is `{ from: \"a.b\" }`, a path of the keys of objects into the variables (`input` is what the function was given) that gives null where it leads nowhere, into a list too, `{ literal }` or `{ object }`. The run is `run-1` of the director `durable-row`. Where there is a `log`, the run's log is that, its envelopes filled as in workflow-decide.schema.json and not judged, and nothing is decided before the first of `feed`. Else it begins with run.started (trigger `{ type: \"manual\", payload }`) and director.resolved (hash `h1`, the module `durable` 1 and then `modules`, the fixture's of modules/registry.json); the decision on `started` follows. Then each of `feed` is appended and decided on, as an executor does: an input whose id the log holds is dropped, an input that cannot follow the log is recorded in its place, `input.refused { inputId, kind, code: \"invalid-transition\", rule, message }` with no cause, and decides nothing, an outcome answers the intent named, a cancel ends in run.cancelled. `directors`, where there is one, is the list of the directors the function's code holds and may start, by name; where there is none the code holds no such list (r[durable.step.refused]). `deploy` puts `program` in the function's place under `hash`, with the `modules` and `directors` it gives, else with those of `given`; the next cause records it by director.resolved where the hash is another. An event's seq counts from 1, its id is e<seq> and its `at` is `clock` plus seq seconds. Every other event has to parse and to be a legal transition. The answer's `log` is every event from seq 3, or after the last of a `log` given, without its envelope but for `causationId`, each inline `json:` ref given as `{ json: value }` so that no order of keys matters; `read` is what `durable.read` answers of the whole log. The words of a message the engine makes are its own. The record of a step begun is as durable-step.schema.json has it; one a given `log` holds may hold more keys, and so may what is begun from it.",
+  "type": "object",
+  "$defs": {
+    "block": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/statement"
+      }
+    },
+    "statement": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["await"],
+          "properties": {
+            "await": {
+              "$ref": "#/$defs/ask"
+            },
+            "as": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["try"],
+          "properties": {
+            "try": {
+              "$ref": "#/$defs/block"
+            },
+            "catch": {
+              "$ref": "#/$defs/block"
+            },
+            "finally": {
+              "$ref": "#/$defs/block"
+            },
+            "as": {
+              "type": "string"
+            }
+          },
+          "anyOf": [
+            {
+              "required": ["catch"]
+            },
+            {
+              "required": ["finally"]
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["all"],
+          "properties": {
+            "all": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/block"
+              }
+            },
+            "most": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "as": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["each", "item", "do"],
+          "properties": {
+            "each": {
+              "$ref": "#/$defs/selector"
+            },
+            "item": {
+              "type": "string"
+            },
+            "do": {
+              "$ref": "#/$defs/block"
+            },
+            "most": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "as": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["race"],
+          "properties": {
+            "race": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "do"],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "do": {
+                    "$ref": "#/$defs/block"
+                  }
+                }
+              }
+            },
+            "as": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["repeat", "until"],
+          "properties": {
+            "repeat": {
+              "$ref": "#/$defs/block"
+            },
+            "until": {
+              "$ref": "#/$defs/equals"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["if"],
+          "properties": {
+            "if": {
+              "$ref": "#/$defs/equals"
+            },
+            "then": {
+              "$ref": "#/$defs/block"
+            },
+            "else": {
+              "$ref": "#/$defs/block"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["set", "to"],
+          "properties": {
+            "set": {
+              "type": "string"
+            },
+            "to": {
+              "$ref": "#/$defs/selector"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["return"],
+          "properties": {
+            "return": {
+              "$ref": "#/$defs/selector"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fail"],
+          "properties": {
+            "fail": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code", "message"],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "equals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["equals"],
+      "properties": {
+        "equals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/selector"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "selector": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["from"],
+          "properties": {
+            "from": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["literal"],
+          "properties": {
+            "literal": true
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["object"],
+          "properties": {
+            "object": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/selector"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "oneOf": [
+        {
+          "required": ["call"]
+        },
+        {
+          "required": ["op"]
+        },
+        {
+          "required": ["child"]
+        },
+        {
+          "required": ["prompt"]
+        },
+        {
+          "required": ["gate"]
+        },
+        {
+          "required": ["signal"]
+        },
+        {
+          "required": ["message"]
+        },
+        {
+          "required": ["input"]
+        },
+        {
+          "required": ["sleep"]
+        },
+        {
+          "required": ["until"]
+        },
+        {
+          "required": ["now"]
+        },
+        {
+          "required": ["undo"],
+          "properties": {
+            "undo": {
+              "required": ["step"]
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": ["call"]
+              },
+              {
+                "required": ["op"]
+              },
+              {
+                "required": ["child"]
+              },
+              {
+                "required": ["prompt"]
+              },
+              {
+                "required": ["gate"]
+              },
+              {
+                "required": ["signal"]
+              },
+              {
+                "required": ["message"]
+              },
+              {
+                "required": ["input"]
+              },
+              {
+                "required": ["sleep"]
+              },
+              {
+                "required": ["until"]
+              },
+              {
+                "required": ["now"]
+              }
+            ]
+          }
+        }
+      ],
+      "properties": {
+        "call": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tool", "with"],
+          "properties": {
+            "tool": {
+              "type": "string"
+            },
+            "with": {
+              "$ref": "#/$defs/selector"
+            }
+          }
+        },
+        "op": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["module", "op", "with"],
+          "properties": {
+            "module": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string"
+            },
+            "with": {
+              "$ref": "#/$defs/selector"
+            }
+          }
+        },
+        "child": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["director", "with"],
+          "properties": {
+            "director": {
+              "type": "string"
+            },
+            "hash": {
+              "type": "string"
+            },
+            "with": {
+              "$ref": "#/$defs/selector"
+            }
+          }
+        },
+        "prompt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source", "instructions", "about"],
+          "properties": {
+            "source": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["sourceId"],
+              "properties": {
+                "sourceId": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                }
+              }
+            },
+            "instructions": {
+              "type": "string"
+            },
+            "about": {
+              "$ref": "#/$defs/selector"
+            }
+          }
+        },
+        "gate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "enum": ["approval", "answer"]
+            },
+            "request": {
+              "$ref": "#/$defs/selector"
+            }
+          }
+        },
+        "signal": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "of": {
+              "type": "string"
+            }
+          }
+        },
+        "message": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": {
+              "type": "string"
+            }
+          }
+        },
+        "sleep": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ms"],
+          "properties": {
+            "ms": {
+              "type": "number"
+            }
+          }
+        },
+        "until": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at"],
+          "properties": {
+            "at": {
+              "$ref": "#/$defs/selector"
+            }
+          }
+        },
+        "now": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        },
+        "retry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["attempts", "backoffMs"],
+          "properties": {
+            "attempts": {
+              "type": "number"
+            },
+            "backoffMs": {
+              "type": "number"
+            },
+            "maxBackoffMs": {
+              "type": "number"
+            },
+            "only": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "unless": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          }
+        },
+        "timeoutMs": {
+          "type": "number"
+        },
+        "idempotent": {
+          "const": true
+        },
+        "name": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/selector"
+            }
+          ]
+        },
+        "undo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/undo"
+            },
+            {
+              "$ref": "#/$defs/undone"
+            }
+          ]
+        }
+      }
+    },
+    "undo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["idempotent", "retry"],
+      "properties": {
+        "call": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tool", "with"],
+          "properties": {
+            "tool": {
+              "type": "string"
+            },
+            "with": {
+              "$ref": "#/$defs/selector"
+            }
+          }
+        },
+        "op": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["module", "op", "with"],
+          "properties": {
+            "module": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string"
+            },
+            "with": {
+              "$ref": "#/$defs/selector"
+            }
+          }
+        },
+        "child": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["director", "with"],
+          "properties": {
+            "director": {
+              "type": "string"
+            },
+            "hash": {
+              "type": "string"
+            },
+            "with": {
+              "$ref": "#/$defs/selector"
+            }
+          }
+        },
+        "prompt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source", "instructions", "about"],
+          "properties": {
+            "source": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["sourceId"],
+              "properties": {
+                "sourceId": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                }
+              }
+            },
+            "instructions": {
+              "type": "string"
+            },
+            "about": {
+              "$ref": "#/$defs/selector"
+            }
+          }
+        },
+        "gate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "enum": ["approval", "answer"]
+            },
+            "request": {
+              "$ref": "#/$defs/selector"
+            }
+          }
+        },
+        "signal": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "of": {
+              "type": "string"
+            }
+          }
+        },
+        "message": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": {
+              "type": "string"
+            }
+          }
+        },
+        "sleep": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ms"],
+          "properties": {
+            "ms": {
+              "type": "number"
+            }
+          }
+        },
+        "until": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at"],
+          "properties": {
+            "at": {
+              "$ref": "#/$defs/selector"
+            }
+          }
+        },
+        "now": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        },
+        "retry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["attempts", "backoffMs"],
+          "properties": {
+            "attempts": {
+              "type": "number"
+            },
+            "backoffMs": {
+              "type": "number"
+            },
+            "maxBackoffMs": {
+              "type": "number"
+            },
+            "only": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "unless": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          }
+        },
+        "timeoutMs": {
+          "type": "number"
+        },
+        "idempotent": {
+          "const": true
+        },
+        "n": {
+          "type": "number"
+        },
+        "undo": {
+          "$ref": "#/$defs/undo"
+        },
+        "outputAs": true
+      }
+    },
+    "reading": {
+      "$ref": "durable-read.schema.json#/$defs/reading"
+    },
+    "undone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["step"],
+      "properties": {
+        "step": {
+          "type": "string"
+        }
+      }
+    },
+    "written": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "data", "causationId"],
+          "properties": {
+            "kind": {
+              "const": "step.started"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["stepId", "attempt", "input"],
+              "properties": {
+                "stepId": {
+                  "type": "string"
+                },
+                "attempt": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "input": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["json"],
+                  "properties": {
+                    "json": {
+                      "$ref": "durable-step.schema.json"
+                    }
+                  }
+                }
+              }
+            },
+            "causationId": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "data"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "not": {
+                "const": "step.started"
+              }
+            },
+            "data": {
+              "type": "object"
+            },
+            "causationId": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "data", "causationId"],
+          "properties": {
+            "kind": {
+              "const": "step.started"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["stepId", "attempt", "input"],
+              "properties": {
+                "stepId": {
+                  "type": "string"
+                },
+                "attempt": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "input": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["json"],
+                  "properties": {
+                    "json": {
+                      "$ref": "durable-step.schema.json#/$defs/readable"
+                    }
+                  }
+                }
+              }
+            },
+            "causationId": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "data"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "not": {
+                "const": "step.started"
+              }
+            },
+            "data": {
+              "type": "object"
+            },
+            "causationId": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "anyOf": [
+    {
+      "properties": {
+        "given": {
+          "required": ["log"]
+        }
+      }
+    },
+    {
+      "properties": {
+        "answer": {
+          "properties": {
+            "log": {
+              "items": {
+                "$ref": "#/$defs/written"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "given": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["program", "clock", "payload", "feed"],
+      "properties": {
+        "program": {
+          "$ref": "#/$defs/block"
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "enum": ["payments"]
+          }
+        },
+        "directors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "clock": {
+          "type": "string"
+        },
+        "payload": true,
+        "log": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object"
+          }
+        },
+        "feed": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["deploy"],
+                "properties": {
+                  "deploy": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["hash", "program"],
+                    "properties": {
+                      "hash": {
+                        "type": "string"
+                      },
+                      "program": {
+                        "$ref": "#/$defs/block"
+                      },
+                      "modules": {
+                        "type": "array",
+                        "items": {
+                          "enum": ["payments"]
+                        }
+                      },
+                      "directors": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["input"],
+                "properties": {
+                  "input": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["kind", "data"],
+                    "properties": {
+                      "kind": {
+                        "type": "string"
+                      },
+                      "data": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["outcome"],
+                "properties": {
+                  "outcome": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["intentId", "result"],
+                    "properties": {
+                      "intentId": {
+                        "type": "string"
+                      },
+                      "result": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["log", "read"],
+      "properties": {
+        "log": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/event"
+          }
+        },
+        "read": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/reading"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["unread"],
+              "properties": {
+                "unread": {
+                  "const": true
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

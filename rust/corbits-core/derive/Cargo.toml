@@ -1,0 +1,21 @@
+[package]
+name = "corbits-core-derive"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+description = "`#[tool]`, `#[derive(Shaped)]` and `include_workflow_document!` for corbits-core, which re-exports them."
+documentation = "https://docs.rs/corbits-core-derive"
+include = ["/src"]
+
+[lib]
+proc-macro = true
+
+[dependencies]
+corbits-core-document = { version = "=0.1.0", path = "../document" }
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "3", features = ["full"] }
+
+[lints]
+workspace = true

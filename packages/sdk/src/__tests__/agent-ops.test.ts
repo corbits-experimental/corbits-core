@@ -4,7 +4,7 @@
 // that do not fit, which the rows match only by the parts the rule names.
 
 import { expect, test } from "bun:test";
-import { asTool, defineAgent } from "../index.ts";
+import { asTool, defineAgent } from "../internal/lower.ts";
 import { assistant, begun, mailer, source, usage } from "./agent-fixtures.ts";
 
 test("a call of an op tool whose arguments do not fit the op's input is answered in the reference's wording, `<tool>: <what does not fit>` [sdk.agent.op-tool.unfit]", () => {

@@ -1,5 +1,5 @@
 import type { Event } from "./events/schema.ts";
-import { awaitsInput, classifyKind, classOf } from "./modules/kinds.ts";
+import { awaitsAnotherInput, classifyKind, classOf } from "./modules/kinds.ts";
 import type { RunState } from "./projections/run-state.ts";
 import { NODE_IDS } from "./ids.ts";
 import { isTerminal } from "./terminal.ts";
@@ -91,8 +91,7 @@ function checkResolved(state: RunState, event: Event): Verdict | null {
       );
     }
   }
-  // A decision names the cause it was decided on, so the log can say why
-  // each one exists.
+  // A decision names its cause, so the log can say why each one exists.
   const caused = event.causationId !== undefined || RECORDS.has(event.kind);
   if (classOf(event.kind) === "decision" && !caused) {
     return reject("decision-caused", `${event.kind} names no cause`);
@@ -101,13 +100,13 @@ function checkResolved(state: RunState, event: Event): Verdict | null {
 }
 
 // A module kind is legal only while the latest `director.resolved` declares
-// its module; its payload is the module's, never read.
+// its module, or it ends a call in flight, which nothing else could.
 function checkModule(state: RunState, event: Event): Verdict {
   const of = classifyKind(event.kind);
   if (of.type === "unknown") {
     return reject("known-kind", `${event.kind} is no kind of the protocol`);
   }
-  if (of.type === "kernel") return OK;
+  if (of.type === "kernel" || isAnswer(state, event)) return OK;
   return state.status.modules?.some((ref) => ref.name === of.module)
     ? OK
     : reject(
@@ -115,6 +114,10 @@ function checkModule(state: RunState, event: Event): Verdict {
         `${event.kind}: the run's director declares no module ${of.module}`,
       );
 }
+
+const isAnswer = ({ inFlight }: RunState, { kind, data }: Event): boolean =>
+  classOf(kind) === "outcome" &&
+  inFlight.some((i) => i.data.intentId === (data as typeof i.data).intentId);
 
 function checkPorts(state: RunState, event: Event): Verdict {
   const cls = classOf(event.kind);
@@ -180,9 +183,8 @@ export function signalNameProblem(input: {
 }): string | undefined {
   if (input.kind !== "input.signal") return undefined;
   const { signalName } = input.data as { signalName: string };
-  return awaitsInput(signalName)
-    ? `input.signal named ${signalName}: that name is a module input's kind`
-    : undefined;
+  if (!awaitsAnotherInput(signalName)) return undefined;
+  return `input.signal named ${signalName}: that name awaits another input`;
 }
 
 function checkInput(state: RunState, event: Event): Verdict {

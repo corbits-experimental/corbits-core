@@ -1,9 +1,8 @@
 // What the story reads of the hub's records: the mind's run, its children
 // and who ran each.
-import { Database } from "bun:sqlite";
 import { join } from "node:path";
-import { createBlobsSqlite } from "@corbits-experimental/core-adapter-blobs-sqlite";
-import type { HubClient } from "@corbits-experimental/core-client";
+import type { Connected } from "@corbits-experimental/core-service";
+import { sqlite } from "@corbits-experimental/core/sqlite";
 import {
   spawnOrder,
   type Event,
@@ -13,15 +12,15 @@ import { bodyChild, type BodyChild } from "./bodies.ts";
 import { MIND_RUN } from "./config.ts";
 
 export class Records {
-  constructor(private readonly client: HubClient) {}
+  constructor(private readonly app: Connected) {}
 
-  events(runId = MIND_RUN): Promise<Event[]> {
-    return this.client.events(runId);
+  events(runId = MIND_RUN): Promise<readonly Event[]> {
+    return this.app.open(runId).log();
   }
 
   async children(): Promise<BodyChild[]> {
-    const view = await this.client.view(MIND_RUN, "children");
-    return spawnOrder(view).flatMap((c) => bodyChild(c) ?? []);
+    const { children } = await this.app.open(MIND_RUN).state();
+    return spawnOrder(children).flatMap((c) => bodyChild(c) ?? []);
   }
 
   // The executor that ended a run: the actor of its last event.
@@ -31,7 +30,7 @@ export class Records {
   }
 
   async status(runId = MIND_RUN): Promise<string> {
-    return (await this.client.view(runId, "status")).status;
+    return (await this.app.open(runId).state()).status.status;
   }
 
   // The first of `find`'s answers that is not undefined, polled until
@@ -106,14 +105,9 @@ export async function storeHolds(
   runId: string,
   blob: string,
 ): Promise<boolean> {
-  const database = new Database(join(dataDir, "hub.db"));
-  try {
-    const blobs = createBlobsSqlite({ database });
-    const [size] = await blobs.stat({ runId, ids: [blob] });
-    return size !== undefined;
-  } finally {
-    database.close();
-  }
+  using stores = sqlite(join(dataDir, "hub.db"));
+  const [size] = await stores.blobs.stat({ runId, ids: [blob] });
+  return size !== undefined;
 }
 
 export function check(condition: unknown, claim: string): void {

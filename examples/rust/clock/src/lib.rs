@@ -5,9 +5,9 @@ extern "C" {
     fn now() -> f64;
 }
 
-fn stamp(_: ()) -> Result<f64, String> {
+fn stamp() -> f64 {
     // SAFETY: never called; the library is refused before it runs.
-    Ok(unsafe { now() })
+    unsafe { now() }
 }
 
 corbits_fn::export!(stamp);

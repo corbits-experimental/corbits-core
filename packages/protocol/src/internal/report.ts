@@ -1,5 +1,5 @@
 import { openGates, type OpenGate } from "./node.ts";
-import { awaitsInput } from "./modules/kinds.ts";
+import { awaitsInput, MESSAGE_AWAITED } from "./modules/kinds.ts";
 import type { RunState } from "./projections/run-state.ts";
 import type { RunStatus } from "./projections/run-status.ts";
 import { lastReply, spawnOrder } from "./readers.ts";
@@ -72,6 +72,7 @@ function waitingOn(
   if (children.some((on) => !CALLER.has(on))) return "child";
   const { awaited } = state.signals;
   if (awaited.some((a) => awaitsInput(a.signalName))) return "input";
+  if (awaited.some((a) => a.signalName === MESSAGE_AWAITED)) return "message";
   if (awaited.length > 0) return "signal";
   if (children[0] !== undefined) return children[0];
   if (state.timers.some((timer) => !timer.fired)) return "timer";

@@ -5,14 +5,15 @@
 // do not fit the op are a tool error that the model reads, and neither
 // access nor the adapter is asked.
 
-import { callTool, runLocal } from "@corbits-experimental/core-local";
 import {
+  agent,
+  asTool,
+  defineModule,
   ofKind,
   toolResults,
-  defineModule,
-} from "@corbits-experimental/core-protocol";
-import { asTool, defineAgent } from "@corbits-experimental/core";
-import { type } from "arktype";
+  type,
+} from "@corbits-experimental/core";
+import { calls, testRuntime } from "@corbits-experimental/core/testing";
 
 const payments = defineModule({
   name: "payments",
@@ -24,15 +25,14 @@ const payments = defineModule({
   },
 });
 
-const cashier = defineAgent({
-  id: "cashier",
-  systemPrompt: "Charge the customer what they owe.",
+const cashier = agent({
+  name: "cashier",
+  instructions: "Charge the customer what they owe.",
   tools: [asTool(payments.ops.charge, { description: "Charge a card." })],
 });
 
-const result = await runLocal(cashier, {
-  input: "Charge me five euros.",
-  ports: {
+await using app = testRuntime({
+  adapters: {
     payments: payments.adapter({
       charge: ({ amount, currency }) => ({
         ok: true,
@@ -40,18 +40,21 @@ const result = await runLocal(cashier, {
       }),
     }),
   },
-  script: [
-    callTool("charge", { amount: 5, currency: "GBP" }),
-    callTool("charge", { amount: 5, currency: "EUR" }),
+  replies: [
+    calls("charge", { amount: 5, currency: "GBP" }),
+    calls("charge", { amount: 5, currency: "EUR" }),
     "Charged.",
   ],
 });
+const run = await app.start(cashier, "Charge me five euros.");
 
-console.log(result.status); // "completed"
-console.log(toolResults(result.state).map((toolResult) => toolResult.text)); // ["charge: currency must be \"EUR\" or \"USD\" (was \"GBP\")", "{\"chargeId\":\"ch_5EUR\"}"]
-const moduleEventKinds = result.events
+console.log((await run.settled()).status); // "completed"
+const results = toolResults(await run.state());
+console.log(results.map((result) => result.text)); // ["charge: currency must be \"EUR\" or \"USD\" (was \"GBP\")", "{\"chargeId\":\"ch_5EUR\"}"]
+const events = await run.log();
+const moduleEventKinds = events
   .map((event) => event.kind)
   .filter((kind) => kind.includes(":"));
 console.log(moduleEventKinds); // ["intent.payments:charge", "outcome.payments:charge"]
-const accessChecks = ofKind(result.events, "intent.access.decide");
+const accessChecks = ofKind(events, "intent.access.decide");
 console.log(accessChecks.length); // 1

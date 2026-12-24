@@ -35,6 +35,16 @@ const KIT = "@corbits-experimental/core-adapter-kit";
 // and their bun:test binders, which adapters import in their tests.
 const SANCTIONED_EXPORTS: Record<string, string[]> = {
   "packages/protocol": [".", "./conformance", "./conformance/bun"],
+  "packages/sdk": [
+    ".",
+    "./testing",
+    "./sqlite",
+    "./stored",
+    "./plan",
+    "./node",
+    "./lint",
+  ],
+  "packages/service": ["."],
 };
 
 // The RFC site renders the protocol's documentation with React. It is not
@@ -133,15 +143,16 @@ interface Layer {
 
 const PROTOCOL_DIR = "packages/protocol";
 const KIT_DIR = "packages/adapter-kit";
-// Composition packages wire the executor to adapters; nothing below them may
-// depend on them.
-const COMPOSITION = new Set(["packages/local", "packages/worker"]);
+// Core wires the executor to adapters; nothing below it may depend on it.
+const CORE_DIR = "packages/sdk";
 
 // null means any workspace package is allowed: apps/*, examples/ and
 // tests/* may depend on anything in the workspace.
 function layerOf(dir: string): Layer | null {
   if (dir === PROTOCOL_DIR) return { allows: () => false, allowed: "none" };
-  if (COMPOSITION.has(dir)) {
+  // The service stands over every other package.
+  if (dir === "packages/service") return null;
+  if (dir === CORE_DIR) {
     return {
       allows: (dep) =>
         [PROTOCOL_DIR, "packages/executor", KIT_DIR].includes(dep) ||

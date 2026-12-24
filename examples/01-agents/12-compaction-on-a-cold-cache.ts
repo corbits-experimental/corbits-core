@@ -7,18 +7,16 @@
 // before the pause. Right after a compaction no reply is left, so it can
 // never ask on every cycle and summarize its own summary.
 
-import { createInferenceScripted } from "@corbits-experimental/core-adapter-inference-scripted";
-import { createLocalRuntime } from "@corbits-experimental/core-local";
-import { textOf, type DecisionData } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
+import { agent, ofKind, textOf } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
 // How long a provider keeps a prompt cache warm, about five minutes.
 const CACHE_LIFE_MS = 5 * 60_000;
 
-const agent = defineAgent({
-  id: "cook",
-  systemPrompt: "Help the user decide what to cook. Be brief.",
-  conversation: "open",
+const cook = agent({
+  name: "cook",
+  instructions: "Help the user decide what to cook. Be brief.",
+  conversation: true,
   // A pure compactor: what the user said, kept word for word.
   compactor: {
     name: "user-said",
@@ -38,39 +36,21 @@ const agent = defineAgent({
   },
 });
 
-// A clock the example moves by hand, so ten minutes pass at once. The
-// model stamps its replies from it too, so `before` measures the pause.
-let now = Date.parse("2026-03-02T09:00:00Z");
-const clock = (): Date => new Date(now);
-const later = (minutes: number): void => {
-  now += minutes * 60_000;
-};
-
-await using runtime = createLocalRuntime({
-  clock,
-  ports: {
-    inference: createInferenceScripted({
-      clock,
-      script: ["Hi! Pasta or rice?", "Tomato or pesto?", "Pesto it is."],
-    }),
-  },
+await using app = testRuntime({
+  replies: ["Hi! Pasta or rice?", "Tomato or pesto?", "Pesto it is."],
 });
 
-const { runId } = await runtime.run(agent, { input: "Hello!" });
-later(1);
-await runtime.send(runId, "Pasta.");
-await runtime.run(runId);
-later(10);
-await runtime.send(runId, "Pesto.");
-const { state } = await runtime.run(runId);
+// Time in a `testRuntime` stands still until `pass` moves it, so ten
+// minutes pass at once. The model stamps its replies with the same time.
+const chat = app.chat(cook);
+await chat.send("Hello!");
+await app.pass("1m");
+await chat.send("Pasta.");
+await app.pass("10m");
+await chat.send("Pesto.");
 
 // One compaction, after the long pause, for the reason `before` gave.
-const compactions = (await runtime.events(runId)).filter(
-  (event) => event.kind === "turn.compacted",
-);
-console.log(
-  compactions.map(
-    (event) => (event.data as DecisionData<"turn.compacted">).reason,
-  ),
-); // ["cache-cold"]
-console.log(state.conversation.map(({ turn }) => textOf(turn))); // ["The user said: Hello! Pasta.", "Pesto.", "Pesto it is."]
+const compactions = ofKind(await chat.run.log(), "turn.compacted");
+console.log(compactions.map((event) => event.data.reason)); // ["cache-cold"]
+const { conversation } = await chat.run.state();
+console.log(conversation.map(({ turn }) => textOf(turn))); // ["The user said: Hello! Pasta.", "Pesto.", "Pesto it is."]

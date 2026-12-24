@@ -17,7 +17,7 @@ import {
   tool,
   type Selector,
   type WorkflowStep,
-} from "../index.ts";
+} from "../internal/lower.ts";
 import type { Shape } from "../internal/workflow/steps.ts";
 import { editor, firstDecision } from "./workflow-fixtures.ts";
 

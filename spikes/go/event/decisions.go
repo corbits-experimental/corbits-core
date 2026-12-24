@@ -92,6 +92,15 @@ type GateOpenedData struct {
 	Request   json.RawMessage `json:"request,omitzero"`
 	Reason    *string         `json:"reason,omitzero"`
 	ExpiresAt string          `json:"expiresAt,omitzero"`
+	Parked    *Parked         `json:"parked,omitzero"`
+}
+
+// Parked marks the gate of a parked run, whose log its code does not fit: the
+// hash that parked it and the one it last went on under, the same where it was
+// no other. A node goes by nothing else of a gate.
+type Parked struct {
+	DirectorHash string `json:"directorHash"`
+	WentOnHash   string `json:"wentOnHash"`
 }
 
 type GateClearedData struct {
@@ -108,8 +117,18 @@ type ChildSpawnedData struct {
 	ScheduleToStartMs int64  `json:"scheduleToStartMs,omitzero"`
 }
 
+// ChildCancelRequestedData asks a child to stop: by a cancel, or by Input
+// where the child declares its module.
 type ChildCancelRequestedData struct {
-	ChildRunID string `json:"childRunId"`
+	ChildRunID string       `json:"childRunId"`
+	Input      *CancelInput `json:"input,omitzero"`
+}
+
+// CancelInput is a module's input a child is asked to stop by, in place of
+// a cancel. Kind is the input's, and Data what the module gives it.
+type CancelInput struct {
+	Kind string          `json:"kind"`
+	Data json.RawMessage `json:"data"`
 }
 
 // MessageSentData is a message to the run's parent or to a live child of

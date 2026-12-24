@@ -7,6 +7,7 @@ package main
 // --executor every scenario is skipped.
 
 import (
+	"encoding/json"
 	"flag"
 	"path"
 	"strings"
@@ -15,8 +16,10 @@ import (
 var executorCommand = flag.String("executor", "", "an executor testee process to run the scenarios against")
 
 // worldOf is the scenario without what it expects: no id, rule, rules
-// or expect, and each run step without its result.
-func worldOf(scenario map[string]any) map[string]any {
+// or expect, and each run step without its result; the rest as written.
+func worldOf(text []byte) json.RawMessage {
+	var scenario map[string]json.RawMessage
+	_ = json.Unmarshal(text, &scenario)
 	world := map[string]any{}
 	for k, v := range scenario {
 		switch k {
@@ -26,17 +29,18 @@ func worldOf(scenario map[string]any) map[string]any {
 		}
 	}
 	steps := []any{}
-	list, _ := scenario["steps"].([]any)
+	var list []map[string]json.RawMessage
+	_ = json.Unmarshal(scenario["steps"], &list)
 	for _, step := range list {
-		s, _ := step.(map[string]any)
-		if run, ok := s["run"]; ok {
+		if run, ok := step["run"]; ok {
 			steps = append(steps, map[string]any{"run": run})
 		} else {
 			steps = append(steps, step)
 		}
 	}
 	world["steps"] = steps
-	return world
+	given, _ := json.Marshal(world)
+	return given
 }
 
 type part struct {
@@ -114,7 +118,7 @@ func scenarioLines(corpus string, m manifest, v *validator, typeOf func(string, 
 			continue
 		}
 		var scenario map[string]any
-		readJSON(path.Join(corpus, file.Path), &scenario)
+		text := readJSON(path.Join(corpus, file.Path), &scenario)
 		l := line{Row: strings.TrimSuffix(file.Path, ".json"), Rules: stringsOf(scenario["rules"])}
 		var broken []string
 		for _, schema := range file.Schemas {
@@ -126,7 +130,7 @@ func scenarioLines(corpus string, m manifest, v *validator, typeOf func(string, 
 		case t == nil:
 			l.Result, l.Reason = "skipped", "no --executor testee"
 		default:
-			got, skip := answer(t, false, "executor.scenario", worldOf(scenario))
+			got, skip := answer(t, false, "executor.scenario", worldOf(text))
 			found := misses(scenario, got, typeOf)
 			switch {
 			case skip != "":

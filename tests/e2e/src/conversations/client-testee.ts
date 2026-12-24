@@ -21,7 +21,7 @@ import {
   type Director,
   type RemotePorts,
 } from "@corbits-experimental/core-protocol";
-import { createWorker, type Worker } from "@corbits-experimental/core-worker";
+import { worker, type Working } from "@corbits-experimental/core-service";
 import { createServer, type AddressInfo, type Server } from "node:net";
 import { callsTestee, Queue, type Asked, type CallWorld } from "./calls.ts";
 import { playHttp, type PlayedHub, type Script } from "./played-hub.ts";
@@ -37,7 +37,7 @@ type Method = (request: unknown, signal: AbortSignal) => Promise<unknown>;
 class Client {
   private hub: PlayedHub | undefined;
   private ports: RemotePorts | undefined;
-  private worker: Worker | undefined;
+  private worker: Working | undefined;
   private proxy: Server | undefined;
   private saved: string | undefined;
   private token = "";
@@ -77,10 +77,10 @@ class Client {
   }
 
   work({ directors }: Asked): Promise<void> {
-    this.worker = createWorker({
-      endpoint: this.open.endpoint,
+    this.worker = worker({
+      hub: this.open.endpoint,
       token: "worker-token",
-      directors: (directors as string[]).map((ref): Director => ({
+      uses: (directors as string[]).map((ref): Director => ({
         ref,
         hash: "h",
         decide: () => [],

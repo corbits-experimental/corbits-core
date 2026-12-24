@@ -61,9 +61,9 @@ POST /ports/blobs/stat         StatBlobsRequest              → (number | null)
 A node can be given a durable blob store:
 
 ```ts
-await using runtime = createLocalRuntime({
-  ports: { blobs: createBlobsFs({ dir }) },
-  directors: [agent],
+await using app = runtime({
+  stores: { ...memory(), blobs: createBlobsFs({ dir }) },
+  uses: [helper],
 });
 ```
 
@@ -75,8 +75,8 @@ await using runtime = createLocalRuntime({
 
 <Callout type="warn" title="Only a moved value can be erased">
   A value under the size limit stays in its event, and an event is never
-  changed. A node that must be able to erase short values sets the limit to
-  zero, so every value is moved.
+  changed. A node that must be able to erase short values is given `erasable:
+  true`, and then every value is moved.
 </Callout>
 
 ## Bytes
@@ -84,12 +84,8 @@ await using runtime = createLocalRuntime({
 A tool, a workflow step or whoever starts a run hands over bytes with `bytes(source, mediaType)`. The node stores them and the event contains the descriptor:
 
 ```ts
-await runtime.run(agent, {
-  input: {
-    conversation: [
-      { role: "user", content: [imageBlock(bytes(photo, "image/png"))], at },
-    ],
-  },
+await app.start(helper, {
+  content: [imageBlock(bytes(photo, "image/png"))],
 });
 ```
 
@@ -98,9 +94,10 @@ A director sees descriptors only. A tool or an adapter reads the bytes with `ctx
 ## Erasing
 
 ```ts
-await client.erase(runId);
-await client.eraseRuns({ labels: { subject: "user-42" } });
-await client.deleteRuns({ labels: { subject: "user-42" } });
+const { operator } = connect({ hub, token });
+await operator.erase(runId);
+await operator.eraseRuns({ labels: { subject: "user-42" } });
+await operator.deleteRuns({ labels: { subject: "user-42" } });
 ```
 
 **The record comes first.** The node appends `values.erased` to the run's log and then deletes the blobs. From that event on the values read absent, whatever a store still contains, and a run erased whole takes no more events.

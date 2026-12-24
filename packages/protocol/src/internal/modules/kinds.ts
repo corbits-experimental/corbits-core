@@ -62,6 +62,15 @@ export function awaitsInput(signalName: string): boolean {
   return of.type === "module" && of.class === "input";
 }
 
+// The name a run awaits a signal under while it waits for a message, as it
+// awaits a module's input under the input's kind.
+export const MESSAGE_AWAITED = "input.message";
+
+// Whether a signal may not have this name, since a wait under it is ended by
+// an input of another kind.
+export const awaitsAnotherInput = (signalName: string): boolean =>
+  signalName === MESSAGE_AWAITED || awaitsInput(signalName);
+
 // The kind of a module's event of class `cls` named `name`.
 export function moduleKind(
   cls: EventClass,

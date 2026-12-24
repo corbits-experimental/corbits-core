@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { defineWorkflow, run } from "../index.ts";
+import { defineWorkflow, run } from "../internal/lower.ts";
 import { editor } from "./workflow-fixtures.ts";
 
 // A run step names its child by address, held or not. Where the child starts and what access is asked is in the

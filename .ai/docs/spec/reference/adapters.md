@@ -1,6 +1,6 @@
 # Reference: adapters
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 The adapters of this repository and `@corbits-experimental/core-adapter-kit`. These are facts of this TypeScript implementation; no other implementation is bound by them.
 
@@ -291,7 +291,7 @@ Why: so an application's display can be tested without a network.
 <a id="adapter.inference.routed"></a>
 **adapter.inference.routed** · MUST · rows — `createInferenceRouted({ adapters, fallback? })` (the kit) is one `Inference` over several, chosen by the request's `source.sourceId`: `adapters` by sourceId, and `fallback` for a source none is registered under.
 
-Why: It lives in the kit, not among the adapters, because it backs nothing: it composes adapters already built, as the local runtime (`@corbits-experimental/core-local`) and a worker (`@corbits-experimental/core-worker`) do, and an adapter may not import another.
+Why: It lives in the kit, not among the adapters, because it backs nothing: it composes adapters already built, as an application does for the `inference` of its runtime or worker, and an adapter may not import another.
 
 <a id="adapter.inference.routed.unregistered"></a>
 **adapter.inference.routed.unregistered** · MUST · rows — Without a `fallback`, a source none is registered under is `invalid-request`.
@@ -476,9 +476,9 @@ Why: an answer approves in its sender's name.
 **adapter.messaging.mail.resolve-run** · MUST · rows — messaging-mail's `resolveRun` is the same function as [adapter.messaging.resolve-run](#adapter.messaging.resolve-run), and required.
 
 <a id="adapter.access.allow-all"></a>
-**adapter.access.allow-all** · MUST · rows — access-static's `allowAll`, the default of `@corbits-experimental/core-local` and `@corbits-experimental/core-worker` ([port.access.default](../roles/node.md#port.access.default)), is `{ id: "allow-all", action: "*", resource: "*", decision: "allow" }`, so a decision's `matched` shows the default allowed it.
+**adapter.access.allow-all** · MUST · rows — access-static's `allowAll`, the default of a `runtime` (`@corbits-experimental/core`) and a `worker` (`@corbits-experimental/core-service`) ([port.access.default](../roles/node.md#port.access.default)), is `{ id: "allow-all", action: "*", resource: "*", decision: "allow" }`, so a decision's `matched` shows the default allowed it.
 
-Why: it is the default of `@corbits-experimental/core-local` and `@corbits-experimental/core-worker` ([port.access.default](../roles/node.md#port.access.default)), so a decision's `matched` shows the default allowed it.
+Why: it is the default of a `runtime` and a `worker` ([port.access.default](../roles/node.md#port.access.default)), so a decision's `matched` shows the default allowed it.
 
 <a id="adapter.access.allow-all.replaced"></a>
 **adapter.access.allow-all.replaced** · MUST · unchecked — A policy passed in replaces the default `allowAll`, so a list meant to keep allowing the rest ends with `allowAll`.
@@ -579,7 +579,7 @@ Why: for local runs and tests.
 **adapter.isolation.inprocess.call** · MUST · ts — The `tools` of `isolation-inprocess` (given, or read as each sidecar starts) run on `call` with `credential(name)` and the port's context.
 
 <a id="adapter.isolation.inprocess.local-default"></a>
-**adapter.isolation.inprocess.local-default** · MUST · unchecked — `isolation-inprocess` is `@corbits-experimental/core-local`'s default isolation.
+**adapter.isolation.inprocess.local-default** · MUST · ts — `isolation-inprocess` is the default isolation of a `runtime` of `@corbits-experimental/core`.
 
 <a id="adapter.isolation.subprocess.process"></a>
 **adapter.isolation.subprocess.process** · MUST · ts — `isolation-subprocess` runs a Bun subprocess per sidecar, the control channel ([sidecar.wire](../common/sidecar.md#sidecar.wire)) on its stdio.

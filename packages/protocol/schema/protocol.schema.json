@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Interchange protocol 0.48.0",
+  "title": "Interchange protocol 0.49.0",
   "$defs": {
     "Abandoned": {
       "type": "object",
@@ -894,7 +894,22 @@
     },
     "Data.child.cancelRequested": {
       "type": "object",
-      "properties": { "childRunId": { "$ref": "#/$defs/Id" } },
+      "properties": {
+        "childRunId": { "$ref": "#/$defs/Id" },
+        "input": {
+          "type": "object",
+          "properties": {
+            "data": {},
+            "kind": {
+              "type": "string",
+              "pattern": "^input\\.([a-z][a-z0-9-]*):([a-z][A-Za-z0-9_-]*)$",
+              "not": { "pattern": "^input\\.(?:intent|outcome|input):" }
+            }
+          },
+          "required": ["data", "kind"],
+          "additionalProperties": false
+        }
+      },
       "required": ["childRunId"],
       "additionalProperties": false
     },
@@ -959,6 +974,15 @@
         "type": { "enum": ["answer", "approval"] },
         "call": { "$ref": "#/$defs/ToolCall" },
         "expiresAt": { "$ref": "#/$defs/IsoTime" },
+        "parked": {
+          "type": "object",
+          "properties": {
+            "directorHash": { "type": "string", "minLength": 1 },
+            "wentOnHash": { "type": "string", "minLength": 1 }
+          },
+          "required": ["directorHash", "wentOnHash"],
+          "additionalProperties": false
+        },
         "reason": { "type": "string" },
         "request": {},
         "stepId": { "$ref": "#/$defs/Id" }
@@ -8831,7 +8855,13 @@
           "type": "object",
           "properties": {
             "code": { "type": "string" },
-            "message": { "type": "string" }
+            "message": { "type": "string" },
+            "retryAfterMs": {
+              "type": "number",
+              "maximum": 86400000,
+              "minimum": 0
+            },
+            "retryable": { "type": "boolean" }
           },
           "required": ["code", "message"],
           "additionalProperties": false

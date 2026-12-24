@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { defineModule, Failure } from "@corbits-experimental/core-protocol";
-import { call, defineWorkflow, map, run } from "../index.ts";
+import { call, defineWorkflow, map, run } from "../internal/lower.ts";
 import { editor } from "./workflow-fixtures.ts";
 
 // What a map decides is in the corpus (conformance/workflow/decide/map.jsonl);

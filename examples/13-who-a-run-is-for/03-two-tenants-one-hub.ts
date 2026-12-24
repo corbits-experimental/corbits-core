@@ -5,14 +5,9 @@
 // cancel only runs that carry it. To that caller, any other run does not
 // exist.
 
-import { createInboxMemory } from "@corbits-experimental/core-adapter-inbox-memory";
-import { createInferenceScripted } from "@corbits-experimental/core-adapter-inference-scripted";
-import { createLeaseMemory } from "@corbits-experimental/core-adapter-lease-memory";
-import { createLogStoreMemory } from "@corbits-experimental/core-adapter-log-store-memory";
-import { createHubClient } from "@corbits-experimental/core-client";
-import { createHub } from "@corbits-experimental/core-hub";
-import { defineAgent } from "@corbits-experimental/core";
-import { createWorker } from "@corbits-experimental/core-worker";
+import { agent, memory } from "@corbits-experimental/core";
+import { scripted } from "@corbits-experimental/core/testing";
+import { connect, hub, worker } from "@corbits-experimental/core-service";
 
 // The application's sessions: whatever identifies a person in your product.
 const sessions = new Map([
@@ -20,48 +15,48 @@ const sessions = new Map([
   ["session-gus", { id: "gus", tenant: "globex" }],
 ]);
 
-const agent = defineAgent({ id: "greeter", systemPrompt: "Be brief." });
-await using hub = createHub({
-  ports: {
-    logStore: createLogStoreMemory(),
-    lease: createLeaseMemory(),
-    inbox: createInboxMemory(),
-  },
+const greeter = agent({ name: "greeter", instructions: "Be brief." });
+await using node = hub({
+  stores: memory(),
   // The worker still holds a static token; people come through sessions.
-  tokens: { executor: [{ id: "worker", token: "ex", serves: ["*"] }] },
+  workers: { worker: { token: "ex", serves: [greeter] } },
   authenticate: ({ token }) => {
     const session = sessions.get(token ?? "");
     if (session === undefined) return { refused: "the session has ended" };
     return { id: session.id, scope: { tenant: session.tenant } };
   },
 });
-await using worker = createWorker({
-  ...hub.connect("ex"),
-  directors: [agent],
-  ports: { inference: createInferenceScripted({ script: ["Hello, Ann!"] }) },
+await using helper = worker({
+  hub: node.url,
+  token: "ex",
+  uses: [greeter],
+  inference: scripted(["Hello, Ann!"]),
 });
 
-const annClient = createHubClient(hub.connect("session-ann"));
-const gusClient = createHubClient(hub.connect("session-gus"));
+const ann = connect({ hub: node.url, token: "session-ann" });
+const gus = connect({ hub: node.url, token: "session-gus" });
 
-const annRun = await annClient.run(agent, { runId: "ann-1", input: "Hi." });
-console.log(annRun.output); // "Hello, Ann!"
-console.log(annRun.state.status.principal); // "ann"
-console.log(annRun.state.status.labels); // {"tenant":"acme","run.root":"ann-1"}
+const run = await ann.start(greeter, "Hi.", { runId: "ann-1" });
+console.log(await run.output()); // "Hello, Ann!"
+const { principal, labels } = (await run.state()).status;
+console.log(principal); // "ann"
+console.log(labels); // {"tenant":"acme","run.root":"ann-1"}
 
-// To the other tenant the run is not there.
-console.log((await gusClient.runs()).runs.length); // 0
-const notFound = await gusClient
-  .state(annRun.runId)
+// To the other tenant the run is not there. `operator` lists the runs that
+// have ended too.
+console.log((await gus.operator.runs()).runs.length); // 0
+const notFound = await gus
+  .open(run.id)
+  .state()
   .catch((error: Error) => error.message);
 console.log(notFound); // "no such run ann-1"
-const posingAsAcme = gusClient.start("greeter", { labels: { tenant: "acme" } });
+const posingAsAcme = gus.start(greeter, "Hi.", { labels: { tenant: "acme" } });
 console.log(await posingAsAcme.catch((error: Error) => error.message)); // "label tenant is globex for this caller"
 
 // A session the application does not know is refused with the reason that
 // `authenticate` gave. If it returned nothing, the hub would answer a bare
 // 401.
-const endedSession = await createHubClient(hub.connect("session-old"))
-  .runs()
+const endedSession = await connect({ hub: node.url, token: "session-old" })
+  .live()
   .catch((error: Error) => error);
 console.log(endedSession instanceof Error && endedSession.message); // "the session has ended"

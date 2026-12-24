@@ -13,6 +13,10 @@ export interface ToolsFixture {
   known: Run;
   // A call whose tool fails on its own.
   failing?: Run;
+  // A call whose tool fails and says it is not to be tried again.
+  notAgain?: Run;
+  // A call whose tool fails and says when to come back.
+  sayingWhen?: Run;
   // A call answered pending, and the `pending` its result holds.
   pending?: { input: Run; pending: unknown };
   // A call whose arguments do not fit its tool, and the content of the

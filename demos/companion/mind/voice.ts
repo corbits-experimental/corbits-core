@@ -18,8 +18,8 @@ import { existsSync, readdirSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { defineTool } from "@corbits-experimental/core-adapter-kit";
-import { bytes, readAll } from "@corbits-experimental/core-protocol";
+import { bytes, content, tool, type } from "@corbits-experimental/core";
+import { readAll } from "@corbits-experimental/core-protocol";
 import { SPEECH, VOICE } from "./config.ts";
 import { Transcribing } from "./voice-calls.ts";
 
@@ -91,26 +91,22 @@ export function sentences(text: string): string[] {
     .filter((s) => s !== "");
 }
 
-export const speak = defineTool({
+export const speak = tool({
   name: VOICE.speak,
   description: "Say one sentence aloud: its sound, as bytes of the run.",
-  inputSchema: {
-    type: "object",
-    properties: { text: { type: "string" } },
-    required: ["text"],
-  },
-  handler: async (args) => {
+  input: type({ text: "string" }),
+  run: async ({ text }) => {
     const sound = await said(
-      String(args["text"] ?? ""),
+      text,
       ["-c:a", "adpcm_ima_wav", "-block_size", String(VOICE.blockBytes)],
       VOICE.name,
     );
-    return [
+    return content([
       {
         type: "audio",
         source: { kind: "blob", ...bytes(sound, VOICE.mediaType) },
       },
-    ];
+    ]);
   },
 });
 
@@ -237,16 +233,11 @@ export function transcriberKind(): string {
     : `whisper (${basename(model)})`;
 }
 
-export const transcribe = defineTool({
+export const transcribe = tool({
   name: VOICE.transcribe,
   description: "What the person said in a recording of the run.",
-  inputSchema: {
-    type: "object",
-    properties: { recording: { type: "object" } },
-    required: ["recording"],
-  },
-  handler: async (args, use) => {
-    const { recording } = Transcribing.assert(args);
+  input: Transcribing,
+  run: async ({ recording }, use) => {
     const heard = await transcript(
       await readAll(await use.context.bytes.open(recording)),
     );

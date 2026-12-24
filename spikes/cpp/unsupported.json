@@ -1,4 +1,5 @@
 {
+  "the workflows of the SDK stored as documents, which Core in Rust runs": ["workflow/"],
   "a node and a hub: this is an executor's core, and a client of theirs": [
     "duties/",
     "hub/",
@@ -20,7 +21,12 @@
   ],
   "the ports as another executor or a node drives them": ["conversations/"],
   "codecs besides JSON, and the values only they carry": ["codec/"],
-  "readers of a run for an operator or an application": ["reads/"],
+  "readers of a run for an operator or an application": [
+    "reads/apply-decision",
+    "reads/readers",
+    "reads/report",
+    "reads/settled"
+  ],
   "shapes, inputs and appends as a node judges them, and schemas a module writes": [
     "parse/appends",
     "parse/inputs",
@@ -28,6 +34,5 @@
     "parse/wire-shapes",
     "modules/schemas"
   ],
-  "instants read back: this core only writes them": ["clock/instants"],
   "the whole table of the protocol's constants": ["protocol/constants"]
 }

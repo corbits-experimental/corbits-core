@@ -35,8 +35,8 @@ func InputNames(d event.Input) error {
 	if err := partition(d.Kind(), d.ID(), event.Classify(d.Kind())); err != nil {
 		return err
 	}
-	if signal, ok := d.(event.InputSignalData); ok && event.AwaitsInput(signal.SignalName) {
-		return refuse(SignalNameFree, "input.signal named %s: that name is a module input's kind", signal.SignalName)
+	if signal, ok := d.(event.InputSignalData); ok && (signal.SignalName == event.KindInputMessage || event.AwaitsInput(signal.SignalName)) {
+		return refuse(SignalNameFree, "input.signal named %s: that name is an input's kind", signal.SignalName)
 	}
 	return nil
 }

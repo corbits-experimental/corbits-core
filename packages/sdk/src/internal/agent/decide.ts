@@ -8,6 +8,7 @@ import {
 } from "@corbits-experimental/core-protocol";
 import { Draft } from "../draft.ts";
 import { isModuleOutcome, type Outcome } from "../modules.ts";
+import { parkedGates } from "../parked.ts";
 import { endConversation, opening } from "./conversation.ts";
 import { infer, onInference, onList, onTimer } from "./inference.ts";
 import { shown } from "./show.ts";
@@ -100,12 +101,15 @@ export function decideAgent(
   state: RunState,
   cause: Cause,
 ): Command[] {
-  const d = new Draft(state, cause);
-  if (cause.type === "started") started(agent, d, state);
-  else if (cause.type === "outcome") onOutcome(agent, d, cause);
   // The executor ends a cancelled run itself and stops its sidecars, and
   // the node cancels the children it started.
-  else if (cause.event.kind === "input.cancel") return [];
+  if (cause.type === "input" && cause.event.kind === "input.cancel") return [];
+  const d = new Draft(state, cause);
+  // Another director left the run parked: an answer there means nothing to an
+  // agent, nobody else clears the gate, and with it open the agent would wait.
+  for (const { gateId } of parkedGates(state)) d.clear(gateId);
+  if (cause.type === "started") started(agent, d, state);
+  else if (cause.type === "outcome") onOutcome(agent, d, cause);
   else onInput(agent, d, cause);
   dispatchCalls(agent, d);
   endConversation(agent, d);

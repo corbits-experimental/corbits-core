@@ -9,7 +9,12 @@ import type {
   Command,
   RunState,
 } from "@corbits-experimental/core-protocol";
-import { compute, defineDirector, defineWorkflow, wasm } from "../index.ts";
+import {
+  compute,
+  defineDirector,
+  defineWorkflow,
+  wasm,
+} from "../internal/lower.ts";
 import { wasmAddress } from "../internal/wasm.ts";
 import { Log, STARTED } from "./log.ts";
 import { answer, library, sleb, SPIN, TRAP } from "./wasm-fixtures.ts";

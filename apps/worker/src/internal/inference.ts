@@ -6,13 +6,13 @@ import {
   createInferenceOpenai,
   DEFAULT_MODEL as OPENAI_MODEL,
 } from "@corbits-experimental/core-adapter-inference-openai";
-import { createInferenceScripted } from "@corbits-experimental/core-adapter-inference-scripted";
 import {
   createInferenceRouted,
   listOf,
   required,
   type Env,
 } from "@corbits-experimental/core-adapter-kit";
+import { scripted } from "@corbits-experimental/core/testing";
 import type { Inference } from "@corbits-experimental/core-protocol";
 import { choose, optional, type Choices, type Wiring } from "./env.ts";
 
@@ -29,8 +29,8 @@ function remote(env: Env, prefix: string, model: string) {
 }
 
 const INFERENCE: Choices<Inference> = {
-  scripted: ({ module }) =>
-    createInferenceScripted({ script: module.script ?? [] }),
+  // Nobody listens to a reply as it comes: its reader is at the hub.
+  scripted: ({ module }) => scripted(module.script ?? [])(() => {}),
   anthropic: ({ env }) =>
     createInferenceAnthropic(remote(env, "ANTHROPIC", ANTHROPIC_MODEL)),
   openai: ({ env }) =>

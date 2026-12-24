@@ -1,61 +1,58 @@
 // The tool decides what the person sees, because the gate's `request` is
-// whatever the handler puts in it. Here that is the choices and the kind of
-// file the person may attach. The answer can also be more than text: its
-// `content` here is a text block and an image block. `bytes` hands the
-// image to the run, which keeps it in its blobs and names it in the log.
-// The call's result keeps both blocks, so the model sees the image itself
-// and not a description of it.
+// whatever the tool puts in it. Here that is the choices and the kind of
+// file the person may attach. The answer can also be more than text: here
+// it is a text block and an image block, and `content` says that they are
+// blocks for the model to see and not data. `bytes` hands the image
+// to the run, which keeps it in its blobs and names it in the log. The
+// call's result keeps both blocks, so the model sees the image itself and
+// not a description of it.
 
 import {
-  callTool,
-  createLocalRuntime,
-  defineTool,
-} from "@corbits-experimental/core-local";
-import {
+  agent,
   bytes,
+  content,
   imageBlock,
+  pending,
+  tool,
   toolResults,
-} from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
-import { type } from "arktype";
+  type,
+} from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const chooseColor = defineTool({
+const chooseColor = tool({
   name: "choose",
   description: "Ask the user to pick one option; they may attach a file.",
   input: type({ options: "string[] >= 2" }),
-  handler: ({ options }) => ({
-    pending: { request: { choices: options, attach: "image/png" } },
-  }),
+  run: ({ options }) => pending({ choices: options, attach: "image/png" }),
 });
 
-const agent = defineAgent({
-  id: "designer",
-  systemPrompt: "Pick a logo color with the user, then describe the logo.",
+const designer = agent({
+  name: "designer",
+  instructions: "Pick a logo color with the user, then describe the logo.",
   tools: [chooseColor],
 });
 
-await using runtime = createLocalRuntime({
-  script: [
-    callTool("choose", { options: ["red", "blue"] }),
+await using app = testRuntime({
+  replies: [
+    chooseColor.calls({ options: ["red", "blue"] }),
     "A blue circle, as in your sketch.",
   ],
 });
 
-const {
-  runId,
-  gates: [gate],
-} = await runtime.run(agent, { input: "Make me a logo." });
-console.log(gate?.request); // {"choices": ["red", "blue"], "attach": "image/png"}
+const run = await app.start(designer, "Make me a logo.");
+const gate = await run.gate("choose");
+console.log(gate.request); // {"choices": ["red", "blue"], "attach": "image/png"}
 
 const sketch = Uint8Array.fromBase64(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
 );
-await runtime.answer(gate, {
-  content: [
+await gate.answer(
+  content([
     { type: "text", text: "blue" },
     imageBlock(bytes(sketch, "image/png")),
-  ],
-});
-const { state } = await runtime.run(runId);
+  ]),
+);
+await run.output();
 
-console.log(toolResults(state)[0]?.content.map((block) => block.type)); // ["text", "image"]
+const [result] = toolResults(await run.state());
+console.log(result?.content.map((block) => block.type)); // ["text", "image"]

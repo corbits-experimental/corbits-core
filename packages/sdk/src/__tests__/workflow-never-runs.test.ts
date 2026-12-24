@@ -10,7 +10,7 @@ import {
   object,
   type Selector,
   type WorkflowStep,
-} from "../index.ts";
+} from "../internal/lower.ts";
 import { Draft } from "../internal/draft.ts";
 import { withReads } from "../internal/workflow/after.ts";
 import { schedule } from "../internal/workflow/schedule.ts";

@@ -1,51 +1,40 @@
-// Time in a workflow. A `wait` step completes when its time comes: `ms`
-// after it starts, or at the time that `until` reads. `timeoutMs` gives a
-// step a deadline. Past the deadline, what the step waits on is released
-// and the step fails with code "timeout". Both work with timers. Here
-// `virtualTime` stands in for the clock, so a day passes at once. To treat
-// a deadline as an outcome and not as a failure, race it
+// Time in a workflow. `flow.sleep` waits so long, or until a `Date`. A
+// `timeout` gives a step a deadline: past it, what the step waits on is
+// let go and the step fails with the code `timeout`. Neither holds a
+// process: a run that sleeps is only a line in the store. In a test, a
+// sleep passes at once, and `app.pass` lets time pass beside an open
+// question. To take a deadline as an outcome and not as a failure, race it
 // (06-a-person-or-a-deadline).
 
-import {
-  createLocalRuntime,
-  defineTool,
-  virtualTime,
-} from "@corbits-experimental/core-local";
-import { defineWorkflow, from, tool, wait } from "@corbits-experimental/core";
+import { type, workflow } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const askEditor = defineTool({
-  name: "ask_editor",
-  handler: () => ({ pending: { request: "Publish this?" } }),
-});
-
-const workflow = defineWorkflow({
-  id: "launch",
-  steps: {
-    waitUntilAskAt: wait({ until: from("input.askAt") }),
-    approve: tool("ask_editor", {
-      after: ["waitUntilAskAt"],
-      timeoutMs: 86_400_000,
-    }),
+const launch = workflow({
+  name: "launch",
+  version: "1",
+  input: type({ draft: "string", askAt: "string" }),
+  *run(flow, { draft, askAt }) {
+    // A date made from the input is the same each time the function runs.
+    yield* flow.sleep(new Date(askAt));
+    yield* flow.ask("editor", `Publish this? ${draft}`, { timeout: "24h" });
   },
 });
 
-await using runtime = createLocalRuntime({
-  tools: [askEditor],
-  ...virtualTime("2026-03-02T09:00:00Z"),
+await using app = testRuntime({ now: "2026-03-02T09:00:00Z" });
+const launched = await app.start(launch, {
+  draft: "Boil water with sunshine.",
+  askAt: "2026-03-02T10:00:00Z",
 });
-// `run` returns once the editor is asked, because the answer may come at
-// any time before the deadline.
-const waiting = await runtime.run(workflow, {
-  input: { draft: "Boil water with sunshine.", askAt: "2026-03-02T10:00:00Z" },
-});
-console.log(waiting.waitingOn); // "answer"
+// An hour later the editor is asked.
+await launched.gate("editor");
+console.log((await launched.settled()).waitingOn); // "answer"
 
-// Nobody answers. The deadline fires on its own and fails the run, so
-// watching the log until it ends waits for that.
-for await (const event of runtime.watch(waiting.runId)) void event;
-const result = await runtime.run(waiting.runId);
-console.log(result.status); // "failed"
-console.log(result.error?.code); // "timeout"
-console.log([result.state.status.startedAt, result.state.status.endedAt]); // ["2026-03-02T09:00:00.000Z", "2026-03-03T10:00:00.000Z"]
+// Nobody answers for a day.
+await app.pass("24h");
+const { status, error, gates } = await launched.settled();
+console.log(status); // "failed"
+console.log(error?.code); // "timeout"
+const { startedAt, endedAt } = (await launched.state()).status;
+console.log([startedAt, endedAt]); // ["2026-03-02T09:00:00.000Z", "2026-03-03T10:00:00.000Z"]
 // The deadline cleared the gate: nobody can answer it now.
-console.log(result.gates); // []
+console.log(gates); // []

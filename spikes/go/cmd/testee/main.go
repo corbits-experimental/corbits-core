@@ -60,7 +60,13 @@ func main() {
 		if err != nil {
 			fail(err)
 		}
-		take(answering(out, r.Subjects(), r.Answer))
+		d := durables{codec}
+		take(answering(out, append(r.Subjects(), durableSubjects...), func(subject string, given json.RawMessage) (any, bool, error) {
+			if answer, ok, err := d.answer(subject, given); ok {
+				return answer, ok, err
+			}
+			return r.Answer(subject, given)
+		}))
 	case "conversations":
 		t := &talk.Testee{Implementation: implementation, Codec: codec, Write: out.write}
 		take(func(line []byte) {

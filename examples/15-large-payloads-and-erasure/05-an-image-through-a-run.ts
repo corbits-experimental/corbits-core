@@ -5,37 +5,28 @@
 // when it is called; any other reader asks for a range of them and holds no
 // more than that range.
 
-import { createLocalRuntime } from "@corbits-experimental/core-local";
-import {
-  bytes,
-  imageBlock,
-  ofKind,
-  readAll,
-} from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
+import { agent, bytes, imageBlock, ofKind } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
+import { readAll } from "@corbits-experimental/core-protocol";
 
-const agent = defineAgent({ id: "looker", systemPrompt: "Describe it." });
+const looker = agent({ name: "looker", instructions: "Describe it." });
 const photo = new Uint8Array(1_000_000).fill(0x80);
 photo.set([0x89, 0x50, 0x4e, 0x47], 0);
 
-await using runtime = createLocalRuntime({ script: ["A grey square."] });
+await using app = testRuntime({ replies: ["A grey square."] });
 const content = [imageBlock(bytes(photo, "image/png"))];
-const at = new Date().toISOString();
-const { runId, status } = await runtime.run(agent, {
-  input: { conversation: [{ role: "user", content, at }] },
-});
-console.log(status); // "completed"
+const run = await app.start(looker, { content });
+console.log((await run.settled()).status); // "completed"
 
 // The turn the model was shown names the image; the log never held it.
-const [turn] = ofKind(await runtime.events(runId), "turn.appended");
+const [turn] = ofKind(await run.log(), "turn.appended");
 const [image] = turn?.data.turn.content ?? [];
 if (image?.type !== "image" || image.source.kind !== "blob") throw image;
 const { mediaType, size } = image.source;
 console.log({ mediaType, size }); // {"mediaType": "image/png", "size": 1000000}
-const stored = await runtime.events(runId, { stored: true });
+const stored = await run.log({ stored: true });
 console.log(JSON.stringify(stored).length < 10_000); // true
 
 // The first four bytes, read without the rest.
-const reader = runtime.bytes(runId);
-const head = await reader.open(image.source, { offset: 0, length: 4 });
+const head = await run.bytes(image.source, { offset: 0, length: 4 });
 console.log([...(await readAll(head))]); // [137, 80, 78, 71]

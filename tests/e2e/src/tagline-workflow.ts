@@ -2,104 +2,67 @@
 // editing agent, a tool step that publishes the result, and a send for when
 // the loop does not converge.
 
-import type { Tool } from "@corbits-experimental/core-adapter-kit";
-import {
-  callTool,
-  say,
-  type ScriptedReply,
-} from "@corbits-experimental/core-adapter-inference-scripted";
-import type { Director } from "@corbits-experimental/core-protocol";
-import {
-  defineAgent,
-  defineWorkflow,
-  from,
-  loop,
-  object,
-  run,
-  send,
-  tool,
-  type LoopContext,
-} from "@corbits-experimental/core";
-import { countWords, WORD_COUNT } from "./support.ts";
+import { agent, tool, type, type Workflow } from "@corbits-experimental/core";
+import { plan } from "@corbits-experimental/core/plan";
+import type { ModelReply } from "@corbits-experimental/core/testing";
+import { countWords, wordCount, type WordCount } from "./support.ts";
 
 const MAX_PASSES = 4;
 
-// The `publish` step's handler: a tool on the tools port, named by the
-// step. It records what it published so the caller can show it.
-export function publishTool(published: string[]): Tool {
-  return {
+const Pass = type({ tagline: "string", maxWords: "number" });
+
+// The workflow, whose editor measures with `measure`. What it publishes is
+// put in `published`, so the caller can show it.
+export function taglineWorkflow({
+  published = [],
+  measure = wordCount,
+}: {
+  readonly published?: string[];
+  readonly measure?: WordCount;
+} = {}): Workflow<typeof Pass.infer> {
+  const publishTagline = tool({
     name: "publishTagline",
     description: "Publish the accepted tagline.",
-    inputSchema: { type: "object" },
-    handler: (args) => {
-      const tagline = String(args["shorten"] ?? "").trim();
+    input: type({ shorten: "string" }),
+    run: ({ shorten }) => {
+      const tagline = shorten.trim();
       published.push(tagline);
       return { published: tagline };
     },
-  };
-}
-
-const taglineEditor: Director = defineAgent({
-  id: "tagline-editor",
-  systemPrompt: [
-    "You shorten marketing taglines.",
-    'Your input is JSON: { "tagline", "maxWords" }.',
-    "Call word_count to measure a tagline; do not count by eye.",
-    "Reply with the tagline alone.",
-  ].join("\n"),
-  tools: [WORD_COUNT],
-});
-
-// A loop body is a director of its own; each iteration is a child run of it.
-const revisionPass: Director = defineWorkflow({
-  id: "tagline-revision-pass",
-  steps: {
-    shorten: run(taglineEditor, { input: from("input") }),
-  },
-});
-
-interface Pass {
-  tagline: string;
-  maxWords: number;
-}
-interface BodyOutput {
-  shorten: string;
-}
-
-// Pure: they run inside `decide`, again on every replay.
-const stillTooLong = ({ input, output }: LoopContext): boolean =>
-  countWords((output as BodyOutput).shorten) > (input as Pass).maxWords;
-const nextPass = ({ input, output }: LoopContext): Pass => ({
-  ...(input as Pass),
-  tagline: (output as BodyOutput).shorten.trim(),
-});
-
-export const taglineWorkflow: Director = defineWorkflow({
-  id: "tagline-review",
-  steps: {
-    revise: loop(revisionPass, {
-      while: stillTooLong,
-      carry: nextPass,
-      input: from("input"),
+  });
+  const taglineEditor = agent({
+    name: "tagline-editor",
+    instructions: [
+      "You shorten marketing taglines.",
+      'Your input is JSON: { "tagline", "maxWords" }.',
+      "Call word_count to measure a tagline; do not count by eye.",
+      "Reply with the tagline alone.",
+    ].join("\n"),
+    tools: [measure],
+  });
+  // A loop body is a workflow of its own; each iteration is a child run of it.
+  const revisionPass = plan(
+    { name: "tagline-revision-pass", input: Pass },
+    (p) => ({ shorten: p.run("shorten", taglineEditor, p.input) }),
+  );
+  return plan({ name: "tagline-review", input: Pass }, (p) => {
+    // `while` and `carry` are pure: they run inside `decide`, again on every
+    // replay.
+    const revise = p.loop("revise", revisionPass, p.input, {
+      while: ({ input, output }) => countWords(output.shorten) > input.maxWords,
+      carry: ({ input, output }) => ({
+        ...input,
+        tagline: output.shorten.trim(),
+      }),
       maxIterations: MAX_PASSES,
       onFailure: "giveUp",
-    }),
-    publish: tool("publishTagline", {
-      input: object({ shorten: from("steps.revise.output.output.shorten") }),
-    }),
-    giveUp: send("editor@example.com", {
+    });
+    p.call("publish", publishTagline, { shorten: revise.output.shorten });
+    p.send("giveUp", "editor@example.com", p.input, {
       subject: "Tagline did not converge",
-      input: from("steps.revise.input"),
-    }),
-  },
-});
-
-// Every director a run of the workflow may name, for the runtime's registry.
-export const DIRECTORS: Readonly<Record<string, Director>> = {
-  [taglineWorkflow.ref]: taglineWorkflow,
-  [revisionPass.ref]: revisionPass,
-  [taglineEditor.ref]: taglineEditor,
-};
+    });
+  });
+}
 
 // A tagline four words too long for the trigger's `maxWords`.
 const TAGLINE =
@@ -111,12 +74,12 @@ export const TRIGGER = {
 export const PUBLISHED = "Interchange runs durable auditable portable agents";
 
 // What the scripted editor says for each pass: measure, then reply.
-function editorScript(replies: readonly string[]): ScriptedReply[] {
+function editorScript(replies: readonly string[]): ModelReply[] {
   let current = TAGLINE;
   return replies.flatMap((reply) => {
-    const measured = callTool(WORD_COUNT.name, { text: current });
+    const measured = wordCount.calls({ text: current });
     current = reply;
-    return [measured, say(reply)];
+    return [measured, reply];
   });
 }
 

@@ -52,6 +52,22 @@ const TOOLS = [
     handler: () => ({ content: "none left", isError: true }),
   }),
   defineTool({
+    name: "gone",
+    handler: () => ({
+      content: "sold out",
+      isError: true,
+      error: { code: "sold-out", message: "sold out", retryable: false },
+    }),
+  }),
+  defineTool({
+    name: "busy",
+    handler: () => ({
+      content: "come back",
+      isError: true,
+      error: { code: "busy", message: "come back", retryAfterMs: 30_000 },
+    }),
+  }),
+  defineTool({
     name: "wait",
     handler: (_args, { signal }) =>
       new Promise<string>((_resolve, reject) => {
@@ -63,6 +79,8 @@ const TOOLS = [
 const TOOLS_FIXTURE = {
   known: run("c1", "echo", { text: "hi" }),
   failing: run("c2", "failed"),
+  notAgain: run("c6", "gone"),
+  sayingWhen: run("c7", "busy"),
   pending: {
     input: run("c3", "ask", { n: 3 }),
     pending: { request: { n: 3 } },
@@ -186,6 +204,8 @@ export const DRIVEN_PORTS: Readonly<Record<string, Target>> = {
   isolation: isolation(),
   tools: fresh(() => createToolsFromHandlers({ tools: TOOLS }), TOOLS_FIXTURE, [
     "failing",
+    "not-again",
+    "saying-when",
     "pending",
     "bad-argument",
     "hanging",

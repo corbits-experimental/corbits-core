@@ -8,6 +8,7 @@
 const PACKAGE =
   "(packages/adapters/[^/]+|packages/[^/]+|apps/[^/]+|examples|demos/[^/]+|tests/[^/]+)";
 const WORKSPACE = "^(packages|apps|examples|demos|tests)/";
+const ENGINE = "^packages/sdk/src/internal/(?!app/|local/)";
 
 // Where execution starts: a package's public entries, an app's program, an
 // example and its companion, a test, a script, and a file the code runs as a
@@ -16,6 +17,11 @@ const WORKSPACE = "^(packages|apps|examples|demos|tests)/";
 const ENTRY = [
   `^${PACKAGE}/src/index\\.ts$`,
   "^packages/protocol/src/conformance/(index|bun)\\.ts$",
+  "^packages/sdk/src/(testing|sqlite|stored|plan|node|lint)\\.c?[jt]s$",
+  // Programs that tests start by path, and what the compiler must refuse.
+  "^packages/(sdk|service)/src/__tests__/(app/)?(programs|wrong)/[^/]+\\.ts$",
+  // A process of its own, which pins.test.ts starts by path.
+  "^tests/e2e/src/pins-rewritten\\.ts$",
   "^apps/[^/]+/src/main\\.ts$",
   "^examples/[0-9]{2}-[^/]+/[0-9]{2}-[^/]+\\.ts$",
   // A demo's programs, and the processes its launcher starts by path.
@@ -41,23 +47,32 @@ module.exports = {
     {
       name: "only-protocol",
       comment:
-        "executor, sdk, hub, client and adapter-kit may import @corbits-experimental/core-protocol and nothing else from the workspace.",
+        "executor, hub, client and adapter-kit may import @corbits-experimental/core-protocol and nothing else from the workspace.",
       severity: "error",
       from: {
         path: "^packages/([^/]+)/",
-        pathNot: "^packages/(protocol|adapters|local|worker)/",
+        pathNot: "^packages/(protocol|adapters|sdk|service)/",
       },
       to: { path: WORKSPACE, pathNot: "^packages/(protocol|$1)/" },
     },
     {
+      name: "engine-only-protocol",
+      comment:
+        "The engine of @corbits-experimental/core, everything of its src/internal but app/ and local/, compiles definitions to directors and runs nothing: it may import @corbits-experimental/core-protocol and itself, and nothing else from the workspace or of the layer above it.",
+      severity: "error",
+      from: { path: ENGINE },
+      to: { path: WORKSPACE, pathNot: ["^packages/protocol/", ENGINE] },
+    },
+    {
       name: "composition-over-executor-and-adapters",
       comment:
-        "@corbits-experimental/core-local and @corbits-experimental/core-worker, the composition layer, may import @corbits-experimental/core-protocol, @corbits-experimental/core-executor, @corbits-experimental/core-adapter-kit and adapters, and nothing else from the workspace (never the sdk, the hub or each other). Nothing in packages/ may import them: the rules above hold every lower layer to its own imports.",
+        "@corbits-experimental/core, the composition layer, may import @corbits-experimental/core-protocol, @corbits-experimental/core-executor, @corbits-experimental/core-adapter-kit and adapters, and nothing else from the workspace (never the hub, its client or the service). Nothing in packages/ may import them: the rules above hold every lower layer to its own imports.",
       severity: "error",
-      from: { path: "^packages/(local|worker)/" },
+      from: { path: "^packages/sdk/" },
       to: {
         path: WORKSPACE,
-        pathNot: "^packages/(protocol|executor|adapter-kit|adapters/[^/]+|$1)/",
+        pathNot:
+          "^packages/(protocol|executor|adapter-kit|adapters/[^/]+|sdk)/",
       },
     },
     {

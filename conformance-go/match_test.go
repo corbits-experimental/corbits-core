@@ -54,7 +54,8 @@ func (e jsError) Error() string { return string(e) }
 func TestMatchersHoldTheOperatorTable(t *testing.T) {
 	file := path.Join("../packages/protocol/src/conformance", "match/operators.jsonl")
 	ordered := steppedRows(file)
-	for i, row := range rowsOf(file) {
+	for i, one := range rowsOf(file) {
+		row := one.value
 		want, _ := json.Marshal(row["answer"])
 		given, _ := row["given"].(map[string]any)
 		plainGot, _ := json.Marshal(judgedPlain(given))

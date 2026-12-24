@@ -1,38 +1,25 @@
-// Some mistakes show in the definition alone. `defineWorkflow` refuses
-// those before anything runs, and its message names the step and what to
-// change. Each case below adds one such mistake to the order of
-// 04-a-step-after-several.
+// Most mistakes in a workflow show before it runs. Your editor finds the
+// ones that TypeScript can see: each `@ts-expect-error` below stands over
+// one, with what it says. So check the types before you deploy: without them
+// such a mistake shows only when the run comes to its line, and the steps
+// above it are done by then. `workflow` finds a few more when it is called.
+// One kind shows only in a run: a step that is made and not waited for.
 
-import {
-  defineWorkflow,
-  from,
-  list,
-  merge,
-  tool,
-  type Selector,
-  type WorkflowStep,
-} from "@corbits-experimental/core";
+import { tool, type, workflow } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const defineOrder = (
-  extraSteps: Record<string, WorkflowStep>,
-  output?: Selector,
-) =>
-  defineWorkflow({
-    id: "order",
-    steps: {
-      pack: tool("pack"),
-      charge: tool("charge", {
-        after: ["pack"],
-        input: from("input"),
-        onFailure: "apologize",
-      }),
-      apologize: tool("apologize", {
-        input: from("steps.charge.error.message"),
-      }),
-      ...extraSteps,
-    },
-    ...(output ? { output } : {}),
-  });
+const pack = tool({ name: "pack", run: () => "packed" });
+const charge = tool({
+  name: "charge",
+  input: type({ cents: "number" }),
+  run: ({ cents }) => ({ chargeId: `ch_${cents}` }),
+});
+const ship = tool({
+  name: "ship",
+  input: type({ chargeId: "string" }),
+  run: ({ chargeId }) => `shipped ${chargeId}`,
+});
+const input = type({ cents: "number" });
 const refusalOf = (define: () => unknown): string => {
   try {
     define();
@@ -42,39 +29,43 @@ const refusalOf = (define: () => unknown): string => {
   }
 };
 
-// A step that reads both the charge's output and the apology needs the
-// card to be paid and declined at once.
-const notify = tool("notify", {
-  input: list([from("steps.charge.output"), from("steps.apologize.output")]),
+// Never started, so nothing here happens.
+workflow({
+  name: "order",
+  version: "1",
+  input,
+  uses: [charge, ship],
+  *run(flow, { cents }) {
+    // @ts-expect-error: Block-scoped variable 'paid' used before its declaration.
+    yield* flow.call(ship, paid);
+    const paid = yield* flow.call(charge, { cents });
+    // @ts-expect-error: Property 'chargeID' does not exist. Did you mean 'chargeId'?
+    yield* flow.call(ship, { chargeId: paid.chargeID });
+    // @ts-expect-error: pack is not in this workflow's uses: add it there.
+    yield* flow.call(pack, {});
+    // @ts-expect-error: Property 'chargeId' does not exist on type 'Effect<..>': the `yield*` is missing.
+    return flow.call(charge, { cents }).chargeId;
+  },
 });
-console.log(refusalOf(() => defineOrder({ notify }))); // "workflow order: step notify: can never run: notify reads steps.charge.output, which charge has only once it completed, and apologize reads steps.charge.error.message, which charge has only once it failed; read steps that exclude each other through firstOf"
 
-// The shipping needs the charge, so it does not run when the card is
-// declined. An output that reads it may then have no value.
-const ship = tool("ship", {
-  after: ["pack"],
-  input: merge(from("input"), from("steps.charge.output")),
+const badName = () => workflow({ name: "myOrder", version: "1", *run() {} });
+console.log(refusalOf(badName)); // "workflow \"myOrder\": a name is lowercase letters, digits and -, in parts joined by /"
+
+// A tool's `approve` asks before a model's call. A workflow asks for itself.
+const refund = tool({ name: "refund", approve: true, run: () => "refunded" });
+const usesApprove = () =>
+  workflow({ name: "order", version: "1", uses: [refund], *run() {} });
+console.log(refusalOf(usesApprove)); // "workflow order: tool refund takes approve, which asks where a model calls it and not here: ask in a step before it, and give a tool without approve"
+
+const forgets = workflow({
+  name: "order",
+  version: "1",
+  uses: [pack],
+  // oxlint-disable-next-line require-yield -- the mistake this shows
+  *run(flow) {
+    flow.call(pack, {});
+  },
 });
-console.log(refusalOf(() => defineOrder({ ship }, from("steps.ship.output")))); // "workflow order: its output: when apologize completed, steps.ship.output has no value; read it inside firstOf, with what to read instead"
-
-const stepsWaitingOnEachOther = () =>
-  defineWorkflow({
-    id: "order",
-    steps: {
-      pack: tool("pack", { after: ["ship"] }),
-      ship: tool("ship", { after: ["pack"] }),
-    },
-  });
-console.log(refusalOf(stepsWaitingOnEachOther)); // "workflow order: steps pack -> ship -> pack wait on each other in a cycle"
-
-// A failure that no `onFailure` hands on fails the whole order, so no step
-// is left to read it.
-const readsUnhandledFailure = () =>
-  defineWorkflow({
-    id: "order",
-    steps: {
-      charge: tool("charge"),
-      apologize: tool("apologize", { input: from("steps.charge.error") }),
-    },
-  });
-console.log(refusalOf(readsUnhandledFailure)); // "workflow order: step apologize: path steps.charge.error reads the error of charge, which has neither onFailure nor compensate; its failure fails the run, so nothing reads it"
+await using app = testRuntime();
+const standing = await (await app.start(forgets)).settled();
+console.log(standing.error?.message); // "\"pack\" was made and is not waited for: write yield* before it, or give it to flow.all"

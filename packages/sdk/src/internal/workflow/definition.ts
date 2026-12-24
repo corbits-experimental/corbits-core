@@ -28,7 +28,7 @@ import {
 
 export interface WorkflowSpec {
   readonly id: string;
-  // Steps start in this order when several are ready at once.
+  // Several ready at once start in the code-unit order of their ids.
   readonly steps: Steps;
   // The tools the tool steps call. When given, every one must name one.
   readonly tools?: readonly ToolDefinition[];
@@ -38,6 +38,11 @@ export interface WorkflowSpec {
   // What the run completes with. Default: every completed step's output by
   // step id.
   readonly output?: Selector;
+  // The hashes of the versions whose runs under way it goes on with, without
+  // asking a person, though they did a step that is gone here or are in one of
+  // another kind: you have seen that their steps go on into these. No part of
+  // the hash.
+  readonly takesOver?: readonly string[];
 }
 
 // A checked spec: every step after what it reads, default inputs filled in.
@@ -194,10 +199,12 @@ function checked(spec: WorkflowSpec): Flow {
   }
   const read = placed(spec);
   checkAcyclic(read);
-  const steps: Record<string, WorkflowStep> = {};
+  // Entries, not assigned, so a step named `__proto__` is one.
+  const steps: Steps = Object.fromEntries(
+    Object.entries(read).map(([id, step]) => [id, withDefaultInput(id, step)]),
+  );
   for (const [id, primitive] of Object.entries(read)) {
-    steps[id] = withDefaultInput(id, primitive);
-    for (const selector of selectorsOf(steps[id])) {
+    for (const selector of selectorsOf(steps[id]!)) {
       checkError(id, selector, read);
       checkWinners(`step ${id}`, selector, read);
       const why = checkShapes(selector, spec);
@@ -205,7 +212,7 @@ function checked(spec: WorkflowSpec): Flow {
     }
     checkCounts(id, primitive, spec.tools);
     if ("map" in primitive) checkMap(id, primitive, spec.steps, spec.tools);
-    if ("race" in primitive) checkRace(id, primitive, read);
+    if ("race" in primitive) checkRace(id, primitive, read, spec.tools);
   }
   const presence = new Presence(steps);
   const [dead, reason] = presence.cannotRun() ?? [];

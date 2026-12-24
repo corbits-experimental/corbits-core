@@ -1,6 +1,6 @@
 # Reference: hub
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 `@corbits-experimental/core-hub` and `@corbits-experimental/core-client`. These are facts of this TypeScript implementation; no other implementation is bound by them.
 
@@ -27,9 +27,9 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 **client.refusal.hub-error** · MUST · ts — A refusal rejects with a `HubError` carrying the `status`, the `error` and the `detail`, whose message is the `detail` (`no such run <id>`).
 
 <a id="client.refusal.failure"></a>
-**client.refusal.failure** · MUST · ts — A `HubError` carries `failure`, the `Failure` a `LocalError` carries for the same mistake, read back from the status and `error` with the protocol's `failureOf`.
+**client.refusal.failure** · MUST · ts — A `HubError` carries `failure`, the `Failure` of what a `runtime` throws, a `Failed`, for the same mistake, read back from the status and `error` with the protocol's `failureOf`.
 
-Why: The same mistake reads the same as from `@corbits-experimental/core-local`, `failure.code` included.
+Why: The same mistake reads the same as from a `runtime` of `@corbits-experimental/core`, its `code` included.
 
 <a id="client.answer.no-gate"></a>
 **client.answer.no-gate** · MUST · ts — `answer(undefined, ...)` is refused with `no open gate to answer`.
@@ -145,7 +145,7 @@ Why: a run whose values stayed in its events, which `eraseRuns` is refused `valu
 | the ports                  | the request schemas and `parseAppendRequest`                    |
 
 <a id="hub.refusal.words"></a>
-**hub.refusal.words** · MUST · ts — A procedure's refusal answers as the protocol's `problemOf` says, its `detail` what to fix in the words `@corbits-experimental/core-local` throws for the same mistake.
+**hub.refusal.words** · MUST · ts — A procedure's refusal answers as the protocol's `problemOf` says, its `detail` what to fix in the words a `runtime` of `@corbits-experimental/core` throws for the same mistake.
 
 <a id="hub.auth.tokens.checked"></a>
 **hub.auth.tokens.checked** · MUST · ts — Rows are checked when the hub is created: a missing or malformed field, two rows with one secret, or two executors with one id stops it.

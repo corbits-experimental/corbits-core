@@ -1,0 +1,18 @@
+{
+  "id": "review",
+  "steps": {
+    "style": { "run": "reviewer" },
+    "facts": { "run": "reviewer" },
+    "legal": { "run": "reviewer" },
+    "verdict": {
+      "run": "editor",
+      "input": {
+        "object": {
+          "style": { "from": "steps.style.output" },
+          "facts": { "from": "steps.facts.output" },
+          "legal": { "from": "steps.legal.output" }
+        }
+      }
+    }
+  }
+}
