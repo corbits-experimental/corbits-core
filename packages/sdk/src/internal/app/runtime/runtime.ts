@@ -3,20 +3,15 @@ import { assemble } from "./assemble.ts";
 import type { Operator } from "./face.ts";
 import { localRuntime } from "./operator.ts";
 import { replaying } from "../typed.ts";
-import { nodeOf, type Node } from "../node/serve.ts";
+import { nodeOf } from "../node/serve.ts";
 import { runsOf } from "../runs/runs.ts";
 import type { Runs } from "../runs/face.ts";
-import { localDoor } from "./door.ts";
+import { localDoor, type Inside } from "./door.ts";
 import type { Adapters, RuntimeOptions } from "./options.ts";
 
 export interface Runtime extends Runs, AsyncDisposable {
   /** The runtime underneath, for what only an operator does: erase or fork a run. */
   readonly operator: Operator;
-}
-/** What a test holds of a runtime: whether time moves, and whether runs are at work. */
-export interface Inside {
-  readonly local: Operator;
-  readonly node: Node;
 }
 
 /** The four stores in memory: they end with the process. */
@@ -32,10 +27,8 @@ export function assembled(
   const node = nodeOf(options, tools, replaying);
   const under = assemble({ ...options, stores }, node);
   const { operator: local, stateOf } = localRuntime(under, node);
-  const isClosed = (): boolean => under.node.isClosed;
   const inside = { local, node };
-  const { ids: newId } = under;
-  const door = localDoor({ local, stateOf, node, stores, newId, isClosed });
+  const door = localDoor(inside, stateOf, under, stores);
   const runs = runsOf(
     othersRest ? { ...door, othersRest: othersRest(inside) } : door,
   );

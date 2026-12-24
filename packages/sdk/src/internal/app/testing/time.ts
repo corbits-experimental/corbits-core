@@ -2,7 +2,7 @@ import type { Schedule } from "@corbits-experimental/core-adapter-kit";
 import { runReport } from "@corbits-experimental/core-protocol";
 import { ms, type Duration } from "../json.ts";
 import { after } from "../run/answers.ts";
-import type { Inside } from "../runtime/runtime.ts";
+import type { Inside } from "../runtime/door.ts";
 
 const CALLER = new Set(["message", "input", "signal"]);
 // What is at work gets this long to come so far that it waits.

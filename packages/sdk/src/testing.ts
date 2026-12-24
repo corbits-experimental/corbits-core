@@ -2,11 +2,8 @@ import type { Adapters } from "./internal/app/node/options.ts";
 import type { RuntimeOptions } from "./internal/app/runtime/options.ts";
 import type { Duration } from "./internal/app/json.ts";
 import { after } from "./internal/app/run/answers.ts";
-import {
-  assembled,
-  type Inside,
-  type Runtime,
-} from "./internal/app/runtime/runtime.ts";
+import { assembled, type Runtime } from "./internal/app/runtime/runtime.ts";
+import type { Inside } from "./internal/app/runtime/door.ts";
 import {
   scripted,
   type Answers,
