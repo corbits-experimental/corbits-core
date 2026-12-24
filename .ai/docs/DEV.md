@@ -140,10 +140,10 @@ the same answers metered as shipped. A new crate gets a row and a hash there.
 ### Core in Rust
 
 `rust/corbits-core` is a workspace of its own, since it builds for the host:
-`corbits-core`, the library that is published; `derive/`, its
-`#[derive(Shaped)]`, published under the same version and before it, since a
-derive is a crate of its own; and `conformance/`, which is not published: the
-testee that answers the shared rows, and the tests that read the corpus.
+`corbits-core`, the library that is published; `document/`, which reads stored
+workflows, and `derive/`, its macros, both published under the same version and
+before it, in that order; and `conformance/`, which is not published: the testee
+that answers the shared rows, and the tests that read the corpus.
 `bun run release:publish` publishes the npm packages alone. From that folder:
 
 ```sh
