@@ -5,15 +5,12 @@ use std::collections::HashMap;
 use std::ops::Deref;
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
 use crate::event::decision::{Decision, GateOpened};
-use crate::event::shapes::{
-    ContentBlock, GateAnswer, ResultBlock, ResultContent, Role, SourceUsage, TokenUsage,
-};
-use crate::event::text::is_javascript_space;
+use crate::event::shapes::{ContentBlock, GateAnswer, ResultBlock, Role, SourceUsage, TokenUsage};
+use crate::event::words::joined;
+pub use crate::event::words::{blocks_text, result_text};
 use crate::event::{Event, Id, Input, IsoTime, Name, Payload};
-use crate::json::jcs;
 use crate::state::{add_usage, ChildView, GateView, RunState};
 
 /// The children in the order they were spawned: the view is keyed, and its
@@ -34,55 +31,6 @@ pub fn children_to_look_up(state: &RunState) -> Vec<&Id> {
         .filter(|child| child.status.is_none())
         .map(|child| &child.child_run_id)
         .collect()
-}
-
-/// What a person reads of a block, or `None` for one that is no text.
-trait Words {
-    fn words(&self) -> Option<&str>;
-}
-
-/// The refusals and safety blocks count, or a turn that declined would look
-/// empty.
-impl Words for ContentBlock {
-    fn words(&self) -> Option<&str> {
-        match self {
-            ContentBlock::Text { text, .. } => Some(text),
-            ContentBlock::Refusal { reason } => Some(reason),
-            ContentBlock::SafetyRating { block_reason } => Some(block_reason),
-            _ => None,
-        }
-    }
-}
-
-impl Words for ResultBlock {
-    fn words(&self) -> Option<&str> {
-        match self {
-            ResultBlock::Text { text, .. } => Some(text),
-            _ => None,
-        }
-    }
-}
-
-fn joined(blocks: &[impl Words]) -> String {
-    let words: Vec<&str> = blocks.iter().filter_map(Words::words).collect();
-    let words = words.join("\n");
-    words.trim_matches(is_javascript_space).to_string()
-}
-
-/// The words a person reads in a turn's blocks, a line each: its text, and
-/// why it was refused or blocked.
-pub fn blocks_text(blocks: &[ContentBlock]) -> String {
-    joined(blocks)
-}
-
-/// The words a person reads in what a call resulted in: a string as it is,
-/// the text of blocks, a structured result as its canonical JSON.
-pub fn result_text(content: &ResultContent) -> String {
-    match content {
-        ResultContent::Text(text) => text.clone(),
-        ResultContent::Blocks(blocks) => joined(blocks),
-        ResultContent::Structured(fields) => jcs(&Value::Object(fields.clone())),
-    }
 }
 
 /// The text of the latest assistant turn, or `None` before the first.
@@ -252,6 +200,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::event::shapes::ResultContent;
 
     #[test]
     fn a_structured_result_reads_as_its_canonical_json() {

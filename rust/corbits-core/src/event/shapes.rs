@@ -19,6 +19,7 @@ use serde_json::{Map, Value};
 use super::issues::nested;
 use super::number::JsNumber;
 use super::text::{BlobName, Id, IsoTime, MediaType, MessageId, ModuleName, NonEmpty, Principal};
+use super::words::{blocks_text, result_text};
 use crate::in_words::debug_in_words;
 use crate::values::{read_text, DENIED, UNEXPECTED};
 
@@ -920,7 +921,7 @@ impl Turn {
         let content = match result.content {
             ResultContent::Blocks(blocks) => blocks,
             content => vec![ResultBlock::Text {
-                text: crate::readers::result_text(&content),
+                text: result_text(&content),
                 signature: None,
             }],
         };
@@ -935,7 +936,7 @@ impl Turn {
 
     /// Everything it says in words.
     pub fn text(&self) -> String {
-        crate::readers::blocks_text(&self.content)
+        blocks_text(&self.content)
     }
 
     /// The calls it asks for.
