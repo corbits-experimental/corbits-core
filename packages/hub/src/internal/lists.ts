@@ -10,8 +10,9 @@ import {
 } from "@corbits-experimental/core-protocol";
 import { ANY } from "./appends.ts";
 import type { HubContext } from "./context.ts";
-import { badRequest, json, type App, type Ctx } from "./http.ts";
+import { json, type App, type Ctx } from "./http.ts";
 import { queryCount } from "./parse.ts";
+import { badRequest } from "./refusal.ts";
 import { queryLabels, visibleRun } from "./scope.ts";
 import { frame, quiet, sse } from "./stream.ts";
 

@@ -15,17 +15,10 @@ import type { Authenticated } from "./auth.ts";
 import { addressOf } from "./claims.ts";
 import type { HubContext } from "./context.ts";
 import { candidates, serve, settle, type Candidate } from "./duties.ts";
-import {
-  json,
-  MAX_WAIT_MS,
-  Refusal,
-  refusal,
-  type Again,
-  type App,
-  type Call,
-} from "./http.ts";
+import { json, MAX_WAIT_MS, type Again, type App, type Call } from "./http.ts";
 import { checker, type Check } from "./parse.ts";
 import type { Operations } from "./port-operations.ts";
+import { Refusal, refusal } from "./refusal.ts";
 
 const asClaim = checker(ClaimRequest);
 // `work.identity` asks nothing: no body, or `{}`.

@@ -17,20 +17,10 @@ import {
 } from "@corbits-experimental/core-protocol";
 import type { HubContext } from "./context.ts";
 import { serve, settled } from "./duties.ts";
-import {
-  badRequest,
-  bodyOf,
-  json,
-  noContent,
-  refusal,
-  refused,
-  type Refusal,
-  type App,
-  type Ctx,
-} from "./http.ts";
-import type { Authenticated } from "./auth.ts";
+import { bodyOf, json, noContent, type App, type Ctx } from "./http.ts";
 import { listRoutes } from "./lists.ts";
 import { checker, queryCount, inputIdGiven } from "./parse.ts";
+import { badRequest, refusal, refused, type Refusal } from "./refusal.ts";
 import { removeRoutes } from "./remove-routes.ts";
 import { hidden, sees, visibleRun, withScope } from "./scope.ts";
 import { eventStream } from "./stream.ts";
@@ -93,7 +83,7 @@ function inputRoute(
 // the id is taken.
 async function startRefused(
   ctx: HubContext,
-  caller: Authenticated,
+  c: Ctx,
   req: StartRequest,
   error: Failure,
 ): Promise<Refusal> {
@@ -101,7 +91,9 @@ async function startRefused(
     return refused(error);
   }
   const state = await ctx.states.state(req.runId);
-  return sees(caller, state) ? refused(error) : refusal(409, "run exists");
+  return sees(c.get("caller"), state)
+    ? refused(error)
+    : refusal(409, "run exists");
 }
 
 // The run is started by the caller the hub authenticated, whatever
@@ -121,7 +113,7 @@ function startRoute(ctx: HubContext) {
     const { signal } = c.req.raw;
     const started = await startRequested(ctx, start, signal);
     if (!started.ok) {
-      throw await startRefused(ctx, caller, req.value, started.error);
+      throw await startRefused(ctx, c, req.value, started.error);
     }
     const { runId } = started;
     // The run stands whatever its duties do; a claim that finds it left

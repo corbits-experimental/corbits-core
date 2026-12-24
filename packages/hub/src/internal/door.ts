@@ -20,7 +20,8 @@ import {
 import type { Authenticated } from "./auth.ts";
 import { addressOf } from "./claims.ts";
 import type { HubContext } from "./context.ts";
-import { Refusal, refusal, type Again, type Call } from "./http.ts";
+import { type Again, type Call } from "./http.ts";
+import { Refusal, refusal } from "./refusal.ts";
 
 // The most inputs of one run the door reads to judge an append that writes
 // inputs. An input past them is refused as one the inbox does not hold, so

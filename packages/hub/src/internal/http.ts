@@ -1,48 +1,15 @@
 import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import {
-  MAX_DEPTH,
-  problemOf,
-  type Failure,
-  type Problem,
-} from "@corbits-experimental/core-protocol";
+import { MAX_DEPTH, type Presented } from "@corbits-experimental/core-protocol";
 import type { MiddlewareHandler } from "hono";
-import type { Presented } from "@corbits-experimental/core-protocol";
 import { bearer, forbidden, type Authenticated, type Refused } from "./auth.ts";
-
-// A refusal: `error` names its kind; `detail`, when there is one, says what
-// to fix in the words a runtime of `@corbits-experimental/core` throws for
-// the same mistake. An operation of the binding answers or throws one, and
-// the call's codec encodes it; an operator route throws it, and the app's
-// `onError` answers it as JSON.
-export class Refusal extends Error {
-  constructor(
-    readonly status: number,
-    readonly body: Problem,
-  ) {
-    super(body.error);
-  }
-}
-
-export function refusal(
-  status: number,
-  error: string,
-  detail?: string,
-): Refusal {
-  return new Refusal(status, {
-    error,
-    ...(detail === undefined ? {} : { detail }),
-  });
-}
-
-export const badRequest = (detail: string): Refusal =>
-  refusal(400, "bad request", detail);
-
-// A node procedure's refusal, as the HTTP binding answers it.
-export function refused(failure: Failure): Refusal {
-  const { status, body } = problemOf(failure);
-  return new Refusal(status, body);
-}
+import {
+  badRequest,
+  MAX_BODY_BYTES,
+  Refusal,
+  refusal,
+  tooLarge,
+} from "./refusal.ts";
 
 // The caller of a call, authenticated and judged as when it arrived: a
 // held call asks again before it answers, so a credential
@@ -160,18 +127,9 @@ export const limitDepth: MiddlewareHandler = async (c, next) => {
 // The longest a held call (a pull, a claim) may wait.
 export const MAX_WAIT_MS = 30_000;
 
-// The largest request body the hub reads as a value: an append of many
-// events, each up to the size an event may be. A blob's bytes are no
-// value, and are bounded by `maxBlobBytes` instead.
-export const MAX_BODY_BYTES = 64 * 1024 * 1024;
-
 export const limitBody = bodyLimit({
   maxSize: MAX_BODY_BYTES,
   onError: () => {
-    throw refusal(
-      413,
-      "too large",
-      `a request body is at most ${String(MAX_BODY_BYTES)} bytes`,
-    );
+    throw tooLarge();
   },
 });

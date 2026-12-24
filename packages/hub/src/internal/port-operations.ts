@@ -26,14 +26,9 @@ import {
 import type { HubContext } from "./context.ts";
 import { afterAppend } from "./duties.ts";
 import { door } from "./door.ts";
-import {
-  badRequest,
-  MAX_WAIT_MS,
-  refusal,
-  type Call,
-  type Refusal,
-} from "./http.ts";
+import { MAX_WAIT_MS, type Call } from "./http.ts";
 import { asAppend, checker, type Check } from "./parse.ts";
+import { badRequest, refusal, type Refusal } from "./refusal.ts";
 
 // An operation of the binding as the hub serves it: its body's check, and
 // the call behind the door.

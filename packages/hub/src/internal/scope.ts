@@ -8,8 +8,9 @@ import {
 } from "@corbits-experimental/core-protocol";
 import type { Authenticated } from "./auth.ts";
 import type { HubContext } from "./context.ts";
-import { badRequest, refusal, refused, type Ctx } from "./http.ts";
+import { type Ctx } from "./http.ts";
 import { checker } from "./parse.ts";
+import { badRequest, refusal, refused } from "./refusal.ts";
 
 // A caller with a scope sees only the runs carrying it and starts only runs
 // that do. Tenancy is a scope a product's `authenticate` gives:

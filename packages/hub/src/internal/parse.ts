@@ -4,7 +4,7 @@ import {
   type AppendRequest,
   type Parsed,
 } from "@corbits-experimental/core-protocol";
-import { badRequest } from "./http.ts";
+import { badRequest } from "./refusal.ts";
 
 // Request checks, all through the protocol's parsers. Each gives the
 // request's own type, or the parser's message, which a 400 carries as

@@ -6,7 +6,6 @@ import {
   jsonCodec,
   kindOf,
   prefixed,
-  UnsupportedFormat,
   type Answer,
   type Call,
   type Codec,
@@ -16,32 +15,25 @@ import {
 } from "@corbits-experimental/core-protocol";
 import { bearer } from "./auth.ts";
 import type { HubContext } from "./context.ts";
-import {
-  admitted,
-  MAX_BODY_BYTES,
-  Refusal,
-  refusal,
-  refused,
-  type App,
-  type CallerOf,
-} from "./http.ts";
+import { admitted, type App, type CallerOf } from "./http.ts";
 import {
   BytesAnswer,
   unknownOperation,
   type Operations,
+  type ServedOperation,
 } from "./port-operations.ts";
+import {
+  badRequest,
+  MAX_BODY_BYTES,
+  Refusal,
+  refusalFor,
+  tooLarge,
+} from "./refusal.ts";
 
 // The codecs the hub speaks, by media type.
 const CODECS: ReadonlyMap<string, Codec> = new Map(
   [jsonCodec, cborCodec].map((codec) => [codec.mediaType, codec]),
 );
-
-const tooLarge = (): Refusal =>
-  refusal(
-    413,
-    "too large",
-    `a request body is at most ${String(MAX_BODY_BYTES)} bytes`,
-  );
 
 const answered = (codec: Codec, status: number, value: unknown): Answer =>
   value === undefined
@@ -61,12 +53,40 @@ function answerOf(codec: Codec, result: unknown): Answer {
   return answered(codec, result === undefined ? 204 : 200, result);
 }
 
-// The hub's one entry: whatever transport carried the
-// call, it is authenticated (401) and let in (403), named (404), read with
-// the codec its media type names (415 with no body for one the hub does
-// not speak), its body checked (413, 400), and made behind the door. A
-// failure that may describe the deployment is told to `onError` and
-// answered 500 without it.
+// The operation a call names and its request, read with the codec its media
+// type names; throws the refusal of a call that names none (404), of a
+// codec the hub does not speak (415, with no body), and of a body that is
+// too large or wrong (413, 400).
+function asked(
+  served: Operations,
+  call: Call,
+  codec: Codec | undefined,
+): { readonly operation: ServedOperation; readonly request: unknown } {
+  const operation = served.get(call.operation as ExecutorOperation);
+  if (operation === undefined) throw unknownOperation(call.operation);
+  if (codec === undefined && call.body.length > 0) throw new Refusal(415);
+  if (call.body.length > MAX_BODY_BYTES) throw tooLarge();
+  const bytesIn = kindOf(call.operation) === "bytes-in";
+  if (bytesIn !== (call.bytes !== undefined)) {
+    throw badRequest(
+      bytesIn
+        ? `${call.operation} carries its bytes after its head`
+        : `${call.operation} carries no bytes`,
+    );
+  }
+  const body = call.body.length === 0 ? undefined : codec?.decode(call.body);
+  const checked = operation.check(body);
+  if (!checked.ok) throw badRequest(checked.detail);
+  if (call.bytes === undefined) return { operation, request: checked.value };
+  // The head checked, and the bytes after it, unread until the operation
+  // reads them.
+  const request = { ...(checked.value as object), bytes: call.bytes };
+  return { operation, request };
+}
+
+// The hub's one entry: whatever transport carried the call, it is
+// authenticated (401) and let in (403), read, and made behind the door. An
+// `authenticate` that throws is the transport's to answer.
 export function bindingHandle(
   ctx: HubContext,
   callerOf: CallerOf,
@@ -79,57 +99,17 @@ export function bindingHandle(
     const admit = () => admitted(callerOf, presented, true);
     const caller = await admit();
     if (caller instanceof Refusal) return reply(caller);
-    const operation = served.get(call.operation as ExecutorOperation);
-    if (operation === undefined) return reply(unknownOperation(call.operation));
-    if (codec === undefined && call.body.length > 0) return { status: 415 };
-    if (call.body.length > MAX_BODY_BYTES) return reply(tooLarge());
-    const bytesIn = kindOf(call.operation) === "bytes-in";
-    if (bytesIn !== (call.bytes !== undefined)) {
-      const detail = bytesIn
-        ? `${call.operation} carries its bytes after its head`
-        : `${call.operation} carries no bytes`;
-      return reply(refusal(400, "bad request", detail));
-    }
     try {
-      const body =
-        call.body.length === 0
-          ? undefined
-          : (codec ?? jsonCodec).decode(call.body);
-      const req = operation.check(body);
-      if (!req.ok) return reply(refusal(400, "bad request", req.detail));
-      // The head checked, and the bytes after it, unread until the
-      // operation reads them.
-      const value =
-        call.bytes === undefined
-          ? req.value
-          : { ...(req.value as object), bytes: call.bytes };
-      return reply(await operation.call(value, signal, caller, admit));
+      const { operation, request } = asked(served, call, codec);
+      return reply(await operation.call(request, signal, caller, admit));
     } catch (error) {
-      return failed(ctx, error, reply);
+      return reply(
+        error instanceof CodecError
+          ? badRequest(error.message)
+          : refusalFor(ctx, error),
+      );
     }
   };
-}
-
-function failed(
-  ctx: HubContext,
-  error: unknown,
-  reply: (result: unknown) => Answer,
-): Answer {
-  if (error instanceof Refusal) return reply(error);
-  if (error instanceof CodecError) {
-    return reply(refusal(400, "bad request", error.message));
-  }
-  // A port that rejected because the caller went away has no one to answer.
-  if (error instanceof Error && error.name === "AbortError") {
-    return { status: 499 };
-  }
-  // A log in a format the hub does not read is its typed refusal
-  //.
-  if (error instanceof UnsupportedFormat) {
-    return reply(refused(error.failure));
-  }
-  ctx.onError(error);
-  return reply(refusal(500, "internal error"));
 }
 
 // The binding's paths on HTTP: `/ports/<port>/<op>` and `/work/<op>`, but
