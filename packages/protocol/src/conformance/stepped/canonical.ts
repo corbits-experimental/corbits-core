@@ -47,17 +47,20 @@ export function refusalOf(error: unknown): string[] {
     return [error.failure.code ?? "invalid-request"];
   }
   if (error.name === "RemoteError" && "status" in error) {
-    const status = Number(error.status);
-    if (status === 400) return ["invalid-request", "blob-size"];
-    if (status === 413) return ["too-large"];
-    if (status === 499) return ["aborted"];
     const { problem } = error as { problem?: { error?: string } };
-    if (status === 409 && problem?.error === RUN_CLOSED) {
-      return ["run-closed"];
-    }
-    return [`status-${String(status)}`];
+    return codesOfStatus(Number(error.status), problem?.error);
   }
   return ["invalid-request"];
+}
+
+// The codes the HTTP status of a refusal may stand for, given the problem its
+// body names.
+function codesOfStatus(status: number, problem: string | undefined): string[] {
+  if (status === 400) return ["invalid-request", "blob-size"];
+  if (status === 413) return ["too-large"];
+  if (status === 499) return ["aborted"];
+  if (status === 409 && problem === RUN_CLOSED) return ["run-closed"];
+  return [`status-${String(status)}`];
 }
 
 // What a call came to: its answer, or the codes its refusal may stand for.
