@@ -3,8 +3,12 @@
 use serde::Serialize;
 
 use crate::director::Director;
+use crate::event::shapes::MediaSource;
+use crate::event::text::{BlobName, MediaType};
+use crate::event::{Failure, Id};
 use crate::local::{LocalRuntime, Run, RuntimeError, Start};
 use crate::names::NamesDirector;
+use crate::node::NodeError;
 use crate::ports::stores::Stores;
 use crate::sealed::Seal;
 use crate::workflow::Misfit;
@@ -128,5 +132,37 @@ impl Runs {
             }
         }
         Ok(found)
+    }
+}
+
+impl Stores {
+    /// Puts bytes beside a run, `image/png` say, and answers what a block of its
+    /// input, or of an answer to its gate, names them by. The run may be one
+    /// that is yet to start, by the id it will have: bytes for one that never
+    /// does stay until someone deletes them. [`Run::attach`](crate::Run::attach)
+    /// does it for a run there is.
+    ///
+    /// # Errors
+    ///
+    /// `invalid-request` for a media type that is none or when there are no
+    /// blobs, and as the blob store fails.
+    pub async fn attach(
+        &self,
+        run_id: &Id,
+        bytes: &[u8],
+        media_type: &str,
+    ) -> Result<MediaSource, RuntimeError> {
+        let media_type = MediaType::new(media_type).map_err(|why| RuntimeError::invalid(&why))?;
+        let Some(blobs) = &self.blobs else {
+            let why = "these stores have no blobs to attach to";
+            return Err(RuntimeError::Refused(Failure::new("invalid-request", why)));
+        };
+        let put = blobs.put(run_id, Some(bytes.len() as u64), bytes).await;
+        let put = put.map_err(|why| RuntimeError::from(NodeError::from(why)))?;
+        Ok(MediaSource::Blob {
+            blob: BlobName::new(put.blob).map_err(|why| RuntimeError::store(&why))?,
+            media_type,
+            size: put.size,
+        })
     }
 }

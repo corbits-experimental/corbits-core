@@ -7,12 +7,7 @@ use super::memory::{MemoryInbox, MemoryLease, MemoryLogStore};
 use super::{Inbox, Lease, LogStore, NodeInbox, NodeLease, NodeLog};
 use crate::blobs::spilling::SpillingLog;
 use crate::blobs::store::{BlobStore, MemoryBlobs};
-use crate::event::shapes::MediaSource;
-use crate::event::text::{BlobName, MediaType};
-use crate::event::{Failure, Id};
 use crate::integrity::{Scheme, SealingLog};
-use crate::local::RuntimeError;
-use crate::node::NodeError;
 use crate::time::{system_clock, Clock};
 
 /// Where runs are kept. A clone is the same stores.
@@ -118,36 +113,6 @@ impl Stores {
     fn is_spilling(&self) -> bool {
         let made = self.spilling.as_ref();
         made.is_some_and(|made| Arc::ptr_eq(made, &self.log))
-    }
-
-    /// Puts bytes beside a run, `image/png` say, and answers what a block of its
-    /// input, or of an answer to its gate, names them by. The run may be one
-    /// that is yet to start, by the id it will have: bytes for one that never
-    /// does stay until someone deletes them. [`Run::attach`](crate::Run::attach)
-    /// does it for a run there is.
-    ///
-    /// # Errors
-    ///
-    /// `invalid-request` for a media type that is none or when there are no
-    /// blobs, and as the blob store fails.
-    pub async fn attach(
-        &self,
-        run_id: &Id,
-        bytes: &[u8],
-        media_type: &str,
-    ) -> Result<MediaSource, RuntimeError> {
-        let media_type = MediaType::new(media_type).map_err(|why| RuntimeError::invalid(&why))?;
-        let Some(blobs) = &self.blobs else {
-            let why = "these stores have no blobs to attach to";
-            return Err(RuntimeError::Refused(Failure::new("invalid-request", why)));
-        };
-        let put = blobs.put(run_id, Some(bytes.len() as u64), bytes).await;
-        let put = put.map_err(|why| RuntimeError::from(NodeError::from(why)))?;
-        Ok(MediaSource::Blob {
-            blob: BlobName::new(put.blob).map_err(|why| RuntimeError::store(&why))?,
-            media_type,
-            size: put.size,
-        })
     }
 
     /// Stores in memory, gone with the process. They go by the system's
