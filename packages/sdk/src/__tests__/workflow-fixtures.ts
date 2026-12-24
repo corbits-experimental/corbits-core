@@ -14,7 +14,7 @@ import {
   tool,
   type WorkflowSpec,
   type WorkflowStep,
-} from "../index.ts";
+} from "../internal/lower.ts";
 import { append, Log, STARTED } from "./log.ts";
 
 export const editor = defineAgent({

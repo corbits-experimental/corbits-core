@@ -1,11 +1,10 @@
 // A run picked up by a fresh runtime after its first one stopped mid-call.
 
 import { expect, test } from "bun:test";
-import { createLocalRuntime } from "@corbits-experimental/core-local";
-import { defineModule } from "@corbits-experimental/core-protocol";
-import { call, defineWorkflow, literal } from "@corbits-experimental/core";
+import { defineModule, memory } from "@corbits-experimental/core";
+import { plan } from "@corbits-experimental/core/plan";
+import { testRuntime } from "@corbits-experimental/core/testing";
 import { type } from "arktype";
-import { memoryStores } from "./support.ts";
 
 const payments = defineModule({
   name: "payments",
@@ -17,25 +16,26 @@ const payments = defineModule({
   },
 });
 
-const checkout = defineWorkflow({
-  id: "checkout",
-  steps: {
-    charge: call(payments.ops.charge, {
-      input: literal({ amount: 5 }),
-      retry: { attempts: 3, backoffMs: 1 },
-    }),
-  },
+const checkout = plan({ name: "checkout" }, (p) => {
+  p.call(
+    "charge",
+    payments.ops.charge,
+    { amount: 5 },
+    {
+      retry: { attempts: 3, backoff: "1ms" },
+    },
+  );
 });
 
 test("a retried step does not call a non-idempotent op again after it was interrupted", async () => {
-  const stores = memoryStores();
+  const stores = memory();
   let called!: () => void;
   const calling = new Promise<void>((resolve) => {
     called = resolve;
   });
-  const first = createLocalRuntime({
-    ports: {
-      ...stores,
+  const first = testRuntime({
+    stores,
+    adapters: {
       payments: payments.adapter({
         charge: (_input, _context, signal) => {
           called();
@@ -48,17 +48,17 @@ test("a retried step does not call a non-idempotent op again after it was interr
       }),
     },
   });
-  const runId = await first.start(checkout);
-  const driving = first.run(runId);
+  const runId = await first.operator.start(checkout);
+  const driving = first.operator.run(runId);
   await calling;
   await first[Symbol.asyncDispose]();
   await driving.catch(() => null);
 
   let charges = 0;
-  await using second = createLocalRuntime({
-    directors: [checkout],
-    ports: {
-      ...stores,
+  await using second = testRuntime({
+    uses: [checkout],
+    stores,
+    adapters: {
       payments: payments.adapter({
         charge: () => {
           charges += 1;
@@ -67,7 +67,7 @@ test("a retried step does not call a non-idempotent op again after it was interr
       }),
     },
   });
-  const done = await second.run(runId);
+  const done = await second.operator.run(runId);
   expect(charges).toBe(0);
   expect(done.status).toBe("failed");
   expect(done.error?.code).toBe("interrupted");

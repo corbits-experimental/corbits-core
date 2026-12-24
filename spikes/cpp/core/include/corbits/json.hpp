@@ -219,6 +219,9 @@ class Writer {
 };
 
 [[nodiscard]] std::string to_string(Value v);
+// The canonical form (JCS, RFC 8785): as above, each object's keys in the
+// order of their UTF-16 units.
+[[nodiscard]] std::string canonical(Value v);
 
 // JSON equality: an object's key order does not count, numbers compare as
 // the doubles they read as.

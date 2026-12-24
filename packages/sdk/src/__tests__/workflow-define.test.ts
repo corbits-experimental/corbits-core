@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { Failure, moduleFold } from "@corbits-experimental/core-protocol";
 import {
   defineAgent,
   defineWorkflow,
@@ -11,7 +12,9 @@ import {
   merge,
   object,
   run,
-} from "../index.ts";
+  tool,
+} from "../internal/lower.ts";
+import { causeOf, filled } from "../internal/conformance/workflow-log.ts";
 import { editor, h } from "./workflow-fixtures.ts";
 
 // A workflow's hash, its directors and its tools: facts of this SDK. What
@@ -123,4 +126,54 @@ test("the director a workflow defines offers its tools as given, handlers and al
   expect(flow.tools).toEqual([held]);
   const agent = defineAgent({ id: "a", systemPrompt: "A.", tools: [held] });
   expect(agent.tools).toEqual([held]);
+});
+
+// What a workflow writes of `step`, begun under another version, once its
+// tool has answered `plain`.
+const settled = (step: ReturnType<typeof tool>): unknown[] => {
+  const flow = defineWorkflow({ id: "w", steps: { ask: step } });
+  const trigger = { type: "manual", payload: {} };
+  const call = { id: "ask-1", name: "h", arguments: {} };
+  const result = { callId: "ask-1", content: "plain" };
+  const log = filled("2026-11-24T10:00:00.000Z", [
+    { kind: "run.started", data: { directorRef: "w", trigger } },
+    {
+      kind: "director.resolved",
+      data: { directorRef: "w", directorHash: "h1" },
+    },
+    {
+      kind: "step.started",
+      data: { stepId: "ask", attempt: 1, input: { ref: "json:{}" } },
+    },
+    {
+      kind: "intent.tools.run",
+      data: { intentId: "tool-ask-1", input: { call, grants: [] } },
+    },
+    {
+      kind: "outcome.tools.run",
+      data: {
+        intentId: "tool-ask-1",
+        result: { ok: true, output: { result } },
+      },
+      causationId: "e4",
+    },
+    {
+      kind: "director.resolved",
+      data: { directorRef: "w", directorHash: "h2" },
+      causationId: "e5",
+    },
+  ]);
+  const state = moduleFold([]).fold(log);
+  const cause = causeOf(log, { type: "outcome", seq: 5 });
+  return [...flow.decide(state, cause)];
+};
+
+// A row cannot say this: `returns` is a shape, which a document does not hold.
+test("a step under way when its workflow changed is held to the `returns` it has now [sdk.workflow.changed.stands#under-way]", () => {
+  expect(settled(tool("h"))[0]).toMatchObject({
+    event: { kind: "step.completed" },
+  });
+  expect(settled(tool("h", { returns: Failure }))[0]).toMatchObject({
+    event: { kind: "step.failed", data: { error: { code: "invalid-output" } } },
+  });
 });

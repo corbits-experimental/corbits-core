@@ -175,7 +175,11 @@ constexpr Variant kResultContents[] = {{"", &kString}, {"", &kResultBlockList}, 
 constexpr Shape kResultContent =
     any_of(kResultContents, "a ResultContent: a string, an array of result blocks or an object");
 
-constexpr Field kToolErrorFields[] = {{"code", &kString, true}, {"message", &kString, true}};
+constexpr Shape kRetryAfter = number(0, 86400000);
+constexpr Field kToolErrorFields[] = {{"code", &kString, true},
+                                      {"message", &kString, true},
+                                      {"retryable", &kBool, false},
+                                      {"retryAfterMs", &kRetryAfter, false}};
 constexpr Shape kToolError = object(kToolErrorFields);
 constexpr Field kPendingFields[] = {{"request", &kAny, false}};
 constexpr Shape kPending = object(kPendingFields);
@@ -266,7 +270,6 @@ constexpr Shape kTime = of(Kind::time, "an IsoTime, YYYY-MM-DDTHH:MM:SS[.fractio
 constexpr Shape kNonEmpty = shape::string(1);
 constexpr Shape kPrincipal = shape::string(1, 256);
 
-constexpr Shape kRetryAfter = number(0, 86400000);
 constexpr Field kFailureFields[] = {{"message", &kString, true},
                                     {"code", &kString, false},
                                     {"retryable", &kBool, false},
@@ -350,9 +353,12 @@ constexpr Field kSignalWait[] = {
     {"stepId", &kId, false}, {"signalName", &kString, true}, {"correlationId", &kString, false}};
 constexpr Shape signal_awaited = object(kSignalWait);
 constexpr Shape signal_abandoned = object(kSignalWait);
-constexpr Field kGateOpened[] = {{"gateId", &kId, true},      {"type", &kGateType, true}, {"stepId", &kId, false},
-                                 {"call", &kToolCall, false}, {"request", &kAny, false},  {"reason", &kString, false},
-                                 {"expiresAt", &kTime, false}};
+// The marker of a gate a run is parked at: two hashes, never a value.
+constexpr Field kParkedFields[] = {{"directorHash", &kNonEmpty, true}, {"wentOnHash", &kNonEmpty, true}};
+constexpr Shape kParked = object(kParkedFields);
+constexpr Field kGateOpened[] = {{"gateId", &kId, true},       {"type", &kGateType, true}, {"stepId", &kId, false},
+                                 {"call", &kToolCall, false},  {"request", &kAny, false},  {"reason", &kString, false},
+                                 {"expiresAt", &kTime, false}, {"parked", &kParked, false}};
 constexpr Shape gate_opened = object(kGateOpened);
 constexpr Field kGateCleared[] = {{"gateId", &kId, true}};
 constexpr Shape gate_cleared = object(kGateCleared);
@@ -365,7 +371,12 @@ constexpr Field kChildSpawned[] = {{"stepId", &kId, false},
                                    {"pool", &kName, false},
                                    {"scheduleToStartMs", &kCount, false}};
 constexpr Shape child_spawned = object(kChildSpawned);
-constexpr Field kChildCancelRequested[] = {{"childRunId", &kId, true}};
+// `input`: what the node pushes in the cancel's place to a child whose
+// director declares the module.
+constexpr Shape kInputKind = of(Kind::input_kind, "the kind of a module's input");
+constexpr Field kCancelInputFields[] = {{"kind", &kInputKind, true}, {"data", &kAny, true}};
+constexpr Shape kCancelInput = object(kCancelInputFields);
+constexpr Field kChildCancelRequested[] = {{"childRunId", &kId, true}, {"input", &kCancelInput, false}};
 constexpr Shape child_cancel_requested = object(kChildCancelRequested);
 // `to` is `parent`, itself an id, or a child's run id.
 constexpr Field kMessageSent[] = {{"messageId", &kNonEmpty, true}, {"to", &kId, true}, {"message", &kInbound, true}};

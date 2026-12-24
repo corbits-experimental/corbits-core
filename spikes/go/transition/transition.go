@@ -84,7 +84,7 @@ func kind(s *state.Run, e event.Event, k event.KindOf) error {
 	if !k.Known {
 		return refuse(KnownKind, "%s is no kind of the protocol", e.Kind)
 	}
-	if k.Module != "" && !s.Declares(k.Module) {
+	if k.Module != "" && !s.Declares(k.Module) && !answers(s, e) {
 		return refuse(ModuleDeclared, "%s: the run's director declares no module %s", e.Kind, k.Module)
 	}
 	// Whether each value is a value position of its event is the node's to
@@ -97,6 +97,16 @@ func kind(s *state.Run, e event.Event, k event.KindOf) error {
 		}
 	}
 	return nil
+}
+
+// answers says whether an event is the outcome of a call in flight, which
+// nothing else could end once the run's director declares its module no more.
+func answers(s *state.Run, e event.Event) bool {
+	d, ok := e.Data.(event.OutcomeData)
+	if ok {
+		_, ok = s.Intent(d.IntentID)
+	}
+	return ok
 }
 
 func ports(s *state.Run, e event.Event, k event.KindOf) error {

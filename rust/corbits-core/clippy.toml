@@ -1,0 +1,11 @@
+# `serde_json::Map` keeps its keys in the order written (`preserve_order`), and
+# that order is in logs, in refs and in what a tool is sent. These move the last
+# key to where the one taken out was.
+disallowed-methods = [
+    { path = "serde_json::Map::remove", reason = "it reorders what is left: use shift_remove" },
+    { path = "serde_json::Map::remove_entry", reason = "it reorders what is left: use shift_remove_entry" },
+    { path = "serde_json::Map::swap_remove", reason = "it reorders what is left: use shift_remove" },
+    { path = "serde_json::Map::swap_remove_entry", reason = "it reorders what is left: use shift_remove_entry" },
+    { path = "serde_json::map::OccupiedEntry::remove", reason = "it reorders what is left: use shift_remove" },
+    { path = "serde_json::map::OccupiedEntry::swap_remove", reason = "it reorders what is left: use shift_remove" },
+]

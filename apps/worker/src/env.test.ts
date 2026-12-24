@@ -75,9 +75,9 @@ test("ACCESS_ALLOW_ALL=1 beside rules allows what they do not match", async () =
 const HUB = { HUB_URL: "http://127.0.0.1:1", HUB_TOKEN: "ex" };
 const SMTP = { SMTP_HOST: "127.0.0.1", MAIL_FROM: "agent@example.invalid" };
 
-async function names(tools: Tools): Promise<string[]> {
-  const listed = await tools.list({}, context(), live());
-  return listed.ok ? listed.output.tools.map((tool) => tool.name) : [];
+async function names(tools: Tools | undefined): Promise<string[]> {
+  const listed = await tools?.list({}, context(), live());
+  return listed?.ok ? listed.output.tools.map((tool) => tool.name) : [];
 }
 
 const to = (address: string): InboundMessage => ({ to: [address] });

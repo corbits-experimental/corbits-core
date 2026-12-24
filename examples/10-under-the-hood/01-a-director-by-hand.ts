@@ -1,17 +1,16 @@
-// A director without the SDK. Every run runs a `Director`, and
-// `defineAgent` and `defineWorkflow` only build one. A director is a ref, a
-// hash and a pure function, `decide(state, cause)`. Each time something
-// happens to the run, `decide` gets the run's state and that cause, and
-// returns commands: issue a port call, complete, fail, and so on. This one
-// asks the model for a tagline. While the reply is longer than four words,
-// it asks the model to shorten it.
+// A director without the SDK. Every run runs a `Director`, and `agent` and
+// `workflow` only build one. A director is a ref, a hash and a pure
+// function, `decide(state, cause)`. Each time something happens to the run,
+// `decide` gets the run's state and that cause, and returns commands: issue
+// a port call, complete, fail, and so on. This one asks the model for a
+// tagline. While the reply is longer than four words, it asks the model to
+// shorten it. A runtime starts it as it starts an agent.
 
-import { runLocal } from "@corbits-experimental/core-local";
+import { textOf, type Director } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 import {
-  textOf,
   textRef,
   type Command,
-  type Director,
   type IsoTime,
 } from "@corbits-experimental/core-protocol";
 
@@ -54,15 +53,16 @@ function askModel(prompt: string, at: IsoTime): Command {
   };
 }
 
-const result = await runLocal(taglineDirector, {
-  input: "a bakery",
-  script: [
+await using app = testRuntime({
+  replies: [
     "Bread baked fresh every single morning.",
     "Fresh bread, every morning.",
   ],
 });
+const run = await app.start(taglineDirector, "a bakery");
 
-console.log(result.output); // "Fresh bread, every morning."
+console.log(await run.output()); // "Fresh bread, every morning."
 // This director keeps no conversation, so the log holds only its two calls
 // to the model.
-console.log(result.events.map((event) => event.kind).join(", ")); // "run.started, director.resolved, intent.inference.complete, outcome.inference.complete, intent.inference.complete, outcome.inference.complete, run.completed"
+const events = await run.log();
+console.log(events.map((event) => event.kind).join(", ")); // "run.started, director.resolved, intent.inference.complete, outcome.inference.complete, intent.inference.complete, outcome.inference.complete, run.completed"

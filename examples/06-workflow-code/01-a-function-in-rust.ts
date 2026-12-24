@@ -1,64 +1,69 @@
-// The function of a compute step can also come from a WebAssembly library,
-// written in any language. `await wasm(bytes)` loads the library, and
-// `.fn(name)` gives a function that goes wherever an arrow function does.
-// The Rust for this one is in examples/rust/tagline/src/lib.rs. In Rust the
-// function is typed, and one line exports it:
+// What a workflow works out itself can also come from a WebAssembly
+// library, written in any language. `await wasm(bytes)` loads the library,
+// and `.fn(name)` gives a function that you call like any other. The Rust
+// for this one is in examples/rust/tagline/src/lib.rs. In Rust the function
+// is typed, and one line exports it:
 //
-//   fn measure(tagline: String) -> Result<Measured, String> { ... }
+//   fn measure(tagline: String) -> Measured { ... }
 //   corbits_fn::export!(measure, too_long, trimmed);
 //
-// Here the compute of 03-workflow-steps/04-a-compute-step runs once in
-// TypeScript and once in Rust, and both runs give the same log. A library
-// may import nothing but its memory, so it can reach neither the host nor
-// a clock. A library that imports more is refused.
+// Here one workflow measures a tagline in TypeScript and one in Rust, and
+// both runs give the same log. A workflow's function runs again from its
+// top after every step, so what it calls must give the same each time. A
+// library may import nothing but its memory, so it can reach neither the
+// host nor a clock, and cannot do otherwise. A library that imports more is
+// refused.
 
 import { readFileSync } from "node:fs";
 import {
-  runLocal,
-  type RunLocalResult,
-} from "@corbits-experimental/core-local";
-import {
-  compute,
-  defineAgent,
-  defineWorkflow,
-  run,
+  agent,
+  type,
   wasm,
+  workflow,
+  type Event,
 } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const writer = defineAgent({
-  id: "writer",
-  systemPrompt: "Write a one-line tagline for the product you are given.",
+const rust = (path: string) =>
+  readFileSync(new URL(`../rust/${path}`, import.meta.url));
+
+const writer = agent({
+  name: "writer",
+  instructions: "Write a one-line tagline for the product you are given.",
 });
 
-const defineTaglineWorkflow = (measure: (tagline: string) => unknown) =>
-  defineWorkflow({
-    id: "tagline",
-    steps: {
-      draft: run(writer),
-      measure: compute(measure, { after: ["draft"] }),
+interface Measured {
+  tagline: string;
+  words: number;
+}
+const taglineWorkflow = (measure: (tagline: string) => Measured) =>
+  workflow({
+    name: "tagline",
+    version: "1",
+    input: type("string"),
+    uses: [writer],
+    *run(flow, product) {
+      const draft = yield* flow.child(writer, product);
+      return { draft, measure: measure(draft) };
     },
   });
 
-const inTypeScript = defineTaglineWorkflow((tagline) => ({
+const inTypeScript = taglineWorkflow((tagline) => ({
   tagline,
   words: tagline.split(/\s+/u).length,
 }));
-const taglineLibrary = await wasm(
-  readFileSync(new URL("../rust/tagline/tagline.wasm", import.meta.url)),
+const taglineLibrary = await wasm(rust("tagline/tagline.wasm"));
+const inRust = taglineWorkflow(
+  taglineLibrary.fn<[string], Measured>("measure"),
 );
-const inRust = defineTaglineWorkflow(taglineLibrary.fn("measure"));
 
-const script = ["Boil your water with nothing but sunshine."];
-const typeScriptRun = await runLocal(inTypeScript, {
-  input: "a solar kettle",
-  script,
-});
-const rustRun = await runLocal(inRust, { input: "a solar kettle", script });
-
-console.log(rustRun.output); // {"draft": "Boil your water with nothing but sunshine.", "measure": {"tagline": "Boil your water with nothing but sunshine.", "words": 7}}
-// The two logs hold the same events, apart from ids, times and the
-// workflow's hash. The hashes differ because a wasm function is hashed by
-// its library's bytes and its name, and an arrow function by its source.
+const tagline = "Boil your water with nothing but sunshine.";
+await using app = testRuntime({ replies: [tagline, tagline] });
+const typeScriptRun = await app.start(inTypeScript, "a solar kettle");
+await typeScriptRun.output();
+const rustRun = await app.start(inRust, "a solar kettle");
+console.log(await rustRun.output()); // {"draft": "Boil your water with nothing but sunshine.", "measure": {"tagline": "Boil your water with nothing but sunshine.", "words": 7}}
+// The two logs hold the same events, apart from ids and times.
 const fieldsThatDiffer = new Set([
   "id",
   "at",
@@ -66,19 +71,19 @@ const fieldsThatDiffer = new Set([
   "causationId",
   "inputId",
   "signalId",
-  "directorHash",
 ]);
-const comparableEvents = (taglineRun: RunLocalResult): string =>
-  JSON.stringify(taglineRun.events, (key, value: unknown) =>
+const comparable = (events: readonly Event[], runId: string): string =>
+  JSON.stringify(events, (key, value: unknown) =>
     fieldsThatDiffer.has(key) ? undefined : value,
-  ).replaceAll(String(taglineRun.state.status.runId), "run");
-console.log(comparableEvents(typeScriptRun) === comparableEvents(rustRun)); // true
-console.log(inTypeScript.hash === inRust.hash); // false
+  ).replaceAll(runId, "run");
+const typeScriptLog = comparable(await typeScriptRun.log(), typeScriptRun.id);
+console.log(typeScriptLog === comparable(await rustRun.log(), rustRun.id)); // true
+// Their hashes are one too: a workflow is known by its name and version, and
+// nobody looks into its code. So a change to the Rust that gives something
+// else needs a new `version`, as a change to the TypeScript does.
+console.log(inTypeScript.hash === inRust.hash); // true
 
 // A function that asks the host for the time (examples/rust/clock) is
 // refused when it loads, before any workflow holds it.
-const clockLibrary = readFileSync(
-  new URL("../rust/clock/clock.wasm", import.meta.url),
-);
-const loadError = await wasm(clockLibrary).catch(String);
+const loadError = await wasm(rust("clock/clock.wasm")).catch(String);
 console.log(loadError); // "Error: wasm: the library imports env.now (function); a function may import only env.memory"

@@ -130,7 +130,7 @@ const RUNNING = [
   "",
   '- `bun run conformance:rows [--testee "<command>"]`: the reference runner, in process or against a testee.',
   "- `bun run conformance:go`: a runner in Go with only its standard library (`conformance-go/`), run against the reference's testee and on its own Go subjects; it shows the corpus needs no TypeScript.",
-  "- `bun run conformance:spikes [go] [rust] [cpp]`: the reference runner against the Go, Rust and C++ implementations in `spikes/`; `spikes/unsupported.json` lists what is out of their scope, and `spikes/cpp/unsupported.json` what is out of C++'s alone.",
+  "- `bun run conformance:spikes [go] [rust] [cpp]`: the reference runner against Core in Rust (`rust/corbits-core`) and the Go and C++ implementations in `spikes/`; `spikes/unsupported.json` lists what is out of their scope, and `unsupported.json` in a spike's own folder what is out of its scope alone.",
   "",
 ];
 

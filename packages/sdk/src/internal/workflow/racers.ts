@@ -1,8 +1,8 @@
-import { isId } from "@corbits-experimental/core-protocol";
+import { isId, type ToolDefinition } from "@corbits-experimental/core-protocol";
 import { notAnId } from "../ids.ts";
-import { addressProblem } from "./address.ts";
 import { refuse } from "./refusal.ts";
 import { comparison, nested, type Selector } from "./selectors.ts";
+import { checkCounts } from "./step-checks.ts";
 import {
   idOrder,
   isItemId,
@@ -56,7 +56,12 @@ function checkRacerId(where: string, racerId: string, steps: Steps): void {
   );
 }
 
-export function checkRace(id: string, race: RaceStep, steps: Steps): void {
+export function checkRace(
+  id: string,
+  race: RaceStep,
+  steps: Steps,
+  tools: readonly ToolDefinition[] | undefined,
+): void {
   const where = `step ${id}`;
   refuse(
     where,
@@ -94,13 +99,7 @@ export function checkRace(id: string, race: RaceStep, steps: Steps): void {
       );
     }
     checkRacerId(at, `${id}-${name}`, steps);
-    if ("run" in racer || "loop" in racer) {
-      const why = addressProblem(
-        "run" in racer ? racer.run : racer.loop,
-        racer,
-      );
-      refuse(at, why === undefined, String(why), "address");
-    }
+    checkCounts(`${id}: racer ${name}`, racer, tools);
   }
 }
 

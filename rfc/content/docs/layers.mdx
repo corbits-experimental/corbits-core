@@ -117,7 +117,7 @@ The aim is to make behavior as localized as possible and lower the chance of an 
     },
     {
       id: "sdk",
-      label: "defineAgent, defineWorkflow",
+      label: "agent, workflow",
       row: "L1 helpers",
       group: "defining behavior",
       tone: "layer",
@@ -288,7 +288,7 @@ The aim is to make behavior as localized as possible and lower the chance of an 
     </tr>
     <tr>
       <td>
-        <code>defineAgent</code>, <code>defineWorkflow</code>
+        <code>agent</code>, <code>workflow</code>
       </td>
       <td>Helpers that write a director from a short description.</td>
     </tr>
@@ -507,7 +507,7 @@ Another way to explain the layering of
 <Accordions type="single">
 <Accordion title="Where did the reactor go?">
 
-The executor replaces reactor. The reactor's decisions (when to call the model or run a tool) move into the director returned by `defineAgent`. The calls themselves move into the executor.
+The executor replaces reactor. The reactor's decisions (when to call the model or run a tool) move into the director that `agent` makes. The calls themselves move into the executor.
 
 </Accordion>
 <Accordion title="Is the sidecar gone?">
@@ -533,7 +533,7 @@ Mail is one adapter of the messaging port. Every input, mail included, arrives t
 </Accordion>
 <Accordion title="Do defineAgent and defineWorkflow still exist?">
 
-Yes, under the same names. Both now return a director.
+No. `agent` and `workflow` take their places, and both return a director. A workflow is now a function. One that is written as steps is a JSON document, which `load` reads.
 
 </Accordion>
 <Accordion title="Is there still a workflow runtime?">

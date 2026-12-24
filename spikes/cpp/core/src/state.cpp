@@ -55,8 +55,10 @@ StepView& rewrite(RunState& s, std::string_view step_id, bool keep_error) {
   auto it = s.steps.find(step_id);
   StepView fresh;
   fresh.step_id = std::string(step_id);
+  fresh.first_seq = s.head;
   if (it == s.steps.end()) return s.steps.emplace(fresh.step_id, std::move(fresh)).first->second;
   fresh.attempt = it->second.attempt;
+  fresh.first_seq = it->second.first_seq;
   fresh.input = std::move(it->second.input);
   if (keep_error) fresh.error = std::move(it->second.error);
   it->second = std::move(fresh);
@@ -80,6 +82,7 @@ void step(RunState& s, const Event& e, Kernel k) {
       v.attempt = integer(d, "attempt");
       v.output = member(e, d, "output");
       v.input_id = text(d, "inputId");
+      v.settled_seq = e.seq();
       return;
     }
     case Kernel::step_failed: {
@@ -88,6 +91,7 @@ void step(RunState& s, const Event& e, Kernel k) {
       v.phase = v.routed_to ? StepPhase::routed : StepPhase::failed;
       v.attempt = integer(d, "attempt");
       v.error = member(e, d, "error");
+      v.settled_seq = e.seq();
       return;
     }
     case Kernel::step_attempt_scheduled: {
@@ -102,6 +106,7 @@ void step(RunState& s, const Event& e, Kernel k) {
       v.phase = StepPhase::skipped;
       v.attempt = 0;
       v.by = text(d, "by");
+      v.settled_seq = e.seq();
       return;
     }
     case Kernel::cancel_propagated: {
@@ -111,6 +116,7 @@ void step(RunState& s, const Event& e, Kernel k) {
       auto& v = rewrite(s, id, false);
       v.phase = StepPhase::cancelled;
       v.by = text(d, "by");
+      v.settled_seq = e.seq();
       return;
     }
     default: return;
@@ -327,7 +333,13 @@ void decision(RunState& s, const Event& e, Kernel k) {
   switch (k) {
     case Kernel::run_started: return started(s, e);
     case Kernel::director_resolved:
-      s.status.director_hash = text(d, "directorHash");
+      if (auto hash = text(d, "directorHash"); hash != s.status.director_hash) {
+        if (s.status.director_hash) {
+          s.status.previous_hash = std::move(s.status.director_hash);
+          s.status.replaced_seq = e.seq();
+        }
+        s.status.director_hash = std::move(hash);
+      }
       s.status.modules = member(e, d, "modules");
       if (!s.status.modules.empty() && s.status.modules.value().size() == 0) s.status.modules = {};
       return;
@@ -354,12 +366,16 @@ void decision(RunState& s, const Event& e, Kernel k) {
     }
     case Kernel::child_spawned: {
       auto id = text(d, "childRunId").value_or("");
-      s.children[id] = ChildView{id, e.shared(d), false, e.seq(), {}};
+      s.children[id] = ChildView{id, e.shared(d), false, {}, e.seq(), {}};
       return;
     }
     case Kernel::child_cancel_requested:
-      if (auto it = s.children.find(d.find_string("childRunId").value_or("")); it != s.children.end())
-        it->second.cancel_requested = true;
+      if (auto it = s.children.find(d.find_string("childRunId").value_or("")); it != s.children.end()) {
+        auto& child = it->second;
+        auto input = member(e, d, "input");
+        if (!child.cancel_requested || input.empty()) child.cancel_input = std::move(input);
+        child.cancel_requested = true;
+      }
       return;
     case Kernel::message_sent: s.messages.push_back({text(d, "messageId").value_or(""), e.shared(d)}); return;
     case Kernel::values_erased:
@@ -453,6 +469,36 @@ std::optional<std::string_view> RunState::parent_run_id() const {
   return fits ? parent : std::nullopt;
 }
 
+std::optional<GateView::Park> GateView::park() const {
+  auto parked = data.empty() ? std::nullopt : data.value().find("parked");
+  if (!parked) return std::nullopt;
+  auto under = parked->find_string("directorHash");
+  auto went_on = parked->find_string("wentOnHash");
+  return under && went_on ? std::optional(Park{*under, *went_on}) : std::nullopt;
+}
+
+std::vector<const GateView*> RunState::parked_gates() const {
+  auto under = replaced_hash();
+  if (!under && status.director_hash) under = *status.director_hash;
+  std::vector<const GateView*> out;
+  for (const auto& gate : gates) {
+    if (auto park = gate.park(); park && park->under == under) out.push_back(&gate);
+  }
+  return out;
+}
+
+std::optional<std::string_view> RunState::replaced_hash() const {
+  if (status.replaced_seq == 0 || status.replaced_seq != head) return std::nullopt;
+  return *status.previous_hash;
+}
+
+std::optional<std::string_view> RunState::went_on_under() const {
+  for (const auto& gate : gates) {
+    if (auto park = gate.park(); park && status.director_hash == park->under) return park->went_on;
+  }
+  return std::nullopt;
+}
+
 const Event* RunState::in_flight_intent(std::string_view intent_id) const {
   auto it =
       std::find_if(in_flight.begin(), in_flight.end(), [&](const Event& x) { return x.intent_id() == intent_id; });
@@ -534,6 +580,7 @@ void status(json::Writer& w, const StatusView& s) {
   optional(w, "directorRef", s.director_ref);
   optional(w, "directorHash", s.director_hash);
   optional(w, "startHash", s.start_hash);
+  optional(w, "previousHash", s.previous_hash);
   optional(w, "modules", s.modules);
   optional(w, "trigger", s.trigger);
   optional(w, "principal", s.principal);
@@ -567,6 +614,7 @@ void step_view(json::Writer& w, const StepView& v) {
   optional(w, "error", v.error);
   optional(w, "routedTo", v.routed_to);
   optional(w, "by", v.by);
+  if (v.settled_seq != 0) w.key("settledSeq").integer(v.settled_seq);
   w.end_object();
 }
 
@@ -574,6 +622,7 @@ void child_view(json::Writer& w, const ChildView& c) {
   w.begin_object();
   members_but(w, c.spawned.value(), {});
   w.key("cancelRequested").boolean(c.cancel_requested);
+  optional(w, "cancelInput", c.cancel_input);
   w.key("spawnedSeq").integer(c.spawned_seq);
   if (!c.end.empty()) members_but(w, c.end.value(), {});
   w.end_object();

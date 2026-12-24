@@ -5,7 +5,6 @@
 
 import { expect, test } from "bun:test";
 import { createCryptoWebcrypto } from "@corbits-experimental/core-adapter-crypto-webcrypto";
-import { createInferenceScripted } from "@corbits-experimental/core-adapter-inference-scripted";
 import { createIntegritySha256 } from "@corbits-experimental/core-adapter-integrity-sha256";
 import { createHubClient } from "@corbits-experimental/core-client";
 import { verifyLog, type Event } from "@corbits-experimental/core-protocol";
@@ -16,9 +15,10 @@ import {
   OPERATOR,
   type TestHub,
 } from "@corbits-experimental/core-tests-hub";
-import { defineAgent } from "@corbits-experimental/core";
-import { createWorker } from "@corbits-experimental/core-worker";
-import { afterStart } from "./hub-support.ts";
+import { agent } from "@corbits-experimental/core";
+import { worker } from "@corbits-experimental/core-service";
+import { scripted } from "@corbits-experimental/core/testing";
+import { afterStart, reach } from "./hub-support.ts";
 
 const crypto = createCryptoWebcrypto();
 const signingKey = await crypto.generateSigningKeyPair();
@@ -30,7 +30,7 @@ const verifying = {
   trusted: [NODE_KEY],
 };
 
-const chat = defineAgent({ id: "chat", systemPrompt: "Chat." });
+const chat = agent({ name: "chat", instructions: "Chat." });
 
 const append = (hub: TestHub["hub"], body: unknown, token = EXECUTOR) =>
   call(hub, "POST", "/ports/log-store/append", body, token);
@@ -43,11 +43,11 @@ const copyOf = (started: Event, runId: string) => {
 
 test("a signing hub seals what a worker that holds no key appends: every event carries the node's proof and the log verifies [integrity.key.worker-none]", async () => {
   const { hub } = memoryHub({ integrity: signing() });
-  await using worker = createWorker({
-    ...hub.connect(EXECUTOR),
-    directors: [chat],
+  await using _ = worker({
+    ...reach(hub),
+    uses: [chat],
     backoffMs: 5,
-    ports: { inference: createInferenceScripted({ script: ["Hi."] }) },
+    inference: scripted(["Hi."]),
   });
   const client = createHubClient(hub.connect(OPERATOR));
   const { runId, status } = await client.run(chat, { input: "hi" });

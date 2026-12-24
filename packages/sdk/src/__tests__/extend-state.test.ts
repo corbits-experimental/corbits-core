@@ -3,7 +3,7 @@
 
 import { expect, test } from "bun:test";
 import type { Director } from "@corbits-experimental/core-protocol";
-import { defineAgent, extend } from "../index.ts";
+import { defineAgent, extend } from "../internal/lower.ts";
 import { at, type Log, STARTED } from "./log.ts";
 import { begun, reply, source, tools, usage, user } from "./agent-fixtures.ts";
 

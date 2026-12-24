@@ -8,35 +8,23 @@
 // table, so a party that changes keys needs a new row. The convention is in
 // the companion file.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createAccessStatic } from "@corbits-experimental/core-adapter-access-static";
-import { createBlobsFs } from "@corbits-experimental/core-adapter-blobs-fs";
 import { createCryptoWebcrypto } from "@corbits-experimental/core-adapter-crypto-webcrypto";
-import { createInboxMemory } from "@corbits-experimental/core-adapter-inbox-memory";
-import { createInferenceScripted } from "@corbits-experimental/core-adapter-inference-scripted";
 import { createIntegritySha256 } from "@corbits-experimental/core-adapter-integrity-sha256";
-import { createLeaseMemory } from "@corbits-experimental/core-adapter-lease-memory";
-import { createLogStoreMemory } from "@corbits-experimental/core-adapter-log-store-memory";
-import { createHubClient } from "@corbits-experimental/core-client";
-import { createHub } from "@corbits-experimental/core-hub";
-import { callTool, defineTool } from "@corbits-experimental/core-local";
+import { agent, tool, type Event, ofKind } from "@corbits-experimental/core";
+import { connect, hub, worker } from "@corbits-experimental/core-service";
+import { sqlite } from "@corbits-experimental/core/sqlite";
+import { scripted } from "@corbits-experimental/core/testing";
 import {
   answers,
   byteStream,
   createBlobsMemory,
   fillEvents,
-  ofKind,
   readAll,
   SALT_BYTES,
   verifyLog,
   type DecisionEvent,
-  type Event,
   type Proof,
 } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
-import { createWorker } from "@corbits-experimental/core-worker";
 import {
   verifiersFor,
   answer,
@@ -55,71 +43,60 @@ import {
 const webcrypto = createCryptoWebcrypto();
 const verifiers = verifiersFor(webcrypto);
 
-// Globex: a hub with a blob store and a worker, its key signing the log.
+// Globex: a hub and a worker, its key signing the log. Its agent asks
+// before it reserves.
 const integrity = createIntegritySha256({
   crypto: webcrypto,
   signingKey: await webcrypto.generateSigningKeyPair(),
 });
 const globexKey = integrity.key ?? "";
 const GLOBEX = idOf([globexKey]);
-const reserve = defineTool({
+const reserve = tool({
   name: "reserve",
   description: "Reserve the stock.",
-  handler: () => "Reserved.",
+  approve: true,
+  run: () => "Reserved.",
 });
-const quoter = defineAgent({
-  id: "quoter",
-  systemPrompt: "Quote.",
+const quoter = agent({
+  name: "quoter",
+  instructions: "Quote.",
   tools: [reserve],
 });
 const hashOf = (ref: string) => (ref === quoter.ref ? quoter.hash : undefined);
-const logStore = createLogStoreMemory();
-const blobDir = mkdtempSync(join(tmpdir(), "intx-parties-"));
-const blobs = createBlobsFs({ dir: blobDir });
+using stores = sqlite(":memory:");
 const gateEvent = async (runId: string, gateId: string) =>
-  (await logStore.read({ runId })).findLast(
+  (await stores.logStore.read({ runId })).findLast(
     (event) => event.kind === "gate.opened" && event.data.gateId === gateId,
   )?.id;
 // The parties Globex deals with, by party id: its door's table.
 const customers = new Set<string>();
-await using hub = createHub({
-  ports: {
-    logStore,
-    lease: createLeaseMemory(),
-    inbox: createInboxMemory(),
-    blobs,
-  },
-  tokens: {
-    operator: [{ id: "op", token: "op", erase: true }],
-    executor: [{ id: "worker", token: "ex", serves: ["*"] }],
-  },
+await using globex = hub({
+  stores,
+  operators: { op: { token: "op", erase: true } },
+  workers: { worker: { token: "ex", serves: [quoter] } },
   authenticate: door(verifiers, GLOBEX, {
     gateEvent,
     hashOf,
     knows: (id) => customers.has(id),
   }),
   integrity,
-  // Every payload moves out of the log, so erasing the run removes all of it.
-  spill: { over: 0 },
+  // Every payload is kept apart from the log, so erasing the run removes
+  // all of it.
+  erasable: true,
 });
-await using worker = createWorker({
-  ...hub.connect("ex"),
-  directors: [quoter],
-  ports: {
-    inference: createInferenceScripted({
-      script: [
-        callTool("reserve"),
-        "400 bolts at 40 EUR, reserved.",
-        callTool("reserve"),
-        "400 bolts at 41 EUR, reserved.",
-      ],
-    }),
-    access: createAccessStatic({
-      rules: [{ action: "tool:reserve", resource: "*", decision: "ask" }],
-    }),
-  },
+await using quoting = worker({
+  hub: globex.url,
+  token: "ex",
+  uses: [quoter],
+  inference: scripted([
+    reserve.calls({}),
+    "400 bolts at 40 EUR, reserved.",
+    reserve.calls({}),
+    "400 bolts at 41 EUR, reserved.",
+  ]),
 });
-const operator = createHubClient(hub.connect("op"));
+const app = connect({ hub: globex.url, token: "op" });
+const { operator } = app;
 
 // Acme is a hybrid card of two keys. It holds no token at Globex: its
 // signatures are its credential.
@@ -128,7 +105,7 @@ const acme = party([
   mldsa65(),
 ]);
 customers.add(acme.id);
-const asAcme = createHubClient(hub.connect("acme"));
+const asAcme = connect({ hub: globex.url, token: "acme" }).operator;
 const inAMinute = new Date(Date.now() + 60_000).toISOString();
 const job = { to: GLOBEX, directorRef: "quoter", input: "Quote 400 M8 bolts." };
 // Acme pins the version of the quoter it asks for. Without `hash` it would
@@ -143,18 +120,20 @@ console.log(signedRequest.sigs.map((proof) => proof.sig.length)); // [88, 4412]
 const runId = await asAcme.start("quoter", signedRequest);
 console.log(runId === signedRequest.runId); // true
 
-// Globex's agent asks before it reserves. Acme signs its approval of the
-// gate Globex opened, and names the gate by the event that opened it.
-const [gate] = (await operator.run(runId)).gates;
-const gateOpened = (await gateEvent(runId, gate?.gateId ?? "")) ?? "";
+// The agent wants to reserve. Acme signs its approval of the gate Globex
+// opened, and names the gate by the event that opened it.
+const run = app.open(quoter, runId);
+const { id: gateId } = await run.gate("reserve");
+const gateOpened = (await gateEvent(runId, gateId)) ?? "";
 const approval = { decision: "approved", reason: "at 40 EUR" } as const;
-await asAcme.answer(gate, await answer(acme, GLOBEX, gateOpened, approval));
-const quoted = await operator.run(runId);
-console.log(quoted.output); // "400 bolts at 40 EUR, reserved."
-console.log(quoted.state.status.principal === acme.id); // true
+const signedApproval = await answer(acme, GLOBEX, gateOpened, approval);
+await asAcme.answer({ runId, gateId }, signedApproval);
+console.log(await run.output()); // "400 bolts at 40 EUR, reserved."
+const { status } = await run.state();
+console.log(status.principal === acme.id); // true
 // The director was handed the input with its salt, and the answer without
 // its signatures, which the log keeps for a reader.
-console.log(Object.keys(quoted.state.status.trigger?.payload as object)); // ["input", "salt"]
+console.log(Object.keys(status.trigger?.payload as object)); // ["input", "salt"]
 const [answered] = answers(await operator.events(runId));
 console.log(answered?.answer.principal === acme.id); // true
 console.log(Object.keys(answered?.answer ?? {})); // ["decision", "reason", "principal"]
@@ -170,7 +149,7 @@ async function exportRun(exportedRunId: string): Promise<string> {
   // As stored, salt and all, so the reader can check each name.
   const read = [...named].map(async (blob) => {
     const req = { runId: exportedRunId, blob, stored: true as const };
-    const held = await blobs.get(req);
+    const held = await stores.blobs.get(req);
     return held ? [[blob, (await readAll(held.bytes)).toBase64()]] : [];
   });
   const heldBlobs = Object.fromEntries((await Promise.all(read)).flat());
@@ -241,19 +220,16 @@ console.log(await refusalOf(asAcme.start("quoter", stale))); // "it had expired"
 const unknownVersion = { ...job, hash: "sha256-another", until: inAMinute };
 const otherVersion = await request(acme, unknownVersion);
 console.log(await refusalOf(asAcme.start("quoter", otherVersion))); // "it names a version of quoter this node does not run"
-await using initech = createHub({
-  ports: {
-    logStore: createLogStoreMemory(),
-    lease: createLeaseMemory(),
-    inbox: createInboxMemory(),
-  },
+await using initech = hub({
+  stores: sqlite(":memory:"),
+  workers: {},
   authenticate: door(verifiers, idOf(["ed25519-initech"]), {
     gateEvent,
     hashOf,
     knows: () => false,
   }),
 });
-const asAcmeAtInitech = createHubClient(initech.connect("acme"));
+const asAcmeAtInitech = connect({ hub: initech.url, token: "acme" }).operator;
 console.log(await refusalOf(asAcmeAtInitech.start("quoter", signedRequest))); // "it is for another party"
 
 // The same signed request again is refused while its run's log is kept,
@@ -279,13 +255,15 @@ const newRunId = await asAcme.start(
   "quoter",
   await request(newAcme, { ...job, until: inAMinute }),
 );
-const [newGate] = (await operator.run(newRunId)).gates;
-const newOpened = (await gateEvent(newRunId, newGate?.gateId ?? "")) ?? "";
+const newRun = app.open(quoter, newRunId);
+const { id: newGateId } = await newRun.gate("reserve");
+const newGate = { runId: newRunId, gateId: newGateId };
+const newOpened = (await gateEvent(newRunId, newGateId)) ?? "";
 const oldKeysAnswer = await answer(acme, GLOBEX, newOpened, approval);
 console.log(await refusalOf(asAcme.answer(newGate, oldKeysAnswer))); // "it is from a party this node does not deal with"
 const newKeysAnswer = await answer(newAcme, GLOBEX, newOpened, approval);
 await asAcme.answer(newGate, newKeysAnswer);
-console.log((await operator.run(newRunId)).output); // "400 bolts at 41 EUR, reserved."
+console.log(await newRun.output()); // "400 bolts at 41 EUR, reserved."
 const oldKeysRequest = await request(acme, { ...job, until: inAMinute });
 console.log(await refusalOf(asAcme.start("quoter", oldKeysRequest))); // "it is from a party this node does not deal with"
 // A reader keeps every row it had: old logs were signed under the old id.
@@ -296,4 +274,3 @@ console.log(
     exports.map(async (file) => (await readExport(file, globexKey)).who),
   ),
 ); // ["acme","acme"]
-rmSync(blobDir, { recursive: true });

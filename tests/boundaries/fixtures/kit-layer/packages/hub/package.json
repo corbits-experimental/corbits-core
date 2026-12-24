@@ -1,0 +1,9 @@
+{
+  "name": "@corbits-experimental/core-hub",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@corbits-experimental/core-adapter-kit": "workspace:*"
+  }
+}

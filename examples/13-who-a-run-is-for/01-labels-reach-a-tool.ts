@@ -4,37 +4,33 @@
 // run and passes them to every port call of the run. So a tool can limit
 // what it does by them, without the model passing them along.
 
-import {
-  callTool,
-  defineTool,
-  runLocal,
-} from "@corbits-experimental/core-local";
-import { toolResults } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
+import { agent, tool, toolResults } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const whoAsked = defineTool({
+const whoAsked = tool({
   name: "who_asked",
   description: "Say whom this run is for.",
-  handler: (_args, { context }) =>
+  run: (_input, { context }) =>
     `${context.principal ?? "nobody"} for ${context.labels?.["team"] ?? "no team"}`,
 });
 
-const agent = defineAgent({
-  id: "concierge",
-  systemPrompt: "Find out whom you work for.",
+const concierge = agent({
+  name: "concierge",
+  instructions: "Find out whom you work for.",
   tools: [whoAsked],
 });
 
-const result = await runLocal(agent, {
-  input: "Who is this for?",
+await using app = testRuntime({ replies: [whoAsked.calls(), "Done."] });
+const run = await app.start(concierge, "Who is this for?", {
   principal: "user:ana",
   labels: { team: "billing" },
-  script: [callTool("who_asked"), "Done."],
 });
+const output = await run.output();
+const state = await run.state();
 
 // The node adds `run.root`, the run's own id, which its children inherit.
-const { "run.root": root, ...given } = result.state.status.labels ?? {};
+const { "run.root": root, ...given } = state.status.labels ?? {};
 console.log(given); // {"team": "billing"}
-console.log(root === result.runId); // true
-console.log(toolResults(result.state).map((toolResult) => toolResult.text)); // ["user:ana for billing"]
-console.log(result.output); // "Done."
+console.log(root === run.id); // true
+console.log(toolResults(state).map((toolResult) => toolResult.text)); // ["user:ana for billing"]
+console.log(output); // "Done."

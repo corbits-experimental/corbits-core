@@ -1,21 +1,17 @@
-// Stopping a run while a tool is still working. `watch` follows the run's
+// Stopping a run while a tool is still working. `events` follows the run's
 // log as it grows, so the caller can act as soon as the tool call starts.
 // `cancel` ends the run as `cancelled` and records the reason and who asked.
 // It also aborts the work in progress: the tool's `signal` fires, so a long
 // job can stop early.
 
-import {
-  callTool,
-  createLocalRuntime,
-  defineTool,
-} from "@corbits-experimental/core-local";
-import { defineAgent } from "@corbits-experimental/core";
+import { agent, tool } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
 let reportStopped = false;
-const buildReport = defineTool({
+const buildReport = tool({
   name: "build_report",
   description: "Build the yearly report. Takes a while.",
-  handler: async (_args, { signal }) => {
+  run: async (_input, { signal }) => {
     await new Promise((resolve) => {
       signal.addEventListener("abort", resolve);
     });
@@ -24,28 +20,23 @@ const buildReport = defineTool({
   },
 });
 
-const agent = defineAgent({
-  id: "reporter",
-  systemPrompt: "Build the report the user asks for.",
+const reporter = agent({
+  name: "reporter",
+  instructions: "Build the report the user asks for.",
   tools: [buildReport],
 });
 
-await using runtime = createLocalRuntime({
-  script: [callTool("build_report")],
-});
+await using app = testRuntime({ replies: [buildReport.calls()] });
 
-const runId = await runtime.start(agent, { input: "The 2026 report, please." });
-const runEnded = runtime.run(runId);
-for await (const event of runtime.watch(runId)) {
+const run = await app.start(reporter, "The 2026 report, please.");
+for await (const event of run.events()) {
   if (event.kind === "intent.tools.run") {
-    await runtime.cancel(runId, {
-      reason: "Not needed any more.",
-      principal: "ada",
-    });
+    await run.cancel("Not needed any more.", { principal: "ada" });
   }
 }
-const { status, state } = await runEnded;
+const { status } = await run.settled();
 
 console.log(status); // "cancelled"
+const state = await run.state();
 console.log(state.status.cancelRequested); // {"reason": "Not needed any more.", "origin": "operator", "principal": "ada"}
 console.log(reportStopped); // true

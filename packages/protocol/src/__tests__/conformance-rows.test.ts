@@ -11,7 +11,11 @@ const byRow = new Map(lines.map((line) => [line.row, line]));
 
 for (const file of readManifest().files) {
   // The SDK's rows run in packages/sdk, which provides their subjects.
-  if (file.family !== "pure" || file.requires?.includes("sdk")) continue;
+  if (
+    file.family !== "pure" ||
+    file.requires?.some((c) => c === "sdk" || c === "durable")
+  )
+    continue;
   describe(file.path, () => {
     for (const value of valuesOf(file.path)) {
       const row = value as Row;

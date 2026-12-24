@@ -7,19 +7,13 @@
 // marked idempotent, so the next runtime calls it again with the same key.
 // The provider charges once for each key, so it does not charge twice.
 
-import { Database } from "bun:sqlite";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createInboxSqlite } from "@corbits-experimental/core-adapter-inbox-sqlite";
-import { createLeaseSqlite } from "@corbits-experimental/core-adapter-lease-sqlite";
-import { createLogStoreSqlite } from "@corbits-experimental/core-adapter-log-store-sqlite";
-import { createLocalRuntime } from "@corbits-experimental/core-local";
 import {
-  type Director,
   defineModule,
-} from "@corbits-experimental/core-protocol";
-import { type } from "arktype";
+  runtime,
+  type,
+  type Director,
+} from "@corbits-experimental/core";
+import { sqlite } from "@corbits-experimental/core/sqlite";
 
 const payments = defineModule({
   name: "payments",
@@ -65,19 +59,13 @@ function chargeOnce(key: string): string {
   return chargeId;
 }
 
-const databaseDir = mkdtempSync(join(tmpdir(), "intx-module-"));
-const database = new Database(join(databaseDir, "runs.db"));
-const stores = {
-  logStore: createLogStoreSqlite({ database }),
-  lease: createLeaseSqlite({ database }),
-  inbox: createInboxSqlite({ database }),
-};
+using stores = sqlite(":memory:");
 
 const { promise: providerCharged, resolve: markProviderCharged } =
   Promise.withResolvers<void>();
-const crashingRuntime = createLocalRuntime({
-  ports: {
-    ...stores,
+const crashing = runtime({
+  stores,
+  adapters: {
     // Charges, then the process dies before the answer is written.
     payments: payments.adapter({
       charge: (_input, { key }) => {
@@ -88,15 +76,14 @@ const crashingRuntime = createLocalRuntime({
     }),
   },
 });
-const runId = await crashingRuntime.start(orderDirector);
-const interrupted = crashingRuntime.run(runId);
+const { id } = await crashing.start(orderDirector);
 await providerCharged;
-await crashingRuntime[Symbol.asyncDispose](); // the crash
-console.log((await interrupted).status); // "running"
+await crashing[Symbol.asyncDispose](); // the crash
 
-await using recoveringRuntime = createLocalRuntime({
-  ports: {
-    ...stores,
+await using recovering = runtime({
+  stores,
+  uses: [orderDirector],
+  adapters: {
     payments: payments.adapter({
       charge: (_input, { key }) => ({
         ok: true,
@@ -104,14 +91,12 @@ await using recoveringRuntime = createLocalRuntime({
       }),
     }),
   },
-  directors: [orderDirector],
 });
-const finished = await recoveringRuntime.run(runId);
+const run = recovering.open(orderDirector, id);
+console.log((await run.state()).status.status); // "running"
+const finished = await run.settled();
 
 console.log(finished.status); // "completed"
 console.log(finished.output); // "ch_1"
 console.log(chargeIdByKey.size); // 1
-console.log(payments.read(finished.state)); // {"total": 5}
-
-database.close();
-rmSync(databaseDir, { recursive: true });
+console.log(payments.read(await run.state())); // {"total": 5}

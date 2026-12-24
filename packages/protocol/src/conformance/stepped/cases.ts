@@ -14,11 +14,14 @@ const HERE = new URL("../conversations/", import.meta.url);
 // a case that needs what a fixture does not give passes without it. A
 // driven fixture offers each of these it holds a key of, the key written
 // kebab-case: an isolation fixture's `reader` tool or `dying` sidecar, a
-// tools fixture's `failing`, `pending`, `badArgument` or `hanging` call.
+// tools fixture's `failing`, `notAgain`, `sayingWhen`, `pending`,
+// `badArgument` or `hanging` call.
 const OPTIONAL: ReadonlySet<string> = new Set([
   "reader",
   "dying",
   "failing",
+  "not-again",
+  "saying-when",
   "pending",
   "bad-argument",
   "hanging",

@@ -23,6 +23,7 @@ Paths kernel_paths(Kernel kind) {
   static constexpr Paths kOutputRef = {"/output/ref"};
   static constexpr Paths kErrorMessage = {"/error/message"};
   static constexpr Paths kInputRef = {"/input/ref"};
+  static constexpr Paths kInputData = {"/input/data"};
   static constexpr Paths kArguments = {"/input/call/arguments"};
   static constexpr Paths kTrigger = {"/trigger/payload"};
   static constexpr Paths kGate = {"/request", "/call/arguments"};
@@ -45,6 +46,7 @@ Paths kernel_paths(Kernel kind) {
     case step_failed: return kErrorMessage;
     case step_started:
     case child_spawned: return kInputRef;
+    case child_cancel_requested: return kInputData;
     case gate_opened: return kGate;
     case turn_appended: return kTurn;
     case turn_compacted: return kSummary;

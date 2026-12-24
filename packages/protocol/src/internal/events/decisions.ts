@@ -22,6 +22,16 @@ import { ModuleRef } from "../modules/names.ts";
 
 const ref = type({ "+": "reject", ref: "string" });
 
+// What marks a gate that a run is parked at: the hash that parked the run,
+// whose code does not fit its log, and the one it last went on under, the
+// same where it was no other. A node resolves the run by it, so both are
+// hashes and neither is a value, which could be spilled or erased.
+const Parked = type({
+  "+": "reject",
+  directorHash: "string > 0",
+  wentOnHash: "string > 0",
+});
+
 // What started a run: who or what asked (`type`) and what it handed over.
 export const Trigger = type({
   "+": "reject",
@@ -121,7 +131,8 @@ export const DECISIONS = {
   // the gate (a pending tool's `request`, what access asked to have
   // approved), and `reason` why it asks; the protocol reads neither.
   // `expiresAt` describes the deadline a director keeps with a `timer.set`:
-  // the timer is what acts.
+  // the timer is what acts. `parked` is on the gate of a parked run alone,
+  // and is all of a gate that a node goes by.
   "gate.opened": type({
     "+": "reject",
     gateId: GateId,
@@ -131,6 +142,7 @@ export const DECISIONS = {
     "request?": "unknown",
     "reason?": "string",
     "expiresAt?": IsoTime,
+    "parked?": Parked,
   }),
   // A deadline is a `timer.set` the director decides on when it fires, so a
   // gate only ever clears because it was resolved, and says no more.

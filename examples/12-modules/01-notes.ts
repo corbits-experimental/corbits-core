@@ -5,12 +5,8 @@
 // kind, in log order. The director here is written by hand, as in
 // 10-under-the-hood/01-a-director-by-hand.
 
-import { runLocal } from "@corbits-experimental/core-local";
-import {
-  type Director,
-  defineModule,
-} from "@corbits-experimental/core-protocol";
-import { type } from "arktype";
+import { defineModule, type, type Director } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
 const notes = defineModule({
   name: "notes",
@@ -35,8 +31,10 @@ const journal: Director = {
       : [],
 };
 
-const result = await runLocal(journal, { input: "a first entry" });
+await using app = testRuntime();
+const run = await app.start(journal, "a first entry");
 
-console.log(result.status); // "completed"
-console.log(notes.read(result.state).added); // [{"text": "opened"}, {"text": "a first entry"}]
-console.log(result.events.map((event) => event.kind).join(", ")); // "run.started, director.resolved, notes:added, notes:added, run.completed"
+console.log((await run.settled()).status); // "completed"
+console.log(notes.read(await run.state()).added); // [{"text": "opened"}, {"text": "a first entry"}]
+const events = await run.log();
+console.log(events.map((event) => event.kind).join(", ")); // "run.started, director.resolved, notes:added, notes:added, run.completed"

@@ -72,6 +72,10 @@ type ToolResult struct {
 type ToolError struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
+	// Retryable and RetryAfterMs are the tool's own word on trying again, nil
+	// where it says nothing.
+	Retryable    *bool    `json:"retryable,omitzero"`
+	RetryAfterMs *float64 `json:"retryAfterMs,omitzero"`
 }
 
 type ToolsListOutput struct {

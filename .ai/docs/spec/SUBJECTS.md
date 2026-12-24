@@ -1,6 +1,6 @@
 # Subjects
 
-Generated from the corpus's manifest and schemas. Do not edit. Protocol 0.48.0.
+Generated from the corpus's manifest and schemas. Do not edit. Protocol 0.49.0.
 
 What a testee is asked under each `subject` of `packages/protocol/src/conformance/manifest.json`, and what it answers. The files named here are in that folder; a row's schema gives the exact shape of its `given` and `answer`, and [CONFORMANCE.md](CONFORMANCE.md) how they are run and matched.
 
@@ -29,6 +29,9 @@ Two subjects have no row file of their own:
 - [codec.round-trip](#codec.round-trip)
 - [director.commands](#director.commands)
 - [director.registry](#director.registry)
+- [durable.read](#durable.read)
+- [durable.run](#durable.run)
+- [durable.step-name](#durable.step-name)
 - [event.issues](#event.issues)
 - [event.kind](#event.kind)
 - [event.parse](#event.parse)
@@ -249,6 +252,33 @@ Rows: `directors/registry.jsonl`. Schema: `schemas/directors-registry.schema.jso
 
 the director, by its hash, a registry gives for each ref and hash asked, or null.
 The registry is built of `directors`, the current ones, and `previous`, older versions; a director names in `directors` those it carries. The answer is a list, one hash or null for each of `asks`, or `{ threw: true }` where no registry takes those directors.
+
+<a id="durable.read"></a>
+
+### `durable.read`
+
+Rows: `durable/read.jsonl`. Schema: `schemas/durable-read.schema.json`. Requires `durable`.
+
+what a reader without the function says of its run.
+The log's envelopes are filled as in workflow-decide.schema.json, and it is folded as it is: whether each event could follow the last is not judged. The answer is where the run stands (r[durable.read.phase]), `problem` in a parked one and the `error` of durable:ended once there is one; `waiting`, `owed`, `unanswered`, `unread` and `doubted` are step ids. `{ unread: true }` alone is the answer where one of the module's events is absent (r[durable.read.unread.events]), and `refused` that of r[durable.read.refused].
+
+<a id="durable.run"></a>
+
+### `durable.run`
+
+Rows: `durable/steps.jsonl`, `durable/order.jsonl`, `durable/retry.jsonl`, `durable/inputs.jsonl`, `durable/undo.jsonl`, `durable/stop.jsonl`, `durable/changed.jsonl`. Schema: `schemas/durable-run.schema.json`. Requires `durable`.
+
+a durable function driven over a feed of causes: the log it writes, and what a reader says of it.
+The function is `program`, run by an interpreter written with the implementation's own durable functions, as an author writes one; it exists for the rows alone. A block is a list of statements, run in order. `await` awaits a step: a selector stands where a value goes, `name` names the step, else it is named for its tool, its director, its `op` or its signal's name, `undoing-<step>` for `undo { step }`, and else by its key, `sleep` for `until`; `retry`, `timeoutMs`, `idempotent` and `undo`, its `outputAs` too, are asked for exactly as given; where one is absent the interpreter asks for none, whatever the SDK's default, and a number is given to the SDK as it stands, so that it can refuse it. An `undo` that is no `{ step }` of a step that asks for something else is passed to the SDK whole, every key as given, for the same reason: with none or several kinds, or of a kind no undo may have, with an `n`, an `undo` or any `outputAs`, it is the SDK's to refuse. `try` runs `catch` when a step or a `fail` in it failed or a step in it was refused (r[durable.step.refused]), `as` holding `{ code, message }`, null for one there is none of, and runs `finally` when it ends in any way, being let go included. `all` runs its blocks as the branches of a group and gives a list of their values in the order named; `each` does so for each item of a list; `most` bounds how many run at once. `race` runs its racers' blocks, begun in the order listed, and gives `{ winner, value }`. The first failure of a branch fails its group or race. `repeat` runs its block, then again until `until` holds; `if`, `set`, `return` and `fail` are what they say. A branch starts with a copy of the variables, and its value is what it returns, else null. A selector is `{ from: "a.b" }`, a path of the keys of objects into the variables (`input` is what the function was given) that gives null where it leads nowhere, into a list too, `{ literal }` or `{ object }`. The run is `run-1` of the director `durable-row`. Where there is a `log`, the run's log is that, its envelopes filled as in workflow-decide.schema.json and not judged, and nothing is decided before the first of `feed`. Else it begins with run.started (trigger `{ type: "manual", payload }`) and director.resolved (hash `h1`, the module `durable` 1 and then `modules`, the fixture's of modules/registry.json); the decision on `started` follows. Then each of `feed` is appended and decided on, as an executor does: an input whose id the log holds is dropped, an input that cannot follow the log is recorded in its place, `input.refused { inputId, kind, code: "invalid-transition", rule, message }` with no cause, and decides nothing, an outcome answers the intent named, a cancel ends in run.cancelled. `directors`, where there is one, is the list of the directors the function's code holds and may start, by name; where there is none the code holds no such list (r[durable.step.refused]). `deploy` puts `program` in the function's place under `hash`, with the `modules` and `directors` it gives, else with those of `given`; the next cause records it by director.resolved where the hash is another. An event's seq counts from 1, its id is e<seq> and its `at` is `clock` plus seq seconds. Every other event has to parse and to be a legal transition. The answer's `log` is every event from seq 3, or after the last of a `log` given, without its envelope but for `causationId`, each inline `json:` ref given as `{ json: value }` so that no order of keys matters; `read` is what `durable.read` answers of the whole log. The words of a message the engine makes are its own. The record of a step begun is as durable-step.schema.json has it; one a given `log` holds may hold more keys, and so may what is begun from it.
+
+<a id="durable.step-name"></a>
+
+### `durable.step-name`
+
+Rows: `durable/names.jsonl`. Schema: `schemas/durable-name.schema.json`. Requires `durable`.
+
+the step id a name gives.
+The answer is the id of the first step so named (r[durable.step.name]).
 
 <a id="event.issues"></a>
 
@@ -950,7 +980,7 @@ a library metered under function ABI 1 and called as the host calls it, handed i
 
 ### `sdk.workflow.decide`
 
-Rows: `workflow/decide/children.jsonl`, `workflow/decide/flow.jsonl`, `workflow/decide/loop.jsonl`, `workflow/decide/map.jsonl`, `workflow/decide/never.jsonl`, `workflow/decide/order.jsonl`, `workflow/decide/reads.jsonl`, `workflow/decide/skip.jsonl`, `workflow/decide/steps.jsonl`, `workflow/decide/time.jsonl`, `workflow/decide/modules.jsonl`. Schema: `schemas/workflow-decide.schema.json`. Requires `sdk`.
+Rows: `workflow/decide/changed.jsonl`, `workflow/decide/children.jsonl`, `workflow/decide/flow.jsonl`, `workflow/decide/loop.jsonl`, `workflow/decide/map.jsonl`, `workflow/decide/never.jsonl`, `workflow/decide/order.jsonl`, `workflow/decide/reads.jsonl`, `workflow/decide/skip.jsonl`, `workflow/decide/steps.jsonl`, `workflow/decide/time.jsonl`, `workflow/decide/modules.jsonl`. Schema: `schemas/workflow-decide.schema.json`. Requires `sdk`.
 
 what a stored workflow decides on a log and a cause.
 The log's events lack the envelope, which is filled in: ids count `e1`, `e2` and so on, and times start at `clock`. The answer is `commands`, in order, or the code the workflow is refused with.

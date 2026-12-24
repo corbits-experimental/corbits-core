@@ -1,7 +1,10 @@
 import { type } from "arktype";
 import type { ChildEnd, ChildStatus, NewInput } from "./events/inputs.ts";
+import type { NewInput as AnyNewInput } from "./events/schema.ts";
 import { fnv1a64 } from "./hash.ts";
 import { NODE_IDS, RunId, StepId } from "./ids.ts";
+import { classifyKind } from "./modules/kinds.ts";
+import type { ChildView } from "./projections/children.ts";
 import type { RunState } from "./projections/run-state.ts";
 import { treeUsage } from "./readers.ts";
 
@@ -91,4 +94,21 @@ export function childCancel(parentRunId: RunId): NewInput<"input.cancel"> {
       origin: "parent",
     },
   };
+}
+
+// The input a parent asked for in place of the cancel, where the child's
+// director declares the module it is of: only that module knows what to do
+// with it. Its id is as fixed as the cancel's, in the module's own part.
+export function childInput(
+  { cancelInput }: ChildView,
+  child: RunState,
+): AnyNewInput | undefined {
+  if (cancelInput === undefined) return undefined;
+  const { kind, data } = cancelInput;
+  const of = classifyKind(kind);
+  if (of.type !== "module") return undefined;
+  const { module } = of;
+  if (!child.status.modules?.some((m) => m.name === module)) return undefined;
+  const inputId = `${module}:${CHILD_CANCEL}`;
+  return { kind, data: { inputId, data } } as AnyNewInput;
 }

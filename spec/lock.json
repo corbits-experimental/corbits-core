@@ -299,7 +299,7 @@
     ]
   },
   "adapter.access.allow-all": {
-    "fingerprint": "3569fa3d9f03e8ea",
+    "fingerprint": "b5a6594a354eb3ca",
     "checks": [
       "packages/adapters/access-static/src/access-static.test.ts#access-static exports `allowAll` as the rule `{ id: \"allow-all\", action: \"*\", resource: \"*\", decision: \"allow\" }`",
       "packages/protocol/src/conformance/adapters/access-static.jsonl#allow-all-rule"
@@ -1059,8 +1059,10 @@
     ]
   },
   "adapter.isolation.inprocess.local-default": {
-    "fingerprint": "29a6e4ebc79c11bb",
-    "checks": []
+    "fingerprint": "5516a9d3cbdf02ed",
+    "checks": [
+      "tests/e2e/src/secrets.test.ts#a runtime of one process runs an isolated agent unchanged: its tools run in an in-process sidecar, and `secrets` gives each credential by its handle"
+    ]
   },
   "adapter.isolation.inprocess.same-handlers": {
     "fingerprint": "c3c049e72ff6835d",
@@ -1986,13 +1988,15 @@
     ]
   },
   "child.duties.cancel": {
-    "fingerprint": "2f2e8754cc4593b8",
+    "fingerprint": "48c185bec5f247cd",
     "checks": [
       "packages/protocol/src/conformance/conversations/node-duties.jsonl#serve-passes-a-cancel-down",
       "packages/protocol/src/conformance/duties/node.jsonl#a-cancel-the-parent-asked-for-is-pushed-to-its-live-child",
       "packages/protocol/src/conformance/duties/node.jsonl#an-ended-parent-s-ended-child-is-owed-nothing",
       "packages/protocol/src/conformance/duties/node.jsonl#an-ended-parent-s-live-child-is-owed-a-cancel-it-never-asked",
       "packages/protocol/src/conformance/duties/node.jsonl#an-ended-parent-that-asked-a-cancel-owes-its-live-child-the-cancel",
+      "packages/protocol/src/conformance/duties/node.jsonl#an-input-already-held-is-owed-no-more",
+      "packages/protocol/src/conformance/duties/node.jsonl#an-input-asked-for-in-place-of-a-cancel-is-pushed",
       "packages/protocol/src/conformance/hub/http-duties.jsonl#a-cancel-the-parent-requests-is-pushed-to-the-child"
     ]
   },
@@ -2012,7 +2016,8 @@
       "packages/protocol/src/conformance/duties/node.jsonl#a-long-child-id-s-end-the-parent-took-is-owed-no-more",
       "packages/protocol/src/conformance/duties/node.jsonl#a-message-held-is-not-owed-again",
       "packages/protocol/src/conformance/duties/node.jsonl#a-running-child-of-a-running-parent-is-owed-nothing",
-      "packages/protocol/src/conformance/duties/node.jsonl#an-ended-parent-s-ended-child-is-owed-nothing"
+      "packages/protocol/src/conformance/duties/node.jsonl#an-ended-parent-s-ended-child-is-owed-nothing",
+      "packages/protocol/src/conformance/duties/node.jsonl#an-input-already-held-is-owed-no-more"
     ]
   },
   "child.duties.lookup": {
@@ -2160,8 +2165,11 @@
     ]
   },
   "child.owed.cancel": {
-    "fingerprint": "6418939d258f502f",
+    "fingerprint": "cf6b15ec6f9a48ff",
     "checks": [
+      "packages/protocol/src/conformance/duties/node.jsonl#a-cancel-asked-for-after-an-input-is-pushed",
+      "packages/protocol/src/conformance/duties/node.jsonl#a-child-that-resolved-no-director-is-cancelled",
+      "packages/protocol/src/conformance/duties/node.jsonl#a-child-without-the-module-is-cancelled",
       "packages/protocol/src/conformance/hub/http-duties.jsonl#a-cancel-the-parent-requests-is-pushed-to-the-child",
       "packages/protocol/src/conformance/hub/http-duties.jsonl#a-parent-that-ends-with-a-live-child-cancels-it-unasked"
     ]
@@ -2172,10 +2180,21 @@
       "packages/protocol/src/conformance/hub/http-duties.jsonl#a-childs-terminal-event-pushes-input-child-ended-to-its-parent-once"
     ]
   },
+  "child.owed.input": {
+    "fingerprint": "397eba80a1785e2e",
+    "checks": [
+      "packages/protocol/src/conformance/duties/node.jsonl#a-child-that-resolved-no-director-is-cancelled",
+      "packages/protocol/src/conformance/duties/node.jsonl#a-child-without-the-module-is-cancelled",
+      "packages/protocol/src/conformance/duties/node.jsonl#an-ended-parent-cancels-a-child-it-had-asked-gently",
+      "packages/protocol/src/conformance/duties/node.jsonl#an-input-already-held-is-owed-no-more",
+      "packages/protocol/src/conformance/duties/node.jsonl#an-input-asked-for-in-place-of-a-cancel-is-pushed"
+    ]
+  },
   "child.owed.no-outliving": {
     "fingerprint": "beb2ae237c98527e",
     "checks": [
       ".ai/docs/GUIDE.md#child.owed.no-outliving",
+      "packages/protocol/src/conformance/duties/node.jsonl#an-ended-parent-cancels-a-child-it-had-asked-gently",
       "packages/protocol/src/conformance/duties/node.jsonl#an-ended-parent-s-live-child-is-owed-a-cancel-it-never-asked",
       "packages/protocol/src/conformance/duties/node.jsonl#an-ended-parent-that-asked-a-cancel-owes-its-live-child-the-cancel",
       "packages/protocol/src/conformance/hub/http-duties.jsonl#a-parent-that-ends-with-a-live-child-cancels-it-unasked"
@@ -2208,6 +2227,27 @@
       "packages/protocol/src/conformance/reads/readers.jsonl#parent-of-a-child",
       "packages/protocol/src/conformance/reads/readers.jsonl#parent-of-a-forged-link",
       "packages/protocol/src/conformance/reads/readers.jsonl#parent-of-a-top-run"
+    ]
+  },
+  "child.run-id": {
+    "fingerprint": "44cae41a1bc87088",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/children.jsonl#a-child-s-run-id-is-runid-step-n-n-the-attempt-of-a-run-2",
+      "packages/protocol/src/conformance/workflow/decide/children.jsonl#a-child-s-run-id-is-runid-step-n-n-the-attempt-of-a-run-3",
+      "packages/protocol/src/conformance/workflow/decide/children.jsonl#a-child-s-run-id-is-runid-step-n-n-the-attempt-of-a-run-4",
+      "packages/protocol/src/conformance/workflow/decide/children.jsonl#a-child-s-run-id-is-runid-step-n-n-the-attempt-of-a-run-step",
+      "packages/protocol/src/conformance/workflow/decide/map.jsonl#a-map-starts-at-most-concurrency-items-at-once-in-the-li-2",
+      "packages/protocol/src/conformance/workflow/decide/map.jsonl#a-map-starts-at-most-concurrency-items-at-once-in-the-li-3",
+      "packages/protocol/src/conformance/workflow/decide/map.jsonl#a-map-starts-at-most-concurrency-items-at-once-in-the-list-s",
+      "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-child-that-failed-and-reported-no-failure-fails-its-run-st",
+      "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-run-step-starts-by-appending-step-started-and-child-spawne"
+    ]
+  },
+  "child.run-id.long": {
+    "fingerprint": "c4c48dbb9879912d",
+    "checks": [
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-childs-run-id-is-kept-to-128-characters",
+      "packages/protocol/src/conformance/workflow/decide/children.jsonl#a-child-s-run-id-past-128-characters-is-kept-to-128-by-a-has"
     ]
   },
   "child.serve.duty-node": { "fingerprint": "bf6b9c6cee7d6a13", "checks": [] },
@@ -2285,13 +2325,13 @@
   "client.imports.protocol-alone": {
     "fingerprint": "b75a150ff8a48145",
     "checks": [
-      "tests/boundaries/src/check-deps.test.ts#@corbits-experimental/core-local and @corbits-experimental/core-worker may depend on the executor and adapters, nothing below may depend on them, and the hub client depends on the protocol alone"
+      "tests/boundaries/src/check-deps.test.ts#@corbits-experimental/core may depend on the executor and adapters, nothing below may depend on it, and the hub client depends on the protocol alone"
     ]
   },
   "client.refusal.failure": {
-    "fingerprint": "15febd8e3ff8883f",
+    "fingerprint": "1e34d4be9faaaa1e",
     "checks": [
-      "tests/e2e/src/nodes-agree.test.ts#a call the hub refuses throws a `HubError` whose `failure` is the `Failure`, code and message, that the `LocalError` of `@corbits-experimental/core-local` carries for the same mistake, and whose message is the same words; `client.run` given `{ ref }` runs the director the ref names",
+      "tests/e2e/src/nodes-agree.test.ts#a call the hub refuses throws a `HubError` whose `failure` is the `Failure`, code and message, that the `Failed` of a runtime of one process carries for the same mistake, and whose message is the same words; `client.run` given `{ ref }` runs the director the ref names",
       "tests/hub/src/routes.test.ts#the client rejects with the hub's refusal as `failureOf` reads it, and `answer(undefined, ...)` is refused with `no open gate to answer`"
     ]
   },
@@ -2313,7 +2353,7 @@
   "client.run.start": {
     "fingerprint": "a8c7b16ec8fc3985",
     "checks": [
-      "tests/e2e/src/nodes-agree.test.ts#a call the hub refuses throws a `HubError` whose `failure` is the `Failure`, code and message, that the `LocalError` of `@corbits-experimental/core-local` carries for the same mistake, and whose message is the same words; `client.run` given `{ ref }` runs the director the ref names",
+      "tests/e2e/src/nodes-agree.test.ts#a call the hub refuses throws a `HubError` whose `failure` is the `Failure`, code and message, that the `Failed` of a runtime of one process carries for the same mistake, and whose message is the same words; `client.run` given `{ ref }` runs the director the ref names",
       "tests/e2e/src/workers.test.ts#a worker runs the tools its directors carry; `client.run(director, start)` starts the run as `start` does, waits until it settles and reports it with its `runId`, and `client.run(runId)` right after an answer waits for the run to take the answer"
     ]
   },
@@ -2493,16 +2533,34 @@
     ]
   },
   "decision.signals-gates-children": {
-    "fingerprint": "f018249bd6658351",
+    "fingerprint": "d5c9e6f733d75d1d",
     "checks": [
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-child-cancelrequested-with-a-kernel-input",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-child-cancelrequested-with-an-input-and-no-data",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-that-is-a-text",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-whose-director-hash-is-no-text",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-whose-hash-is-no-text",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-with-a-key-it-does-not-take",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-with-an-empty-director-hash",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-with-an-empty-went-on-hash",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-with-no-hash-it-went-on-under",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-with-no-hash-that-parked-it",
       "packages/protocol/src/conformance/parse/valid.jsonl#a-child-cancelrequested",
+      "packages/protocol/src/conformance/parse/valid.jsonl#a-child-cancelrequested-with-an-input",
       "packages/protocol/src/conformance/parse/valid.jsonl#a-child-spawned",
       "packages/protocol/src/conformance/parse/valid.jsonl#a-child-spawned-naming-its-child-s-pool",
       "packages/protocol/src/conformance/parse/valid.jsonl#a-child-spawned-with-a-start-deadline",
+      "packages/protocol/src/conformance/parse/valid.jsonl#a-child-spawned-with-every-field-its-shape-takes",
       "packages/protocol/src/conformance/parse/valid.jsonl#a-gate-cleared",
+      "packages/protocol/src/conformance/parse/valid.jsonl#a-gate-of-a-parked-run",
+      "packages/protocol/src/conformance/parse/valid.jsonl#a-gate-of-a-parked-run-and-no-request",
       "packages/protocol/src/conformance/parse/valid.jsonl#a-gate-opened",
+      "packages/protocol/src/conformance/parse/valid.jsonl#a-gate-opened-with-every-field-its-shape-takes",
+      "packages/protocol/src/conformance/parse/valid.jsonl#a-message-sent",
       "packages/protocol/src/conformance/parse/valid.jsonl#a-signal-abandoned",
-      "packages/protocol/src/conformance/parse/valid.jsonl#a-signal-awaited"
+      "packages/protocol/src/conformance/parse/valid.jsonl#a-signal-abandoned-with-every-field-its-shape-takes",
+      "packages/protocol/src/conformance/parse/valid.jsonl#a-signal-awaited",
+      "packages/protocol/src/conformance/parse/valid.jsonl#a-signal-awaited-with-a-correlation"
     ]
   },
   "director-change.attributed": {
@@ -2553,7 +2611,8 @@
   "director-version.claim.every-worker": {
     "fingerprint": "31ff6d41a216c22e",
     "checks": [
-      "packages/protocol/src/conformance/hub/http-work.jsonl#a-run-is-offered-only-if-pick-director-resolves-it"
+      "packages/protocol/src/conformance/hub/http-work.jsonl#a-run-is-offered-only-if-pick-director-resolves-it",
+      "packages/protocol/src/conformance/scenarios/parked-between-two-workers.json#parked-between-two-workers"
     ]
   },
   "director-version.directors.one-hash": {
@@ -2581,10 +2640,57 @@
       "tests/local/src/versions.test.ts#a run in flight whose node keeps its version in `previous` stays on it"
     ]
   },
+  "director-version.parked": {
+    "fingerprint": "37a21343f08a53d9",
+    "checks": [
+      ".ai/docs/GUIDE.md#director-version.parked",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-documents-gate-with-no-marker-is-let-be",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-gate-left-from-before-is-let-be",
+      "packages/protocol/src/conformance/hub/http-work.jsonl#a-gate-that-only-looks-parked-says-nothing-of-a-version",
+      "packages/protocol/src/conformance/hub/http-work.jsonl#a-park-is-known-without-its-request",
+      "packages/protocol/src/conformance/hub/http-work.jsonl#a-parked-run-is-offered-to-a-worker-that-holds-the-version-it-went-on-under",
+      "packages/protocol/src/conformance/scenarios/a-gate-named-as-a-park-is-none.json#a-gate-named-as-a-park-is-none",
+      "packages/protocol/src/conformance/scenarios/any-gate-that-says-so-parks.json#any-gate-that-says-so-parks",
+      "packages/protocol/src/conformance/scenarios/back-and-parked-again-stays.json#back-and-parked-again-stays",
+      "packages/protocol/src/conformance/scenarios/parked-at-two-gates.json#parked-at-two-gates",
+      "packages/protocol/src/conformance/scenarios/parked-document-goes-back.json#parked-document-goes-back",
+      "packages/protocol/src/conformance/scenarios/parked-goes-back.json#parked-goes-back",
+      "packages/protocol/src/conformance/scenarios/parked-twice-goes-back.json#parked-twice-goes-back",
+      "packages/protocol/src/conformance/scenarios/parked-under-its-own-version-stays.json#parked-under-its-own-version-stays",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-functions-gate-with-no-hash-before-it",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-functions-gate-with-no-marker-parks-nothing",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-gate-left-from-before-is-let-be",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-gate-with-no-marker-parks-nothing",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#back-from-a-park-whose-request-is-gone",
+      "packages/sdk/src/__tests__/app/stuck.test.ts#a run is broken by the gate it is parked at now, and not by one opened under another version"
+    ]
+  },
+  "director-version.parked.cleared": {
+    "fingerprint": "e2beb02366adaef1",
+    "checks": [
+      "packages/protocol/src/conformance/agent/decide.jsonl#an-agent-clears-the-gate-that-parks-its-run",
+      "packages/protocol/src/conformance/agent/decide.jsonl#an-agent-ends-past-a-gate-that-parked-its-run",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-at-one-of-two-gates-clears-both",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-clears-every-gate-that-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-over-clears-the-gate-and-its-undos-go-on",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-parked-at-any-gate-goes-on",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-takes-a-parked-documents-run",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-takes-a-run-parked-at-any-gate",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-park-that-cannot-be-read-names-the-version-before-it",
+      "packages/protocol/src/conformance/scenarios/parked-again-over-another-gate-goes-back.json#parked-again-over-another-gate-goes-back",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#back-from-any-gate",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#back-from-two-gates-at-once",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#parked-after-a-function",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#parked-after-any-gate",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#parked-after-two-gates-at-once"
+    ]
+  },
   "director-version.pick": {
-    "fingerprint": "88ff47141a3cf3da",
+    "fingerprint": "717d665ebabfbf46",
     "checks": [
       "packages/protocol/src/__tests__/versions.test.ts#`pickDirector` answers the director holding the exact hash, among `directors` or `previous`; for a hash not held, or no hash, the director of that ref among `directors`, never one of `previous`",
+      "packages/protocol/src/__tests__/versions.test.ts#`pickDirector` answers the version a parked run last went on under before the one it is under, where that is held, in `previous` too",
+      "packages/protocol/src/__tests__/versions.test.ts#a registry holds several hashes of one ref in `previous`, and resolves a child's hash to the version the old parent carries in its `directors`, so the children of a run kept on an old version start on the versions that version carries",
       "packages/protocol/src/conformance/cases/executor-versions.ts#a run started under a hash is decided by that version where it is held, and taken over by the current one where it is not"
     ]
   },
@@ -2601,10 +2707,10 @@
     ]
   },
   "director-version.sole.other-hashes": {
-    "fingerprint": "692f222444660872",
+    "fingerprint": "665da21221b18faa",
     "checks": [
       "packages/protocol/src/conformance/conversations/runtime.jsonl#a-ref-held-only-at-another-hash",
-      "tests/local/src/versions.test.ts#a sole executor refuses, writing nothing, a run whose ref it holds only at other hashes, and `@corbits-experimental/core-local` throws that refusal from `run`"
+      "tests/local/src/versions.test.ts#a sole executor refuses, writing nothing, a run whose ref it holds only at other hashes, and the runtime throws that refusal from `run`"
     ]
   },
   "director-version.start-hash": {
@@ -2744,7 +2850,7 @@
     "checks": []
   },
   "director.tools.in-process": {
-    "fingerprint": "4755edaecf7ef017",
+    "fingerprint": "3832946533fd4226",
     "checks": []
   },
   "director.tools.lists": { "fingerprint": "4ebdd26a8b710f2d", "checks": [] },
@@ -2765,6 +2871,1351 @@
     "fingerprint": "33ad4409c0d4e191",
     "checks": [
       "packages/protocol/src/conformance/hub/http-pools.jsonl#a-child-runs-in-the-pool-its-spawn-names"
+    ]
+  },
+  "durable.cancel": {
+    "fingerprint": "9729b835e7623f0e",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.cancel",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-cancel-lets-go-of-awaited-undos",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-cancel-stops-an-undo-too",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-cancel-undoes-nothing-and-says-what-is-owed",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-cancel-while-a-child-stops-ends-the-run"
+    ]
+  },
+  "durable.changed.books": {
+    "fingerprint": "fbebbf95350f2c8b",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-parked-run-begins-an-undo-awaited",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-parked-run-tries-again-and-begins-an-undo-awaited",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-the-log-does-not-hold-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-answer-at-another-gate-is-no-approval",
+      "packages/protocol/src/conformance/durable/changed.jsonl#what-came-early-is-taken-though-the-code-does-not-fit",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-answer-is-recorded-while-parked"
+    ]
+  },
+  "durable.changed.denied": {
+    "fingerprint": "b1f4985a317c4150",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-at-a-documents-gate-ends-the-function",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-at-another-gate-ends-a-parked-function",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-at-any-gate-that-parks-ends-the-function",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-at-one-of-two-gates-clears-both",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-of-an-earlier-park-changes-nothing",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-stops-the-children-too",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-under-other-code-still-ends-the-function",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-parked-run-denied-is-undone"
+    ]
+  },
+  "durable.changed.goes-on": {
+    "fingerprint": "728dd396a9cdb255",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-parked-by-a-document-goes-on",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-that-ends-early-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-parked-run-goes-on-by-itself-under-code-that-fits",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-that-settled-while-parked-may-be-let-go",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-wait-for-a-step-let-go-parks-and-not-hangs",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-answer-at-once-waits-for-what-has-settled",
+      "packages/protocol/src/conformance/durable/changed.jsonl#parked-again-keeps-was",
+      "packages/protocol/src/conformance/durable/changed.jsonl#what-settled-while-parked-is-handed-over-in-its-order"
+    ]
+  },
+  "durable.changed.none": {
+    "fingerprint": "1a1723ca57a5aaea",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-log-with-no-step-begins-the-function"
+    ]
+  },
+  "durable.changed.none.inputs": {
+    "fingerprint": "a3f4dffcb78739b0",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-message-from-before-the-function-is-taken-by-none"
+    ]
+  },
+  "durable.changed.parks": {
+    "fingerprint": "0b1d7820c58020d2",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.changed.parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-the-log-does-not-hold-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#what-came-early-is-taken-though-the-code-does-not-fit"
+    ]
+  },
+  "durable.changed.parks.gate": {
+    "fingerprint": "f15dc92102e83cfd",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-of-an-earlier-park-changes-nothing",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-park-that-cannot-be-read-counts",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-record-that-cannot-be-read-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-the-log-does-not-hold-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-answer-that-decides-nothing-leaves-the-gate-open"
+    ]
+  },
+  "durable.changed.parks.hashes": {
+    "fingerprint": "4f85f5bb5f62d781",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-of-an-earlier-park-changes-nothing",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-documents-gate-with-no-marker-is-let-be",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-documents-log-parks-as-unread",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-clears-every-gate-that-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-takes-a-parked-documents-run",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-takes-a-run-parked-at-any-gate",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-gate-left-from-before-is-let-be",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-park-that-cannot-be-read-goes-by-its-gate",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-park-that-cannot-be-read-names-the-version-before-it",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-park-under-a-hash-it-went-on-under-names-no-was",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-record-that-cannot-be-read-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#back-under-a-version-that-does-not-fit-a-run-parks-once",
+      "packages/protocol/src/conformance/durable/changed.jsonl#parked-again-keeps-was",
+      "packages/protocol/src/conformance/durable/changed.jsonl#parked-with-no-was-then-again",
+      "packages/protocol/src/conformance/durable/changed.jsonl#the-undo-of-another-step-is-another-step"
+    ]
+  },
+  "durable.changed.parks.seen": {
+    "fingerprint": "817e3f498bf7ade7",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-that-ends-early-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-that-cannot-be-read-is-seen-once-settled",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-the-log-does-not-hold-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-wait-for-a-step-let-go-parks-and-not-hangs",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-answer-at-another-gate-is-no-approval",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-undo-is-not-seen",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-answer-is-recorded-while-parked"
+    ]
+  },
+  "durable.changed.tried": {
+    "fingerprint": "b27dfec79bdb0b74",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.changed.tried",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-still-parked-clears-another-gate",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-park-under-a-hash-it-went-on-under-names-no-was",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-parked-run-goes-on-by-itself-under-code-that-fits",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-answer-at-another-gate-is-no-approval",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-answer-that-decides-nothing-is-still-a-cause",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-answer-that-decides-nothing-leaves-the-gate-open",
+      "packages/protocol/src/conformance/durable/changed.jsonl#back-under-a-version-that-does-not-fit-a-run-parks-once",
+      "packages/protocol/src/conformance/durable/changed.jsonl#code-put-right-under-the-same-hash-waits-for-a-person",
+      "packages/protocol/src/conformance/durable/changed.jsonl#parked-again-keeps-was"
+    ]
+  },
+  "durable.changed.undecided": {
+    "fingerprint": "f4c147fda31f5d9e",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-answer-that-decides-nothing-is-still-a-cause",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-answer-that-decides-nothing-leaves-the-gate-open"
+    ]
+  },
+  "durable.changed.when": {
+    "fingerprint": "b0dde8dc41538afa",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-documents-log-parks-as-unread",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-takes-a-parked-documents-run",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-that-ended-is-not-asked-what-it-let-go",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-that-ends-early-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-message-for-the-time-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-record-that-cannot-be-read-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-record-with-no-place-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-gone-comes-before-a-later-one-let-go",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-gone-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-let-go-comes-before-one-begun",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-let-go-too-early-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-that-asks-for-another-thing-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-that-settled-while-parked-may-be-let-go",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-the-log-does-not-hold-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-wait-for-a-step-let-go-parks-and-not-hangs",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-wait-for-what-was-let-go-comes-before-a-later-step-gone",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-input-of-another-kind-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-op-of-another-module-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-output-erased-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-child-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-correlation-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-director-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-gate-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-op-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-prompt-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-signal-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-sleep-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-tool-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#arguments-of-an-op-are-its-own",
+      "packages/protocol/src/conformance/durable/changed.jsonl#gone-names-the-step-handed-over",
+      "packages/protocol/src/conformance/durable/changed.jsonl#steps-made-parallel-still-fit",
+      "packages/protocol/src/conformance/durable/changed.jsonl#the-undo-of-another-step-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#two-waits-that-changed-places-park",
+      "packages/sdk/src/__tests__/durable-fuzz.test.ts#a run whose code stays the same never parks, begins no step twice, never waits for nothing, gives each undo what its step gave and writes what a replay writes"
+    ]
+  },
+  "durable.changed.workflow": {
+    "fingerprint": "eff3dd8179ab67db",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-at-a-documents-gate-ends-the-function",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-at-another-gate-ends-a-parked-function",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-at-any-gate-that-parks-ends-the-function",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-at-one-of-two-gates-clears-both",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-clears-every-gate-that-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-over-clears-the-gate-and-its-undos-go-on",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-parked-at-any-gate-goes-on",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-parked-by-a-document-goes-on",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-still-parked-clears-another-gate",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-takes-a-parked-documents-run",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-takes-a-run-parked-at-any-gate",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-gate-left-from-before-is-let-be"
+    ]
+  },
+  "durable.doubted": {
+    "fingerprint": "5d9407d220e2dba3",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.doubted",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-call-in-doubt-is-not-repeated-on-its-own",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-crash-repeats-an-idempotent-call",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-wait-out-of-time-is-tried-again-without-doubt",
+      "packages/protocol/src/conformance/durable/retry.jsonl#an-attempt-in-doubt-is-owed-though-a-later-one-failed-plainly",
+      "packages/protocol/src/conformance/durable/retry.jsonl#each-code-in-doubt-is-recorded-once",
+      "packages/protocol/src/conformance/durable/retry.jsonl#whatever-has-an-effect-can-be-in-doubt",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-step-once-in-doubt-is-owed-though-it-completed",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-wait-is-owed-no-undo",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-outlives-the-step-that-awaited-it"
+    ]
+  },
+  "durable.doubted.child": {
+    "fingerprint": "f9e988c399a3486d",
+    "checks": [
+      "packages/protocol/src/conformance/durable/order.jsonl#a-group-that-fails-lets-the-rest-go",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-child-cut-off-is-in-doubt",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-child-cut-off-is-tried-again-only-where-idempotent",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-child-gives-its-output-or-its-failure"
+    ]
+  },
+  "durable.doubted.recorded": {
+    "fingerprint": "4596aaea8d5780f5",
+    "checks": [
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-call-in-doubt-is-not-repeated-on-its-own",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-child-cut-off-is-in-doubt",
+      "packages/protocol/src/conformance/durable/retry.jsonl#an-idempotent-call-in-doubt-is-tried-again",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-step-that-failed-in-doubt-is-owed-in-a-completed-run",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-awaited-waits-as-long-as-its-step-may"
+    ]
+  },
+  "durable.ended": {
+    "fingerprint": "05df9290690648ee",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-waits-for-an-undo-at-work",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-parked-run-denied-is-undone",
+      "packages/protocol/src/conformance/durable/order.jsonl#a-group-that-fails-lets-the-rest-go",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-lets-go-of-an-undo-that-cannot-be-read",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-of-one-that-did-nothing",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-undoes-in-order",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-failure-undoes-the-last-step-first",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-stop-waits-for-an-undo-at-work"
+    ]
+  },
+  "durable.fails": {
+    "fingerprint": "ab24bc71b2289b43",
+    "checks": [
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-child-gives-its-output-or-its-failure",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-model-that-declines-fails-its-step",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-result-fails-by-the-first-thing-wrong-with-it",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-tools-error-fails-its-step",
+      "packages/protocol/src/conformance/durable/steps.jsonl#an-undo-of-another-kind-is-refused",
+      "packages/protocol/src/conformance/durable/steps.jsonl#what-the-director-does-not-declare-is-refused",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-caught-failure-undoes-nothing"
+    ]
+  },
+  "durable.fails.node-codes": {
+    "fingerprint": "eeeb969aeb0d25ed",
+    "checks": [
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-function-may-not-end-with-a-nodes-code",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-nodes-code-ends-a-function-as-child-failed"
+    ]
+  },
+  "durable.fails.unhandled": {
+    "fingerprint": "f8e99ed90bd1b89b",
+    "checks": [
+      "packages/protocol/src/conformance/durable/order.jsonl#a-group-that-fails-lets-the-rest-go",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-refused-step-that-is-not-caught-ends-the-function",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-step-refused-is-never-begun-and-can-be-caught",
+      "packages/protocol/src/conformance/durable/steps.jsonl#an-error-with-no-code-ends-the-function-as-threw",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-nodes-code-ends-a-function-as-child-failed",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-given-an-output-takes-an-object",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-step-of-no-step-left-is-refused",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-that-holds-the-argument-already-is-refused"
+    ]
+  },
+  "durable.input": {
+    "fingerprint": "2a754916c3a2947b",
+    "checks": [
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-child-is-given-its-input",
+      "packages/protocol/src/conformance/durable/steps.jsonl#one-step-at-a-time-writes-only-the-kernels-events"
+    ]
+  },
+  "durable.kept": {
+    "fingerprint": "e520aa5e50c8e4f2",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#what-settles-a-step-that-cannot-be-read",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#a-modules-input-is-received",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#an-early-message-is-kept",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#an-input-as-deep-as-can-be-kept-is",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#what-comes-once-the-function-is-over-is-kept"
+    ]
+  },
+  "durable.kept.deep": {
+    "fingerprint": "8298904df6a5ee2b",
+    "checks": [
+      "packages/protocol/src/conformance/durable/inputs.jsonl#an-input-as-deep-as-can-be-kept-is",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#an-input-too-deep-to-keep-gives-nothing"
+    ]
+  },
+  "durable.kept.deep.given": {
+    "fingerprint": "a75f9e894ded8d44",
+    "checks": [
+      "packages/protocol/src/conformance/durable/inputs.jsonl#an-input-too-deep-to-keep-gives-nothing",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#an-input-too-deep-to-keep-is-given-to-one-that-waits"
+    ]
+  },
+  "durable.kept.taken": {
+    "fingerprint": "5b1a0d1b2ed9cfbf",
+    "checks": [
+      "packages/protocol/src/conformance/durable/inputs.jsonl#a-duplicate-input-is-taken-once",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#a-modules-input-is-received",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#an-early-message-is-kept",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#an-input-too-deep-to-keep-gives-nothing",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#kept-inputs-are-taken-in-the-order-kept",
+      "packages/protocol/src/conformance/durable/retry.jsonl#what-comes-between-two-attempts-is-taken-by-the-next"
+    ]
+  },
+  "durable.late": {
+    "fingerprint": "1b8cc23efd8852e6",
+    "checks": [
+      "packages/protocol/src/conformance/durable/order.jsonl#a-late-loser-changes-nothing",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-late-answer-of-an-earlier-attempt-is-not-the-steps",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stopped-child-that-completed-gives-its-output-to-the-undo",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-answer-is-for-its-own-undo",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-answer-is-given-to-the-undo",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-answer-is-recorded-while-parked",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-answer-of-an-attempt-timed-out-is-given",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-childs-output-is-given-to-an-undo-that-is-an-op",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-failure-gives-nothing",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-ops-output-is-given-to-an-undo-that-is-a-child",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-output-too-deep-to-record-is-not-known",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-model-that-answers-late-is-paid-for-and-its-words-kept",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-racer-that-lost-is-undone-before-the-function-goes-on",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-step-let-go-is-undone-once-it-has-answered",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-answer-later-than-the-undo-changes-it-not",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-output-its-undo-was-not-given-leaves-it-owed",
+      "packages/protocol/src/conformance/durable/undo.jsonl#two-answers-alike-are-one",
+      "packages/protocol/src/conformance/durable/undo.jsonl#two-answers-that-differ-name-none"
+    ]
+  },
+  "durable.late.deep": {
+    "fingerprint": "8b9e63b33e2c796f",
+    "checks": [
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-output-too-deep-to-record-is-not-known",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-output-not-recorded-hides-the-others"
+    ]
+  },
+  "durable.let-go": {
+    "fingerprint": "fac3b3cab1c45301",
+    "checks": [
+      "packages/protocol/src/conformance/durable/order.jsonl#a-group-that-fails-lets-the-rest-go",
+      "packages/protocol/src/conformance/durable/order.jsonl#a-late-loser-changes-nothing",
+      "packages/protocol/src/conformance/durable/order.jsonl#code-that-cleans-up-begins-no-step",
+      "packages/protocol/src/conformance/durable/order.jsonl#what-is-let-go-gives-up-what-it-holds-in-one-order",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-lets-go-of-a-step-that-cannot-be-read",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-step-let-go-leaves-its-undo-at-work"
+    ]
+  },
+  "durable.let-go.gives-up": {
+    "fingerprint": "ce20331cf91c1b3f",
+    "checks": [
+      "packages/protocol/src/conformance/durable/order.jsonl#a-gate-answered-in-time-clears-its-timer-first",
+      "packages/protocol/src/conformance/durable/order.jsonl#what-is-let-go-gives-up-what-it-holds-in-one-order",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-lets-go-of-unread-steps-of-every-kind",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-reaches-a-child",
+      "packages/protocol/src/conformance/durable/stop.jsonl#only-a-child-not-yet-cancelled-is-asked-to-stop",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-step-let-go-clears-its-time-limit-before-the-wait-for-its-undo",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-no-longer-awaited-is-not-begun"
+    ]
+  },
+  "durable.let-go.unread": {
+    "fingerprint": "569988ec62afb0e1",
+    "checks": [
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-lets-go-of-a-step-that-cannot-be-read",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-lets-go-of-unread-steps-of-every-kind"
+    ]
+  },
+  "durable.let-go.unread.over": {
+    "fingerprint": "49804b1d1324b888",
+    "checks": [
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-step-that-cannot-be-read-is-let-go-after-the-end",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-lets-go-of-an-undo-that-cannot-be-read",
+      "packages/protocol/src/conformance/durable/stop.jsonl#an-undo-that-cannot-be-read-is-not-tried-again"
+    ]
+  },
+  "durable.let-go.unread.over.by": {
+    "fingerprint": "086ba59d260630fd",
+    "checks": [
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-step-that-cannot-be-read-is-let-go-after-the-end",
+      "packages/protocol/src/conformance/durable/stop.jsonl#an-undo-that-cannot-be-read-is-not-tried-again"
+    ]
+  },
+  "durable.let-go.unread.over.owed": {
+    "fingerprint": "e8f952f275bb24ac",
+    "checks": [
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-lets-go-of-an-undo-that-cannot-be-read",
+      "packages/protocol/src/conformance/durable/stop.jsonl#an-undo-let-go-unread-is-named-once-the-others-are-made",
+      "packages/protocol/src/conformance/durable/stop.jsonl#an-undo-that-cannot-be-read-is-not-tried-again"
+    ]
+  },
+  "durable.messages": {
+    "fingerprint": "14174e7872eea4fc",
+    "checks": [
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-result-fails-by-the-first-thing-wrong-with-it",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-tools-error-says-the-text-of-its-content",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-child-is-told-a-code-where-no-reason-was-given",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-functions-own-words-go-to-no-child",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-nodes-code-ends-a-function-as-child-failed"
+    ]
+  },
+  "durable.order": {
+    "fingerprint": "6563a89079163713",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.order",
+      "packages/protocol/src/conformance/durable/changed.jsonl#steps-made-parallel-still-fit",
+      "packages/protocol/src/conformance/durable/changed.jsonl#what-settled-while-parked-is-handed-over-in-its-order",
+      "packages/protocol/src/conformance/durable/order.jsonl#a-function-runs-on-between-two-answers-at-once",
+      "packages/protocol/src/conformance/durable/order.jsonl#a-late-loser-changes-nothing",
+      "packages/protocol/src/conformance/durable/order.jsonl#a-race-is-won-by-the-log-not-by-its-order"
+    ]
+  },
+  "durable.read.doubted": {
+    "fingerprint": "52797ff6c6d30582",
+    "checks": [
+      "packages/protocol/src/conformance/durable/read.jsonl#a-run-says-what-was-ever-in-doubt",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-step-that-failed-in-doubt-is-owed-in-a-completed-run"
+    ]
+  },
+  "durable.read.erased": {
+    "fingerprint": "b30160f35e7b4b61",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-output-erased-parks"
+    ]
+  },
+  "durable.read.owed": {
+    "fingerprint": "f0f1721aa8a1d3fc",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.read.owed",
+      "packages/protocol/src/conformance/durable/read.jsonl#an-undoing-run-says-why-it-ended",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-cancel-stops-an-undo-too",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-cancel-undoes-nothing-and-says-what-is-owed",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-call-that-answers-after-its-undo-is-owed-one",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-call-that-answers-after-the-run-ended-is-owed-too",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-child-that-completes-after-its-undo-is-owed-one",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-output-its-undo-was-not-given-leaves-it-owed",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-that-fails-is-named"
+    ]
+  },
+  "durable.read.owed.ended": {
+    "fingerprint": "4d2832e058d2ba08",
+    "checks": [
+      "packages/protocol/src/conformance/durable/read.jsonl#a-step-left-open-by-a-run-that-ended-is-owed",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-child-cut-off-is-in-doubt",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-cancel-undoes-nothing-and-says-what-is-owed",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-function-that-returns-lets-go-of-an-undo-at-work",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-loser-in-a-run-that-completed-is-owed",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-step-once-in-doubt-is-owed-though-it-completed",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-step-that-failed-in-doubt-is-owed-in-a-completed-run",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-let-go-by-a-return-leaves-its-step-owed",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-no-longer-awaited-is-not-begun",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-that-failed-and-was-handled-leaves-its-step-owed"
+    ]
+  },
+  "durable.read.phase": {
+    "fingerprint": "75300c1ec15587d0",
+    "checks": [
+      "packages/protocol/src/conformance/durable/read.jsonl#a-parked-run-says-why",
+      "packages/protocol/src/conformance/durable/read.jsonl#a-run-that-is-over-is-undoing-though-a-park-is-open",
+      "packages/protocol/src/conformance/durable/read.jsonl#a-running-run-says-what-it-waits-for",
+      "packages/protocol/src/conformance/durable/read.jsonl#an-undoing-run-says-why-it-ended",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-cancel-undoes-nothing-and-says-what-is-owed"
+    ]
+  },
+  "durable.read.refused": {
+    "fingerprint": "2daf90c465ddb59a",
+    "checks": [
+      "packages/protocol/src/conformance/durable/read.jsonl#a-run-with-no-durable-module-is-not-one",
+      "packages/protocol/src/conformance/durable/read.jsonl#a-version-not-known-is-refused"
+    ]
+  },
+  "durable.read.unanswered": {
+    "fingerprint": "0b611895a5d45907",
+    "checks": [
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-child-that-does-not-stop-is-cancelled",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-call-that-answers-after-the-run-ended-is-owed-too",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-call-that-never-answers-is-undone-and-named",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-function-that-returns-lets-go-of-an-undo-at-work",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-loser-in-a-run-that-completed-is-owed",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-attempt-that-never-answered-hides-no-output",
+      "packages/protocol/src/conformance/durable/undo.jsonl#undos-never-answered-are-named-in-the-order-begun"
+    ]
+  },
+  "durable.read.unread": {
+    "fingerprint": "d6b3ceddecfce5b1",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-record-may-hold-a-key-this-version-does-not-name",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-record-that-cannot-be-read-parks",
+      "packages/protocol/src/conformance/durable/read.jsonl#a-record-that-is-no-inline-json-cannot-be-read",
+      "packages/protocol/src/conformance/durable/read.jsonl#an-undo-of-a-step-not-read-is-waited-for-last",
+      "packages/protocol/src/conformance/durable/read.jsonl#steps-that-cannot-be-read-are-named",
+      "packages/protocol/src/conformance/durable/read.jsonl#what-makes-a-record-unreadable",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-lets-go-of-a-step-that-cannot-be-read"
+    ]
+  },
+  "durable.read.unread.engine": {
+    "fingerprint": "e306de965b9f0ab0",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-documents-log-parks-as-unread",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-record-that-cannot-be-read-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-record-with-no-place-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-that-cannot-be-read-is-seen-once-settled",
+      "packages/protocol/src/conformance/durable/changed.jsonl#what-settles-a-step-that-cannot-be-read",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-lets-go-of-a-step-that-cannot-be-read"
+    ]
+  },
+  "durable.read.unread.events": {
+    "fingerprint": "82468609185dee52",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-park-that-holds-null-counts",
+      "packages/protocol/src/conformance/durable/read.jsonl#a-doubt-that-names-no-step",
+      "packages/protocol/src/conformance/durable/read.jsonl#a-doubt-whose-step-is-no-text",
+      "packages/protocol/src/conformance/durable/read.jsonl#a-module-event-that-is-absent-leaves-nothing-to-say",
+      "packages/protocol/src/conformance/durable/read.jsonl#a-park-whose-reason-is-no-text",
+      "packages/protocol/src/conformance/durable/read.jsonl#a-park-whose-step-is-no-text",
+      "packages/protocol/src/conformance/durable/read.jsonl#a-park-with-no-problem",
+      "packages/protocol/src/conformance/durable/read.jsonl#an-end-whose-error-is-no-failure",
+      "packages/protocol/src/conformance/durable/read.jsonl#an-end-with-no-error",
+      "packages/protocol/src/conformance/durable/read.jsonl#an-input-kept-that-was-erased-leaves-nothing-to-say"
+    ]
+  },
+  "durable.read.unread.events.engine": {
+    "fingerprint": "ed17269e7af4ee00",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-note-that-cannot-be-read-names-nothing",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-park-that-cannot-be-read-counts",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-park-that-cannot-be-read-goes-by-its-gate",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-park-that-cannot-be-read-names-the-version-before-it",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-park-that-holds-null-counts",
+      "packages/protocol/src/conformance/durable/stop.jsonl#an-end-that-cannot-be-read-is-an-end",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-awaited-is-begun-though-the-doubt-names-no-step",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-that-failed-is-not-undone-though-the-doubt-names-no-step",
+      "packages/protocol/src/conformance/durable/undo.jsonl#events-that-hold-null-are-events-of-their-kind"
+    ]
+  },
+  "durable.read.unread.events.stop": {
+    "fingerprint": "0ae2fe5107e9947c",
+    "checks": [
+      "packages/protocol/src/conformance/durable/read.jsonl#a-stop-that-was-erased-takes-nothing-from-the-answer"
+    ]
+  },
+  "durable.read.unread.settles": {
+    "fingerprint": "8d7fcf11e83ab191",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-record-with-no-place-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#what-settles-a-step-that-cannot-be-read",
+      "packages/protocol/src/conformance/durable/stop.jsonl#an-undo-that-cannot-be-read-is-not-tried-again"
+    ]
+  },
+  "durable.read.unreadable": {
+    "fingerprint": "a587c60712ca4947",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-record-with-no-place-parks",
+      "packages/protocol/src/conformance/durable/read.jsonl#a-record-that-is-no-inline-json-cannot-be-read",
+      "packages/protocol/src/conformance/durable/read.jsonl#what-makes-a-record-unreadable",
+      "packages/sdk/src/__tests__/durable-fuzz.test.ts#a run whose log holds records nobody can read names each, parks, and is stopped, denied and booked as any",
+      "packages/sdk/src/__tests__/durable-readable.test.ts#the engine reads no record of what only it can tell",
+      "packages/sdk/src/__tests__/durable-readable.test.ts#the engine reads the records the schema calls readable, and no other"
+    ]
+  },
+  "durable.read.waiting": {
+    "fingerprint": "15d16649e99f3c53",
+    "checks": [
+      "packages/protocol/src/conformance/durable/read.jsonl#a-running-run-says-what-it-waits-for",
+      "packages/protocol/src/conformance/durable/read.jsonl#an-undo-of-a-step-not-read-is-waited-for-last",
+      "packages/protocol/src/conformance/durable/read.jsonl#an-undoing-run-says-why-it-ended",
+      "packages/protocol/src/conformance/durable/read.jsonl#what-makes-a-record-unreadable",
+      "packages/protocol/src/conformance/durable/undo.jsonl#undos-awaited-are-waited-for-last-begun-first"
+    ]
+  },
+  "durable.retry": {
+    "fingerprint": "b19e7865aae7b247",
+    "checks": [
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-failure-is-tried-again-until-its-attempts-are-spent",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-policy-out-of-bounds-is-refused",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-wait-grows-to-its-longest",
+      "packages/protocol/src/conformance/durable/retry.jsonl#only-and-unless-pick-the-codes"
+    ]
+  },
+  "durable.retry.not-carried": {
+    "fingerprint": "a87d889704a2b31b",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.retry.not-carried",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-child-the-new-code-does-not-hold-fails-its-attempt",
+      "packages/protocol/src/conformance/durable/retry.jsonl#an-attempt-the-new-code-cannot-make-fails-at-once",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-awaited-undo-not-carried-fails-its-step",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-op-that-must-have-an-output-not-known-fails",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-by-a-child-the-new-code-does-not-hold-is-named",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-given-an-output-is-judged-when-it-is-sent",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-the-new-code-does-not-carry-is-tried-again"
+    ]
+  },
+  "durable.retry.not-carried.goes-on": {
+    "fingerprint": "a839ab10eea8bd41",
+    "checks": [
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-step-whose-undo-is-not-carried-fails-its-attempt"
+    ]
+  },
+  "durable.retry.wait": {
+    "fingerprint": "f8882a9dbd064e8a",
+    "checks": [
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-failure-is-tried-again-until-its-attempts-are-spent",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-wait-grows-to-its-longest",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-wait-is-a-whole-number-of-milliseconds",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-wait-is-as-long-as-the-failure-asks",
+      "packages/protocol/src/conformance/durable/retry.jsonl#what-comes-between-two-attempts-is-taken-by-the-next",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-tool-that-says-when-is-waited-for"
+    ]
+  },
+  "durable.retry.when": {
+    "fingerprint": "7a348235bca3ddda",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.retry.when",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-call-in-doubt-is-not-repeated-on-its-own",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-child-cut-off-is-tried-again-only-where-idempotent",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-crash-is-no-reason-to-repeat-a-call-that-is-not-idempotent",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-crash-repeats-an-idempotent-call",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-failure-is-tried-again-until-its-attempts-are-spent",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-failure-that-says-it-is-final-is",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-step-with-no-retry-is-tried-once",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-wait-out-of-time-is-tried-again-without-doubt",
+      "packages/protocol/src/conformance/durable/retry.jsonl#an-answer-is-for-the-gate-and-not-the-attempt",
+      "packages/protocol/src/conformance/durable/retry.jsonl#an-idempotent-call-in-doubt-is-tried-again",
+      "packages/protocol/src/conformance/durable/retry.jsonl#each-code-in-doubt-is-recorded-once",
+      "packages/protocol/src/conformance/durable/retry.jsonl#only-and-unless-pick-the-codes",
+      "packages/protocol/src/conformance/durable/retry.jsonl#only-holds-for-a-crash-too",
+      "packages/protocol/src/conformance/durable/retry.jsonl#unless-holds-for-a-crash-too",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-tool-that-says-not-again-is-tried-once",
+      "packages/protocol/src/conformance/durable/steps.jsonl#an-op-keeps-its-key-at-every-attempt",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-in-doubt-is-made-again",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-interrupted-is-made-again",
+      "packages/protocol/src/conformance/durable/undo.jsonl#undos-never-answered-are-named-in-the-order-begun"
+    ]
+  },
+  "durable.retry.writes": {
+    "fingerprint": "50f9770232200c39",
+    "checks": [
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-failure-is-tried-again-until-its-attempts-are-spent",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-wait-is-a-whole-number-of-milliseconds",
+      "packages/protocol/src/conformance/durable/retry.jsonl#an-attempt-the-new-code-cannot-make-fails-at-once",
+      "packages/protocol/src/conformance/durable/retry.jsonl#an-idempotent-call-in-doubt-is-tried-again",
+      "packages/protocol/src/conformance/durable/retry.jsonl#each-code-in-doubt-is-recorded-once"
+    ]
+  },
+  "durable.returns": {
+    "fingerprint": "079e7a38540ea4d5",
+    "checks": [
+      "packages/protocol/src/conformance/durable/order.jsonl#what-is-let-go-gives-up-what-it-holds-in-one-order",
+      "packages/protocol/src/conformance/durable/steps.jsonl#one-step-at-a-time-writes-only-the-kernels-events",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-child-let-go-by-a-function-that-goes-on-is-cancelled",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-caught-failure-undoes-nothing",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-function-that-returns-lets-go-of-an-undo-at-work",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-loser-in-a-run-that-completed-is-owed"
+    ]
+  },
+  "durable.run": {
+    "fingerprint": "ad5eb0295718af47",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.run",
+      "packages/protocol/src/conformance/durable/read.jsonl#a-run-with-no-durable-module-is-not-one",
+      "packages/protocol/src/conformance/durable/read.jsonl#the-latest-director-says-whether-a-run-is-one"
+    ]
+  },
+  "durable.runs": {
+    "fingerprint": "e2832438ecaa8b29",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#code-put-right-under-the-same-hash-waits-for-a-person",
+      "packages/protocol/src/conformance/durable/changed.jsonl#code-that-does-not-fit-parks-at-the-first-cause",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-cancel-undoes-nothing-and-says-what-is-owed",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-function-that-fails-waits-for-an-undo-at-work"
+    ]
+  },
+  "durable.runs.kept": {
+    "fingerprint": "ac8698ce52db28ef",
+    "checks": [".ai/docs/GUIDE.md#durable.runs.kept"]
+  },
+  "durable.same": {
+    "fingerprint": "98ae689c219e493f",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-key-not-named-in-what-a-step-asks-is-no-change",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-message-for-the-time-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-that-asks-for-another-thing-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-input-of-another-kind-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-op-of-another-module-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-op-refused-for-its-arguments-is-not-the-next",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-child-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-correlation-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-director-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-gate-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-op-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-prompt-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-signal-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-sleep-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#another-tool-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#arguments-of-an-op-are-its-own",
+      "packages/protocol/src/conformance/durable/changed.jsonl#the-order-of-keys-is-no-change",
+      "packages/protocol/src/conformance/durable/changed.jsonl#the-undo-of-another-step-is-another-step",
+      "packages/protocol/src/conformance/durable/changed.jsonl#what-need-not-be-equal-may-change",
+      "packages/protocol/src/conformance/durable/steps.jsonl#numbers-are-doubles"
+    ]
+  },
+  "durable.same.free": {
+    "fingerprint": "00c72e4fa5eb4ea7",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-policy-may-change-under-a-live-run",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-undo-the-code-no-longer-has-is-made",
+      "packages/protocol/src/conformance/durable/changed.jsonl#the-undo-of-a-step-is-its-records",
+      "packages/protocol/src/conformance/durable/changed.jsonl#what-need-not-be-equal-may-change"
+    ]
+  },
+  "durable.same.undo": {
+    "fingerprint": "3b2ac362a471d50f",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-parked-run-is-stopped",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-op-that-was-done-may-have-another-undo",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-undo-owed-is-the-one-of-the-record",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-undo-the-code-no-longer-has-is-made",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-undo-the-log-does-not-hold-is-refused",
+      "packages/protocol/src/conformance/durable/changed.jsonl#the-undo-of-a-step-is-its-records"
+    ]
+  },
+  "durable.shapes.open": {
+    "fingerprint": "40a11b216b451dae",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-key-not-named-in-what-a-step-asks-is-no-change",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-record-may-hold-a-key-this-version-does-not-name",
+      "packages/protocol/src/conformance/durable/read.jsonl#a-module-event-may-hold-a-key-not-named",
+      "packages/protocol/src/conformance/durable/read.jsonl#a-park-may-hold-a-key-not-named-in-its-problem",
+      "packages/protocol/src/conformance/durable/read.jsonl#what-makes-a-record-unreadable",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-may-hold-a-key-this-version-does-not-name",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-end-may-hold-a-key-not-named-in-its-error",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undos-unknown-keys-are-carried"
+    ]
+  },
+  "durable.step.asks": {
+    "fingerprint": "08b337b8f5a728d5",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#two-waits-that-changed-places-park",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#a-message-is-the-first-to-ask-for-one",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#a-message-with-no-content-gives-its-payload",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#a-modules-input-is-received",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#an-early-message-is-kept",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#an-early-signal-of-another-correlation-is-left",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#kept-inputs-are-taken-in-the-order-kept",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#one-early-signal-is-for-one-step",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#signals-pair-as-the-kernel-pairs-them",
+      "packages/protocol/src/conformance/durable/order.jsonl#a-gate-answered-in-time-clears-its-timer-first",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-gate-in-time-or-not",
+      "packages/protocol/src/conformance/durable/retry.jsonl#an-answer-is-for-the-gate-and-not-the-attempt",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-child-gives-its-output-or-its-failure",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-childs-run-id-is-kept-to-128-characters",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-gate-is-named-by-its-step",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-model-that-declines-fails-its-step",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-models-words-are-the-text-of-its-turn",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-prompt-asks-a-model-once",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-prompt-records-the-source-that-served-it",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-result-fails-by-the-first-thing-wrong-with-it",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-sleep-ends-at-its-timer",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-time-is-held-as-it-was-asked",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-tool-that-says-not-again-is-tried-once",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-tool-that-says-when-is-waited-for",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-tools-content-is-never-a-turn",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-tools-error-fails-its-step",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-tools-error-says-the-text-of-its-content",
+      "packages/protocol/src/conformance/durable/steps.jsonl#an-op-keeps-its-key-at-every-attempt",
+      "packages/protocol/src/conformance/durable/steps.jsonl#one-step-at-a-time-writes-only-the-kernels-events",
+      "packages/protocol/src/conformance/durable/steps.jsonl#the-time-is-a-step",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-model-that-answers-late-is-paid-for-and-its-words-kept",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-racer-that-lost-is-undone-before-the-function-goes-on",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-nobody-owes-is-null-at-once"
+    ]
+  },
+  "durable.step.at-once": {
+    "fingerprint": "8031fc290f91005d",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-answer-at-once-waits-for-what-has-settled",
+      "packages/protocol/src/conformance/durable/changed.jsonl#what-came-early-is-taken-though-the-code-does-not-fit",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#an-early-signal-of-another-correlation-is-left",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#signals-pair-as-the-kernel-pairs-them",
+      "packages/protocol/src/conformance/durable/order.jsonl#a-function-runs-on-between-two-answers-at-once",
+      "packages/protocol/src/conformance/durable/order.jsonl#a-gate-answered-in-time-clears-its-timer-first",
+      "packages/protocol/src/conformance/durable/order.jsonl#answers-at-once-are-taken-one-at-a-time",
+      "packages/protocol/src/conformance/durable/retry.jsonl#what-comes-between-two-attempts-is-taken-by-the-next",
+      "packages/protocol/src/conformance/durable/steps.jsonl#the-time-is-a-step"
+    ]
+  },
+  "durable.step.at-once.untaken": {
+    "fingerprint": "45295b5efca6df7b",
+    "checks": [
+      "packages/protocol/src/conformance/durable/inputs.jsonl#one-early-signal-is-for-one-step",
+      "packages/protocol/src/conformance/durable/order.jsonl#answers-at-once-are-taken-one-at-a-time"
+    ]
+  },
+  "durable.step.attempt": {
+    "fingerprint": "59df2276b48c2861",
+    "checks": [
+      "packages/protocol/src/conformance/durable/order.jsonl#a-gate-answered-in-time-clears-its-timer-first",
+      "packages/protocol/src/conformance/durable/order.jsonl#what-is-let-go-gives-up-what-it-holds-in-one-order",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-gate-in-time-or-not"
+    ]
+  },
+  "durable.step.begins": {
+    "fingerprint": "8701e54f59f54f86",
+    "checks": [
+      "packages/protocol/src/conformance/durable/order.jsonl#a-group-that-fails-lets-the-rest-go",
+      "packages/protocol/src/conformance/durable/order.jsonl#what-is-let-go-is-in-the-order-begun"
+    ]
+  },
+  "durable.step.branches": {
+    "fingerprint": "5e1247db123f9739",
+    "checks": [
+      "packages/protocol/src/conformance/durable/order.jsonl#at-most-two-at-a-time",
+      "packages/protocol/src/conformance/durable/order.jsonl#places-freed-are-filled-once-the-round-is-over",
+      "packages/protocol/src/conformance/durable/order.jsonl#racers-named-by-numbers-begin-in-the-order-named"
+    ]
+  },
+  "durable.step.branches.decided": {
+    "fingerprint": "c9020f42f19987ba",
+    "checks": [
+      "packages/protocol/src/conformance/durable/order.jsonl#a-step-let-go-before-a-wait-is-nowhere",
+      "packages/protocol/src/conformance/durable/order.jsonl#the-first-branch-that-fails-settles-the-group"
+    ]
+  },
+  "durable.step.ids": {
+    "fingerprint": "2bd8dde31d4e249c",
+    "checks": [
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-failure-is-tried-again-until-its-attempts-are-spent",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-late-answer-of-an-earlier-attempt-is-not-the-steps",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-childs-run-id-is-kept-to-128-characters",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-gate-is-named-by-its-step",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-sleep-ends-at-its-timer",
+      "packages/protocol/src/conformance/durable/steps.jsonl#one-step-at-a-time-writes-only-the-kernels-events",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-second-wait-is-over-with-the-first",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stopped-child-that-ended-leaves-another-to-wait-for",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-call-that-never-answers-is-undone-and-named",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-interrupted-is-made-again"
+    ]
+  },
+  "durable.step.let-go-code": {
+    "fingerprint": "6648ef14f0d79581",
+    "checks": [
+      "packages/protocol/src/conformance/durable/order.jsonl#code-that-cleans-up-begins-no-step"
+    ]
+  },
+  "durable.step.n": {
+    "fingerprint": "0ed588773a9e2c9f",
+    "checks": [
+      "packages/protocol/src/conformance/durable/order.jsonl#a-step-let-go-before-a-wait-is-nowhere",
+      "packages/protocol/src/conformance/durable/order.jsonl#at-most-two-at-a-time",
+      "packages/protocol/src/conformance/durable/steps.jsonl#one-step-at-a-time-writes-only-the-kernels-events"
+    ]
+  },
+  "durable.step.name": {
+    "fingerprint": "56ef97b87b7cc703",
+    "checks": [
+      "packages/protocol/src/conformance/durable/names.jsonl#a-name-of-eighty-is-the-id",
+      "packages/protocol/src/conformance/durable/names.jsonl#a-name-of-upper-case-and-marks-is-the-id",
+      "packages/protocol/src/conformance/durable/names.jsonl#a-name-that-begins-durable-is-hashed",
+      "packages/protocol/src/conformance/durable/names.jsonl#a-name-that-begins-undo-is-hashed",
+      "packages/protocol/src/conformance/durable/names.jsonl#a-plain-name-is-the-id"
+    ]
+  },
+  "durable.step.name.fitted": {
+    "fingerprint": "e5002921cc6739a9",
+    "checks": [
+      "packages/protocol/src/conformance/durable/names.jsonl#a-character-is-a-code-point",
+      "packages/protocol/src/conformance/durable/names.jsonl#a-name-of-digits-is-hashed",
+      "packages/protocol/src/conformance/durable/names.jsonl#a-name-past-eighty-is-cut",
+      "packages/protocol/src/conformance/durable/names.jsonl#a-name-that-begins-durable-is-hashed",
+      "packages/protocol/src/conformance/durable/names.jsonl#a-name-that-begins-undo-is-hashed",
+      "packages/protocol/src/conformance/durable/names.jsonl#a-name-that-begins-with-the-nodes-mark-is-hashed",
+      "packages/protocol/src/conformance/durable/names.jsonl#a-surrogate-with-no-pair-is-hashed-as-a-replacement",
+      "packages/protocol/src/conformance/durable/names.jsonl#a-url-is-made-an-id",
+      "packages/protocol/src/conformance/durable/names.jsonl#no-name-is-an-id-too",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-number-is-part-of-the-name-and-is-fitted-with-it"
+    ]
+  },
+  "durable.step.name.numbered": {
+    "fingerprint": "67cdf69e5d473685",
+    "checks": [
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-gate-is-named-by-its-step",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-number-is-part-of-the-name-and-is-fitted-with-it",
+      "packages/protocol/src/conformance/durable/steps.jsonl#two-steps-of-one-name-are-numbered"
+    ]
+  },
+  "durable.step.never": {
+    "fingerprint": "508314fd03fb4c25",
+    "checks": [
+      "packages/protocol/src/conformance/durable/order.jsonl#a-step-let-go-before-a-wait-is-nowhere"
+    ]
+  },
+  "durable.step.numbers": {
+    "fingerprint": "22a21f44e21ca2bb",
+    "checks": [
+      "packages/protocol/src/conformance/durable/steps.jsonl#numbers-are-doubles",
+      "packages/protocol/src/conformance/durable/steps.jsonl#what-a-step-gives-is-doubles-too"
+    ]
+  },
+  "durable.step.output": {
+    "fingerprint": "01f85372bf1cdfe2",
+    "checks": [
+      "packages/protocol/src/conformance/durable/inputs.jsonl#an-early-message-is-kept",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#an-input-too-deep-to-keep-gives-nothing",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-sleep-ends-at-its-timer"
+    ]
+  },
+  "durable.step.output.input-id": {
+    "fingerprint": "48df380e4931c087",
+    "checks": [
+      "packages/protocol/src/conformance/durable/inputs.jsonl#a-modules-input-is-received",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#an-early-message-is-kept",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#signals-pair-as-the-kernel-pairs-them",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-gate-is-named-by-its-step"
+    ]
+  },
+  "durable.step.record": {
+    "fingerprint": "d0911463880f8cf3",
+    "checks": [
+      "packages/protocol/src/conformance/durable/steps.jsonl#one-step-at-a-time-writes-only-the-kernels-events",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-attempt-that-never-answered-hides-no-output",
+      "packages/sdk/src/__tests__/durable-readable.test.ts#each record the engine writes is one the schema says an engine writes: the undo of a step a whole record, with its `retry` and `idempotent` and no `n` or `undo`"
+    ]
+  },
+  "durable.step.refused": {
+    "fingerprint": "994056b8affedfef",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-module-is-carried-once-the-run-declares-it",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-undo-the-log-does-not-hold-is-refused",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-child-the-new-code-does-not-hold-fails-its-attempt",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-policy-out-of-bounds-is-refused",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-child-is-the-nodes-to-judge-where-the-code-holds-no-list",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-child-the-code-does-not-hold-is-refused",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-prompt-about-too-much-is-refused",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-refusal-says-by-its-code-why",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-refused-step-that-is-not-caught-ends-the-function",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-signal-step-may-not-have-an-inputs-name",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-step-refused-is-never-begun-and-can-be-caught",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-time-limit-is-a-whole-number-from-one",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-value-may-nest-thirty-two-deep",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-value-that-nests-deeper-is-refused",
+      "packages/protocol/src/conformance/durable/steps.jsonl#an-input-a-step-cannot-take-is-refused",
+      "packages/protocol/src/conformance/durable/steps.jsonl#an-output-is-given-under-a-name",
+      "packages/protocol/src/conformance/durable/steps.jsonl#an-undo-of-another-kind-is-refused",
+      "packages/protocol/src/conformance/durable/steps.jsonl#what-the-director-does-not-declare-is-refused",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-step-whose-undo-is-refused-can-be-caught",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-by-a-child-the-new-code-does-not-hold-is-named",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-given-an-output-takes-an-object",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-step-of-no-step-left-is-refused",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-that-holds-the-argument-already-is-refused"
+    ]
+  },
+  "durable.step.refused.again": {
+    "fingerprint": "18a318d85ee6e0a0",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-child-under-way-needs-no-director",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-op-refused-is-not-the-next-of-its-name",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-op-that-was-done-needs-no-module",
+      "packages/protocol/src/conformance/durable/retry.jsonl#an-attempt-the-new-code-cannot-make-fails-at-once"
+    ]
+  },
+  "durable.step.refused.code": {
+    "fingerprint": "03123c98b79be4ba",
+    "checks": [
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-child-the-code-does-not-hold-is-refused",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-refusal-says-by-its-code-why",
+      "packages/protocol/src/conformance/durable/steps.jsonl#what-the-director-does-not-declare-is-refused"
+    ]
+  },
+  "durable.step.refused.held": {
+    "fingerprint": "589fcd81f6cbc81d",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.step.refused.held",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-child-under-way-needs-no-director",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-done-needs-no-module-for-its-undo",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-op-that-was-done-needs-no-module",
+      "packages/protocol/src/conformance/durable/changed.jsonl#ops-under-way-are-waited-for-under-code-without-their-module",
+      "packages/protocol/src/conformance/durable/retry.jsonl#an-attempt-the-new-code-cannot-make-fails-at-once",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-awaited-undo-not-carried-fails-its-step"
+    ]
+  },
+  "durable.step.refused.output": {
+    "fingerprint": "b7b813a8e61e432c",
+    "checks": [
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-op-that-must-have-an-output-not-known-fails",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-given-an-output-is-judged-when-it-is-sent"
+    ]
+  },
+  "durable.step.refused.own": {
+    "fingerprint": "de54b6eedcec3f38",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-done-needs-no-module-for-its-undo",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-refused-for-its-undo-is-not-the-next-that-asks-the-same",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-whose-undo-lacks-and-asks-another-thing-is-not-the-logs",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-whose-undo-lacks-and-is-given-the-output-under-another-key-is-not-the-logs",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-op-refused-for-its-arguments-is-not-the-next",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-op-refused-is-not-the-next-of-its-name",
+      "packages/protocol/src/conformance/durable/changed.jsonl#an-op-that-was-done-may-have-another-undo",
+      "packages/protocol/src/conformance/durable/changed.jsonl#ops-under-way-are-waited-for-under-code-without-their-module"
+    ]
+  },
+  "durable.step.refused.own.id": {
+    "fingerprint": "267858875da1986c",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-step-let-go-before-a-wait-takes-no-id-from-one-held",
+      "packages/protocol/src/conformance/durable/changed.jsonl#ops-under-way-are-waited-for-under-code-without-their-module"
+    ]
+  },
+  "durable.stop": {
+    "fingerprint": "d3be0d86d9084041",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.stop",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-parked-run-is-stopped",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-child-stopped-by-its-parent-undoes-its-steps",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-may-hold-a-key-this-version-does-not-name",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-of-one-that-did-nothing",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-undoes-in-order",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-stop-waits-for-an-undo-at-work"
+    ]
+  },
+  "durable.stop.children": {
+    "fingerprint": "c4fc5bed8dae28af",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.stop.children",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-stops-the-children-too",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-child-is-told-a-code-where-no-reason-was-given",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-child-let-go-by-a-function-that-goes-on-is-cancelled",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-child-that-does-not-stop-is-cancelled",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-reaches-a-child",
+      "packages/protocol/src/conformance/durable/stop.jsonl#only-a-child-not-yet-cancelled-is-asked-to-stop",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-child-that-completes-after-its-undo-is-owed-one"
+    ]
+  },
+  "durable.stop.children.limit": {
+    "fingerprint": "ab2b2d3e1a935305",
+    "checks": [
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-child-that-does-not-stop-is-cancelled",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-child-that-stopped-clears-its-own-timer",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-second-wait-is-over-with-the-first",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stopped-child-that-ended-leaves-another-to-wait-for"
+    ]
+  },
+  "durable.stop.children.reason": {
+    "fingerprint": "921d009622d67789",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-stops-the-children-too",
+      "packages/protocol/src/conformance/durable/order.jsonl#a-group-that-fails-lets-the-rest-go",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-child-is-told-a-code-where-no-reason-was-given",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-function-may-not-end-with-a-nodes-code",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-functions-own-words-go-to-no-child",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-step-that-cannot-be-read-is-let-go-after-the-end",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-lets-go-of-unread-steps-of-every-kind",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-reaches-a-child",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-with-no-reason-tells-a-child-stopped",
+      "packages/protocol/src/conformance/durable/stop.jsonl#an-empty-reason-is-a-reason"
+    ]
+  },
+  "durable.stop.children.waits": {
+    "fingerprint": "36363e0daeb8566c",
+    "checks": [
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-cancel-while-a-child-stops-ends-the-run",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-child-that-does-not-stop-is-cancelled",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-child-that-stopped-clears-its-own-timer",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-run-with-nothing-to-undo-waits-for-its-child",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-lets-go-of-unread-steps-of-every-kind",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-reaches-a-child",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stopped-child-that-completed-gives-its-output-to-the-undo"
+    ]
+  },
+  "durable.stop.once": {
+    "fingerprint": "7f93115a0811be10",
+    "checks": [
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-during-undo-changes-nothing",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-finds-a-function-over-and-goes-on-with-its-undos"
+    ]
+  },
+  "durable.stop.step": {
+    "fingerprint": "c2c51941365b4a5e",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-under-other-code-still-ends-the-function",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-parked-run-denied-is-undone",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-child-stopped-by-its-parent-undoes-its-steps",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-undoes-in-order",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-stop-has-its-own-wait-for-an-undo-not-begun"
+    ]
+  },
+  "durable.timeout": {
+    "fingerprint": "5759c1da48ad6845",
+    "checks": [
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-gate-in-time-or-not",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-late-answer-of-an-earlier-attempt-is-not-the-steps",
+      "packages/protocol/src/conformance/durable/retry.jsonl#an-attempt-in-doubt-is-owed-though-a-later-one-failed-plainly",
+      "packages/protocol/src/conformance/durable/retry.jsonl#whatever-has-an-effect-can-be-in-doubt",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-call-that-never-answers-is-undone-and-named",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-outlives-the-step-that-awaited-it"
+    ]
+  },
+  "durable.undo.asked": {
+    "fingerprint": "703e5fc93cec25df",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.undo.asked",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-racer-that-lost-is-undone-before-the-function-goes-on",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-step-undone-by-the-function-is-not-undone-again",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-awaited-waits-as-long-as-its-step-may",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-nobody-owes-is-null-at-once",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-outlives-the-step-that-awaited-it",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-that-fails-can-be-caught-and-is-still-named",
+      "packages/protocol/src/conformance/durable/undo.jsonl#two-that-await-one-undo-have-one",
+      "packages/protocol/src/conformance/durable/undo.jsonl#undos-awaited-are-waited-for-last-begun-first"
+    ]
+  },
+  "durable.undo.asked.begins": {
+    "fingerprint": "a3395e4def6a9b16",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-parked-run-begins-an-undo-awaited",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-racer-that-lost-is-undone-before-the-function-goes-on",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-awaited-undo-not-carried-fails-its-step",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-awaited-is-begun-though-the-doubt-names-no-step",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-awaited-waits-as-long-as-its-step-may",
+      "packages/protocol/src/conformance/durable/undo.jsonl#undos-that-may-begin-at-one-cause-begin-in-the-order-of-the-steps"
+    ]
+  },
+  "durable.undo.asked.erased": {
+    "fingerprint": "16688f7310e30527",
+    "checks": [
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-awaited-undo-whose-output-was-erased-fails"
+    ]
+  },
+  "durable.undo.asked.given-up": {
+    "fingerprint": "6481ab8d872571fe",
+    "checks": [
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-step-let-go-clears-its-time-limit-before-the-wait-for-its-undo",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-stop-has-its-own-wait-for-an-undo-not-begun",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-no-longer-awaited-is-not-begun",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-outlives-the-step-that-awaited-it",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-step-let-go-leaves-its-undo-at-work"
+    ]
+  },
+  "durable.undo.asked.once": {
+    "fingerprint": "4f5e07d5e7dbe9f8",
+    "checks": [
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-step-undone-by-the-function-is-not-undone-again",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-stop-waits-for-an-undo-at-work",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-that-failed-and-was-handled-leaves-its-step-owed",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-that-fails-can-be-caught-and-is-still-named"
+    ]
+  },
+  "durable.undo.asked.over": {
+    "fingerprint": "b81ef4bb9e852bc5",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-waits-for-an-undo-at-work",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-cancel-lets-go-of-awaited-undos",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-lets-go-of-an-undo-that-cannot-be-read",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-function-that-fails-waits-for-an-undo-at-work",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-function-that-returns-lets-go-of-an-undo-at-work",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-stop-waits-for-an-undo-at-work",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-let-go-by-a-return-leaves-its-step-owed"
+    ]
+  },
+  "durable.undo.asked.settles": {
+    "fingerprint": "014b262950aafb69",
+    "checks": [
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-racer-that-lost-is-undone-before-the-function-goes-on",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-awaited-undo-not-carried-fails-its-step",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-that-fails-can-be-caught-and-is-still-named",
+      "packages/protocol/src/conformance/durable/undo.jsonl#two-that-await-one-undo-have-one"
+    ]
+  },
+  "durable.undo.failed": {
+    "fingerprint": "57f0fa86a956f0c4",
+    "checks": [
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-op-that-must-have-an-output-not-known-fails",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-by-a-child-the-new-code-does-not-hold-is-named",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-given-an-output-is-judged-when-it-is-sent",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-that-failed-is-not-undone-though-the-doubt-names-no-step",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-that-failed-of-a-step-that-cannot-be-read",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-that-fails-can-be-caught-and-is-still-named",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-that-fails-is-named",
+      "packages/protocol/src/conformance/durable/undo.jsonl#undos-never-answered-are-named-in-the-order-begun"
+    ]
+  },
+  "durable.undo.order": {
+    "fingerprint": "17439ae2fa97f6a8",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.undo.order",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-parked-run-denied-is-undone",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-refused-step-that-is-not-caught-ends-the-function",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-reaches-a-child",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-failure-undoes-the-last-step-first",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-answer-is-for-its-own-undo",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-step-undone-by-the-function-is-not-undone-again"
+    ]
+  },
+  "durable.undo.output": {
+    "fingerprint": "32ef30f71e5a07aa",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.undo.output",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stopped-child-that-completed-gives-its-output-to-the-undo",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-childs-output-is-given-to-an-undo-that-is-an-op",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-ops-output-is-given-to-an-undo-that-is-a-child",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-output-of-null-is-given",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-is-given-what-its-step-gave",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-of-a-call-that-never-answered-is-given-nothing"
+    ]
+  },
+  "durable.undo.output.deep": {
+    "fingerprint": "b05866e7fb4945fd",
+    "checks": [
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-output-too-deep-to-record-is-not-known",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-output-too-deep-for-its-undo-is-not-known"
+    ]
+  },
+  "durable.undo.output.known": {
+    "fingerprint": "71d2cbf43c52da3d",
+    "checks": [
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-answer-is-for-its-own-undo",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-answer-is-given-to-the-undo",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-answer-is-recorded-while-parked",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-answer-of-an-attempt-timed-out-is-given",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-failure-gives-nothing",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-attempt-that-never-answered-hides-no-output",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-op-that-must-have-an-output-not-known-fails",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-output-erased-is-not-known",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-output-not-recorded-hides-the-others",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-output-of-null-is-given",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-of-a-call-that-never-answered-is-given-nothing",
+      "packages/protocol/src/conformance/durable/undo.jsonl#two-answers-alike-are-one",
+      "packages/protocol/src/conformance/durable/undo.jsonl#two-answers-that-differ-name-none",
+      "packages/sdk/src/__tests__/durable-fuzz.test.ts#a run whose code stays the same never parks, begins no step twice, never waits for nothing, gives each undo what its step gave and writes what a replay writes"
+    ]
+  },
+  "durable.undo.output.recorded": {
+    "fingerprint": "ba5f530dd94871df",
+    "checks": [
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-text-that-reads-as-json-is-given-as-a-text"
+    ]
+  },
+  "durable.undo.output.sent": {
+    "fingerprint": "a97d4bb85b350a32",
+    "checks": [
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-answer-later-than-the-undo-changes-it-not",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-output-its-undo-was-not-given-leaves-it-owed",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-is-given-what-its-step-gave",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undos-unknown-keys-are-carried"
+    ]
+  },
+  "durable.undo.owed": {
+    "fingerprint": "90cbdbeaf9aa0b7c",
+    "checks": [
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-child-cut-off-is-in-doubt",
+      "packages/protocol/src/conformance/durable/retry.jsonl#a-crash-is-no-reason-to-repeat-a-call-that-is-not-idempotent",
+      "packages/protocol/src/conformance/durable/retry.jsonl#an-attempt-in-doubt-is-owed-though-a-later-one-failed-plainly",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-step-that-failed-plainly-is-owed-nothing",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-wait-is-owed-no-undo",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-nobody-owes-is-null-at-once"
+    ]
+  },
+  "durable.undo.record": {
+    "fingerprint": "46d05709c8ef69de",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-parked-run-is-stopped",
+      "packages/protocol/src/conformance/durable/steps.jsonl#an-undo-of-another-kind-is-refused",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-failure-undoes-the-last-step-first",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-op-or-a-child-can-be-an-undo",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-in-doubt-is-made-again",
+      "packages/sdk/src/__tests__/durable-flow.test.ts#an undo is idempotent and tried ten times, said or not",
+      "packages/sdk/src/__tests__/durable-readable.test.ts#each record the engine writes is one the schema says an engine writes: the undo of a step a whole record, with its `retry` and `idempotent` and no `n` or `undo`"
+    ]
+  },
+  "durable.undo.record.keys": {
+    "fingerprint": "150c98e9f2bf50ee",
+    "checks": [
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undos-unknown-keys-are-carried"
+    ]
+  },
+  "durable.undo.step": {
+    "fingerprint": "4351468a0612d0a3",
+    "checks": [
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-failure-undoes-the-last-step-first",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-op-or-a-child-can-be-an-undo",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-in-doubt-is-made-again",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-interrupted-is-made-again",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-the-new-code-does-not-carry-is-tried-again"
+    ]
+  },
+  "durable.undo.waits": {
+    "fingerprint": "8870f4a26b0c9664",
+    "checks": [
+      ".ai/docs/GUIDE.md#durable.undo.waits",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-second-wait-is-over-with-the-first",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stopped-child-that-ended-leaves-another-to-wait-for",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-late-answer-of-an-attempt-timed-out-is-given",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-step-let-go-is-undone-once-it-has-answered",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-waits-for-a-call-begun-in-the-same-decision",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-waits-for-every-attempt",
+      "packages/protocol/src/conformance/durable/undo.jsonl#one-answer-of-two-sets-no-wait-anew"
+    ]
+  },
+  "durable.undo.waits.limit": {
+    "fingerprint": "b3c3e0e9f4d21ff3",
+    "checks": [
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-second-wait-is-over-with-the-first",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stopped-child-that-ended-leaves-another-to-wait-for",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-call-that-answers-after-its-undo-is-owed-one",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-call-that-never-answers-is-undone-and-named",
+      "packages/protocol/src/conformance/durable/undo.jsonl#a-stop-has-its-own-wait-for-an-undo-not-begun",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-answer-later-than-the-undo-changes-it-not",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-awaited-waits-as-long-as-its-step-may",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-of-a-call-that-never-answered-is-given-nothing",
+      "packages/protocol/src/conformance/durable/undo.jsonl#one-answer-of-two-sets-no-wait-anew"
+    ]
+  },
+  "durable.version": {
+    "fingerprint": "45501120caa7a8cc",
+    "checks": [
+      "packages/protocol/src/conformance/durable/read.jsonl#a-version-not-known-is-refused"
+    ]
+  },
+  "durable.version.unknown": {
+    "fingerprint": "071e47e894474d84",
+    "checks": [
+      "packages/protocol/src/conformance/durable/read.jsonl#a-version-not-known-is-refused",
+      "packages/protocol/src/conformance/durable/read.jsonl#an-earlier-version-not-known-is-refused-too"
+    ]
+  },
+  "durable.version.whole": { "fingerprint": "9d168ab04eab2128", "checks": [] },
+  "durable.writes": {
+    "fingerprint": "a8bcb884803f7e0d",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-at-another-gate-ends-a-parked-function",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-at-one-of-two-gates-clears-both",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-of-an-earlier-park-changes-nothing",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-over-clears-the-gate-and-its-undos-go-on",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-parked-at-any-gate-goes-on",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-parked-by-a-document-goes-on",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-function-that-ends-early-parks",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-parked-run-begins-an-undo-awaited",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-parked-run-denied-is-undone",
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-parked-run-goes-on-by-itself-under-code-that-fits",
+      "packages/protocol/src/conformance/durable/changed.jsonl#code-that-does-not-fit-parks-at-the-first-cause",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-prompt-asks-a-model-once",
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-stop-reaches-a-child",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-given-an-output-is-judged-when-it-is-sent",
+      "packages/protocol/src/conformance/durable/undo.jsonl#an-undo-waits-for-a-call-begun-in-the-same-decision"
     ]
   },
   "ending.after": {
@@ -4149,11 +5600,24 @@
     ]
   },
   "exec.resolve": {
-    "fingerprint": "bbe983f1502eadf7",
+    "fingerprint": "e84b06474aa4f2fe",
     "checks": [
+      "packages/protocol/src/conformance/scenarios/a-gate-named-as-a-park-is-none.json#a-gate-named-as-a-park-is-none",
+      "packages/protocol/src/conformance/scenarios/any-gate-that-says-so-parks.json#any-gate-that-says-so-parks",
+      "packages/protocol/src/conformance/scenarios/back-and-parked-again-stays.json#back-and-parked-again-stays",
+      "packages/protocol/src/conformance/scenarios/parked-again-over-another-gate-goes-back.json#parked-again-over-another-gate-goes-back",
+      "packages/protocol/src/conformance/scenarios/parked-at-two-gates.json#parked-at-two-gates",
+      "packages/protocol/src/conformance/scenarios/parked-between-two-workers.json#parked-between-two-workers",
+      "packages/protocol/src/conformance/scenarios/parked-document-goes-back.json#parked-document-goes-back",
+      "packages/protocol/src/conformance/scenarios/parked-goes-back.json#parked-goes-back",
+      "packages/protocol/src/conformance/scenarios/parked-not-held.json#parked-not-held",
+      "packages/protocol/src/conformance/scenarios/parked-twice-goes-back.json#parked-twice-goes-back",
+      "packages/protocol/src/conformance/scenarios/parked-under-its-own-version-stays.json#parked-under-its-own-version-stays",
       "packages/protocol/src/conformance/scenarios/resolved-under-start-hash.json#resolved-under-start-hash",
       "packages/protocol/src/conformance/scenarios/run-to-its-end.json#run-to-its-end",
-      "tests/executor/src/scenario-guards.test.ts#a director resolved under another hash than the run's is reported"
+      "tests/executor/src/kept.test.ts#a kept state is folded again from seq 1, with `moduleFold`, when the run's director now carries other modules than it was folded with",
+      "tests/executor/src/scenario-guards.test.ts#a director resolved under another hash than the run's is reported",
+      "tests/local/src/workflow-versions.test.ts#a parked run goes back by itself once its node holds the version it came from beside the one that parked it, after a second bad deploy too"
     ]
   },
   "exec.resolve.fail-unresolved": {
@@ -4172,7 +5636,7 @@
     "fingerprint": "0db3409b28cfb857",
     "checks": [
       "packages/protocol/src/conformance/conversations/client.jsonl#a-run-it-holds-no-director-of",
-      "tests/local/src/local.test.ts#the local runtime, the only executor on its stores, sets failUnresolved: a run whose director it does not know fails director-not-found instead of waiting"
+      "tests/local/src/local.test.ts#the local runtime, the only executor on its stores, sets failUnresolved: a child run whose director it does not know fails director-not-found instead of waiting"
     ]
   },
   "exec.resolve.unresolved": {
@@ -5550,7 +7014,7 @@
     "fingerprint": "3dd1e62c0ddfd908",
     "checks": []
   },
-  "format.unfrozen": { "fingerprint": "60045ec9fbce2497", "checks": [] },
+  "format.unfrozen": { "fingerprint": "65b5bf11fca45b6c", "checks": [] },
   "format.unknown.parse": {
     "fingerprint": "ae1003b8e6e4405f",
     "checks": [
@@ -5673,6 +7137,8 @@
   "gate.late-answer": {
     "fingerprint": "9e75885bb36e7416",
     "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#a-denial-of-an-earlier-park-changes-nothing",
+      "packages/protocol/src/conformance/durable/retry.jsonl#an-answer-is-for-the-gate-and-not-the-attempt",
       "packages/protocol/src/conformance/scenarios/input-illegal.json#input-illegal"
     ]
   },
@@ -5711,6 +7177,31 @@
       "packages/protocol/src/conformance/parse/valid.jsonl#a-gate-on-a-call-of-a-step",
       "packages/protocol/src/conformance/parse/valid.jsonl#a-gate-on-a-step",
       "packages/protocol/src/conformance/parse/valid.jsonl#a-gate-on-neither"
+    ]
+  },
+  "gate.parked": {
+    "fingerprint": "0cf9bcf22d51b1c6",
+    "checks": [
+      "packages/protocol/src/conformance/parse/valid.jsonl#a-gate-of-a-parked-run",
+      "packages/protocol/src/conformance/parse/valid.jsonl#a-gate-of-a-parked-run-and-no-request",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#gates-holds-the-parked-of-its-gate"
+    ]
+  },
+  "gate.parked.shape": {
+    "fingerprint": "5395b1171b3da85f",
+    "checks": [
+      "packages/protocol/src/conformance/erasure/positions.jsonl#the-hashes-a-gate-is-parked-by-are-no-values",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-that-is-a-text",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-whose-director-hash-is-no-text",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-whose-hash-is-no-text",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-with-a-key-it-does-not-take",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-with-an-empty-director-hash",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-with-an-empty-went-on-hash",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-with-no-hash-it-went-on-under",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-park-with-no-hash-that-parked-it",
+      "packages/protocol/src/conformance/parse/valid.jsonl#a-gate-of-a-parked-run",
+      "packages/protocol/src/conformance/parse/valid.jsonl#a-gate-of-a-parked-run-and-no-request",
+      "packages/protocol/src/conformance/reads/fill.jsonl#a-park-whose-request-a-record-covers"
     ]
   },
   "gate.pending": {
@@ -6576,9 +8067,9 @@
     ]
   },
   "hub.refusal.words": {
-    "fingerprint": "538543836ca27613",
+    "fingerprint": "8ae2721a24c2098d",
     "checks": [
-      "tests/e2e/src/nodes-agree.test.ts#a call the hub refuses throws a `HubError` whose `failure` is the `Failure`, code and message, that the `LocalError` of `@corbits-experimental/core-local` carries for the same mistake, and whose message is the same words; `client.run` given `{ ref }` runs the director the ref names"
+      "tests/e2e/src/nodes-agree.test.ts#a call the hub refuses throws a `HubError` whose `failure` is the `Failure`, code and message, that the `Failed` of a runtime of one process carries for the same mistake, and whose message is the same words; `client.run` given `{ ref }` runs the director the ref names"
     ]
   },
   "hub.remove-runs.ended-meanwhile": {
@@ -6988,15 +8479,17 @@
     ]
   },
   "input.accept.refused": {
-    "fingerprint": "cf8a363ecade72d5",
+    "fingerprint": "bfe4fa481fb3a45a",
     "checks": [
       "packages/protocol/src/__tests__/refusal-words.test.ts#acceptInput says `input: ` and the issues of a value that is no input, and `run <id> has ended` of an ended run, the same words answerInput gives",
       "packages/protocol/src/__tests__/refusal-words.test.ts#an input only a node pushes is refused saying it is the node's to push, naming what it is",
       "packages/protocol/src/__tests__/refusal-words.test.ts#answerInput's refusals name the gate, the run, and what the gate wants",
       "packages/protocol/src/conformance/inputs/accept.jsonl#a-child-end",
+      "packages/protocol/src/conformance/inputs/accept.jsonl#a-kernel-input-under-a-module-s-prefix",
       "packages/protocol/src/conformance/inputs/accept.jsonl#a-malformed-input",
       "packages/protocol/src/conformance/inputs/accept.jsonl#a-parent-cancel",
       "packages/protocol/src/conformance/inputs/accept.jsonl#a-run-that-ended",
+      "packages/protocol/src/conformance/inputs/accept.jsonl#a-signal-named-as-a-message-is-awaited",
       "packages/protocol/src/conformance/inputs/accept.jsonl#a-signal-named-like-an-input",
       "packages/protocol/src/conformance/inputs/accept.jsonl#a-timer-firing",
       "packages/protocol/src/conformance/inputs/accept.jsonl#a-timer-under-another-id",
@@ -7125,6 +8618,7 @@
     "fingerprint": "bbb0af5a7726e280",
     "checks": [
       "packages/protocol/src/conformance/cases/executor-modules.ts#a provider's event pushed twice under its one id is appended and folded once",
+      "packages/protocol/src/conformance/durable/inputs.jsonl#a-duplicate-input-is-taken-once",
       "packages/protocol/src/conformance/hub/http-duties.jsonl#a-childs-terminal-event-pushes-input-child-ended-to-its-parent-once",
       "packages/protocol/src/conformance/scenarios/input-once.json#input-once"
     ]
@@ -7163,6 +8657,13 @@
       "packages/protocol/src/conformance/names/node-inputs.jsonl#a-child-end",
       "packages/protocol/src/conformance/names/node-inputs.jsonl#a-parent-cancel",
       "packages/protocol/src/conformance/names/node-inputs.jsonl#a-timer-firing"
+    ]
+  },
+  "input.id.node-own.module": {
+    "fingerprint": "45c40c64194fedd5",
+    "checks": [
+      "packages/protocol/src/conformance/durable/stop.jsonl#a-child-stopped-by-its-parent-undoes-its-steps",
+      "packages/protocol/src/conformance/duties/node.jsonl#an-input-asked-for-in-place-of-a-cancel-is-pushed"
     ]
   },
   "input.id.non-empty": {
@@ -7298,7 +8799,7 @@
   "input.push.every-node": {
     "fingerprint": "518dd7e085ffd3c2",
     "checks": [
-      "tests/e2e/src/nodes-agree.test.ts#a call the hub refuses throws a `HubError` whose `failure` is the `Failure`, code and message, that the `LocalError` of `@corbits-experimental/core-local` carries for the same mistake, and whose message is the same words; `client.run` given `{ ref }` runs the director the ref names"
+      "tests/e2e/src/nodes-agree.test.ts#a call the hub refuses throws a `HubError` whose `failure` is the `Failure`, code and message, that the `Failed` of a runtime of one process carries for the same mistake, and whose message is the same words; `client.run` given `{ ref }` runs the director the ref names"
     ]
   },
   "input.push.find-run": {
@@ -7663,12 +9164,12 @@
     ]
   },
   "integrity.seals.all-appends": {
-    "fingerprint": "0c7092b65486e5f6",
+    "fingerprint": "68f17d79bb760d79",
     "checks": [
       "packages/protocol/src/conformance/hub/http-append.jsonl#a-signing-hub-seals-every-append",
       "tests/e2e/src/integrity.test.ts#a hub with a scheme seals, over HTTP, what an executor appends bare, and the run's log verifies",
       "tests/e2e/src/integrity.test.ts#a hub with a scheme that signs links and proves every event it appends, an executor's, sent bare, its own `run.started` and that of the child it starts, each after the event before it: each log verifies",
-      "tests/e2e/src/integrity.test.ts#a local runtime given `integrity` (`createLocalRuntime({ integrity })`) seals its appends as a hub does: every event of a run, `run.started` and what its executor appends, is linked and proven by the scheme's key, and the log verifies"
+      "tests/e2e/src/integrity.test.ts#a local runtime given `integrity` (`runtime({ integrity })`) seals its appends as a hub does: every event of a run, `run.started` and what its executor appends, is linked and proven by the scheme's key, and the log verifies"
     ]
   },
   "integrity.seals.bare": {
@@ -9291,6 +10792,9 @@
     "fingerprint": "99e635ff7bff5c61",
     "checks": [
       "packages/protocol/src/conformance/hub/http-work.jsonl#a-claim-answers-at-most-max-and-holds-each-run-a-second",
+      "packages/protocol/src/conformance/hub/http-work.jsonl#a-gate-that-only-looks-parked-says-nothing-of-a-version",
+      "packages/protocol/src/conformance/hub/http-work.jsonl#a-park-is-known-without-its-request",
+      "packages/protocol/src/conformance/hub/http-work.jsonl#a-parked-run-is-offered-to-a-worker-that-holds-the-version-it-went-on-under",
       "packages/protocol/src/conformance/hub/http-work.jsonl#a-run-is-offered-only-if-pick-director-resolves-it"
     ]
   },
@@ -10305,7 +11809,7 @@
     "checks": [
       "packages/adapters/access-static/src/access-static.test.ts#access-static exports `allowAll` as the rule `{ id: \"allow-all\", action: \"*\", resource: \"*\", decision: \"allow\" }`",
       "packages/protocol/src/conformance/adapters/access-static.jsonl#allow-all-rule",
-      "tests/e2e/src/nodes-agree.test.ts#a worker with no access port allows every call, as @corbits-experimental/core-local does"
+      "tests/e2e/src/nodes-agree.test.ts#a worker with no access port allows every call, as a runtime of one process does"
     ]
   },
   "port.access.match-word": {
@@ -11368,8 +12872,11 @@
   },
   "port.module.cases": { "fingerprint": "ab9c9012afea1b66", "checks": [] },
   "port.module.checked-ports": {
-    "fingerprint": "cbd8e592d5bf6cea",
-    "checks": []
+    "fingerprint": "b9affaadbbf44486",
+    "checks": [
+      "packages/sdk/src/__tests__/app/wrong.test.ts#what the types refuse, and where",
+      "packages/service/src/__tests__/options.test.ts#a worker's adapters are checked as they are written"
+    ]
   },
   "port.module.idempotent": {
     "fingerprint": "ef68e3ae5377b2a6",
@@ -11395,7 +12902,7 @@
       "packages/protocol/src/conformance/scenarios/module-output-invalid.json#module-output-invalid"
     ]
   },
-  "port.module.served": { "fingerprint": "75c1a03b8d7bb121", "checks": [] },
+  "port.module.served": { "fingerprint": "a039506b24295c14", "checks": [] },
   "port.names.closed": { "fingerprint": "84046258ca403465", "checks": [] },
   "port.no-close": { "fingerprint": "3d82094ebad9f650", "checks": [] },
   "port.ops.context": {
@@ -12000,9 +13507,19 @@
     ]
   },
   "port.tools.result": {
-    "fingerprint": "d22a75555e11fd0f",
+    "fingerprint": "a3b2450f770e83c8",
     "checks": [
-      "packages/protocol/src/conformance/conversations/tools.jsonl#known"
+      "packages/protocol/src/conformance/conversations/tools.jsonl#a-tool-that-says-not-again",
+      "packages/protocol/src/conformance/conversations/tools.jsonl#a-tool-that-says-when",
+      "packages/protocol/src/conformance/conversations/tools.jsonl#known",
+      "packages/protocol/src/conformance/conversations/tools.jsonl#pending",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-tool-that-says-not-again-is-tried-once",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-tool-that-says-when-is-waited-for",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-tool-s-error-that-asks-for-more-than-a-day",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-tool-s-error-that-names-a-rule",
+      "packages/protocol/src/conformance/parse/refused.jsonl#a-tool-s-error-with-no-code",
+      "packages/protocol/src/conformance/parse/valid.jsonl#a-tool-s-error-says-whether-and-when-to-try-again",
+      "packages/protocol/src/conformance/parse/valid.jsonl#toolresult-detail-holds-anything"
     ]
   },
   "port.tools.result.detail": {
@@ -12133,7 +13650,7 @@
   "readers.agent-output": {
     "fingerprint": "bc49ee0a6c9543a0",
     "checks": [
-      "tests/local/src/agent-seams.test.ts#an open conversation with `until` completes, once `until(ctx)` holds, with the last reply's text"
+      "tests/local/src/agent-seams.test.ts#an agent's output is the text of its last reply, without what it thought or said beside an earlier call"
     ]
   },
   "readers.answered-gate": {
@@ -12175,7 +13692,7 @@
   "readers.report.every-node": {
     "fingerprint": "52a301f7b8b9e13c",
     "checks": [
-      "tests/e2e/src/nodes-agree.test.ts#a gate with a deadline leaves run waiting on its answer, on the hub and on @corbits-experimental/core-local alike"
+      "tests/e2e/src/nodes-agree.test.ts#a gate with a deadline leaves run waiting on its answer, on the hub and in a runtime of one process alike"
     ]
   },
   "readers.report.gates": {
@@ -12183,7 +13700,7 @@
     "checks": [
       "packages/protocol/src/conformance/reads/report.jsonl#a-child-gate-in-the-tree",
       "packages/protocol/src/conformance/reads/report.jsonl#no-tree-the-run-alone",
-      "tests/local/src/local.test.ts#runLocal returns a run that waits on a gate as running"
+      "tests/local/src/local.test.ts#the operator's `run` returns a run that waits on a gate as running"
     ]
   },
   "readers.report.never-executor": {
@@ -12199,7 +13716,7 @@
       "packages/protocol/src/conformance/reads/report.jsonl#completed-output-and-reply",
       "packages/protocol/src/conformance/reads/report.jsonl#failed-error-no-output",
       "packages/protocol/src/conformance/reads/report.jsonl#running-no-output",
-      "tests/local/src/agent-seams.test.ts#an open conversation with `until` completes, once `until(ctx)` holds, with the last reply's text"
+      "tests/local/src/agent-seams.test.ts#a conversation a layer completes with the last reply's text, once a module's input closes it, ends with that output"
     ]
   },
   "readers.report.presence-advice": {
@@ -12237,6 +13754,7 @@
     "fingerprint": "7d4af0f1d8b2c7d9",
     "checks": [
       "packages/protocol/src/conformance/reads/report.jsonl#a-child-still-working",
+      "packages/protocol/src/conformance/reads/report.jsonl#a-message-with-its-deadline-armed",
       "packages/protocol/src/conformance/reads/report.jsonl#a-module-input-with-its-deadline-armed",
       "packages/protocol/src/conformance/reads/report.jsonl#a-signal-not-a-module-input",
       "packages/protocol/src/conformance/reads/report.jsonl#only-an-unfired-timer",
@@ -12258,9 +13776,9 @@
     ]
   },
   "readers.settled.run-stops": {
-    "fingerprint": "50dde450fcc9cde5",
+    "fingerprint": "864dfc372f028c41",
     "checks": [
-      "tests/e2e/src/nodes-agree.test.ts#a gate with a deadline leaves run waiting on its answer, on the hub and on @corbits-experimental/core-local alike"
+      "tests/e2e/src/nodes-agree.test.ts#a gate with a deadline leaves run waiting on its answer, on the hub and in a runtime of one process alike"
     ]
   },
   "readers.settled.run-stops.http": {
@@ -12280,17 +13798,25 @@
     "checks": ["packages/protocol/src/conformance/reads/text-of.jsonl#"]
   },
   "readers.text-of.blocks": {
-    "fingerprint": "5930c3109c4ba9e7",
+    "fingerprint": "c97dc53e2f2f7b8d",
     "checks": [
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-model-that-declines-fails-its-step",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-models-words-are-the-text-of-its-turn",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-tools-error-says-the-text-of-its-content",
       "packages/protocol/src/conformance/reads/text-of.jsonl#a-turn",
-      "packages/protocol/src/conformance/reads/text-of.jsonl#blocks"
+      "packages/protocol/src/conformance/reads/text-of.jsonl#blocks",
+      "packages/protocol/src/conformance/reads/text-of.jsonl#blocks-are-trimmed-whole"
     ]
   },
   "readers.text-of.result": {
-    "fingerprint": "d703e839cce93e8c",
+    "fingerprint": "bcb14c8666f21ab6",
     "checks": [
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-tools-content-is-never-a-turn",
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-tools-error-says-the-text-of-its-content",
       "packages/protocol/src/conformance/reads/text-of.jsonl#a-string",
-      "packages/protocol/src/conformance/reads/text-of.jsonl#a-structured-result"
+      "packages/protocol/src/conformance/reads/text-of.jsonl#a-string-is-not-trimmed",
+      "packages/protocol/src/conformance/reads/text-of.jsonl#a-structured-result",
+      "packages/protocol/src/conformance/reads/text-of.jsonl#a-structured-result-in-the-order-of-its-keys"
     ]
   },
   "readers.tool-result-view": {
@@ -12345,15 +13871,18 @@
     ]
   },
   "readers.waiting-on": {
-    "fingerprint": "0ac0d762b8005d70",
+    "fingerprint": "e339d9f080581bd8",
     "checks": [
       "packages/protocol/src/conformance/reads/report.jsonl#a-child-gate-in-the-tree",
       "packages/protocol/src/conformance/reads/report.jsonl#a-child-still-working",
+      "packages/protocol/src/conformance/reads/report.jsonl#a-message-before-a-signal",
+      "packages/protocol/src/conformance/reads/report.jsonl#a-message-with-its-deadline-armed",
+      "packages/protocol/src/conformance/reads/report.jsonl#a-module-input-before-a-message",
       "packages/protocol/src/conformance/reads/report.jsonl#a-module-input-with-its-deadline-armed",
       "packages/protocol/src/conformance/reads/report.jsonl#a-signal-not-a-module-input",
       "packages/protocol/src/conformance/reads/report.jsonl#only-an-unfired-timer",
       "packages/protocol/src/conformance/reads/report.jsonl#waits-on-the-first-child-spawned",
-      "tests/e2e/src/nodes-agree.test.ts#a gate with a deadline leaves run waiting on its answer, on the hub and on @corbits-experimental/core-local alike",
+      "tests/e2e/src/nodes-agree.test.ts#a gate with a deadline leaves run waiting on its answer, on the hub and in a runtime of one process alike",
       "tests/local/src/local.test.ts#an open conversation settles after each reply and takes the next message"
     ]
   },
@@ -12363,6 +13892,7 @@
       "packages/protocol/src/__tests__/blobs.test.ts#`fillEvents` leaves empty and lists absent a value a `values.erased` record covers, as `{ seq; kind; path; blob }`, whatever the store holds",
       "packages/protocol/src/__tests__/blobs.test.ts#a value whose blob is gone stays empty and is listed absent with its path and, for an event of a log, its seq",
       "packages/protocol/src/conformance/reads/fill.jsonl#a-blob-not-held",
+      "packages/protocol/src/conformance/reads/fill.jsonl#a-park-whose-request-a-record-covers",
       "packages/protocol/src/conformance/reads/fill.jsonl#a-value-a-record-covers",
       "packages/protocol/src/conformance/reads/fill.jsonl#no-blob-held"
     ]
@@ -12587,7 +14117,7 @@
     "checks": []
   },
   "run.pool.local": {
-    "fingerprint": "d3c882131417cb0e",
+    "fingerprint": "a870ebd39dfbe7a5",
     "checks": [
       "packages/protocol/src/conformance/conversations/runtime.jsonl#a-pool-is-recorded-and-run",
       "tests/local/src/local.test.ts#a local runtime, which runs every run itself, records the pool a start names on run.started and runs the run all the same"
@@ -12952,8 +14482,9 @@
     ]
   },
   "run.stop.by-racer": {
-    "fingerprint": "73baac4f217b7efc",
+    "fingerprint": "664d3a0e37bbe333",
     "checks": [
+      "packages/protocol/src/conformance/durable/order.jsonl#a-late-loser-changes-nothing",
       "packages/protocol/src/conformance/workflow/run/race.jsonl#the-first-racer-in-log-order-to-complete-decides-the-race-in"
     ]
   },
@@ -13111,7 +14642,7 @@
     ]
   },
   "run.unserved.local": {
-    "fingerprint": "c15aa18d90c7deb3",
+    "fingerprint": "ff55a80460a0de12",
     "checks": [
       "tests/local/src/local.test.ts#a local runtime settles a run before it drives it: a run it drives within its bound its own executor takes, and one started and left undriven past scheduleToStartMs it fails schedule-to-start-exceeded"
     ]
@@ -13435,9 +14966,11 @@
     ]
   },
   "scenario.director.hash": {
-    "fingerprint": "90e66255f8cb3fee",
+    "fingerprint": "704cad02abf340c9",
     "checks": [
       "packages/protocol/src/conformance/runner/scenarios.jsonl#a-director-under-another-hash",
+      "packages/protocol/src/conformance/scenarios/any-gate-that-says-so-parks.json#any-gate-that-says-so-parks",
+      "packages/protocol/src/conformance/scenarios/parked-goes-back.json#parked-goes-back",
       "packages/protocol/src/conformance/scenarios/resolved-under-start-hash.json#resolved-under-start-hash",
       "tests/executor/src/scenario-guards.test.ts#a director resolved under another hash than the run's is reported"
     ]
@@ -13863,9 +15396,9 @@
       "packages/protocol/src/conformance/agent/decide.jsonl#with-compactattokens-a-reply-whose-input-and-output-toke"
     ]
   },
-  "sdk.agent.decide": { "fingerprint": "f0cbdfb9f5e3ac69", "checks": [] },
+  "sdk.agent.decide": { "fingerprint": "5d70492719ffd2f2", "checks": [] },
   "sdk.agent.define.codes": {
-    "fingerprint": "3f9a54b21b9867e8",
+    "fingerprint": "de890e10fbb85c1d",
     "checks": [
       "packages/protocol/src/conformance/agent/define.jsonl#a-compactor-keep-below-0",
       "packages/protocol/src/conformance/agent/define.jsonl#a-gate-timeout-of-0",
@@ -13878,7 +15411,10 @@
       "packages/protocol/src/conformance/agent/define.jsonl#a-run-tool-wait-that-is-no-boolean",
       "packages/protocol/src/conformance/agent/define.jsonl#an-empty-credential-name",
       "packages/protocol/src/conformance/agent/define.jsonl#an-empty-id",
+      "packages/protocol/src/conformance/agent/define.jsonl#an-id-in-upper-case",
+      "packages/protocol/src/conformance/agent/define.jsonl#an-id-too-long",
       "packages/protocol/src/conformance/agent/define.jsonl#an-id-with-a-space",
+      "packages/protocol/src/conformance/agent/define.jsonl#an-id-with-a-star",
       "packages/protocol/src/conformance/agent/define.jsonl#an-id-with-an-empty-segment",
       "packages/protocol/src/conformance/agent/define.jsonl#compact-at-tokens-of-0",
       "packages/protocol/src/conformance/agent/define.jsonl#isolation-without-tools",
@@ -13889,15 +15425,23 @@
     ]
   },
   "sdk.agent.define.throws": {
-    "fingerprint": "e864918540bdf7bb",
+    "fingerprint": "54795938847f034e",
     "checks": [
       "packages/protocol/src/conformance/agent/define.jsonl#a-compactor-keep-below-0",
       "packages/protocol/src/conformance/agent/define.jsonl#a-gate-timeout-of-0",
       "packages/protocol/src/conformance/agent/define.jsonl#a-handle-outside-the-id-characters",
+      "packages/protocol/src/conformance/agent/define.jsonl#a-hash-on-a-ref-the-arguments-give",
       "packages/protocol/src/conformance/agent/define.jsonl#a-negative-retry-backoff",
+      "packages/protocol/src/conformance/agent/define.jsonl#a-run-tool-pool-that-is-no-name",
+      "packages/protocol/src/conformance/agent/define.jsonl#a-run-tool-ref-that-is-no-name",
+      "packages/protocol/src/conformance/agent/define.jsonl#a-run-tool-schedule-to-start-of-0",
+      "packages/protocol/src/conformance/agent/define.jsonl#a-run-tool-wait-that-is-no-boolean",
       "packages/protocol/src/conformance/agent/define.jsonl#an-empty-credential-name",
       "packages/protocol/src/conformance/agent/define.jsonl#an-empty-id",
+      "packages/protocol/src/conformance/agent/define.jsonl#an-id-in-upper-case",
+      "packages/protocol/src/conformance/agent/define.jsonl#an-id-too-long",
       "packages/protocol/src/conformance/agent/define.jsonl#an-id-with-a-space",
+      "packages/protocol/src/conformance/agent/define.jsonl#an-id-with-a-star",
       "packages/protocol/src/conformance/agent/define.jsonl#an-id-with-an-empty-segment",
       "packages/protocol/src/conformance/agent/define.jsonl#compact-at-tokens-of-0",
       "packages/protocol/src/conformance/agent/define.jsonl#isolation-without-tools",
@@ -13907,7 +15451,8 @@
       "packages/protocol/src/conformance/agent/define.jsonl#two-tools-of-one-name",
       "packages/sdk/src/__tests__/agent-seams.test.ts#defineAgent throws, naming the field, on a `gateTimeoutMs` or `compactAtTokens` that is not a positive integer, a `compactor.keep` below 0, a negative `retry.backoffMs`, two modules of one name and an empty credential name",
       "packages/sdk/src/__tests__/agent-start.test.ts#`isolation` without `tools`: an isolated agent declares its `tools`",
-      "packages/sdk/src/__tests__/agent-start.test.ts#defineAgent rejects …"
+      "packages/sdk/src/__tests__/agent-start.test.ts#defineAgent rejects …",
+      "packages/sdk/src/__tests__/refusal-words.test.ts#defineAgent names the field of a definition it refuses"
     ]
   },
   "sdk.agent.failure.max-turns": {
@@ -14091,9 +15636,9 @@
     "checks": []
   },
   "sdk.agent.isolation.local": {
-    "fingerprint": "350d4df6ea849b9c",
+    "fingerprint": "9888bb634b43fd62",
     "checks": [
-      "tests/e2e/src/secrets.test.ts#`runLocal` runs an isolated agent unchanged: its tools run in an in-process sidecar, and `secrets` gives each credential by its handle"
+      "tests/e2e/src/secrets.test.ts#a runtime of one process runs an isolated agent unchanged: its tools run in an in-process sidecar, and `secrets` gives each credential by its handle"
     ]
   },
   "sdk.agent.isolation.lost.another": {
@@ -14917,7 +16462,7 @@
     ]
   },
   "sdk.agent.smallest": {
-    "fingerprint": "9ac1e8ad8d1dd0ef",
+    "fingerprint": "2fbd4d8892091146",
     "checks": [
       "packages/protocol/src/conformance/agent/decide.jsonl#an-agent-that-names-no-tools-as-the-smallest-defineagent-1",
       "packages/protocol/src/conformance/agent/decide.jsonl#an-agent-that-names-no-tools-as-the-smallest-defineagent-2",
@@ -15083,6 +16628,41 @@
   "sdk.define-director.unmodified": {
     "fingerprint": "60068cbee35482c9",
     "checks": []
+  },
+  "sdk.durable.defaults": {
+    "fingerprint": "777f92f9ce6c998e",
+    "checks": [
+      "packages/sdk/src/__tests__/durable-flow.test.ts#a prompt and an op its module calls idempotent are, unless said otherwise; a call, a child and any other op are not",
+      "packages/sdk/src/__tests__/durable-flow.test.ts#an undo is idempotent and tried ten times, said or not"
+    ]
+  },
+  "sdk.durable.kept": {
+    "fingerprint": "6f67b3e429524051",
+    "checks": [
+      "packages/sdk/src/__tests__/durable-kept.test.ts#a function is run from its start once where one process decides",
+      "packages/sdk/src/__tests__/durable-kept.test.ts#a function kept for one run is not another's of the same id",
+      "packages/sdk/src/__tests__/durable-kept.test.ts#a function whose last decision was not the one recorded is run from its start",
+      "packages/sdk/src/__tests__/durable-kept.test.ts#the functions of the 64 runs a director decided last are kept, and no more"
+    ]
+  },
+  "sdk.durable.only-steps": {
+    "fingerprint": "5b1dfde10a2b9d87",
+    "checks": [
+      "packages/sdk/src/__tests__/durable-flow.test.ts#a function that waits for what is no step fails with not-a-step"
+    ]
+  },
+  "sdk.durable.step-name": {
+    "fingerprint": "d6409091f490a39d",
+    "checks": [
+      "packages/sdk/src/__tests__/app/names.test.ts#a step without a name is named for its tool, its op, its workflow or its input, else for what it is, and the time a receive may take `<name>-timeout`",
+      "packages/sdk/src/__tests__/durable-flow.test.ts#a step without a name is named for what it asks for"
+    ]
+  },
+  "sdk.durable.undo-retry": {
+    "fingerprint": "26cd5b3f493dcb78",
+    "checks": [
+      "packages/sdk/src/__tests__/durable-flow.test.ts#an undo is idempotent and tried ten times, said or not"
+    ]
   },
   "sdk.extend.context": {
     "fingerprint": "1b73583a73718834",
@@ -15295,13 +16875,21 @@
       "packages/sdk/src/__tests__/workflow-modules.test.ts#a `where` that throws fails its receive step with code `receive-function`, and the input goes on to the next step"
     ]
   },
-  "sdk.package.imports": {
-    "fingerprint": "8bc51f9546094465",
+  "sdk.module.receive.where-true": {
+    "fingerprint": "42f6021e7e0fac03",
     "checks": [
-      "tests/boundaries/src/boundaries.test.ts#the SDK imports `@corbits-experimental/core-protocol` and nothing else from the workspace: its importing the adapter kit fails"
+      "packages/protocol/src/conformance/workflow/decide/modules.jsonl#a-where-that-answers-a-number-takes-nothing",
+      "packages/protocol/src/conformance/workflow/decide/modules.jsonl#a-where-that-answers-text-takes-nothing",
+      "packages/protocol/src/conformance/workflow/decide/modules.jsonl#a-where-that-answers-true-takes-the-input"
     ]
   },
-  "sdk.package.no-ports": { "fingerprint": "5cf5ee1824df978c", "checks": [] },
+  "sdk.package.imports": {
+    "fingerprint": "bb3028d94f50984e",
+    "checks": [
+      "tests/boundaries/src/boundaries.test.ts#the SDK's engine imports `@corbits-experimental/core-protocol` and nothing else from the workspace: its importing the adapter kit fails"
+    ]
+  },
+  "sdk.package.no-ports": { "fingerprint": "a7d016721f00f329", "checks": [] },
   "sdk.person.answer.agent": {
     "fingerprint": "cc88e5ce738046f2",
     "checks": []
@@ -15367,9 +16955,12 @@
     ]
   },
   "sdk.stored.load": {
-    "fingerprint": "a965315d4ec568c4",
+    "fingerprint": "86e154bfe0e36107",
     "checks": [
-      "packages/sdk/src/__tests__/workflow-load.test.ts#`loadWorkflow(document, registry)` loads a workflow written as JSON, each step its kind's key and each selector the data its helper answers, to the same director, with the same hash, as the same workflow written with `defineWorkflow`; its directors are named by ref and its tools by name"
+      "packages/sdk/src/__tests__/app/stored.test.ts#a document's module is one that uses holds, its input named as the log spells its kind",
+      "packages/sdk/src/__tests__/app/stored.test.ts#a document: loaded, run, and refused where it names what nobody holds",
+      "packages/sdk/src/__tests__/workflow-load.test.ts#`loadWorkflow(document, registry)` loads a workflow written as JSON, each step its kind's key and each selector the data its helper answers, to the same director, with the same hash, as the same workflow written with `defineWorkflow`; its directors are named by ref and its tools by name",
+      "packages/sdk/src/__tests__/workflow-load.test.ts#a step named __proto__ is a step like any other: it runs, and its output is among the run's"
     ]
   },
   "sdk.stored.module-shapes": {
@@ -15379,8 +16970,10 @@
     ]
   },
   "sdk.stored.named": {
-    "fingerprint": "92baac9bb831cd6f",
+    "fingerprint": "84978f9c1ce86b0e",
     "checks": [
+      "packages/sdk/src/__tests__/app/stored.test.ts#a document's module is one that uses holds, its input named as the log spells its kind",
+      "packages/sdk/src/__tests__/app/stored.test.ts#a document: loaded, run, and refused where it names what nobody holds",
       "packages/sdk/src/__tests__/workflow-load.test.ts#`loadWorkflow(document, registry)` loads a workflow written as JSON, each step its kind's key and each selector the data its helper answers, to the same director, with the same hash, as the same workflow written with `defineWorkflow`; its directors are named by ref and its tools by name",
       "packages/sdk/src/__tests__/workflow-load.test.ts#a stored workflow names its functions among `registry.functions`, a table of the registry's own or a WebAssembly library",
       "packages/sdk/src/__tests__/workflow-load.test.ts#what is not data in a stored workflow is named: a module's op and input as `<module>:<name>` among `registry.modules`, a receive's `where` among `registry.functions`"
@@ -15400,7 +16993,7 @@
     ]
   },
   "sdk.stored.refused": {
-    "fingerprint": "21757ae8c7dfc47c",
+    "fingerprint": "6f4539d2db0e90a7",
     "checks": [
       "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-tool-step-s-stray-field-is-refused-in-plain-english",
       "packages/protocol/src/conformance/workflow/stored/load.jsonl#loadworkflow-refuses-a-document-naming-a-function-direct-2",
@@ -15415,6 +17008,7 @@
       "packages/protocol/src/conformance/workflow/stored/load.jsonl#loadworkflow-refuses-a-document-that-is-not-an-object-wi-8",
       "packages/protocol/src/conformance/workflow/stored/load.jsonl#loadworkflow-refuses-a-document-that-is-not-an-object-wi-9",
       "packages/protocol/src/conformance/workflow/stored/load.jsonl#loadworkflow-refuses-a-document-that-is-not-an-object-with-s",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#two-modules-of-one-name-are-refused",
       "packages/sdk/src/__tests__/workflow-load.test.ts#`loadWorkflow` refuses a document naming a function, director or tool the registry does not hold, its message naming the workflow, the step and what is not held",
       "packages/sdk/src/__tests__/workflow-load.test.ts#`loadWorkflow` refuses a document that is not an object with steps, that takes a field there is none of, that has a step with none or several of the kinds, or that `defineWorkflow` refuses, its message naming the workflow, the step and the problem",
       "packages/sdk/src/__tests__/workflow-load.test.ts#`loadWorkflow` refuses a registry holding two modules of one name",
@@ -15422,7 +17016,7 @@
     ]
   },
   "sdk.stored.refused-code": {
-    "fingerprint": "ca186eb96c365809",
+    "fingerprint": "1543c326fa637246",
     "checks": [
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#a-step-routes-its-failure-once-it-has-failed-for-good-with-o",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#a-tool-step-must-name-one-of-the-tools-when-they-are-given",
@@ -15468,9 +17062,31 @@
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#the-refunds-workflow-with-output-reading-pay-s-output-outsid",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#the-refunds-workflow-with-reply-reading-list-pay-s-output-re",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#the-same-output-on-a-step-with-onfailure-still-needs-firstof",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-firstof-of-none",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-loop-without-maxiterations",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-loop-without-while",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-map-of-a-map",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-map-of-a-race",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-map-s-loop-without-while",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-racer-s-loop-without-maxiterations",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-racer-s-unlisted-tool",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-retry-of-a-negative-backoffms",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-retry-of-another-key",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-retry-of-null",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-retry-without-attempts",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-retry-without-backoffms",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-selector-of-two-keys",
       "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-stored-workflow-has-no-accepts-shape-and-its-steps-no-2",
       "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-stored-workflow-has-no-accepts-shape-and-its-steps-no-retu",
       "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-tool-step-s-stray-field-is-refused-in-plain-english",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-wait-of-another-key",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-wait-of-both-forms",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-wait-of-neither-form",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#an-after-of-null",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#an-empty-after-on-a-map-s-step",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#an-empty-after-on-a-racer",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#an-equals-of-three",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#an-output-of-null",
       "packages/protocol/src/conformance/workflow/stored/load.jsonl#loadworkflow-refuses-a-document-naming-a-function-direct-2",
       "packages/protocol/src/conformance/workflow/stored/load.jsonl#loadworkflow-refuses-a-document-naming-a-function-direct-3",
       "packages/protocol/src/conformance/workflow/stored/load.jsonl#loadworkflow-refuses-a-document-naming-a-function-director-o",
@@ -15483,6 +17099,9 @@
       "packages/protocol/src/conformance/workflow/stored/load.jsonl#loadworkflow-refuses-a-document-that-is-not-an-object-wi-8",
       "packages/protocol/src/conformance/workflow/stored/load.jsonl#loadworkflow-refuses-a-document-that-is-not-an-object-wi-9",
       "packages/protocol/src/conformance/workflow/stored/load.jsonl#loadworkflow-refuses-a-document-that-is-not-an-object-with-s",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#two-modules-of-one-name-are-refused",
+      "packages/protocol/src/conformance/workflow/stored/presence.jsonl#an-output-after-a-step-whose-failure-goes-elsewhere",
+      "packages/protocol/src/conformance/workflow/stored/presence.jsonl#an-output-after-steps-all-perhaps-skipped",
       "packages/protocol/src/conformance/workflow/stored/presence.jsonl#an-output-that-reads-a-step-that-can-never-run-is-refused-at",
       "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-names-only-the-first-step-that-can-never-run",
       "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-refuses-a-join-of-the-steps-that-follow-a-rac",
@@ -15516,7 +17135,7 @@
     ]
   },
   "sdk.stored.same-hash": {
-    "fingerprint": "41d14ae34640ba45",
+    "fingerprint": "f9efd32bd8b8ab6f",
     "checks": [
       "packages/sdk/src/__tests__/workflow-load.test.ts#`loadWorkflow(document, registry)` loads a workflow written as JSON, each step its kind's key and each selector the data its helper answers, to the same director, with the same hash, as the same workflow written with `defineWorkflow`; its directors are named by ref and its tools by name",
       "packages/sdk/src/__tests__/workflow-race-define.test.ts#a race stored as JSON loads to the same director, with the same hash, as in code"
@@ -15529,6 +17148,9 @@
       "packages/protocol/src/__tests__/workflow-stored-schema.test.ts#no stored workflow a row refuses as not-a-workflow, field or kind fits workflow-stored.schema.json",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#",
       "packages/protocol/src/conformance/workflow/stored/load.jsonl#",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-retry-of-no-wait",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-step-named-proto",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#an-empty-subject",
       "packages/protocol/src/conformance/workflow/stored/presence.jsonl#",
       "packages/protocol/src/conformance/workflow/stored/race.jsonl#",
       "packages/sdk/src/__tests__/workflow-schema.test.ts#a stored step of each kind takes the fields the loader takes, placed or not"
@@ -15548,6 +17170,13 @@
       "packages/sdk/src/__tests__/workflow-load.test.ts#`loadWorkflow(document, registry)` loads a workflow written as JSON, each step its kind's key and each selector the data its helper answers, to the same director, with the same hash, as the same workflow written with `defineWorkflow`; its directors are named by ref and its tools by name",
       "packages/sdk/src/__tests__/workflow-load.test.ts#what is not data in a stored workflow is named: a module's op and input as `<module>:<name>` among `registry.modules`, a receive's `where` among `registry.functions`",
       "packages/sdk/src/__tests__/workflow-schema.test.ts#a stored step of each kind takes the fields the loader takes, placed or not"
+    ]
+  },
+  "sdk.stored.takes-over": {
+    "fingerprint": "7b1ab48fce922991",
+    "checks": [
+      "tests/local/src/workflow-versions.test.ts#a workflow that names the earlier hash in `takesOver` goes on with its runs, and nobody is asked",
+      "tests/local/src/workflow-versions.test.ts#what a workflow takes over is no part of its hash"
     ]
   },
   "sdk.wasm.bytes-not-logged": {
@@ -15619,6 +17248,299 @@
     "checks": []
   },
   "sdk.wasm.rust.director": { "fingerprint": "8e6c5ce27952943d", "checks": [] },
+  "sdk.workflow.changed.another-kind": {
+    "fingerprint": "0288900190c91b97",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-map-that-is-a-tool-now-fails",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-receive-that-is-a-map-now-fails",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-step-of-another-kind-fails",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-version-taken-over-fails-what-nothing-can-settle"
+    ]
+  },
+  "sdk.workflow.changed.another-kind.awaits": {
+    "fingerprint": "24d14435c08ba6b5",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-map-that-is-a-tool-now-fails",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-step-of-another-kind-fails"
+    ]
+  },
+  "sdk.workflow.changed.another-kind.map": {
+    "fingerprint": "1f12ca0859168b5f",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-race-that-is-a-map-now-fails"
+    ]
+  },
+  "sdk.workflow.changed.approved": {
+    "fingerprint": "50946f85fce62a5d",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-step-of-another-kind-fails",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#approved-a-kept-input-is-taken",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#approved-a-loop-iterates",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#approved-a-race-goes-to-the-first-in-the-log",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#approved-a-run-goes-on",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#approved-the-next-attempt-begins",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#approved-the-receives-come-first",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#approved-what-was-booked-begins-in-step-id-order",
+      "tests/local/src/workflow-versions.test.ts#a run that did a step the new version has not waits for a person, told which, and goes on once approved"
+    ]
+  },
+  "sdk.workflow.changed.begins-nothing": {
+    "fingerprint": "5cc0f912124efb2a",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-change-parks",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-child-allowed-waits-while-parked",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-child-s-end-is-booked",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-loop-s-next-iteration-waits",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-map-waits-while-its-run-is-parked",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-parked-run-begins-no-next-attempt",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-race-waits-while-its-run-is-parked"
+    ]
+  },
+  "sdk.workflow.changed.books": {
+    "fingerprint": "a55182ccfe4e5a7d",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-child-s-end-is-booked",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-map-waits-while-its-run-is-parked",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-parked-run-begins-no-next-attempt",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-parked-run-books-a-failure-by-the-new-retry",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-parked-run-books-the-outcome-of-a-step-gone",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-parked-run-routes-a-failure-and-begins-no-handler",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#an-input-is-kept-while-parked"
+    ]
+  },
+  "sdk.workflow.changed.cancelled": {
+    "fingerprint": "e575665426d7ce19",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-parked-run-is-cancelled"
+    ]
+  },
+  "sdk.workflow.changed.child-address": {
+    "fingerprint": "c2d865039e2b3526",
+    "checks": [
+      ".ai/docs/GUIDE.md#sdk.workflow.changed.child-address",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-child-approved-goes-to-the-one-declared-now",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-child-approved-goes-to-the-one-named-now",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-child-approved-goes-where-it-goes-now",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-gate-for-a-child-named-now-is-cleared-and-it-starts",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-gate-for-a-child-outside-those-declared-now"
+    ]
+  },
+  "sdk.workflow.changed.child-address.again": {
+    "fingerprint": "c82ad649e6e85384",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-child-without-leave-and-no-attempt-left-is-routed",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-child-without-leave-asks-anew-at-its-next-attempt",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#the-next-attempt-asks-leave-for-the-address-now"
+    ]
+  },
+  "sdk.workflow.changed.child-address.answer": {
+    "fingerprint": "62a91e669c7b075d",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-question-that-comes-after-the-change-for-another-address",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-question-that-comes-after-the-change-is-not-asked-where-the-address-is-fixed",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#leave-for-another-address-fails-its-step-in-a-parked-run",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#leave-for-another-pool-is-no-leave",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#leave-given-in-a-parked-run-is-none-once-another-workflow-is-approved",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#leave-that-comes-after-the-change-for-another-address",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#leave-that-comes-after-the-change-for-the-same-address",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#leave-that-comes-with-the-change"
+    ]
+  },
+  "sdk.workflow.changed.child-address.back": {
+    "fingerprint": "1656f315f1908299",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-gate-for-a-child-stands-under-the-first-version-again",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#leave-given-while-parked-counts-under-the-first-version-again"
+    ]
+  },
+  "sdk.workflow.changed.child-address.given": {
+    "fingerprint": "ed1c0d0e90efdbf7",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-child-approved-goes-where-it-goes-now",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-gate-for-a-child-is-cleared-by-a-change",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-gate-for-a-child-named-now-is-cleared-and-it-starts",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-gate-for-a-child-outside-those-declared-now",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#leave-given-in-a-parked-run-is-none-once-another-workflow-is-approved",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#leave-that-comes-with-the-change"
+    ]
+  },
+  "sdk.workflow.changed.child-number": {
+    "fingerprint": "30ea4ecd8b4d1613",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-loop-s-first-child-takes-the-next-number-free"
+    ]
+  },
+  "sdk.workflow.changed.denied": {
+    "fingerprint": "1ebce1ceff888887",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#an-answer-that-approves-nothing-denies",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#denied-a-run-fails",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#denied-at-a-functions-gate",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#denied-at-any-gate-that-parks",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#denied-under-the-first-version-too"
+    ]
+  },
+  "sdk.workflow.changed.durable": {
+    "fingerprint": "7c0f918b6f671bf5",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-functions-gate-with-no-hash-before-it",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-gate-left-from-before-is-let-be",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#approved-at-a-functions-gate",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#back-from-a-function",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#back-from-any-gate",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#back-from-two-gates-at-once",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#denied-at-a-functions-gate",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#denied-at-any-gate-that-parks",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#parked-after-a-function",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#parked-after-any-gate",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#parked-after-two-gates-at-once"
+    ]
+  },
+  "sdk.workflow.changed.gate": {
+    "fingerprint": "fdda9c151af8e6b2",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-change-parks",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-change-that-fit-counts-too",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#another-change-asks-anew",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#the-second-change-has-the-second-gate"
+    ]
+  },
+  "sdk.workflow.changed.gate.at": {
+    "fingerprint": "e7997396066c2aea",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-call-under-way-settles-a-step-of-another-kind",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-change-parks"
+    ]
+  },
+  "sdk.workflow.changed.gate.request": {
+    "fingerprint": "63a239a65e3417a3",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-change-parks",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-gate-left-from-before-is-let-be",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#each-kind-is-told-by-what-its-step-issued",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#parked-after-a-function",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#parked-after-any-gate",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#parked-after-two-gates-at-once"
+    ]
+  },
+  "sdk.workflow.changed.gate.steps": {
+    "fingerprint": "f594a9c108160274",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#each-kind-is-told-by-what-its-step-issued",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#the-steps-gone-are-in-code-unit-order"
+    ]
+  },
+  "sdk.workflow.changed.judged": {
+    "fingerprint": "cbe345fd20600152",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-cause-that-settles-what-would-not-fit"
+    ]
+  },
+  "sdk.workflow.changed.kind": {
+    "fingerprint": "dd49ea7a2dce1a7e",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-change-of-each-step-under-way-goes-on",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-loop-that-is-a-run-now",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-run-that-is-a-loop-now",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#an-attempt-due-begins-as-another-kind",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#each-kind-is-told-by-what-its-step-issued"
+    ]
+  },
+  "sdk.workflow.changed.parks": {
+    "fingerprint": "3928404eb9e97224",
+    "checks": [
+      ".ai/docs/GUIDE.md#sdk.workflow.changed.parks",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-change-parks",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-version-taken-over-goes-on",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#another-version-taken-over-does-not",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#each-kind-is-told-by-what-its-step-issued",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#the-second-change-has-the-second-gate",
+      "tests/local/src/workflow-versions.test.ts#a run that did a step the new version has not waits for a person, told which, and goes on once approved",
+      "tests/local/src/workflow-versions.test.ts#a run whose version its node keeps in `previous` ends under it, and nobody is asked",
+      "tests/local/src/workflow-versions.test.ts#a workflow that names the earlier hash in `takesOver` goes on with its runs, and nobody is asked"
+    ]
+  },
+  "sdk.workflow.changed.parks.order": {
+    "fingerprint": "a2861890ad06e2e0",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-change-parks",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-race-waits-while-its-run-is-parked"
+    ]
+  },
+  "sdk.workflow.changed.reserved": {
+    "fingerprint": "b2fc537f9403b13e",
+    "checks": []
+  },
+  "sdk.workflow.changed.settles": {
+    "fingerprint": "c6f1875c41953dba",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-call-under-way-settles-a-step-of-another-kind",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-parked-run-books-the-outcome-of-a-step-gone",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-step-gone-fails-with-no-retry-and-no-route",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-wait-s-timer-settles-a-step-gone",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#the-steps-gone-are-in-code-unit-order"
+    ]
+  },
+  "sdk.workflow.changed.stands": {
+    "fingerprint": "2d4f0a1c715cd43c",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-change-of-each-step-under-way-goes-on",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-loop-that-is-a-run-now",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-receive-under-way-takes-what-it-takes-now",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-run-that-is-a-loop-now",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-settled-step-is-not-begun-again",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-settled-step-read-otherwise",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-step-not-begun-is-begun-as-it-is-now",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-step-under-way-fails-by-the-new-retry",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-step-under-way-fails-by-the-new-route",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#an-attempt-due-begins-as-another-kind",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#an-attempt-due-begins-though-no-retry-is-left",
+      "packages/sdk/src/__tests__/workflow-define.test.ts#a step under way when its workflow changed is held to the `returns` it has now"
+    ]
+  },
+  "sdk.workflow.changed.tried": {
+    "fingerprint": "a59fd78d04ca2ba2",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-version-that-takes-over-frees-a-parked-run",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#back-from-a-function",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#back-from-a-park-whose-request-is-gone",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#back-from-any-gate",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#back-from-two-gates-at-once",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#back-under-the-first-version",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#takes-over-frees-a-parked-run",
+      "tests/local/src/workflow-versions.test.ts#a parked run goes back by itself once its node holds the version it came from beside the one that parked it, after a second bad deploy too"
+    ]
+  },
+  "sdk.workflow.changed.tried.anew": {
+    "fingerprint": "37bb51b5d3f9bce7",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-third-version-that-fits-frees-a-parked-run",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#an-approval-counts-for-the-version-it-named",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#an-approval-under-a-third-version-that-fits",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#another-change-asks-anew"
+    ]
+  },
+  "sdk.workflow.changed.tried.anew.judged": {
+    "fingerprint": "04c3f88d6ceb8ef5",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-third-version-that-fits-frees-a-parked-run",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#an-approval-counts-for-the-version-it-named",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#an-approval-under-a-third-version-that-fits",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#another-change-asks-anew",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#parked-after-a-function",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#parked-after-any-gate"
+    ]
+  },
+  "sdk.workflow.changed.unasked": {
+    "fingerprint": "820f12401b9757c6",
+    "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-change-of-each-step-under-way-goes-on",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-change-that-only-adds-goes-on",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-run-with-no-step-begun-goes-on",
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-version-taken-over-fails-what-nothing-can-settle",
+      "tests/local/src/workflow-versions.test.ts#a run whose version is not held goes on under one that has its steps, with its new functions, and nobody is asked"
+    ]
+  },
   "sdk.workflow.child.address": {
     "fingerprint": "abcf87648323440e",
     "checks": [
@@ -15744,6 +17666,7 @@
   "sdk.workflow.decision-data": {
     "fingerprint": "db9eb6f53e8d81c6",
     "checks": [
+      ".ai/docs/GUIDE.md#sdk.workflow.decision-data",
       "packages/protocol/src/conformance/workflow/decide/flow.jsonl#a-when-that-reads-false-appends-step-skipped-stepid-with-no"
     ]
   },
@@ -15800,7 +17723,7 @@
     "checks": []
   },
   "sdk.workflow.define.refuses": {
-    "fingerprint": "27792e0d291cf697",
+    "fingerprint": "a840d5bf4920c246",
     "checks": [
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#a-step-routes-its-failure-once-it-has-failed-for-good-with-o",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#a-tool-step-must-name-one-of-the-tools-when-they-are-given",
@@ -15835,6 +17758,7 @@
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#defineworkflow-refuses-an-output-whose-path-reads-a-step-the",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#defineworkflow-refuses-steps-that-come-after-each-other-in-a",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#defineworkflow-refuses-steps-that-read-each-other-in-a-cycle",
+      "packages/protocol/src/conformance/workflow/stored/define.jsonl#scheduletostartms-a-positive-integer-on-run-loop-and-a-map-s",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#steps-that-wait-on-each-other-through-onfailure-are-refused",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#the-same-output-on-a-step-with-onfailure-still-needs-firstof",
       "packages/protocol/src/conformance/workflow/stored/presence.jsonl#an-output-that-reads-a-step-that-can-never-run-is-refused-at",
@@ -15874,20 +17798,21 @@
     ]
   },
   "sdk.workflow.define.signature": {
-    "fingerprint": "428ec462de1aa41e",
-    "checks": []
+    "fingerprint": "ae1c9ec785d50e4e",
+    "checks": [
+      "packages/sdk/src/__tests__/refusal-words.test.ts#a workflow of steps is defined by `{ id, steps, tools?, accepts?, output?, takesOver? }`, and is one director"
+    ]
   },
   "sdk.workflow.define.throws.id": {
-    "fingerprint": "9ee34294896a08ff",
+    "fingerprint": "c2f1ccc287a271d6",
     "checks": [
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#defineworkflow-throws-on-a-workflow-id-the-director-s-ref-th"
     ]
   },
   "sdk.workflow.define.throws.message": {
-    "fingerprint": "b276d8f752db69f3",
+    "fingerprint": "e4ce52eb49fd2bec",
     "checks": [
-      "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-refuses-a-step-that-reads-the-error-of-a-step",
-      "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-refuses-an-output-that-reads-outside-firstof",
+      "packages/sdk/src/__tests__/refusal-words.test.ts#defineWorkflow names the workflow, then the step or its output, and what to change, whatever it refuses; of no steps, or of steps in a cycle, the workflow alone",
       "packages/sdk/src/__tests__/workflow-presence.test.ts#defineWorkflow refuses a step that reads the error of a step with neither onFailure nor compensate, naming the workflow, the step and why",
       "packages/sdk/src/__tests__/workflow-presence.test.ts#defineWorkflow refuses an output that reads outside firstOf one of two last steps that may be skipped, which has no value in every way the run completes, naming the workflow, its output and what to change"
     ]
@@ -15938,8 +17863,9 @@
     ]
   },
   "sdk.workflow.race.decide.first": {
-    "fingerprint": "9af1a5361fc36a14",
+    "fingerprint": "70a9753ac7403f7d",
     "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#approved-a-race-goes-to-the-first-in-the-log",
       "packages/protocol/src/conformance/workflow/run/race.jsonl#the-first-racer-in-log-order-to-complete-decides-the-race-in",
       "packages/protocol/src/conformance/workflow/run/race.jsonl#the-first-racer-to-fail-for-good-decides-the-race-too-the-ra"
     ]
@@ -16111,8 +18037,10 @@
     ]
   },
   "sdk.workflow.running.end.fails": {
-    "fingerprint": "61a2354bebd9dac8",
+    "fingerprint": "894a0dd927a7ba00",
     "checks": [
+      "packages/protocol/src/conformance/workflow/decide/changed.jsonl#a-failure-routed-to-a-step-that-is-gone",
+      "packages/protocol/src/conformance/workflow/decide/order.jsonl#the-first-failed-step-by-id-gives-the-run-its-error",
       "packages/protocol/src/conformance/workflow/decide/skip.jsonl#a-failed-step-with-no-onfailure-fails-the-run-and-no-step-af",
       "packages/protocol/src/conformance/workflow/decide/skip.jsonl#a-failure-routed-to-a-handler-that-is-skipped-fails-the-run",
       "tests/local/src/compensate.test.ts#with compensate the step it names runs once the step has failed for good, after its retries, and the failure is not handled: the run ends failed with the step's own error, its message and code unchanged"
@@ -16125,9 +18053,14 @@
       "packages/protocol/src/conformance/workflow/decide/flow.jsonl#an-object-selector-s-value-follows-key-order-whatever-order",
       "packages/protocol/src/conformance/workflow/decide/flow.jsonl#steps-ready-together-start-in-ascending-code-unit-order-2",
       "packages/protocol/src/conformance/workflow/decide/flow.jsonl#steps-ready-together-start-in-ascending-code-unit-order-of-t",
+      "packages/protocol/src/conformance/workflow/decide/order.jsonl#an-input-goes-to-the-first-receive-by-id",
+      "packages/protocol/src/conformance/workflow/decide/order.jsonl#an-object-s-keys-are-in-code-unit-order",
+      "packages/protocol/src/conformance/workflow/decide/order.jsonl#the-first-failed-step-by-id-gives-the-run-its-error",
       "packages/protocol/src/conformance/workflow/decide/skip.jsonl#a-step-is-skipped-by-the-first-in-step-id-order-of-the-steps",
+      "packages/protocol/src/conformance/workflow/run/race.jsonl#a-race-starts-its-racers-that-wait-receive-wait-in-the-order",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#steps-ready-together-start-in-ascending-code-unit-order-2",
-      "packages/protocol/src/conformance/workflow/stored/define.jsonl#steps-ready-together-start-in-ascending-code-unit-order-of-t"
+      "packages/protocol/src/conformance/workflow/stored/define.jsonl#steps-ready-together-start-in-ascending-code-unit-order-of-t",
+      "packages/sdk/src/__tests__/workflow-modules.test.ts#a workflow carries the modules of its steps in the code-unit order of the steps' ids, whatever order they are written in"
     ]
   },
   "sdk.workflow.running.order.code-unit": {
@@ -16135,6 +18068,7 @@
     "checks": [
       "packages/protocol/src/conformance/workflow/decide/flow.jsonl#steps-ready-together-start-in-ascending-code-unit-order-2",
       "packages/protocol/src/conformance/workflow/decide/flow.jsonl#steps-ready-together-start-in-ascending-code-unit-order-of-t",
+      "packages/protocol/src/conformance/workflow/decide/order.jsonl#an-object-s-keys-are-in-code-unit-order",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#steps-ready-together-start-in-ascending-code-unit-order-2",
       "packages/protocol/src/conformance/workflow/stored/define.jsonl#steps-ready-together-start-in-ascending-code-unit-order-of-t"
     ]
@@ -16175,6 +18109,7 @@
       "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-child-that-completes-appends-step-completed-for-its-run-st",
       "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-failure-marked-retryable-false-is-not-retried-though-attem",
       "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-run-step-starts-by-appending-step-started-and-child-spawne",
+      "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-tool-that-says-not-again-fails-its-step",
       "packages/protocol/src/conformance/workflow/run/retry.jsonl#a-failure-marked-retryable-false-with-attempts-left-fails-th"
     ]
   },
@@ -16572,7 +18507,10 @@
   },
   "sdk.workflow.step.map.item.kind": {
     "fingerprint": "a4cca654c2c4fc96",
-    "checks": []
+    "checks": [
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-map-of-a-map",
+      "packages/protocol/src/conformance/workflow/stored/load.jsonl#a-map-of-a-race"
+    ]
   },
   "sdk.workflow.step.map.not-list": {
     "fingerprint": "6723499dca238eae",
@@ -16635,26 +18573,6 @@
       "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-run-step-starts-by-appending-step-started-and-child-spawne"
     ]
   },
-  "sdk.workflow.step.run.child-id": {
-    "fingerprint": "98c7cff21ce3f405",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/decide/children.jsonl#a-child-s-run-id-is-runid-step-n-n-the-attempt-of-a-run-2",
-      "packages/protocol/src/conformance/workflow/decide/children.jsonl#a-child-s-run-id-is-runid-step-n-n-the-attempt-of-a-run-3",
-      "packages/protocol/src/conformance/workflow/decide/children.jsonl#a-child-s-run-id-is-runid-step-n-n-the-attempt-of-a-run-4",
-      "packages/protocol/src/conformance/workflow/decide/children.jsonl#a-child-s-run-id-is-runid-step-n-n-the-attempt-of-a-run-step",
-      "packages/protocol/src/conformance/workflow/decide/map.jsonl#a-map-starts-at-most-concurrency-items-at-once-in-the-li-2",
-      "packages/protocol/src/conformance/workflow/decide/map.jsonl#a-map-starts-at-most-concurrency-items-at-once-in-the-li-3",
-      "packages/protocol/src/conformance/workflow/decide/map.jsonl#a-map-starts-at-most-concurrency-items-at-once-in-the-list-s",
-      "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-child-that-failed-and-reported-no-failure-fails-its-run-st",
-      "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-run-step-starts-by-appending-step-started-and-child-spawne"
-    ]
-  },
-  "sdk.workflow.step.run.child-id.long": {
-    "fingerprint": "0a8876ff605b0f4d",
-    "checks": [
-      "packages/protocol/src/conformance/workflow/decide/children.jsonl#a-child-s-run-id-past-128-characters-is-kept-to-128-by-a-has"
-    ]
-  },
   "sdk.workflow.step.run.ended": {
     "fingerprint": "f2fc4bb440539868",
     "checks": [
@@ -16709,10 +18627,11 @@
     ]
   },
   "sdk.workflow.step.tool.error": {
-    "fingerprint": "56c29d9b5756b74b",
+    "fingerprint": "c4a13a3ce0ea7319",
     "checks": [
       "packages/protocol/src/conformance/workflow/decide/reads.jsonl#a-tool-s-error-result-fails-its-tool-step-with-code-tool-2",
-      "packages/protocol/src/conformance/workflow/decide/reads.jsonl#a-tool-s-error-result-fails-its-tool-step-with-code-tool-err"
+      "packages/protocol/src/conformance/workflow/decide/reads.jsonl#a-tool-s-error-result-fails-its-tool-step-with-code-tool-err",
+      "packages/protocol/src/conformance/workflow/decide/steps.jsonl#a-tool-that-says-not-again-fails-its-step"
     ]
   },
   "sdk.workflow.step.tool.no-access": {
@@ -16761,10 +18680,15 @@
     ]
   },
   "sdk.workflow.step.wait.until-no-time": {
-    "fingerprint": "694a11953602bd50",
+    "fingerprint": "ab314141199749c1",
     "checks": [
+      "packages/protocol/src/conformance/workflow/decide/time.jsonl#a-wait-until-a-date-alone",
+      "packages/protocol/src/conformance/workflow/decide/time.jsonl#a-wait-until-a-day-there-is-not",
+      "packages/protocol/src/conformance/workflow/decide/time.jsonl#a-wait-until-a-time-of-no-zone",
+      "packages/protocol/src/conformance/workflow/decide/time.jsonl#a-wait-until-a-time-with-an-offset",
       "packages/protocol/src/conformance/workflow/decide/time.jsonl#a-wait-until-step-sets-its-timer-at-the-isotime-its-unti-2",
-      "packages/protocol/src/conformance/workflow/decide/time.jsonl#a-wait-until-step-sets-its-timer-at-the-isotime-its-until-se"
+      "packages/protocol/src/conformance/workflow/decide/time.jsonl#a-wait-until-step-sets-its-timer-at-the-isotime-its-until-se",
+      "packages/protocol/src/conformance/workflow/decide/time.jsonl#a-wait-until-text-with-a-number-in-it"
     ]
   },
   "sdk.workflow.when.after-handler": {
@@ -16829,6 +18753,7 @@
       "packages/protocol/src/conformance/workflow/decide/flow.jsonl#a-step-that-was-skipped-has-no-output-to-read",
       "packages/protocol/src/conformance/workflow/decide/reads.jsonl#a-step-that-failed-has-a-value-at-steps-id-error-and-having",
       "packages/protocol/src/conformance/workflow/decide/reads.jsonl#a-value-is-had-per-step-not-per-key-a-key-missing-deeper-tha",
+      "packages/protocol/src/conformance/workflow/decide/skip.jsonl#a-skipped-step-s-input-in-a-list-has-no-value",
       "packages/sdk/src/__tests__/selectors.test.ts#firstOf reads the first of its operands that has a value, in the order listed, passing a step that did not run or has not completed, which has no output"
     ]
   },
@@ -16862,7 +18787,7 @@
     ]
   },
   "sdk.workflow.when.never-runs.holds": {
-    "fingerprint": "db0ff3d7fc52b7e6",
+    "fingerprint": "199f245829e2448d",
     "checks": [
       "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-accepts-a-step-that-needs-two-paths-to-read-t",
       "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-accepts-a-step-that-reads-two-steps-that-need",
@@ -16896,8 +18821,12 @@
     "checks": []
   },
   "sdk.workflow.when.output.completed": {
-    "fingerprint": "8497c24c76bd4411",
+    "fingerprint": "b0e07a68bdcb479c",
     "checks": [
+      "packages/protocol/src/conformance/workflow/stored/presence.jsonl#an-output-after-a-step-whose-failure-goes-elsewhere",
+      "packages/protocol/src/conformance/workflow/stored/presence.jsonl#an-output-after-a-sure-step-and-one-perhaps-skipped",
+      "packages/protocol/src/conformance/workflow/stored/presence.jsonl#an-output-after-steps-all-perhaps-skipped",
+      "packages/protocol/src/conformance/workflow/stored/presence.jsonl#an-output-may-read-a-step-with-compensate",
       "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-accepts-an-output-that-reads-a-step-that-alwa",
       "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-accepts-an-output-that-reads-its-one-last-ste",
       "packages/protocol/src/conformance/workflow/stored/presence.jsonl#defineworkflow-accepts-an-output-that-reads-two-steps-that-a",
@@ -17506,13 +19435,18 @@
     ]
   },
   "transition.module-declared": {
-    "fingerprint": "6caacd6c2ae88672",
+    "fingerprint": "7133c556d3cf8d82",
     "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#ops-under-way-are-waited-for-under-code-without-their-module",
       "packages/protocol/src/conformance/transitions/accepted.jsonl#a-module-kind-once-a-changed-director-declares-it",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#an-outcome-in-flight-needs-no-module-declared",
       "packages/protocol/src/conformance/transitions/refused.jsonl#a-module-decision-the-director-does-not-declare",
       "packages/protocol/src/conformance/transitions/refused.jsonl#a-module-input-the-director-does-not-declare",
       "packages/protocol/src/conformance/transitions/refused.jsonl#a-module-kind-after-a-director-that-drops-the-module",
-      "packages/protocol/src/conformance/transitions/refused.jsonl#a-module-s-intent-is-refused-when-the-run-declares-no-such-m"
+      "packages/protocol/src/conformance/transitions/refused.jsonl#a-module-s-intent-is-refused-when-the-run-declares-no-such-m",
+      "packages/protocol/src/conformance/transitions/refused.jsonl#an-outcome-of-another-op-than-its-intent-s-needs-no-module",
+      "packages/protocol/src/conformance/transitions/refused.jsonl#an-outcome-of-no-intent-needs-its-module-declared",
+      "tests/executor/src/module-gone.test.ts#a run with two ops in flight goes on under code that declares their module no longer"
     ]
   },
   "transition.outcome-caused-by-intent": {
@@ -17538,7 +19472,8 @@
       "packages/protocol/src/conformance/transitions/accepted.jsonl#a-delivery-that-fails-sidecar-lost-marks-the-sidecar-lost",
       "packages/protocol/src/conformance/transitions/accepted.jsonl#a-module-intent-and-its-outcome",
       "packages/protocol/src/conformance/transitions/refused.jsonl#an-outcome-of-another-op",
-      "packages/protocol/src/conformance/transitions/refused.jsonl#an-outcome-of-another-op-than-its-intent-s-is-refused"
+      "packages/protocol/src/conformance/transitions/refused.jsonl#an-outcome-of-another-op-than-its-intent-s-is-refused",
+      "packages/protocol/src/conformance/transitions/refused.jsonl#an-outcome-of-another-op-than-its-intent-s-needs-no-module"
     ]
   },
   "transition.resolved-changes-hash": {
@@ -17634,6 +19569,7 @@
   "transition.settle-known-step": {
     "fingerprint": "62fab7269e620aa4",
     "checks": [
+      "packages/protocol/src/conformance/transitions/refused.jsonl#a-step-never-started-with-a-name-javascript-knows",
       "packages/protocol/src/conformance/transitions/refused.jsonl#step-completed-for-a-step-the-log-does-not-hold",
       "packages/protocol/src/conformance/transitions/refused.jsonl#step-failed-for-a-step-the-log-does-not-hold"
     ]
@@ -17647,8 +19583,10 @@
     ]
   },
   "transition.signal-name-free": {
-    "fingerprint": "819799bf6e8bb8f7",
+    "fingerprint": "711a13107338c285",
     "checks": [
+      "packages/protocol/src/conformance/durable/steps.jsonl#a-signal-step-may-not-have-an-inputs-name",
+      "packages/protocol/src/conformance/transitions/refused.jsonl#a-signal-named-as-a-message-is-awaited",
       "packages/protocol/src/conformance/transitions/refused.jsonl#a-signal-named-as-a-module-input-s-kind",
       "packages/protocol/src/conformance/transitions/refused.jsonl#a-signal-named-like-an-input-kind-is-refused"
     ]
@@ -17777,8 +19715,9 @@
     ]
   },
   "value.positions": {
-    "fingerprint": "0a41758f08b78be8",
+    "fingerprint": "4af4adeb914df572",
     "checks": [
+      "packages/protocol/src/conformance/erasure/positions.jsonl#a-child-s-stop-carries-its-input-s-data",
       "packages/protocol/src/conformance/erasure/positions.jsonl#a-child-s-trigger-passes-only-its-input-the-link-to-its",
       "packages/protocol/src/conformance/erasure/positions.jsonl#a-module-s-decision-is-one-value-its-slot-is-spilled-whole",
       "packages/protocol/src/conformance/erasure/positions.jsonl#a-module-s-input-is-one-value-whole",
@@ -17786,7 +19725,6 @@
       "packages/protocol/src/conformance/erasure/positions.jsonl#a-module-s-outcome-carries-its-output-and-its-error-s",
       "packages/protocol/src/conformance/erasure/positions.jsonl#cancel-propagated-holds-no-value-all-of-it-is-structure",
       "packages/protocol/src/conformance/erasure/positions.jsonl#checkpoint-holds-no-value-all-of-it-is-structure",
-      "packages/protocol/src/conformance/erasure/positions.jsonl#child-cancelrequested-holds-no-value-all-of-it-is-structure",
       "packages/protocol/src/conformance/erasure/positions.jsonl#child-spawned-carries-its-values-at-input-ref",
       "packages/protocol/src/conformance/erasure/positions.jsonl#director-resolved-holds-no-value-all-of-it-is-structure",
       "packages/protocol/src/conformance/erasure/positions.jsonl#gate-cleared-holds-no-value-all-of-it-is-structure",
@@ -17832,6 +19770,7 @@
       "packages/protocol/src/conformance/erasure/positions.jsonl#step-failed-carries-its-values-at-error-message",
       "packages/protocol/src/conformance/erasure/positions.jsonl#step-skipped-holds-no-value-all-of-it-is-structure",
       "packages/protocol/src/conformance/erasure/positions.jsonl#step-started-carries-its-values-at-input-ref",
+      "packages/protocol/src/conformance/erasure/positions.jsonl#the-hashes-a-gate-is-parked-by-are-no-values",
       "packages/protocol/src/conformance/erasure/positions.jsonl#timer-cleared-holds-no-value-all-of-it-is-structure",
       "packages/protocol/src/conformance/erasure/positions.jsonl#timer-set-holds-no-value-all-of-it-is-structure",
       "packages/protocol/src/conformance/erasure/positions.jsonl#turn-appended-carries-its-values-at-turn-content",
@@ -17857,6 +19796,7 @@
   "value.positions.module-slot": {
     "fingerprint": "0f28f340660b5e46",
     "checks": [
+      "packages/protocol/src/conformance/erasure/positions.jsonl#a-child-s-stop-carries-its-input-s-data",
       "packages/protocol/src/conformance/erasure/positions.jsonl#a-module-s-decision-is-one-value-its-slot-is-spilled-whole",
       "packages/protocol/src/conformance/erasure/positions.jsonl#a-module-s-input-is-one-value-whole",
       "packages/protocol/src/conformance/erasure/positions.jsonl#a-module-s-intent-carries-its-input",
@@ -17984,10 +19924,19 @@
       "packages/protocol/src/conformance/scenarios/intent-output-too-large.json#intent-output-too-large"
     ]
   },
+  "view.children.cancel-input": {
+    "fingerprint": "2abccd3ac240f16b",
+    "checks": [
+      "packages/protocol/src/conformance/duties/node.jsonl#a-cancel-asked-for-after-an-input-is-pushed",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-cancel-outdoes-the-input-asked-before-it",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-child-asked-by-an-input-holds-it"
+    ]
+  },
   "view.children.holds": {
-    "fingerprint": "4d55508ed9e5b472",
+    "fingerprint": "0f5e3777effddb17",
     "checks": [
       "packages/protocol/src/conformance/reads/fold.jsonl#a-child-failure-is-kept",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-child-asked-by-an-input-holds-it",
       "packages/protocol/src/conformance/transitions/accepted.jsonl#a-childview-holds-its-input-ref-whether-the-parent-asked-it"
     ]
   },
@@ -17999,7 +19948,8 @@
       "packages/protocol/src/conformance/states/fork-resealed.jsonl#",
       "packages/protocol/src/conformance/states/handoff-resalted.jsonl#",
       "packages/protocol/src/conformance/states/parent-child.jsonl#",
-      "packages/protocol/src/conformance/states/pooled-child.jsonl#"
+      "packages/protocol/src/conformance/states/pooled-child.jsonl#",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-step-may-have-a-name-javascript-knows"
     ]
   },
   "view.conversation": {
@@ -18071,7 +20021,8 @@
     "fingerprint": "f57b8fbb5a5b9fe8",
     "checks": [
       "packages/protocol/src/conformance/transitions/accepted.jsonl#gate-cleared-takes-the-gate-out-of-gates",
-      "packages/protocol/src/conformance/transitions/accepted.jsonl#gates-holds-a-gateview-per-open-gate-in-the-order-opened-its"
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#gates-holds-a-gateview-per-open-gate-in-the-order-opened-its",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#gates-holds-the-parked-of-its-gate"
     ]
   },
   "view.head": {
@@ -18191,6 +20142,13 @@
       "packages/protocol/src/conformance/transitions/accepted.jsonl#a-timer-set-again-moves-to-the-end-of-timers-with-its-new-at",
       "packages/protocol/src/conformance/transitions/accepted.jsonl#gates-holds-a-gateview-per-open-gate-in-the-order-opened-its",
       "packages/protocol/src/conformance/transitions/accepted.jsonl#inflight-holds-every-intent-event-whole-that-has-no-outcome"
+    ]
+  },
+  "view.order.settled": {
+    "fingerprint": "cb563708a6737561",
+    "checks": [
+      "packages/protocol/src/conformance/durable/changed.jsonl#gone-names-the-step-handed-over",
+      "packages/protocol/src/conformance/durable/changed.jsonl#what-settled-while-parked-is-handed-over-in-its-order"
     ]
   },
   "view.order.spawned": {
@@ -18421,6 +20379,13 @@
       "packages/protocol/src/conformance/reads/fold.jsonl#open-gates-two"
     ]
   },
+  "view.status.previous-hash": {
+    "fingerprint": "7d19ed437abac049",
+    "checks": [
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-director-before-the-latest-is-held",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-director-the-start-named-is-no-other"
+    ]
+  },
   "view.status.shape": {
     "fingerprint": "8dda5a018296c5ad",
     "checks": [
@@ -18442,6 +20407,16 @@
       "packages/protocol/src/conformance/transitions/accepted.jsonl#a-step-started-after-a-failed-attempt-drops-that-attempt-s"
     ]
   },
+  "view.steps.settled-seq": {
+    "fingerprint": "13256c1514f0ff40",
+    "checks": [
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-racer-that-completed-stops-a-live-racer-with-no-cancellati",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-racer-that-failed-stops-a-live-racer",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-skip-by-a-step-that-failed-and-routed-lands",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-step-attemptscheduled-after-a-step-failed-writes-the-step",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-step-the-log-holds-nothing-of-is-skipped"
+    ]
+  },
   "view.steps.shape": {
     "fingerprint": "e9d95c97e0a07955",
     "checks": [
@@ -18457,7 +20432,8 @@
       "packages/protocol/src/conformance/states/workflow-race.jsonl#",
       "packages/protocol/src/conformance/states/workflow-retry.jsonl#",
       "packages/protocol/src/conformance/states/workflow-route.jsonl#",
-      "packages/protocol/src/conformance/states/workflow-skip.jsonl#"
+      "packages/protocol/src/conformance/states/workflow-skip.jsonl#",
+      "packages/protocol/src/conformance/transitions/accepted.jsonl#a-step-may-have-a-name-javascript-knows"
     ]
   },
   "view.steps.timer-pending": {

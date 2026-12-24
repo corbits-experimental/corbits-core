@@ -1,29 +1,18 @@
 // A workflow can also be stored as a JSON document, written by a tool or
 // kept in a database. In the document a step's kind is its key (`run`,
 // `tool`, `compute`, ...), and that key's value names what the step calls.
-// `loadWorkflow` looks each name up in a registry: the agents and workflows
-// it may run (`directors`), its tools, and its functions, here from a
-// WebAssembly library whose Rust is in examples/rust/support/src/lib.rs.
-// The document loads to the same workflow, with the same hash, as the one
-// written in code. A document that names something the registry does not
-// hold is refused before anything runs.
+// `load` looks each name up in what you give it: `uses` holds the agents,
+// workflows and tools it may name, and `functions` its functions, here from
+// a WebAssembly library whose Rust is in examples/rust/support/src/lib.rs.
+// A `plan` writes the same workflow in code, with the same hash, and its
+// `document()` gives what to store. A document that names something it was
+// not given is refused before anything runs.
 
 import { readFileSync } from "node:fs";
-import { defineTool, runLocal } from "@corbits-experimental/core-local";
-import {
-  compute,
-  defineAgent,
-  defineWorkflow,
-  equals,
-  firstOf,
-  from,
-  literal,
-  loadWorkflow,
-  run,
-  tool,
-  wasm,
-} from "@corbits-experimental/core";
-import { type } from "arktype";
+import { agent, tool, type, wasm } from "@corbits-experimental/core";
+import { is, or, plan } from "@corbits-experimental/core/plan";
+import { load } from "@corbits-experimental/core/stored";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
 const storedDocument = `{
   "id": "support",
@@ -45,59 +34,56 @@ const storedDocument = `{
   "output": { "firstOf": [{ "from": "steps.refund.output" }, { "from": "steps.answer.output" }] }
 }`;
 
-const triage = defineAgent({
-  id: "triage",
-  systemPrompt: "Reply refund or answer: what does the ticket need?",
+const triage = agent({
+  name: "triage",
+  instructions: "Reply refund or answer: what does the ticket need?",
 });
-const answerer = defineAgent({
-  id: "answerer",
-  systemPrompt: "Answer the customer's ticket in one line.",
+const answerer = agent({
+  name: "answerer",
+  instructions: "Answer the customer's ticket in one line.",
 });
-const refund = defineTool({
+const Ticket = type({ order: "string", text: "string" });
+const refund = tool({
   name: "refund",
-  input: type({ order: "string", text: "string" }),
-  handler: ({ order }) => `Refunded order ${order}.`,
+  input: Ticket,
+  run: ({ order }) => `Refunded order ${order}.`,
 });
 const functions = await wasm(
   readFileSync(new URL("../rust/support/support.wasm", import.meta.url)),
 );
-const registry = { directors: [triage, answerer], tools: [refund], functions };
+const named = { uses: [triage, answerer, refund], functions };
 
-const loaded = loadWorkflow(JSON.parse(storedDocument), registry);
+const loaded = load(JSON.parse(storedDocument), named);
 
-const triageSaid = (reply: string) =>
-  equals(from("steps.triage.output"), literal(reply));
-const inCode = defineWorkflow({
-  id: "support",
-  steps: {
-    ticket: compute(functions.fn("ticket")),
-    triage: run(triage, { after: ["ticket"] }),
-    refund: tool("refund", {
-      input: from("input"),
-      when: triageSaid("refund"),
-    }),
-    answer: run(answerer, {
-      input: from("steps.ticket.output"),
-      when: triageSaid("answer"),
-    }),
+const inCode = plan(
+  // The document lists its `tools` beside its steps.
+  { name: "support", input: Ticket, listsTools: true },
+  (p) => {
+    const read = functions.fn<[typeof Ticket.infer], string>("ticket");
+    const ticket = p.compute("ticket", p.input, read);
+    const need = p.run("triage", triage, ticket);
+    const refunded = p.call("refund", refund, p.input, {
+      when: is(need, "refund"),
+    });
+    const answer = p.run("answer", answerer, ticket, {
+      when: is(need, "answer"),
+    });
+    return or(refunded, answer);
   },
-  // Every tool step must name one of the workflow's `tools`.
-  tools: [refund],
-  output: firstOf(from("steps.refund.output"), from("steps.answer.output")),
-});
+);
 console.log(loaded.hash === inCode.hash); // true
 
-const question = await runLocal(loaded, {
-  input: { order: "A-2", text: "Does it work on a cloudy day?" },
-  script: ["answer", "Yes, more slowly."],
-  tools: [refund],
+await using app = testRuntime({ replies: ["answer", "Yes, more slowly."] });
+const question = await app.start(loaded, {
+  order: "A-2",
+  text: "Does it work on a cloudy day?",
 });
-console.log(question.output); // "Yes, more slowly."
-console.log(question.state.steps["refund"]?.phase); // "skipped"
+console.log(await question.output()); // "Yes, more slowly."
+console.log((await question.state()).steps["refund"]?.phase); // "skipped"
 
 const refusalOf = (document: unknown): string => {
   try {
-    loadWorkflow(document, registry);
+    load(document, named);
     return "loaded";
   } catch (error) {
     return (error as Error).message;

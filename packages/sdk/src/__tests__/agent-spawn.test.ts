@@ -8,7 +8,7 @@ import {
   OutboundMessage,
   type Director,
 } from "@corbits-experimental/core-protocol";
-import { asTool, defineAgent } from "../index.ts";
+import { asTool, defineAgent } from "../internal/lower.ts";
 import { assistant, source, usage } from "./agent-fixtures.ts";
 import { running } from "./workflow-running.ts";
 

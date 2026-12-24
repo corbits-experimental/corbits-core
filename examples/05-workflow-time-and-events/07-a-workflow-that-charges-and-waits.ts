@@ -1,16 +1,12 @@
 // A module puts one kind of outside work under one name. Its ops are calls
 // the run makes out, and its inputs are events pushed in from outside.
-// 12-modules/01-notes covers modules on their own. A workflow uses a module
-// through two kinds of step. `call` calls an op with the step's input, and
-// the op's output becomes the step's output; it takes `retry` as a tool
-// step does. `receive` waits for one of the module's inputs, pushed in by
-// whoever has it, here a payment provider's webhook. The data of that input
-// becomes the step's output.
+// 12-modules/01-notes covers modules on their own. `flow.call` calls an op
+// as it does a tool, and takes `retry` for both. `flow.receive` waits for
+// one of the module's inputs, pushed in by whoever has it, here a payment
+// provider's webhook, and gives its data.
 
-import { createLocalRuntime } from "@corbits-experimental/core-local";
-import { defineModule } from "@corbits-experimental/core-protocol";
-import { call, defineWorkflow, receive } from "@corbits-experimental/core";
-import { type } from "arktype";
+import { defineModule, type, workflow } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
 const payments = defineModule({
   name: "payments",
@@ -26,24 +22,25 @@ const payments = defineModule({
   inputs: { settled: type({ chargeId: "string", paid: "boolean" }) },
 });
 
-const checkout = defineWorkflow({
-  id: "checkout",
-  steps: {
-    charge: call(payments.ops.charge, {
-      retry: { attempts: 2, backoffMs: 10 },
-    }),
-    // It reads nothing of the charge, so only `after` makes it wait for the
-    // charge to be made.
-    paid: receive(payments.inputs.settled, {
-      after: ["charge"],
+const checkout = workflow({
+  name: "checkout",
+  version: "1",
+  input: type({ amount: "number", currency: "string" }),
+  uses: [payments],
+  *run(flow, price) {
+    const charge = yield* flow.call(payments.ops.charge, price, {
+      retry: { attempts: 2, backoff: "10ms" },
+    });
+    const paid = yield* flow.receive(payments.inputs.settled, {
       where: (receipt) => receipt.paid,
-    }),
+    });
+    return { charge, paid };
   },
 });
 
 let chargeAttempts = 0;
-await using runtime = createLocalRuntime({
-  ports: {
+await using app = testRuntime({
+  adapters: {
     payments: payments.adapter({
       charge: () => {
         chargeAttempts += 1;
@@ -54,25 +51,18 @@ await using runtime = createLocalRuntime({
     }),
   },
 });
-const charged = await runtime.run(checkout, {
-  input: { amount: 5, currency: "EUR" },
-});
-console.log(charged.status, charged.waitingOn); // "running input"
-console.log(charged.state.steps["charge"]?.attempt); // 2
+const sale = await app.start(checkout, { amount: 5, currency: "EUR" });
+const charged = await sale.settled();
+console.log(charged.status, charged.waitingOn); // "waiting input"
+console.log((await sale.state()).steps["charge"]?.attempt); // 2
 
 // The provider's webhook pushes a declined attempt, then the payment. The
 // `where` lets the first one pass by.
-const chargeId = "ch_1";
-await runtime.push(
-  charged.runId,
-  payments.inputs.settled({ chargeId, paid: false }, { id: "evt_1" }),
-);
-await runtime.push(
-  charged.runId,
-  payments.inputs.settled({ chargeId, paid: true }, { id: "evt_2" }),
-);
-const finished = await runtime.run(charged.runId);
+const { settled } = payments.inputs;
+await sale.push(settled({ chargeId: "ch_1", paid: false }, { id: "evt_1" }));
+await sale.push(settled({ chargeId: "ch_1", paid: true }, { id: "evt_2" }));
+const finished = await sale.settled();
 
 console.log(finished.status); // "completed"
 console.log(finished.output); // {"charge": {"chargeId": "ch_1"}, "paid": {"chargeId": "ch_1", "paid": true}}
-console.log(payments.read(finished.state).settled.length); // 2
+console.log(payments.read(await sale.state()).settled.length); // 2

@@ -1,9 +1,10 @@
 import type { ChildStatus } from "../events/inputs.ts";
+import type { DecisionData } from "../events/decisions.ts";
 import type { Name, RunId, StepId } from "../ids.ts";
 import type { SourceUsage } from "../shapes/inference.ts";
 import type { Failure } from "../shapes/misc.ts";
 import type { InboundMessage } from "../shapes/messages.ts";
-import { list, shallow, type Reducer, type Writable } from "./projection.ts";
+import { keyed, list, type Reducer, type Writable } from "./projection.ts";
 
 export interface ChildView {
   readonly childRunId: RunId;
@@ -14,6 +15,9 @@ export interface ChildView {
   readonly stepId?: StepId;
   readonly input: { ref: string };
   readonly cancelRequested: boolean;
+  // The module input the parent asked its node to push in place of a
+  // cancel, until it asks for the cancel itself.
+  readonly cancelInput?: DecisionData<"child.cancelRequested">["input"];
   readonly status?: ChildStatus;
   readonly output?: { ref: string };
   readonly error?: Failure;
@@ -27,8 +31,8 @@ export interface ChildView {
 export type ChildrenView = Readonly<Record<RunId, ChildView>>;
 
 export const children: Reducer<ChildrenView, Writable<ChildrenView>> = {
-  init: () => ({}),
-  copy: shallow,
+  init: keyed,
+  copy: keyed,
   step: (cell, event) => {
     switch (event.kind) {
       case "child.spawned":
@@ -40,8 +44,17 @@ export const children: Reducer<ChildrenView, Writable<ChildrenView>> = {
         break;
       case "child.cancelRequested": {
         const child = cell.view[event.data.childRunId];
-        if (!child || child.cancelRequested) return;
-        cell.edit()[child.childRunId] = { ...child, cancelRequested: true };
+        if (!child) return;
+        const { cancelInput, ...rest } = child;
+        const { input } = event.data;
+        // A cancel outdoes an input, and the first input stands.
+        const isAsked = child.cancelRequested && !cancelInput;
+        if (isAsked || (cancelInput && input)) return;
+        cell.edit()[child.childRunId] = {
+          ...rest,
+          cancelRequested: true,
+          ...(input ? { cancelInput: input } : {}),
+        };
         break;
       }
       case "input.childEnded": {

@@ -20,11 +20,13 @@ import { MORE_SUBJECTS } from "./subjects-more.ts";
 // process, or another language's over stdio (scripts/rows.ts).
 
 // What a testee answers one row: a value, a refusal by code, or that it
-// does not implement the subject (the row is then skipped, never passed).
+// does not implement the subject (the row is then skipped, never passed). One
+// whose process ended has `died`, and the row fails.
 export type TesteeAnswer =
   | { readonly answer: unknown }
   | { readonly refused: { readonly code: string } }
-  | { readonly unsupported: string };
+  | { readonly unsupported: string }
+  | { readonly died: string };
 
 export type Testee = (
   subject: string,
@@ -67,6 +69,7 @@ export function judgeRow(
   if ("unsupported" in got) {
     return { ...line, result: "skipped", reason: got.unsupported };
   }
+  if ("died" in got) return { ...line, result: "fail", reason: got.died };
   const matching: Matching = file.matching ?? "exact";
   const miss = match(row.answer, answerOf(got), { matching });
   if (miss === undefined) return { ...line, result: "pass" };

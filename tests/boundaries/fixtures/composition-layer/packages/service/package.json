@@ -1,0 +1,10 @@
+{
+  "name": "@corbits-experimental/core-service",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@corbits-experimental/core": "workspace:*",
+    "@corbits-experimental/core-hub": "workspace:*"
+  }
+}

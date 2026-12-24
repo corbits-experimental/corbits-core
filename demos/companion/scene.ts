@@ -1,5 +1,5 @@
 // What every beat of the story plays on, and what beats read alike.
-import type { HubClient } from "@corbits-experimental/core-client";
+import type { Run } from "@corbits-experimental/core";
 import type { Event } from "@corbits-experimental/core-protocol";
 import { bodyOf, type BodyChild } from "./mind/bodies.ts";
 import type { Child } from "./mind/child.ts";
@@ -7,7 +7,8 @@ import { PERSON, SIGNALS, type Body } from "./mind/config.ts";
 import { check, type Records } from "./mind/records.ts";
 
 export interface Scene {
-  readonly client: HubClient;
+  // The mind's run, as the laptop reaches it.
+  readonly pip: Run;
   readonly records: Records;
   readonly minds: Readonly<Record<string, Child>>;
   readonly core2: Child;

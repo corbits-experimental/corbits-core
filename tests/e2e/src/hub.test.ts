@@ -4,12 +4,11 @@
 
 import { expect, test } from "bun:test";
 import { quickstartAgent } from "./agent-directors.ts";
-import { say } from "@corbits-experimental/core-adapter-inference-scripted";
+import { Failed } from "@corbits-experimental/core";
 import {
-  DIRECTORS,
   PUBLISHED,
-  publishTool,
   SCRIPT,
+  taglineWorkflow,
   TRIGGER,
 } from "./tagline-workflow.ts";
 import {
@@ -30,7 +29,7 @@ import {
   streamedKinds,
   type Rig,
 } from "./hub-support.ts";
-import { eventually, hanging, wordCountTool } from "./support.ts";
+import { eventually, hangingWordCount } from "./support.ts";
 
 async function start(r: Rig, directorRef: string, trigger: unknown) {
   const started = await r.call("POST", "/runs", { directorRef, trigger });
@@ -59,12 +58,11 @@ async function expectNoTokens(r: Rig): Promise<void> {
   }
 }
 
-async function taglineWorkflow(socket: boolean): Promise<void> {
+async function taglineThroughHub(socket: boolean): Promise<void> {
   const published: string[] = [];
   const r = rig({
-    directors: DIRECTORS,
+    uses: [taglineWorkflow({ published })],
     script: SCRIPT,
-    tools: [wordCountTool, publishTool(published)],
     socket,
   });
   const runId = await start(r, "tagline-review", TRIGGER);
@@ -94,10 +92,10 @@ async function taglineWorkflow(socket: boolean): Promise<void> {
 }
 
 test("a workflow started through the hub runs its children to completion", () =>
-  taglineWorkflow(false));
+  taglineThroughHub(false));
 
 test("the same workflow with the hub behind a real socket", () =>
-  taglineWorkflow(true));
+  taglineThroughHub(true));
 
 test("a run whose child and grandchild ids are at the length limit completes", async () => {
   let n = 0;
@@ -109,9 +107,8 @@ test("a run whose child and grandchild ids are at the length limit completes", a
     return `${"r".repeat(118)}-${String(n)}`;
   };
   const r = rig({
-    directors: DIRECTORS,
+    uses: [taglineWorkflow()],
     script: SCRIPT,
-    tools: [wordCountTool, publishTool([])],
     ids,
   });
   const runId = await start(r, "tagline-review", TRIGGER);
@@ -142,8 +139,8 @@ test("a run whose child and grandchild ids are at the length limit completes", a
 
 test("an agent started through the hub completes with its reply", async () => {
   const r = rig({
-    directors: { [quickstartAgent.ref]: quickstartAgent },
-    script: [say("hello from the worker")],
+    uses: [quickstartAgent],
+    script: ["hello from the worker"],
   });
   const runId = await start(r, quickstartAgent.ref, {
     type: "manual",
@@ -171,15 +168,15 @@ test("an agent started through the hub completes with its reply", async () => {
 
 test("a retry's timer is fired by the hub and the run completes", async () => {
   const r = rig({
-    directors: { [quickstartAgent.ref]: quickstartAgent },
+    uses: [quickstartAgent],
     script: [
-      {
+      new Failed({
         message: "slow down",
         code: "rate-limited",
         retryable: true,
         retryAfterMs: 20,
-      },
-      say("hello after a retry"),
+      }),
+      "hello after a retry",
     ],
   });
   const runId = await start(r, quickstartAgent.ref, {
@@ -198,11 +195,10 @@ test("a retry's timer is fired by the hub and the run completes", async () => {
 });
 
 test("cancelling through the hub cancels the running child and grandchild", async () => {
-  const stuck = hanging(wordCountTool);
+  const stuck = hangingWordCount();
   const r = rig({
-    directors: DIRECTORS,
+    uses: [taglineWorkflow({ measure: stuck.tool })],
     script: SCRIPT,
-    tools: [stuck.tool, publishTool([])],
   });
   const runId = await start(r, "tagline-review", TRIGGER);
   await stuck.called;

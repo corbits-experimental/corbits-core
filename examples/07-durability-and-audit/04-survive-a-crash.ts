@@ -1,70 +1,60 @@
 // A run outlives the process that ran it. The first runtime keeps its run
-// in a sqlite file, and it is disposed while a tool call is still working,
-// as a crash would cut it off. A second runtime over the same file picks
-// the run up. The call that was cut off becomes an error result, and the
-// model carries on.
+// in a sqlite file, and it is closed while a tool call is still working, as
+// a crash would cut it off. A second runtime over the same file picks the
+// run up. The call that was cut off becomes an error result, and the model
+// carries on.
 
-import { Database } from "bun:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createInboxSqlite } from "@corbits-experimental/core-adapter-inbox-sqlite";
-import { createLeaseSqlite } from "@corbits-experimental/core-adapter-lease-sqlite";
-import { createLogStoreSqlite } from "@corbits-experimental/core-adapter-log-store-sqlite";
-import {
-  callTool,
-  createLocalRuntime,
-  defineTool,
-} from "@corbits-experimental/core-local";
-import { toolResults } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
+import { agent, tool, toolResults } from "@corbits-experimental/core";
+import { sqlite } from "@corbits-experimental/core/sqlite";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
 const databaseDir = mkdtempSync(join(tmpdir(), "intx-crash-"));
-const database = new Database(join(databaseDir, "runs.db"));
-const ports = {
-  logStore: createLogStoreSqlite({ database }),
-  lease: createLeaseSqlite({ database }),
-  inbox: createInboxSqlite({ database }),
-};
+const file = join(databaseDir, "runs.db");
 
 const { promise: backupStarted, resolve: markBackupStarted } =
   Promise.withResolvers<void>();
 // This backup never finishes: the process dies during it.
-const backup = defineTool({
+const backup = tool({
   name: "backup",
   description: "Back up the database.",
-  handler: () => {
+  run: () => {
     markBackupStarted();
-    return new Promise(() => {});
+    return new Promise<string>(() => {});
   },
 });
-const agent = defineAgent({
-  id: "operator",
-  systemPrompt: "Back up the database when asked.",
+const operator = agent({
+  name: "operator",
+  instructions: "Back up the database when asked.",
   tools: [backup],
 });
 
-const crashingRuntime = createLocalRuntime({
-  ports,
-  script: [callTool("backup")],
-});
-const runId = await crashingRuntime.start(agent, { input: "Back up now." });
-const interrupted = crashingRuntime.run(runId);
-await backupStarted;
-await crashingRuntime[Symbol.asyncDispose](); // the crash
-console.log((await interrupted).status); // "running"
+let id = "";
+{
+  await using crashing = testRuntime({
+    stores: sqlite(file),
+    replies: [backup.calls()],
+  });
+  const run = await crashing.start(operator, "Back up now.");
+  id = run.id;
+  await backupStarted;
+} // the crash
 
-// This runtime did not start the run, so it is given the agent to go on
-// with.
-await using recoveringRuntime = createLocalRuntime({
-  ports,
-  directors: [agent],
-  script: ["The backup was interrupted; please run it again."],
-});
-const finished = await recoveringRuntime.run(runId);
+{
+  await using recovering = testRuntime({
+    stores: sqlite(file),
+    replies: ["The backup was interrupted; please run it again."],
+  });
+  // This runtime did not start the run, so it is given the agent to go on
+  // with.
+  const run = recovering.open(operator, id);
+  console.log((await run.state()).status.status); // "running"
+  const { status } = await run.settled();
 
-console.log(finished.status); // "completed"
-console.log(toolResults(finished.state).map((result) => result.text)); // ["backup failed: intent.tools.run was in flight when its executor stopped"]
+  console.log(status); // "completed"
+  console.log(toolResults(await run.state()).map((result) => result.text)); // ["backup failed: intent.tools.run was in flight when its executor stopped"]
+}
 
-database.close();
 rmSync(databaseDir, { recursive: true });

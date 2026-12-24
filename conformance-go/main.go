@@ -41,7 +41,8 @@ type line struct {
 	Reason string   `json:"reason,omitempty"`
 }
 
-func readJSON(file string, into any) {
+// readJSON decodes a file into a value and answers its bytes.
+func readJSON(file string, into any) []byte {
 	raw, err := os.ReadFile(file)
 	if err != nil {
 		fail(err)
@@ -49,6 +50,7 @@ func readJSON(file string, into any) {
 	if err := json.Unmarshal(raw, into); err != nil {
 		fail(fmt.Errorf("%s: %w", file, err))
 	}
+	return raw
 }
 
 func fail(err error) {
@@ -56,7 +58,22 @@ func fail(err error) {
 	os.Exit(2)
 }
 
-func rowsOf(file string) []map[string]any {
+// row is one line of a corpus file: its value, and the line as written.
+type row struct {
+	value map[string]any
+	text  json.RawMessage
+}
+
+// given is the row's `given` as the file writes it. encoding/json keeps no
+// order of keys, and an implementation may write a value it is given with
+// its keys as they were (a `json:` ref), so a testee is sent these bytes.
+func (r row) given() json.RawMessage {
+	var parts struct{ Given json.RawMessage }
+	_ = json.Unmarshal(r.text, &parts)
+	return parts.Given
+}
+
+func rowsOf(file string) []row {
 	f, err := os.Open(file)
 	if err != nil {
 		fail(err)
@@ -64,16 +81,16 @@ func rowsOf(file string) []map[string]any {
 	defer f.Close()
 	scanner := bufio.NewScanner(f)
 	scanner.Buffer(make([]byte, 1<<20), 1<<26)
-	var rows []map[string]any
+	var rows []row
 	for scanner.Scan() {
 		if strings.TrimSpace(scanner.Text()) == "" {
 			continue
 		}
-		var row map[string]any
-		if err := json.Unmarshal(scanner.Bytes(), &row); err != nil {
+		one := row{text: append(json.RawMessage(nil), scanner.Bytes()...)}
+		if err := json.Unmarshal(one.text, &one.value); err != nil {
 			fail(fmt.Errorf("%s: %w", file, err))
 		}
-		rows = append(rows, row)
+		rows = append(rows, one)
 	}
 	return rows
 }
@@ -89,9 +106,10 @@ func stringsOf(v any) []string {
 
 // answer asks the Go subject or the testee for a row's answer; ok is false
 // when neither implements the subject.
-func answer(t *testee, preferBuiltin bool, subject string, given any) (got any, skip string) {
+func answer(t *testee, preferBuiltin bool, subject string, given json.RawMessage) (got any, skip string) {
 	if fn, ok := builtins[subject]; ok && (preferBuiltin || t == nil) {
-		g, _ := given.(map[string]any)
+		var g map[string]any
+		_ = json.Unmarshal(given, &g)
 		value, err := fn(g)
 		if err != nil {
 			return map[string]any{"thrown": err.Error()}, ""
@@ -170,7 +188,8 @@ func main() {
 		if file.Family != "pure" && file.Family != "adapter" {
 			continue
 		}
-		for _, row := range rowsOf(path.Join(*corpus, file.Path)) {
+		for _, one := range rowsOf(path.Join(*corpus, file.Path)) {
+			row := one.value
 			l := line{Row: strings.TrimSuffix(file.Path, ".jsonl") + "/" + fmt.Sprint(row["id"]), Rules: stringsOf(row["rules"])}
 			var broken []string
 			for _, schema := range file.Schemas {
@@ -178,7 +197,7 @@ func main() {
 			}
 			got, skip := any(nil), ""
 			if len(broken) == 0 {
-				got, skip = answer(t, *preferBuiltin, file.Subject, row["given"])
+				got, skip = answer(t, *preferBuiltin, file.Subject, one.given())
 			}
 			switch {
 			case len(broken) > 0:

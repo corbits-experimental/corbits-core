@@ -1,14 +1,14 @@
 // Tools from a Model Context Protocol (MCP) server. `tools-mcp` is a tools
 // port adapter that lists and calls the tools of MCP servers. Here the
 // server is the companion file, started as a process that speaks over
-// stdio. The agent names no tools, so, as in 01-agents/04-tools-from-the-port,
-// it offers the model what the server lists.
+// stdio. The agent says `tools: "port"`, so, as in
+// 01-agents/04-tools-from-the-port, it offers the model what the server
+// lists.
 
 import { join } from "node:path";
 import { createToolsMcp } from "@corbits-experimental/core-adapter-tools-mcp";
-import { callTool, runLocal } from "@corbits-experimental/core-local";
-import { toolResults } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
+import { agent, toolResults } from "@corbits-experimental/core";
+import { calls, testRuntime } from "@corbits-experimental/core/testing";
 
 await using tools = createToolsMcp({
   servers: {
@@ -18,17 +18,22 @@ await using tools = createToolsMcp({
     },
   },
 });
-const agent = defineAgent({
-  id: "lexicographer",
-  systemPrompt: "Define words with the dictionary.",
+const lexicographer = agent({
+  name: "lexicographer",
+  instructions: "Define words with the dictionary.",
+  tools: "port",
 });
 
-const result = await runLocal(agent, {
-  input: "What is a beetle?",
-  ports: { tools },
-  script: [callTool("lookup_word", { word: "beetle" }), "An insect."],
+await using app = testRuntime({
+  adapters: { tools },
+  // No `tool` of this program stands for `lookup_word`, so its call is
+  // written by name.
+  replies: [calls("lookup_word", { word: "beetle" }), "An insect."],
 });
+const run = await app.start(lexicographer, "What is a beetle?");
+const output = await run.output();
+const state = await run.state();
 
-console.log(result.state.tools?.map((tool) => tool.name)); // ["lookup_word"]
-console.log(toolResults(result.state)[0]?.text); // "beetle: a short, shiny insect."
-console.log(result.output); // "An insect."
+console.log(state.tools?.map((tool) => tool.name)); // ["lookup_word"]
+console.log(toolResults(state)[0]?.text); // "beetle: a short, shiny insect."
+console.log(output); // "An insect."

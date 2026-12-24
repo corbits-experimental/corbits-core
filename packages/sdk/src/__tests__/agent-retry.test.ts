@@ -4,7 +4,7 @@
 
 import { expect, test } from "bun:test";
 import { timerInput } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "../index.ts";
+import { defineAgent } from "../internal/lower.ts";
 import { begun, empty, source, tools, ts } from "./agent-fixtures.ts";
 import { append, at } from "./log.ts";
 

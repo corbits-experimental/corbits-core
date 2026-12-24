@@ -1,6 +1,6 @@
 # Every role: decision
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 ## Contents
 
@@ -12,32 +12,35 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 <a id="decision.signals-gates-children"></a>
 **decision.signals-gates-children** · MUST · rows — The decisions of signals, gates and children:
 
-| kind                    | data                                                                                                                                         |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `signal.awaited`        | `{ stepId?; signalName: string; correlationId?: string }`                                                                                    |
-| `signal.abandoned`      | `{ stepId?; signalName; correlationId? }`                                                                                                    |
-| `gate.opened`           | `{ gateId; type: GateType; stepId?: StepId; call?: ToolCall; request?: unknown; reason?: string; expiresAt?: IsoTime }`                      |
-| `gate.cleared`          | `{ gateId }`                                                                                                                                 |
-| `child.spawned`         | `{ stepId?; childRunId: RunId; directorRef: Name; input: { ref: string }; directorHash?: string; pool?: Name; scheduleToStartMs?: integer }` |
-| `child.cancelRequested` | `{ childRunId }`                                                                                                                             |
-| `message.sent`          | `{ messageId: InputId; to: "parent" \| RunId; message: InboundMessage }`                                                                     |
+| kind                    | data                                                                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `signal.awaited`        | `{ stepId?; signalName: string; correlationId?: string }`                                                                                                                      |
+| `signal.abandoned`      | `{ stepId?; signalName; correlationId? }`                                                                                                                                      |
+| `gate.opened`           | `{ gateId; type: GateType; stepId?: StepId; call?: ToolCall; request?: unknown; reason?: string; expiresAt?: IsoTime; parked?: { directorHash: string; wentOnHash: string } }` |
+| `gate.cleared`          | `{ gateId }`                                                                                                                                                                   |
+| `child.spawned`         | `{ stepId?; childRunId: RunId; directorRef: Name; input: { ref: string }; directorHash?: string; pool?: Name; scheduleToStartMs?: integer }`                                   |
+| `child.cancelRequested` | `{ childRunId; input?: { kind: string; data: unknown } }`, `kind` a module input's                                                                                             |
+| `message.sent`          | `{ messageId: InputId; to: "parent" \| RunId; message: InboundMessage }`                                                                                                       |
 
-Example `parse/valid.jsonl#a-gate-cleared`:
+Example `parse/refused.jsonl#a-child-cancelrequested-with-a-kernel-input`:
 
 ```json
 {
   "given": {
     "v": 1,
-    "runId": "run-answer",
-    "seq": 12,
-    "id": "run-answer-e12",
-    "at": "2026-11-24T10:00:11.000Z",
-    "causationId": "run-answer-e11",
+    "runId": "run-cancelled",
+    "seq": 10,
+    "id": "run-cancelled-e10",
+    "at": "2026-11-24T10:00:09.000Z",
+    "causationId": "run-cancelled-e8",
     "actor": { "executorId": "executor-a", "lease": 2 },
-    "kind": "gate.cleared",
-    "data": { "gateId": "answer-call-1" }
+    "kind": "child.cancelRequested",
+    "data": {
+      "childRunId": "run-child-1",
+      "input": { "kind": "input.cancel", "data": {} }
+    }
   },
-  "answer": "accepted"
+  "answer": { "refused": { "code": "shape" } }
 }
 ```
 

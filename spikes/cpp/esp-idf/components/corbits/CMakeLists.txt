@@ -4,6 +4,7 @@ set(root ${CMAKE_CURRENT_LIST_DIR}/../../..)
 idf_component_register(
   SRCS
     ${root}/core/src/json.cpp
+    ${root}/core/src/values.cpp
     ${root}/core/src/pointer.cpp
     ${root}/core/src/sha256.cpp
     ${root}/core/src/names.cpp
@@ -21,6 +22,8 @@ idf_component_register(
     ${root}/core/src/refs.cpp
     ${root}/core/src/transition.cpp
     ${root}/core/src/director.cpp
+    ${root}/core/src/durable_log.cpp
+    ${root}/core/src/durable.cpp
     ${root}/core/src/executor.cpp
     ${root}/core/src/memory.cpp
     ${root}/demo/src/weather.cpp

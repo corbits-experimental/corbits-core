@@ -1,0 +1,126 @@
+{
+  "id": "shop/order",
+  "steps": {
+    "shelf": {
+      "tool": "reserve",
+      "input": {
+        "object": {
+          "order": {
+            "from": "input.id"
+          },
+          "item": {
+            "from": "input.item"
+          }
+        }
+      },
+      "retry": {
+        "attempts": 3,
+        "backoffMs": 1000
+      }
+    },
+    "answer": {
+      "race": {
+        "manager": {
+          "tool": "ask_manager"
+        },
+        "nobody": {
+          "wait": {
+            "forMs": 86400000
+          }
+        }
+      },
+      "input": {
+        "object": {
+          "order": {
+            "from": "input.id"
+          },
+          "cents": {
+            "from": "input.cents"
+          }
+        }
+      }
+    },
+    "paid": {
+      "tool": "charge",
+      "input": {
+        "object": {
+          "order": {
+            "from": "input.id"
+          },
+          "cents": {
+            "from": "input.cents"
+          }
+        }
+      },
+      "when": {
+        "equals": [
+          {
+            "from": "steps.answer.output.output"
+          },
+          {
+            "literal": "yes"
+          }
+        ]
+      },
+      "retry": {
+        "attempts": 3,
+        "backoffMs": 10000
+      },
+      "timeoutMs": 30000,
+      "compensate": "release"
+    },
+    "release": {
+      "tool": "release",
+      "input": {
+        "object": {
+          "shelf": {
+            "from": "steps.shelf.output"
+          },
+          "why": {
+            "from": "steps.paid.error.message"
+          }
+        }
+      }
+    },
+    "let_go": {
+      "tool": "release",
+      "input": {
+        "object": {
+          "shelf": {
+            "from": "steps.shelf.output"
+          },
+          "why": {
+            "literal": null
+          }
+        }
+      },
+      "when": {
+        "equals": [
+          {
+            "equals": [
+              {
+                "from": "steps.answer.output.output"
+              },
+              {
+                "literal": "yes"
+              }
+            ]
+          },
+          {
+            "literal": false
+          }
+        ]
+      }
+    }
+  },
+  "output": {
+    "firstOf": [
+      {
+        "from": "steps.paid.output.number"
+      },
+      {
+        "literal": "not approved"
+      }
+    ]
+  }
+}

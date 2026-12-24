@@ -9,7 +9,7 @@ import {
   type Command,
   type Director,
 } from "@corbits-experimental/core-protocol";
-import { extend } from "../index.ts";
+import { extend } from "../internal/lower.ts";
 import { at, STARTED } from "./log.ts";
 import {
   answerGate,

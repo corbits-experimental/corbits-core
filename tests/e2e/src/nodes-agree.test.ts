@@ -1,59 +1,70 @@
-// The same director on `@corbits-experimental/core-local` and on a hub with a worker: each node
+// The same director in a runtime of one process and on a hub with a worker: each node
 // returns from `run` at the same point, authorizes the same calls and
 // forgets the same kept state after an erase.
 
 import { expect, test } from "bun:test";
+import { createHubClient, HubError } from "@corbits-experimental/core-client";
 import {
-  callTool,
-  createInferenceScripted,
-} from "@corbits-experimental/core-adapter-inference-scripted";
-import { defineTool } from "@corbits-experimental/core-adapter-kit";
+  agent,
+  Failed,
+  memory,
+  pending,
+  runtime,
+  tool,
+} from "@corbits-experimental/core";
+import { worker } from "@corbits-experimental/core-service";
+import { plan } from "@corbits-experimental/core/plan";
+import { scripted } from "@corbits-experimental/core/testing";
 import {
-  createHubClient,
-  type HubError,
-} from "@corbits-experimental/core-client";
-import {
-  EXECUTOR,
   memoryHub,
   memoryPorts,
   OPERATOR,
 } from "@corbits-experimental/core-tests-hub";
 import {
-  createLocalRuntime,
-  type LocalError,
-  runLocal,
-} from "@corbits-experimental/core-local";
-import {
+  ofKind,
   toolResults,
   type Blobs,
+  type Failure,
   type GateAnswer,
   type RunReport,
   type RunState,
   type ValueRef,
   createBlobsMemory,
 } from "@corbits-experimental/core-protocol";
-import { defineAgent, defineWorkflow, tool } from "@corbits-experimental/core";
-import { createWorker } from "@corbits-experimental/core-worker";
+import { reach } from "./hub-support.ts";
 
-test("a worker with no access port allows every call, as @corbits-experimental/core-local does [port.access.default]", async () => {
-  const clock = defineTool({ name: "clock", handler: () => "noon" });
-  const timer = defineAgent({ id: "timer", systemPrompt: "t", tools: [clock] });
-  const script = [callTool("clock"), "It is noon."];
+test("a worker with no access port allows every call, as a runtime of one process does [port.access.default]", async () => {
+  const clock = tool({ name: "clock", run: () => "noon" });
+  const timer = agent({ name: "timer", instructions: "t", tools: [clock] });
+  const inference = scripted([clock.calls(), "It is noon."]);
   const { hub } = memoryHub();
-  await using worker = createWorker({
-    ...hub.connect(EXECUTOR),
-    directors: [timer],
+  await using _ = worker({
+    ...reach(hub),
+    uses: [timer],
     backoffMs: 5,
-    ports: { inference: createInferenceScripted({ script }) },
+    inference,
   });
   const client = createHubClient(hub.connect(OPERATOR));
+  await using local = runtime({ inference });
   const reports = await Promise.all([
     client.run(timer, { input: "time?" }),
-    runLocal(timer, { input: "time?", script }),
+    local.operator.run(timer, { input: "time?" }),
   ]);
   for (const report of reports) {
     expect(report.status).toBe("completed");
     expect(toolResults(report.state).map((r) => r.text)).toEqual(["noon"]);
+  }
+  const [far, near] = reports.map(({ runId }) => runId);
+  const logs = await Promise.all([
+    client.events(far!),
+    local.operator.events(near!),
+  ]);
+  // What a decision matched says that nobody's rule allowed it.
+  for (const log of logs) {
+    const decided = ofKind(log, "outcome.access.decide");
+    expect(decided.map(({ data }) => data.result)).toMatchObject([
+      { ok: true, output: { matched: [{ grantId: "allow-all" }] } },
+    ]);
   }
 });
 
@@ -71,24 +82,20 @@ async function answered(node: Node): Promise<RunReport<unknown>[]> {
   return [waiting, await node.run(waiting.runId)];
 }
 
-test("a gate with a deadline leaves run waiting on its answer, on the hub and on @corbits-experimental/core-local alike [readers.waiting-on#answer][readers.report.every-node][readers.settled.run-stops]", async () => {
-  const ask = defineTool({
-    name: "ask",
-    handler: () => ({ pending: { request: "ok?" } }),
-  });
-  const signoff = defineWorkflow({
-    id: "signoff",
-    tools: [ask],
-    steps: { approve: tool("ask", { timeoutMs: 60_000 }) },
+test("a gate with a deadline leaves run waiting on its answer, on the hub and in a runtime of one process alike [readers.waiting-on#answer][readers.report.every-node][readers.settled.run-stops]", async () => {
+  const ask = tool({ name: "ask", run: () => pending<string>("ok?") });
+  const signoff = plan({ name: "signoff" }, (p) => {
+    p.call("approve", ask, {}, { timeout: "1m" });
   });
   const { hub } = memoryHub();
-  await using worker = createWorker({
-    ...hub.connect(EXECUTOR),
-    directors: [signoff],
+  await using _ = worker({
+    ...reach(hub),
+    uses: [signoff],
     backoffMs: 5,
   });
   const client = createHubClient(hub.connect(OPERATOR));
-  await using local = createLocalRuntime();
+  await using app = runtime();
+  const local = app.operator;
   const runs = await Promise.all([
     answered({
       begin: () => client.run(signoff, { input: "x" }),
@@ -111,30 +118,38 @@ test("a gate with a deadline leaves run waiting on its answer, on the hub and on
   }
 });
 
-test("a call the hub refuses throws a `HubError` whose `failure` is the `Failure`, code and message, that the `LocalError` of `@corbits-experimental/core-local` carries for the same mistake, and whose message is the same words; `client.run` given `{ ref }` runs the director the ref names [input.push.every-node][client.refusal.failure][hub.refusal.words][client.run.start]", async () => {
-  const chat = defineAgent({ id: "chat", systemPrompt: "c" });
+// What each node threw: the failure it carries, and its message.
+function refusalOf(error: unknown): readonly [Failure, string] {
+  if (error instanceof Failed) return [error.toJSON(), error.message];
+  if (error instanceof HubError) return [error.failure, error.message];
+  throw error;
+}
+
+test("a call the hub refuses throws a `HubError` whose `failure` is the `Failure`, code and message, that the `Failed` of a runtime of one process carries for the same mistake, and whose message is the same words; `client.run` given `{ ref }` runs the director the ref names [input.push.every-node][client.refusal.failure][hub.refusal.words][client.run.start]", async () => {
+  const chat = agent({ name: "chat", instructions: "c" });
   const { hub } = memoryHub();
-  await using worker = createWorker({
-    ...hub.connect(EXECUTOR),
-    directors: [chat],
+  await using _ = worker({
+    ...reach(hub),
+    uses: [chat],
     backoffMs: 5,
-    ports: { inference: createInferenceScripted({ script: ["Hi."] }) },
+    inference: scripted(["Hi."]),
   });
   const client = createHubClient(hub.connect(OPERATOR));
-  await using local = createLocalRuntime({ script: ["Hi."] });
+  await using app = runtime({ inference: scripted(["Hi."]) });
+  const local = app.operator;
   const onHub = await client.run({ ref: chat.ref }, { input: "hi" });
   expect(onHub).toMatchObject({ status: "completed", output: "Hi." });
   const onLocal = await local.run(chat, { input: "hi" });
   const refusals = await Promise.all([
-    client.send(onHub.runId, "more").catch((error: HubError) => error),
-    local.send(onLocal.runId, "more").catch((error: LocalError) => error),
-    client.send("nobody", "more").catch((error: HubError) => error),
-    local.send("nobody", "more").catch((error: LocalError) => error),
+    client.send(onHub.runId, "more").catch(refusalOf),
+    local.send(onLocal.runId, "more").catch(refusalOf),
+    client.send("nobody", "more").catch(refusalOf),
+    local.send("nobody", "more").catch(refusalOf),
   ]);
   // What each said, the run's own id aside.
   const said = refusals.map((refusal, i) => {
     const runId = [onHub.runId, onLocal.runId][i] ?? "nobody";
-    const words = JSON.stringify([refusal?.failure, refusal?.message]);
+    const words = JSON.stringify(refusal);
     return JSON.parse(words.replaceAll(runId, "<run>")) as unknown;
   });
   const ended = { code: "run-ended", message: "run <run> has ended" };
@@ -152,9 +167,9 @@ interface Erasing {
   erase(values?: ValueRef[]): Promise<unknown>;
 }
 
-const reader = defineAgent({ id: "reader", systemPrompt: "Read." });
+const reader = agent({ name: "reader", instructions: "Read." });
 
-// The hub with a worker, and @corbits-experimental/core-local, each having run `reader`
+// The hub with a worker, and a runtime of one process, each having run `reader`
 // on a PIN to its end with every value spilled to its own `blobs()`.
 async function bothNodes(
   blobs: () => Blobs,
@@ -164,18 +179,19 @@ async function bothNodes(
     spill,
     ports: { ...memoryPorts(), blobs: blobs() },
   });
-  const worker = createWorker({
-    ...hub.connect(EXECUTOR),
-    directors: [reader],
+  const working = worker({
+    ...reach(hub),
+    uses: [reader],
     backoffMs: 5,
-    ports: { inference: createInferenceScripted({ script: ["Read."] }) },
+    inference: scripted(["Read."]),
   });
   const client = createHubClient(hub.connect(OPERATOR));
-  const local = createLocalRuntime({
+  const app = runtime({
     spill,
-    ports: { blobs: blobs() },
-    script: ["Read."],
+    stores: { ...memory(), blobs: blobs() },
+    inference: scripted(["Read."]),
   });
+  const local = app.operator;
   const input = { input: "My PIN is 4921." };
   const onHub = (await client.run(reader, input)).runId;
   const onLocal = (await local.run(reader, input)).runId;
@@ -191,8 +207,8 @@ async function bothNodes(
       },
     ],
     [Symbol.asyncDispose]: async () => {
-      await worker[Symbol.asyncDispose]();
-      await local[Symbol.asyncDispose]();
+      await working[Symbol.asyncDispose]();
+      await app[Symbol.asyncDispose]();
     },
   };
 }

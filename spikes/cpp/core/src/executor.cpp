@@ -345,7 +345,14 @@ class Task {
     }
     const auto& ref = *state_.status.director_ref;
     const auto& hash = state_.status.director_hash ? state_.status.director_hash : state_.status.start_hash;
-    director_ = opt().directors.resolve(ref, hash ? std::optional<std::string_view>(*hash) : std::nullopt);
+    // A parked run goes back to the version it last went on under, once held.
+    director_ = nullptr;
+    if (auto went_on = state_.went_on_under(); went_on && went_on != hash) {
+      auto* held = opt().directors.resolve(ref, went_on);
+      if (held != nullptr && held->ref() == ref && held->hash() == *went_on) director_ = held;
+    }
+    if (director_ == nullptr)
+      director_ = opt().directors.resolve(ref, hash ? std::optional<std::string_view>(*hash) : std::nullopt);
     bool fails = opt().fail_unresolved && !opt().directors.holds(ref);
     if (director_ == nullptr && !fails && !state_.ended()) {
       finish(RunOutcome::unresolved);

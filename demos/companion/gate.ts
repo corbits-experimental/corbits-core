@@ -1,17 +1,17 @@
 // The story's third beat: a gate the mind asks on the Basic, answered
 // with its button, checked against the hub's records and what it shows.
 import type { BodyChild } from "./mind/bodies.ts";
-import { MIND_RUN, PERSON, TASK_REF } from "./mind/config.ts";
+import { PERSON, TASK_REF } from "./mind/config.ts";
 import { check } from "./mind/records.ts";
 import { mark, saying, shows, since, sounds, type Scene } from "./scene.ts";
 
 // Answers the id of the task the person approved.
 export async function asks(scene: Scene): Promise<string> {
-  const { client, records, core2, basic, shoot } = scene;
+  const { pip, records, core2, basic, shoot } = scene;
   const after = await records.head();
   const from = await since(records);
   const seen = mark(basic);
-  await client.send(MIND_RUN, "Please tidy my Downloads folder.");
+  await pip.send("Please tidy my Downloads folder.");
   // The gate's question stays on basic until it is answered there.
   const prompt = await records.until("the gate's question on basic", async () =>
     (await records.children())

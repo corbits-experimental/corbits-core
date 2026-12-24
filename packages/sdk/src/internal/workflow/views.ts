@@ -82,19 +82,22 @@ export function stepIds(state: RunState, flow: Flow): string[] {
 }
 
 export function selectorContext(state: RunState): SelectorContext {
-  const byId: Record<string, SelectorContext["steps"][string]> = {};
-  for (const step of Object.values(state.steps)) {
-    // A step with no output (skipped, failed, still running) has none to
-    // read, so a path to it does not resolve.
-    byId[step.stepId] = {
-      input: refValue(step.input),
+  // What a step has none of (a skipped one's input, the output of one that
+  // failed or still runs) it has no key for, so a path to it does not resolve.
+  const steps = Object.values(state.steps).map((step) => [
+    step.stepId,
+    {
+      ...(step.input ? { input: refValue(step.input) } : {}),
       ...(step.output ? { output: refValue(step.output) } : {}),
       ...(step.error ? { error: step.error } : {}),
-    };
-  }
+    },
+  ]);
   // A workflow run as a child sees its parent's input, not the wrapper the
   // node builds around it.
   const parent = parentOf(state);
   const input = parent ? refValue(parent.input) : state.status.trigger?.payload;
-  return { input, steps: byId };
+  return {
+    input,
+    steps: Object.fromEntries(steps) as SelectorContext["steps"],
+  };
 }

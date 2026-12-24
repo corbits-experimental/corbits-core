@@ -57,10 +57,11 @@ for (const body of BODIES) {
     `A ${body} device needs ${device.executor} as BODY_EXECUTOR_TOKEN and ${device.principal} as BODY_PRINCIPAL_TOKEN in ${settings}${made.includes(device.executor) ? ", and to be built again with them" : ""} (README, Real devices).`,
   );
 }
-const client = await launch.hub();
+const app = await launch.hub();
+const pip = app.open(MIND_RUN);
 await launch.minds();
 try {
-  await startMind(client);
+  await startMind(app);
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   console.error(`The data directory is ${dataDir}.`);
@@ -80,12 +81,12 @@ if (whisperModel() === undefined) {
 }
 const input = createInterface({ input: process.stdin });
 input.on("line", (line) => {
-  if (line.trim() !== "") void client.send(MIND_RUN, line.trim());
+  if (line.trim() !== "") void pip.send(line.trim());
 });
 input.on("close", () => void stop());
 
-const head = (await client.events(MIND_RUN)).at(-1)?.seq ?? 0;
-for await (const event of client.stream(MIND_RUN, { from: head + 1 })) {
+const head = (await pip.log()).at(-1)?.seq ?? 0;
+for await (const event of pip.events({ from: head + 1 })) {
   if (event.kind !== "turn.appended" || event.data.turn.role !== "assistant")
     continue;
   for (const block of event.data.turn.content) {

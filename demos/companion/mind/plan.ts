@@ -1,6 +1,7 @@
 // One decision of the companion's layer: the body children it starts,
 // where a child goes when its body stopped answering, and the calls that
 // give Pip a voice and ears (voice.ts).
+import type { LayerContext } from "@corbits-experimental/core";
 import {
   jsonRef,
   textOf,
@@ -10,7 +11,6 @@ import {
   type Event,
   type Turn,
 } from "@corbits-experimental/core-protocol";
-import type { LayerContext } from "@corbits-experimental/core";
 import {
   bodyChildren,
   currentBody,

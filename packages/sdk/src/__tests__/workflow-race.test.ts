@@ -1,6 +1,12 @@
 import { expect, test } from "bun:test";
 import { timerInput } from "@corbits-experimental/core-protocol";
-import { defineWorkflow, race, receive, tool, wait } from "../index.ts";
+import {
+  defineWorkflow,
+  race,
+  receive,
+  tool,
+  wait,
+} from "../internal/lower.ts";
 import { post } from "./workflow-fixtures.ts";
 import { running } from "./workflow-running.ts";
 

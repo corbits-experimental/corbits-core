@@ -5,6 +5,7 @@ import type { RunState } from "./projections/run-state.ts";
 import type { ContentBlock, ResultContent, Turn } from "./shapes/content.ts";
 import type { GateAnswer } from "./shapes/gate.ts";
 import type { SourceUsage, TokenUsage } from "./shapes/inference.ts";
+import { jcs } from "./blobs/jcs.ts";
 import { addUsage, record, ZERO } from "./projections/usage.ts";
 
 // Readers: what a person or a caller looks at, read off a
@@ -26,7 +27,7 @@ function isTurn(value: object): value is Turn {
 
 // The words a person reads: text, plus refusals and safety blocks, which
 // otherwise leave a turn that declined to answer looking empty. A string is
-// itself and a structured result its JSON.
+// itself and a structured result its JCS, which every language writes alike.
 export function textOf(
   value: Turn | readonly ContentBlock[] | ResultContent,
 ): string {
@@ -37,7 +38,7 @@ export function textOf(
       : isTurn(value)
         ? value.content
         : undefined;
-  if (blocks === undefined) return JSON.stringify(value);
+  if (blocks === undefined) return jcs(value);
   return blocks
     .flatMap((block) => {
       if (block.type === "text") return [block.text];

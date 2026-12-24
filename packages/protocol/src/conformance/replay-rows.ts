@@ -45,6 +45,7 @@ async function replayLine(
   if ("unsupported" in got) {
     return { ...line, result: "skipped", reason: got.unsupported };
   }
+  if ("died" in got) return { ...line, result: "fail", reason: got.died };
   const answered = "answer" in got ? got.answer : got;
   const miss = match(want, answered, { matching: "exact" });
   if (miss === undefined) return { ...line, result: "pass" };

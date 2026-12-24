@@ -1,4 +1,5 @@
 import {
+  moduleFold,
   runState,
   validateTransition,
   type Command,
@@ -18,37 +19,48 @@ import { causeOf, envelope, filled, type CauseGiven } from "./workflow-log.ts";
 // workflow loaded from its registry written as data, then decided on a log
 // or run on a feed of causes. Every language's SDK answers the same rows.
 
-interface RegistryGiven {
+export interface RegistryGiven {
   readonly functions?: Readonly<Record<string, FunctionStub>>;
   readonly directors?: readonly NamedChild[];
   readonly tools?: readonly ToolDefinition[];
   readonly modules?: readonly "payments"[];
 }
 
-interface Stored {
+export interface Stored {
   readonly workflow: unknown;
   readonly registry?: RegistryGiven;
+  readonly takesOver?: readonly string[];
 }
 
 type Refused = { readonly refused: { readonly code: string } };
 
-function loaded(given: Stored): Director | Refused {
+// The workflow a row describes, or what `loadWorkflow` throws of it.
+export function described(given: Stored): Director {
   const { functions = {}, directors, tools } = given.registry ?? {};
-  const modules = given.registry?.modules?.map((name) => MODULES[name]);
+  // A name given twice is two modules of one name, not one held twice.
+  const modules = given.registry?.modules?.map((name, i, all) =>
+    all.indexOf(name) === i ? MODULES[name] : { ...MODULES[name] },
+  );
   const table = Object.fromEntries(
     Object.entries(functions).map(([name, written]) => [
       name,
       stubFunction(written),
     ]),
   );
-  const director = refusedOf(() =>
-    loadWorkflow(given.workflow, {
+  return loadWorkflow(
+    given.workflow,
+    {
       functions: table,
       ...(directors ? { directors } : {}),
       ...(tools ? { tools } : {}),
       ...(modules ? { modules } : {}),
-    }),
+    },
+    { takesOver: given.takesOver ?? [] },
   );
+}
+
+function loaded(given: Stored): Director | Refused {
+  const director = refusedOf(() => described(given));
   return "value" in director ? director.value : director;
 }
 
@@ -70,7 +82,7 @@ function decide(given: DecideGiven): object {
   if (isRefused(director)) return director;
   const log = filled(given.clock, given.log);
   const commands = director.decide(
-    runState.fold(log),
+    moduleFold(director.modules ?? []).fold(log),
     causeOf(log, given.cause),
   );
   return { commands };

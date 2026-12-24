@@ -2,7 +2,7 @@
 
 Protocol 0.48.0 in C++20, written from the spec (`.ai/docs/GUIDE.md` and
 the pages under `.ai/docs/spec/`). It is the third spike, after
-`spikes/rust` and `spikes/go`, and the one meant to fit on a
+`rust/corbits-core` and `spikes/go`, and the one meant to fit on a
 microcontroller: the core builds as ESP-IDF builds C++ (no exceptions, no
 RTTI) and asks the OS for nothing. It is an executor's core and a client
 of a hub; it has no node. The companion demo's body (`demos/companion/body`)
@@ -17,9 +17,10 @@ What it covers, all passing:
 1. **The shared corpus.** `testee/` answers the protocol's rows over stdio
    (`.ai/docs/spec/CONFORMANCE.md`): formats, names, endpoints, the
    reducer, the transitions, directors' commands, blobs and spilled
-   values, hydration, modules, the append verdict, refs. What it does not
-   answer is named, with why, in `unsupported.json` here and in
-   `../unsupported.json`; a row skipped without either fails the check.
+   values, hydration, modules, the append verdict, refs, durable
+   functions. What it does not answer is named, with why, in
+   `unsupported.json` here and in `../unsupported.json`; a row skipped
+   without either fails the check.
 2. **The executor.** All 109 files of `scenarios/`, through the shared
    runner and natively (`tests/scenario_test.cpp`): leases renewed and
    lost, stores that answer later or not at all, modules, signals and
@@ -67,6 +68,62 @@ claims were never answered with the child's run id while `cpp-device`'s
 were. Tokens are random per run and never printed; the hub, the workers
 and the server are stopped whatever fails. `bun spikes/cpp/check/interop.ts`
 runs it after the other cases.
+
+## Durable functions
+
+`corbits/durable.hpp` runs a C++20 coroutine as a director. Each thing it
+awaits is a step in the log, so another executor can go on where one
+stopped:
+
+```cpp
+durable::Flow<durable::Value> refund(durable::Context& run, durable::Value order) {
+  auto charge = co_await run.call("charge", order)
+                    .retry({.attempts = 3, .backoff_ms = 1000})
+                    .undo(durable::Undo::call("refund", order).output_as("charge"));
+  auto answer = co_await run.race(durable::racer("person", run.gate(durable::GateType::approval, charge)),
+                                  durable::racer("late", run.sleep(3600000)));
+  if (answer.winner == "late") co_return Err{failure("expired", "nobody answered in an hour")};
+  co_return answer.value;
+}
+
+durable::DurableDirector director({.ref = "refund", .hash = "v1", .function = refund});
+```
+
+A step that fails ends the flow that awaits it, up to the function;
+`durable::caught(step)` gives a `Result` instead. The function is run from
+its start at every decision, and its frames are destroyed at the end of
+each, so a destructor in one runs then too. One decision costs time in
+proportion to the steps the run has.
+
+`Step::undo` says how a step is taken back when the function fails or is
+stopped. The function can ask for that itself, `co_await run.undo("charge")`,
+once it no longer waits for the step; the undo is made once whoever asked. A
+retry's wait doubles up to `max_backoff_ms`. A call, op, prompt or child that
+may have had its effect though it failed is tried again only where the step
+is `.idempotent()`, which a prompt is from the start, as is an op whose module
+says so. A step no log could hold fails where it is asked for, with the code
+`threw`; one whose module, op or director the code does not carry with
+`not-carried`, and an op whose module refuses its arguments with
+`invalid-arguments`. `DirectorOptions::children`, where it is set, is every
+director the function may start; where it is not, the node judges a child's
+name. A step the log already holds goes on by the log, whatever the code
+carries by now, so a deployment may drop a module once no function begins its
+ops: what was done gives its outcome, and what is in flight is waited for. An
+attempt that comes due under code that lacks what its record names
+fails at once with `not-carried`, and is tried again by its `retry`.
+
+`durable::read(events)` says where a run stands from its log alone, without
+the function: its phase, the steps it waits for, and for a person to look
+into, those `owed` an undo, `unanswered`, `doubted` and `unread`. The engine
+and the reader tell a record that cannot be read by one test, and no record,
+however malformed, ends the process. An event of the module `durable` that
+lacks a field still counts for the engine as one of its kind; the reader then
+says `unread` and nothing else.
+
+`testee/durable.cpp` interprets the rows' programs with this API. The API is
+typed, so an undo of another kind than `call`, `op` and `child`, an output
+name that is no text and what a prompt is about, before it is a text, cannot
+be handed to it: the interpreter refuses those in its place.
 
 ## Spilled values
 
@@ -206,7 +263,7 @@ header compiles alone under the device's flags.
 
 | Part | What |
 | --- | --- |
-| `core/` | the protocol: JSON, shapes, kinds, events, reducer, transitions, modules, blobs, directors, executor, memory stores, a tick clock. Device code. |
+| `core/` | the protocol: JSON, shapes, kinds, events, reducer, transitions, modules, blobs, directors, durable functions, executor, memory stores, a tick clock. Device code. |
 | `demo/` | the weather agent, an in-memory model and tool. Device code. |
 | `testee/` | the shared runner's testee: subjects, scenarios and the matching rule (desktop). |
 | `tests/` | one executable per part, a forty-line harness, fixture reading (desktop: `<filesystem>`, `<iostream>`). |
@@ -232,9 +289,10 @@ nowhere). A store that cannot answer yet may say `pending` and is asked
 again on a later pump. An aborted call still answers, since the run waits
 for it before it ends. Lease renewal reads a `Ticks` port. So the caller owns the loop:
 `app_main` on a device, a `select` loop or a timer on a desktop, the
-scenario runner's notion of rest. No threads, no locks, no coroutines (a
-coroutine frame is a hidden heap allocation, and the state machine is
-small).
+scenario runner's notion of rest. No threads, no locks, and no coroutines
+in the executor (a coroutine frame is a hidden heap allocation, and the
+state machine is small); a durable function is one, since its author has
+to write waits as plain code.
 
 **Ports for everything outside.** `Clock` (the `at` of events), `Ids`,
 `Ticks`, `LogStore`, `Lease`, `Inbox`, `BlobStore`, `DrivenPorts`,
@@ -268,9 +326,10 @@ new event once into its own string. Measured on the demo run (15 events,
 their JSON), and the whole run peaks at **36 KB of heap** in 591
 allocations, memory stores included.
 
-Code size at `-Os` (Apple clang, arm64, `size` of the archives): 307 KB
-of text for the core, 25 KB for the demo; the executor is 100 KB of that,
-the reducer 36 KB, the transitions 29 KB, the blobs 25 KB and the modules
+Code size at `-Os` (Apple clang, arm64, `size` of the archives): 311 KB
+of text for the core without durable functions, which add 172 KB where
+they are linked, and 25 KB for the demo; the executor is 99 KB of that,
+the reducer 37 KB, the transitions 29 KB, the blobs 25 KB and the modules
 17 KB. Shapes and tables are 40 KB of data, constant.
 
 Largest stack frames on an ESP32 (`-fstack-usage`, xtensa GCC, `-Os`): an

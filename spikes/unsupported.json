@@ -1,8 +1,5 @@
 {
-  "the SDK's directors: another language writes its own": [
-    "agent/",
-    "workflow/"
-  ],
+  "the SDK's directors: another language writes its own": ["agent/"],
   "the metered WebAssembly host the SDK runs functions in": ["wasm/"],
   "adapters of model providers, messaging and access services": [
     "adapters/",
@@ -14,8 +11,7 @@
     "conversations/module.jsonl",
     "conversations/secrets.jsonl",
     "conversations/sidecar-adapter.jsonl",
-    "conversations/sidecar.jsonl",
-    "conversations/tools.jsonl"
+    "conversations/sidecar.jsonl"
   ],
   "the hub, its client and the in-process runtime over it": [
     "hub/connections.jsonl",

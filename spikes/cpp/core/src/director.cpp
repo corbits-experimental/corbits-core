@@ -6,6 +6,11 @@
 #include "corbits/shape.hpp"
 
 namespace corbits {
+
+bool is_node_code(std::string_view code) {
+  return code == "schedule-to-start-exceeded" || code == "unserved-after-start";
+}
+
 namespace {
 
 template <class... F>
@@ -35,7 +40,7 @@ std::optional<std::string> problem(const Issue& i) {
 std::optional<std::string> problem(const Fail& f) {
   // The node alone fails a run no executor served.
   auto code = f.error.empty() ? std::nullopt : f.error.value().find_string("code");
-  if (code != "schedule-to-start-exceeded" && code != "unserved-after-start") return std::nullopt;
+  if (!code || !is_node_code(*code)) return std::nullopt;
   return "fail with code " + std::string(*code) + ", which the node gives";
 }
 

@@ -34,7 +34,19 @@ test("`pickDirector` answers the director holding the exact hash, among `directo
   expect(pickDirector([], [v1], "order", "h0")).toBeUndefined();
 });
 
-test("a registry holds several hashes of one ref in `previous`, and resolves a child's hash to the version the old parent carries in its `directors`, so the children of a run kept on an old version start on the versions that version carries [director-version.previous.several][director-version.children]", async () => {
+test("`pickDirector` answers the version a parked run last went on under before the one it is under, where that is held, in `previous` too [director-version.pick#parked]", () => {
+  const v1 = { ref: "order", hash: "h1" };
+  const v2 = { ref: "order", hash: "h2" };
+  const v3 = { ref: "order", hash: "h3" };
+  expect(pickDirector([v2], [v1], "order", "h2", "h1")).toBe(v1);
+  expect(pickDirector([v3], [v2, v1], "order", "h2", "h1")).toBe(v1);
+  expect(pickDirector([], [v1], "order", "h2", "h1")).toBe(v1);
+  expect(pickDirector([v2], [], "order", "h2", "h1")).toBe(v2);
+  expect(pickDirector([v3], [], "order", "h2", "h1")).toBe(v3);
+  expect(pickDirector([], [v3], "order", "h2", "h1")).toBeUndefined();
+});
+
+test("a registry holds several hashes of one ref in `previous`, and resolves a child's hash to the version the old parent carries in its `directors`, so the children of a run kept on an old version start on the versions that version carries [director-version.previous.several][director-version.children][director-version.pick#held]", async () => {
   const child1 = director("child", "c1");
   const old = [
     director("order", "h0"),

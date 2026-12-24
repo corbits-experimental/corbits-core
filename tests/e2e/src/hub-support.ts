@@ -3,14 +3,11 @@
 
 import { createAccessStatic } from "@corbits-experimental/core-adapter-access-static";
 import {
-  createInferenceScripted,
-  type ScriptedReply,
-} from "@corbits-experimental/core-adapter-inference-scripted";
-import {
-  createToolsFromHandlers,
-  type Tool,
-} from "@corbits-experimental/core-adapter-kit";
-import { createWorker, type Worker } from "@corbits-experimental/core-worker";
+  worker as workerOf,
+  type Working,
+  type WorkOptions,
+} from "@corbits-experimental/core-service";
+import { scripted, type ModelReply } from "@corbits-experimental/core/testing";
 import {
   acquire,
   EXEC,
@@ -24,7 +21,6 @@ import {
   type Access,
   type AppendRequest,
   type AppendResult,
-  type Director,
   type Event,
   type RunId,
 } from "@corbits-experimental/core-protocol";
@@ -32,7 +28,7 @@ import {
 export { EXEC, EXECUTOR, OPERATOR } from "@corbits-experimental/core-tests-hub";
 
 export interface Rig {
-  readonly worker: Worker;
+  readonly worker: Working;
   // Every response body the hub sent, operator's and worker's alike.
   readonly bodies: Promise<string>[];
   readonly errors: unknown[];
@@ -42,9 +38,8 @@ export interface Rig {
 }
 
 export interface RigOptions {
-  readonly directors: Readonly<Record<string, Director>>;
-  readonly script: readonly ScriptedReply[];
-  readonly tools?: readonly Tool[];
+  readonly uses: WorkOptions["uses"];
+  readonly script: readonly ModelReply[];
   // Serve the hub on a real socket instead of calling it in-process.
   readonly socket?: boolean;
   // How the hub mints run ids.
@@ -65,15 +60,12 @@ export function rig(options: RigOptions): Rig {
     return res;
   };
   const errors: unknown[] = [];
-  const worker = createWorker({
-    endpoint,
+  const worker = workerOf({
+    hub: endpoint,
     token: EXECUTOR,
-    directors: Object.values(options.directors),
-    ports: {
-      inference: createInferenceScripted({ script: options.script }),
-      tools: createToolsFromHandlers({ tools: options.tools ?? [] }),
-      access: allowAll(),
-    },
+    uses: options.uses,
+    inference: scripted(options.script),
+    access: allowAll(),
     backoffMs: 10,
     fetch: send,
     onError: (error) => errors.push(error),
@@ -93,6 +85,16 @@ export function rig(options: RigOptions): Rig {
       await server?.stop(true);
     },
   };
+}
+
+// What a worker is given to reach `hub` in this process, as the executor
+// unless another token is given.
+export function reach(
+  hub: TestHub["hub"],
+  token: string = EXECUTOR,
+): Pick<WorkOptions, "hub" | "token" | "fetch"> {
+  const { endpoint, ...rest } = hub.connect(token);
+  return { ...rest, hub: endpoint };
 }
 
 // An access port that allows every call.

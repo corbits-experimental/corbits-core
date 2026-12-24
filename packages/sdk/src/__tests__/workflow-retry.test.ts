@@ -4,7 +4,7 @@ import {
   fnv1a64,
   timerInput,
 } from "@corbits-experimental/core-protocol";
-import { defineWorkflow, from, run, send, tool } from "../index.ts";
+import { defineWorkflow, from, run, send, tool } from "../internal/lower.ts";
 import { editor } from "./workflow-fixtures.ts";
 import { running, type Running } from "./workflow-running.ts";
 

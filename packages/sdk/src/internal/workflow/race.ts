@@ -9,10 +9,22 @@ import { completeStep, dropDeadline, failStep, waitTimer } from "./record.ts";
 import { letGo } from "./settle.ts";
 import { startStep } from "./start.ts";
 import { racerIds } from "./racers.ts";
+import type { WorkflowStep } from "./steps.ts";
+import { underWay } from "./under-way.ts";
 import { LIVE, primitive, view } from "./views.ts";
 
-const decided = (step: StepView | undefined): boolean =>
-  step?.phase === "completed" || step?.phase === "failed";
+// The racer that decided a race: the first to settle for good, which is the
+// first in the log when several did while the run was parked.
+export function decider(
+  { state }: Draft,
+  raceId: string,
+  race: WorkflowStep,
+): StepView | undefined {
+  return racerIds(raceId, race)
+    .map((id) => view(state, id))
+    .filter((step) => step?.phase === "completed" || step?.phase === "failed")
+    .toSorted((a, b) => (a?.settledSeq ?? 0) - (b?.settledSeq ?? 0))[0];
+}
 
 // A loser is stopped `by` the winner: one not started is skipped; a live
 // one is let go as a deadline lets it go (its child asked to stop, its gate
@@ -41,6 +53,8 @@ export function fillRace(d: Draft, flow: Flow, raceId: string): void {
   const race = flow.steps[raceId];
   const step = view(d.state, raceId);
   if (!race || !("race" in race) || step?.phase !== "running") return;
+  // Begun as another kind: what it issued settles it.
+  if (underWay(d, step)) return;
   const ids = racerIds(raceId, race);
   const waits = (id: string): boolean => {
     const racer = primitive(flow, id) ?? {};
@@ -51,11 +65,11 @@ export function fillRace(d: Draft, flow: Flow, raceId: string): void {
     ...ids.filter((id) => !waits(id)),
   ];
   for (const id of order) {
-    if (ids.some((other) => decided(view(d.state, other)))) break;
+    if (decider(d, raceId, race)) break;
     const racer = view(d.state, id);
     if (!racer || racer.phase === "pending") startStep(d, flow, id);
   }
-  const won = ids.map((id) => view(d.state, id)).find((s) => decided(s));
+  const won = decider(d, raceId, race);
   if (!won) return;
   for (const id of ids) if (id !== won.stepId) stop(d, id, won.stepId);
   const name = won.stepId.slice(raceId.length + 1);

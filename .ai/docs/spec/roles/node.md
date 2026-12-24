@@ -1,6 +1,6 @@
 # Role: node
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 A node supplies the ports, holds the stores and leases, starts runs, carries out the duties the log asks of the world outside a run, and authenticates its callers.
 
@@ -649,7 +649,12 @@ Example `parse/valid.jsonl#a-run-started-by-a-parent-with-no-step`:
 **child.owed.unserved** · MUST · rows — A child is ended by the node when no executor takes up its work in time, which its parent reads as the child's end.
 
 <a id="child.owed.cancel"></a>
-**child.owed.cancel** · MUST · rows — when the parent appends `child.cancelRequested`, or ends with the child live, asked or not, push to the child an `input.cancel` with `inputId: "_cancel"` (`CHILD_CANCEL`), origin `parent` and reason `"parent <parentRunId> cancelled"`.
+**child.owed.cancel** · MUST · rows — when the parent appends `child.cancelRequested`, or ends with the child live, asked or not, push to the child an `input.cancel` with `inputId: "_cancel"` (`CHILD_CANCEL`), origin `parent` and reason `"parent <parentRunId> cancelled"`, unless [child.owed.input](#child.owed.input) has another input pushed in its place.
+
+<a id="child.owed.input"></a>
+**child.owed.input** · MUST · rows — Where a live parent's `child.cancelRequested` carries an `input { kind, data }`, and the child's latest `director.resolved` declares the module that `kind` names, push `{ kind, data: { inputId: "<module>:_cancel", data } }` in place of the cancel. Any other child gets the cancel.
+
+Why: a module may have a gentler way to end a run than a cancel, and the kernel need not know which.
 
 <a id="child.owed.no-outliving"></a>
 **child.owed.no-outliving** · MUST · rows — No child outlives its parent, whatever ended the parent and whoever wrote its end.
@@ -711,7 +716,7 @@ Example `duties/node.jsonl#a-spawned-child-not-yet-started-is-started`:
 **child.duties.report** · MUST · rows — As a parent, an ended child is reported to a live parent.
 
 <a id="child.duties.cancel"></a>
-**child.duties.cancel** · MUST · rows — As a parent, a live child whose parent asked to cancel it, or whose parent has ended, gets the cancel.
+**child.duties.cancel** · MUST · rows — As a parent, a live child whose parent asked to cancel it, or whose parent has ended, gets the cancel, or the input [child.owed.input](#child.owed.input) puts in its place.
 
 <a id="child.duties.as-child"></a>
 **child.duties.as-child** · MUST · rows — As a child, the same duty read from the parent's side: its cancel while it is live, and its end once it has ended.
@@ -929,12 +934,12 @@ Why: a `child.spawned` carries the hash of the child director its parent's direc
 **director-version.sole.not-found** · MUST · rows — A node that is the sole executor (`failUnresolved`) fails a run whose ref it holds at no version with `director-not-found`.
 
 <a id="director-version.sole.other-hashes"></a>
-**director-version.sole.other-hashes** · MUST · rows — A node that is the sole executor refuses without writing a run whose ref it holds only among `previous`, at other hashes (`@corbits-experimental/core-local` throws that refusal from `run`).
+**director-version.sole.other-hashes** · MUST · rows — A node that is the sole executor refuses without writing a run whose ref it holds only among `previous`, at other hashes (the local runtime of `@corbits-experimental/core` throws that refusal from `run`).
 
 ## director
 
 <a id="director.tools.in-process"></a>
-**director.tools.in-process** · MAY · unchecked — A node in the same process may run a tool by what it carries rather than be given it again, as `@corbits-experimental/core-local`'s runtime does.
+**director.tools.in-process** · MAY · unchecked — A node in the same process may run a tool by what it carries rather than be given it again, as a `runtime` of `@corbits-experimental/core` does.
 
 <a id="director.unheld.served"></a>
 **director.unheld.served** · MUST · rows — A child its parent does not hold is served by whoever serves its ref in its pool (a worker whose credential serves the ref and lists the pool), not by the parent's executor.
@@ -1608,14 +1613,14 @@ Why: a node lists what waits on a person across a parent and its children, whose
 <a id="input.accept.refused"></a>
 **input.accept.refused** · MUST · rows — The first case that applies answers.
 
-| #   | key             | when                                                                                                                                                                      | answer                    | message                        | example                                            |
-| --- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------ | -------------------------------------------------- |
-| 1   | `ended`         | `acceptInput` of any input once the run has its terminal event                                                                                                            | `run-ended`               | `run <id> has ended`           | `inputs/accept.jsonl#a-run-that-ended`             |
-| 2   | `not-input`     | `acceptInput` of a value that is not a `NewInput`                                                                                                                         | `invalid-request`         | the message names the field    | `inputs/accept.jsonl#a-malformed-input`            |
-| 3   | `node-only`     | `acceptInput` of an input only a node pushes: an `input.timer`, a child's end (`input.childEnded`), a parent's cancel (origin `parent`) and any input whose id begins `_` | `invalid-request`         | `<what> is the node's to push` | `inputs/accept.jsonl#a-timer-firing`               |
-| 4   | `other-kind-id` | `acceptInput` of an input whose id another kind owns                                                                                                                      | `invalid-request`         |                                |                                                    |
-| 5   | `signal-name`   | `acceptInput` of an `input.signal` whose `signalName` is a module input's kind (`awaitsInput(signalName)`)                                                                | `invalid-request`         |                                | `inputs/accept.jsonl#a-signal-named-like-an-input` |
-| 6   | `answer`        | `acceptInput` of an `input.answer`                                                                                                                                        | what `answerInput` checks |                                | `inputs/answer.jsonl#content-to-an-approval-gate`  |
+| #   | key             | when                                                                                                                                                                      | answer                    | message                        | example                                                      |
+| --- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------ | ------------------------------------------------------------ |
+| 1   | `ended`         | `acceptInput` of any input once the run has its terminal event                                                                                                            | `run-ended`               | `run <id> has ended`           | `inputs/accept.jsonl#a-run-that-ended`                       |
+| 2   | `not-input`     | `acceptInput` of a value that is not a `NewInput`                                                                                                                         | `invalid-request`         | the message names the field    | `inputs/accept.jsonl#a-malformed-input`                      |
+| 3   | `node-only`     | `acceptInput` of an input only a node pushes: an `input.timer`, a child's end (`input.childEnded`), a parent's cancel (origin `parent`) and any input whose id begins `_` | `invalid-request`         | `<what> is the node's to push` | `inputs/accept.jsonl#a-timer-firing`                         |
+| 4   | `other-kind-id` | `acceptInput` of an input whose id another kind owns                                                                                                                      | `invalid-request`         |                                | `inputs/accept.jsonl#a-kernel-input-under-a-module-s-prefix` |
+| 5   | `signal-name`   | `acceptInput` of an `input.signal` whose `signalName` is a module input's kind (`awaitsInput(signalName)`) or `input.message`                                             | `invalid-request`         |                                | `inputs/accept.jsonl#a-signal-named-like-an-input`           |
+| 6   | `answer`        | `acceptInput` of an `input.answer`                                                                                                                                        | what `answerInput` checks |                                | `inputs/answer.jsonl#content-to-an-approval-gate`            |
 
 Example `inputs/accept.jsonl#a-malformed-input`:
 
@@ -1735,7 +1740,7 @@ Example `integrity/door.jsonl#a-sealed-batch`:
 Why: the node's log store is `withIntegrity` ([integrity.door.signature](../reference/protocol.md#integrity.door.signature)) in front of the store.
 
 <a id="integrity.seals.all-appends"></a>
-**integrity.seals.all-appends** · MUST · rows — The node seals the hub's appends and every worker's alike, and a local runtime's (`createLocalRuntime({ integrity })`).
+**integrity.seals.all-appends** · MUST · rows — The node seals the hub's appends and every worker's alike, and a local runtime's (`runtime({ integrity })`).
 
 <a id="integrity.key.one"></a>
 **integrity.key.one** · MUST · unobservable — A node that signs has one node key, and only the node's processes hold it: the hub, or the local runtime.
@@ -1979,7 +1984,7 @@ Example `hub/executor-access.jsonl#a-pooled-run-is-no-such-run-to-a-credential-t
 ```
 
 <a id="run.pool.local"></a>
-**run.pool.local** · MUST · rows — A node that runs every run itself, as `@corbits-experimental/core-local` does, records `pool` and runs the run all the same.
+**run.pool.local** · MUST · rows — A node that runs every run itself, as a `runtime` of `@corbits-experimental/core` does, records `pool` and runs the run all the same.
 
 <a id="run.unserved.no-bound"></a>
 **run.unserved.no-bound** · MUST · rows — A run without `scheduleToStartMs` waits however long, until a cancel is queued.

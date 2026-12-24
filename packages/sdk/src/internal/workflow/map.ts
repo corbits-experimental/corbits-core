@@ -3,6 +3,7 @@ import type { Draft } from "../draft.ts";
 import type { Flow } from "./definition.ts";
 import { completeStep, failStep } from "./record.ts";
 import { startStep } from "./start.ts";
+import { underWay } from "./under-way.ts";
 import { itemIds, LIVE, view } from "./views.ts";
 
 // A running map starts its items in order, at most `concurrency` live at
@@ -14,6 +15,8 @@ export function fillMap(d: Draft, flow: Flow, mapId: string): void {
   const map = flow.steps[mapId];
   const step = view(d.state, mapId);
   if (!map || !("map" in map) || step?.phase !== "running") return;
+  // Begun as another kind: what it issued settles it.
+  if (underWay(d, step)) return;
   const ids = itemIds(d.state, mapId);
   const limit = map.concurrency ?? ids.length;
   const tolerate = map.tolerate ?? 0;

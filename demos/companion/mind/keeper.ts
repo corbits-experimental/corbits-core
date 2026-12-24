@@ -11,20 +11,18 @@
 // first event; an erasure already recorded records nothing more.
 //
 //   HUB_URL=<endpoint> HUB_KEEPER_TOKEN=<token> bun demos/companion/mind/keeper.ts
-import { createHubClient, HubError } from "@corbits-experimental/core-client";
+import { isFailed } from "@corbits-experimental/core";
+import { connect } from "@corbits-experimental/core-service";
 import type { Event } from "@corbits-experimental/core-protocol";
 import { MIND_RUN, TIMING, VOICE } from "./config.ts";
 import { Transcribing } from "./voice-calls.ts";
 
-const endpoint = process.env["HUB_URL"];
+const hub = process.env["HUB_URL"];
 const token = process.env["HUB_KEEPER_TOKEN"];
-if (endpoint === undefined || token === undefined) {
+if (hub === undefined || token === undefined) {
   throw new Error("HUB_URL and HUB_KEEPER_TOKEN must be set");
 }
-const client = createHubClient({ endpoint, token });
-
-const codeOf = (error: unknown): string | undefined =>
-  error instanceof HubError ? error.failure.code : undefined;
+const app = connect({ hub, token });
 
 // An erasure is refused `run-busy` while a worker holds the run, and
 // `value-in-use` while its state still holds a position listing the
@@ -35,12 +33,11 @@ async function erase(blob: string, deadline: number): Promise<void> {
     throw new Error(`run ${MIND_RUN} was never at rest to erase ${blob}`);
   }
   try {
-    await client.erase(MIND_RUN, [{ blob }]);
+    await app.operator.erase(MIND_RUN, [{ blob }]);
     console.log(`erased ${blob}`);
     return;
   } catch (error) {
-    const code = codeOf(error);
-    if (code !== "run-busy" && code !== "value-in-use") throw error;
+    if (!isFailed(error, "run-busy", "value-in-use")) throw error;
   }
   await Bun.sleep(200);
   await erase(blob, deadline);
@@ -81,8 +78,7 @@ process.on("SIGTERM", stop);
 process.on("SIGINT", stop);
 
 console.log("keeper ready");
-for await (const event of client.stream(MIND_RUN, {
-  signal: stopping.signal,
-})) {
+const { signal } = stopping;
+for await (const event of app.open(MIND_RUN).events({ signal })) {
   follow(event);
 }

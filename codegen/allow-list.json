@@ -23,17 +23,12 @@
         "prev null"
       ],
       "`maxProperties` is not checked": ["18 labels"],
-      "`maximum` is not checked": [
-        "a Failure's retryAfterMs of 86400001, a millisecond over a day",
+      "`maximum` is not checked on an integer": [
         "an attempt at 2^53, beyond the safe-integer range",
         "seq at 2^53, beyond the safe-integer range"
       ],
       "JSON Schema bounds no depth, so a value nested past 64 is read": [
         "an event nesting 65 arrays and objects deep"
-      ],
-      "`minimum` is not checked on a number": [
-        "an input.childEnded whose /data/end/error/retryAfterMs is -1",
-        "an intent.inference.complete whose /data/input/options/temperature is -1"
       ],
       "`minItems` is not checked": [
         "an input.answer whose /data/answer/sigs is 0 items",
@@ -114,15 +109,12 @@
         "`run.started` naming a `causationId` is refused",
         "an intent naming a `causationId` is refused",
         "an input naming a `causationId` is refused",
-        "an unknown key in proof"
+        "an unknown key in proof",
+        "an `outcome.secrets.seal` holding the envelope is refused",
+        "the `error` of a tool's result names no transition rule, which a tool breaks none of",
+        "a gate's `parked` with a key its shape does not name"
       ],
       "an inner union is read as any value": [
-        "an outcome result with both output and error",
-        "an outcome.isolation.start whose /data/result/output/sidecarId is \"\"",
-        "an outcome.inference.complete whose /data/result/output/stopReason is \"\"",
-        "an outcome.messaging.send whose /data/result/output/receipt/messageId is \"\"",
-        "an outcome.messaging.send whose /data/result/output/receipt/status is \"\"",
-        "an outcome.access.decide whose /data/result/output/decision is \"\"",
         "an intent.inference.complete whose /data/input/turns/0/content/1/blockReason is \"\"",
         "an intent.inference.complete whose /data/input/turns/1/content/2/location/kind is \"\"",
         "an intent.inference.complete whose /data/input/turns/2/content/2/reason is \"\"",
@@ -137,8 +129,7 @@
         "an input.answer whose /data/answer/content/1/source/mediaType is \"\"",
         "an input.answer whose /data/answer/content/1/source/size is 0.5",
         "a fraction at `data.turn.content.0.content.1.source.size` of a `turn.appended` is refused",
-        "a fraction at `data.answer.content.1.source.size` of a `input.answer` is refused",
-        "an `outcome.secrets.seal` holding the envelope is refused"
+        "a fraction at `data.answer.content.1.source.size` of a `input.answer` is refused"
       ],
       "`null` reads as absent where a key may only be absent": [
         "causationId null on a decision",

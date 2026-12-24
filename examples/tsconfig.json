@@ -127,16 +127,13 @@
       "path": "../packages/hub"
     },
     {
-      "path": "../packages/local"
+      "path": "../packages/service"
     },
     {
       "path": "../packages/protocol"
     },
     {
       "path": "../packages/sdk"
-    },
-    {
-      "path": "../packages/worker"
     }
   ]
 }

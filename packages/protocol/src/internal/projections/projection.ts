@@ -57,6 +57,12 @@ export function shallow<T extends object>(view: T): Writable<T> {
   return { ...view };
 }
 
+// A view keyed by ids an author chose. It has no prototype, so a lookup
+// reads its own keys alone: `constructor` is an id like any other.
+export function keyed<T extends object>(view?: T): Writable<T> {
+  return Object.assign(Object.create(null) as Writable<T>, view);
+}
+
 export function list<T>(view: readonly T[]): T[] {
   return [...view];
 }

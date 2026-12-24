@@ -4,6 +4,7 @@ import {
   pickDirector,
   reaches,
   reachesEvery,
+  wentOnUnder,
   type Claimed,
   type ExecutorCredential,
   type ExecutorIdentity,
@@ -93,11 +94,11 @@ async function offerable(
   const { directors, previous = [] } = req;
   const address = addressOf(state);
   if (!reaches(credential, address)) return false;
+  if (directors === undefined) return true;
+  const { directorRef: ref } = address;
   const hash = state.status.directorHash ?? state.status.startHash;
-  return (
-    directors === undefined ||
-    pickDirector(directors, previous, address.directorRef, hash) !== undefined
-  );
+  const wentOn = wentOnUnder(state);
+  return pickDirector(directors, previous, ref, hash, wentOn) !== undefined;
 }
 
 // What a claim offers: asked of the inbox and the lease, so it costs the

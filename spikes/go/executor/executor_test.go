@@ -15,6 +15,7 @@ import (
 	"intx/executor"
 	"intx/internal/fixture"
 	"intx/internal/weatherrun"
+	"intx/module"
 	"intx/port"
 	"intx/state"
 	"intx/transition"
@@ -142,4 +143,70 @@ func failureIn(d event.Data) *event.Failure {
 		return d.Result.Error
 	}
 	return nil
+}
+
+// payer issues two ops of a module as it starts, and ends once neither is in
+// flight. Under h2 it carries that module no more.
+type payer struct{ hash string }
+
+func (payer) Ref() string    { return "payer" }
+func (p payer) Hash() string { return p.hash }
+
+func (p payer) Modules() []*module.Module {
+	if p.hash == "h2" {
+		return nil
+	}
+	return []*module.Module{fixture.Module("payments")}
+}
+
+func (payer) Decide(s *state.Run, c executor.Cause) ([]executor.Command, error) {
+	if _, ok := c.(executor.Started); ok {
+		charge := func(id string) executor.Command {
+			return executor.Module{Kind: "intent.payments:charge", Data: json.RawMessage(`{"amount":5}`), IntentID: id}
+		}
+		return []executor.Command{charge("c1"), charge("c2")}, nil
+	}
+	if len(s.InFlight) > 0 {
+		return nil, nil
+	}
+	return []executor.Command{executor.Complete{}}, nil
+}
+
+// Each op left in flight gets its outcome in a decision of its own, so the
+// second is written once the new code has declared no module.
+func TestOpsInFlightOutliveTheirModule(t *testing.T) {
+	nd, ctx := newNode(t), context.Background()
+	if err := nd.Start(ctx, "run-1", payer{}.Ref(), weatherrun.Question); err != nil {
+		t.Fatal(err)
+	}
+	called := make(chan struct{}, 2)
+	hang := executor.Blocking(func(ctx context.Context, _ string, _ json.RawMessage, _ port.Context) (json.RawMessage, error) {
+		called <- struct{}{}
+		<-ctx.Done()
+		return nil, ctx.Err()
+	})
+	first := nd.Executor("executor-a", payer{"h1"}, executor.Ports{Modules: map[string]executor.Adapter{
+		"payments": {"charge": func(ctx context.Context, input json.RawMessage, pc port.Context) executor.Answer {
+			return hang.Call(ctx, "charge", input, pc)
+		}},
+	}})
+	stopped := make(chan error, 1)
+	go func() {
+		_, err := first.Run(ctx, "run-1")
+		stopped <- err
+	}()
+	<-called
+	<-called
+	first.Stop()
+	if err := <-stopped; err != nil {
+		t.Fatal(err)
+	}
+	res, err := nd.Executor("executor-b", payer{"h2"}, executor.Ports{}).Run(ctx, "run-1")
+	if err != nil || res.Status != executor.Done {
+		t.Fatalf("%v %v", res, err)
+	}
+	log := kinds(checkedLog(t, nd, "run-1"))
+	if strings.Count(log, "outcome.payments:charge") != 2 || !strings.HasSuffix(log, "run.completed") {
+		t.Fatal(log)
+	}
 }

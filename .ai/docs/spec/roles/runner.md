@@ -1,6 +1,6 @@
 # Role: runner
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 A conformance runner reads the corpus and judges an implementation by it.
 
@@ -414,7 +414,7 @@ Why: the step order of an executor binds no other executor (`panel-executor-orde
 **scenario.ack.unstored** · MUST · rows — An `inbox.ack` of an input the log does not yet record, as itself or `input.refused`, records a problem, but an input that leaves no record (`isUnrecorded` of the log as the store holds it).
 
 <a id="scenario.director.hash"></a>
-**scenario.director.hash** · MUST · rows — A `directors(ref, hash)` call whose `hash` is not the one the run is under in the log as the store holds it (`directorHash`, else `startHash`, else none) records a problem.
+**scenario.director.hash** · MUST · rows — A `directors(ref, hash)` call whose `hash` is neither the one the run is under in the log as the store holds it (`directorHash`, else `startHash`, else none) nor the one a parked run last went on under ([director-version.parked](../common/director-version.md#director-version.parked)) records a problem.
 
 <a id="scenario.row"></a>
 **scenario.row** · MUST · rows — A scenario runs as a row of subject `executor.scenario`: the testee, an executor given a scripted world, is given the scenario without `id`, `rule`, `rules` and `expect`, each `run` step without its `result`, and answers:

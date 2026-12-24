@@ -147,20 +147,39 @@ export class Presence {
 
   // A step every completed run completed: it has no `when`, no
   // `onFailure` (a step with `compensate` that failed failed the run),
-  // nothing routes to it, and what it reads and comes after
-  // is so too.
-  readonly #never = cached((id: string): boolean => {
+  // nothing routes to it, and what it reads is so too, as is one step at
+  // least of those it only comes after, none of which is lost to a failure.
+  readonly #always = cached((id: string): boolean => {
     const step = this.#steps[id];
     if (!step || step.when !== undefined || step.onFailure !== undefined) {
       return false;
     }
     if (sources(this.#steps, id).length > 0) return false;
+    const only = afterOnly(step);
     return (
       selectorsOf(step).every(
-        (s) => absent(s, { has: this.#never }).length === 0,
-      ) && afterOnly(step).every((dep) => this.#never(dep))
+        (s) => absent(s, { has: this.#always }).length === 0,
+      ) &&
+      (only.length === 0 || only.some((dep) => this.#always(dep))) &&
+      only.every((dep) => this.#kept(dep))
     );
   });
+
+  // Whether no completed run loses `id` to a failure (`lost` in schedule.ts):
+  // it hands its own to no other step, and no step it waits on was lost, for
+  // one skipped by a lost step is lost too.
+  readonly #kept = cached(
+    (id: string): boolean =>
+      this.#steps[id]?.onFailure === undefined && this.#keeps(id),
+  );
+
+  // A step it handles the failure of either failed, and it ran, or was itself
+  // left out by what that waits on.
+  readonly #keeps = cached(
+    (id: string): boolean =>
+      (this.#steps[id]?.after ?? []).every((dep) => this.#kept(dep)) &&
+      sources(this.#steps, id).every((source) => this.#keeps(source)),
+  );
 
   // A step that runs only once a step with `compensate` failed: the run it
   // runs in ends failed, so no completed run ends with it.
@@ -191,7 +210,7 @@ export class Presence {
   outputWays(): [how: string, done: ReadonlySet<string>][] {
     const ids = Object.keys(this.#steps);
     const named = new Set(ids.flatMap((id) => this.#steps[id]?.after ?? []));
-    const all = ids.filter((id) => this.#never(id));
+    const all = ids.filter((id) => this.#always(id));
     return ids
       .filter((id) => !named.has(id) && !this.#compensates(id))
       .map((last) => [

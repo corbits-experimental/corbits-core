@@ -4,9 +4,8 @@
 // the run's log still holds what the user wrote.
 
 import { createInferenceScripted } from "@corbits-experimental/core-adapter-inference-scripted";
-import { runLocal } from "@corbits-experimental/core-local";
+import { agent, runtime } from "@corbits-experimental/core";
 import { textOf, type Inference } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
 
 const provider = createInferenceScripted({ script: ["Stored."] });
 const redactingInference: Inference = {
@@ -23,17 +22,13 @@ const redactingInference: Inference = {
   },
 };
 
-const agent = defineAgent({
-  id: "vault",
-  systemPrompt: "Store what you're told.",
-});
-const result = await runLocal(agent, {
-  input: "My password is hunter2.",
-  ports: { inference: redactingInference },
-});
+const vault = agent({ name: "vault", instructions: "Store what you're told." });
+// The runtime's `inference` answers every agent, in place of its own model.
+await using app = runtime({ inference: redactingInference });
+const run = await app.start(vault, "My password is hunter2.");
 
-console.log(result.output); // "Stored."
+console.log(await run.output()); // "Stored."
 const [sentTurn] = provider.requests[0]?.turns ?? [];
 console.log(sentTurn && textOf(sentTurn)); // "My password is [redacted]."
-const [loggedTurn] = result.state.conversation;
+const [loggedTurn] = (await run.state()).conversation;
 console.log(loggedTurn && textOf(loggedTurn.turn)); // "My password is hunter2."

@@ -1,159 +1,91 @@
 // The agents tests/e2e runs end to end, one agent feature each: the
-// smallest agent, a tool call round trip, routing between two inference
-// sources with failover, a tool that waits for a person, and a message
-// whose payload is JSON.
+// smallest agent, a tool call round trip, a choice between two models with
+// failover, a tool that waits for a person, and a message whose payload is
+// JSON.
 
 import {
-  callTool,
-  say,
-  type ScriptedReply,
-} from "@corbits-experimental/core-adapter-inference-scripted";
-import type { Tool } from "@corbits-experimental/core-adapter-kit";
-import {
-  type Command,
-  type GateId,
-  type InboundMessage,
-  type InferenceSourceRef,
-  type NewInput,
-  type Director,
+  agent,
+  extend,
+  fallback,
+  Failed,
+  pending,
+  textOf,
+  tool,
+  type,
+  type Agent,
+  type Model,
   type RunState,
-  type Turn,
+} from "@corbits-experimental/core";
+import { scripted, type ModelReply } from "@corbits-experimental/core/testing";
+import type {
+  GateId,
+  InboundMessage,
+  NewInput,
 } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
-import { WORD_COUNT } from "./support.ts";
+import { wordCount } from "./support.ts";
 
-export const quickstartAgent: Director = defineAgent({
-  id: "agent-quickstart",
-  systemPrompt: "You are a helpful assistant. Keep replies concise.",
+export const quickstartAgent: Agent<string, false> = agent({
+  name: "agent-quickstart",
+  instructions: "You are a helpful assistant. Keep replies concise.",
 });
 
-export const auditAgent: Director = defineAgent({
-  id: "agent-audit-log",
-  systemPrompt: "Use word_count to count words; never count by eye.",
-  tools: [WORD_COUNT],
+export const auditAgent: Agent<string, false> = agent({
+  name: "agent-audit-log",
+  instructions: "Use word_count to count words; never count by eye.",
+  tools: [wordCount],
 });
 
-export function auditScript(prompt: string): ScriptedReply[] {
-  return [
-    callTool(WORD_COUNT.name, { text: prompt }),
-    say("I counted the words with word_count."),
-  ];
+export const auditReplies = (prompt: string): ModelReply[] => [
+  wordCount.calls({ text: prompt }),
+  "I counted the words with word_count.",
+];
+
+// A model of its own source, whose script is read on from run to run.
+function played(sourceId: string, replies: readonly ModelReply[]): Model {
+  const port = scripted(replies)(() => {});
+  return { source: { sourceId }, open: () => port };
 }
 
-const CHEAP: InferenceSourceRef = { sourceId: "cheap" };
-const SMART: InferenceSourceRef = { sourceId: "smart" };
 const LONG_PROMPT = 80;
 
-function lastUserText(turns: readonly Turn[]): string {
-  const turn = turns.findLast((t) => t.role === "user");
-  return (turn?.content ?? [])
-    .map((block) => (block.type === "text" ? block.text : ""))
-    .join(" ");
+function lastUserText({ conversation }: RunState): string {
+  const entry = conversation.findLast(({ turn }) => turn.role === "user");
+  return entry === undefined ? "" : textOf(entry.turn);
 }
 
-function tierOf(turns: readonly Turn[]): InferenceSourceRef {
-  return lastUserText(turns).length < LONG_PROMPT ? CHEAP : SMART;
-}
-
-// The agent records its own source on `usage.recorded`; the routed one is
-// what served the turn. A request is routed by the conversation as it
-// stands when it is issued: the run's, and the turns this decide appends.
-function withSource(
-  state: RunState,
-  commands: Command[],
-  served?: InferenceSourceRef,
-): Command[] {
-  const turns = state.conversation.map((entry) => entry.turn);
-  return commands.map((command) => {
-    if (command.type === "append" && command.event.kind === "turn.appended") {
-      turns.push(command.event.data.turn);
-    }
-    if (command.type === "issue" && command.port === "inference") {
-      const input = { ...command.input, source: tierOf(turns) };
-      return { ...command, input };
-    }
-    if (
-      served &&
-      command.type === "append" &&
-      command.event.kind === "usage.recorded"
-    ) {
-      const data = { ...command.event.data, source: served };
-      return { ...command, event: { ...command.event, data } };
-    }
-    return command;
+// Short prompts go to the cheap model and long ones to the smart one; a
+// request the cheap one fails is made again to the smart one. The cheap one
+// fails its second call, so the third prompt fails over.
+export function multiProviderAgent(): Agent<string, false> {
+  const cheap = played("cheap", [
+    "4.",
+    new Failed({ message: "cheap source is down", code: "provider-error" }),
+  ]);
+  const smart = played("smart", [
+    "Because every decision and every answer is recorded in order.",
+    "6.",
+  ]);
+  const either = fallback(cheap, smart);
+  return agent({
+    name: "agent-multi-provider",
+    instructions: "You are a helpful assistant.",
+    model: ({ state }) =>
+      lastUserText(state).length < LONG_PROMPT ? either : smart,
   });
 }
 
-// Short prompts go to the cheap source and long ones to the smart one; a
-// request the cheap source fails is issued again to the smart one.
-function routed(agent: Director): Director {
-  return {
-    ref: agent.ref,
-    hash: `${agent.hash}+routed`,
-    decide: (state, cause) => {
-      if (
-        cause.type === "outcome" &&
-        cause.intent.kind === "intent.inference.complete" &&
-        cause.event.kind === "outcome.inference.complete"
-      ) {
-        const { input, intentId } = cause.intent.data;
-        if (
-          !cause.event.data.result.ok &&
-          input.source.sourceId === CHEAP.sourceId
-        ) {
-          return [
-            {
-              type: "issue",
-              port: "inference",
-              op: "complete",
-              input: { ...input, source: SMART },
-              intentId: `failover-${intentId}`,
-            },
-          ];
-        }
-        return withSource(state, agent.decide(state, cause), input.source);
-      }
-      return withSource(state, agent.decide(state, cause));
-    },
-  };
-}
-
-export const multiProviderAgent: Director = routed(
-  defineAgent({
-    id: "agent-multi-provider",
-    systemPrompt: "You are a helpful assistant.",
-    source: CHEAP,
-  }),
-);
-
-// The cheap source fails its second call, so the third prompt fails over.
-export const SCRIPTS: Record<string, ScriptedReply[]> = {
-  cheap: [
-    say("4."),
-    { message: "cheap source is down", code: "provider-error" },
-  ],
-  smart: [
-    say("Because every decision and every answer is recorded in order."),
-    say("6."),
-  ],
-};
-
-const REQUEST_APPROVAL = {
+export const requestApproval = tool({
   name: "request_approval",
   description:
     "Submit a sensitive action for human approval. Answers once an approver decides.",
-  inputSchema: { type: "object", properties: { action: { type: "string" } } },
-};
+  input: type({ action: "string" }),
+  run: ({ action }) => pending<string>({ action }),
+});
 
-export const approvalTool: Tool = {
-  ...REQUEST_APPROVAL,
-  handler: (args) => ({ pending: { request: { action: args["action"] } } }),
-};
-
-export const richToolAgent: Director = defineAgent({
-  id: "agent-rich-tool",
-  systemPrompt: "Ask for approval with request_approval before acting.",
-  tools: [REQUEST_APPROVAL],
+export const richToolAgent: Agent<string, false> = agent({
+  name: "agent-rich-tool",
+  instructions: "Ask for approval with request_approval before acting.",
+  tools: [requestApproval],
 });
 
 export function approvalAnswer(gateId: GateId): NewInput {
@@ -167,20 +99,19 @@ export function approvalAnswer(gateId: GateId): NewInput {
   };
 }
 
-const offeringAgent = defineAgent({
-  id: "agent-structured-payload",
-  systemPrompt:
-    "You receive offering.request payloads as JSON. Confirm the offering, its price and currency.",
-});
-
 // Woken by a message rather than by its trigger: it does nothing on
 // `started`, and every later cause goes to the agent.
-export const payloadAgent: Director = {
-  ref: offeringAgent.ref,
-  hash: `${offeringAgent.hash}+message-first`,
-  decide: (state, cause) =>
-    cause.type === "started" ? [] : offeringAgent.decide(state, cause),
-};
+export const payloadAgent: Agent<string, false> = extend(
+  agent({
+    name: "agent-structured-payload",
+    instructions:
+      "You receive offering.request payloads as JSON. Confirm the offering, its price and currency.",
+  }),
+  {
+    id: "message_first",
+    decide: (ctx) => (ctx.cause.type === "started" ? [] : ctx.inner()),
+  },
+);
 
 export interface Offering {
   readonly offeringId: string;

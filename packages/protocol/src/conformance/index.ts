@@ -100,7 +100,11 @@ export {
   type ScenarioStep,
 } from "./scenarios.ts";
 export { goldenExpected, goldenStates, type GoldenState } from "./states.ts";
-export { readManifest, type ManifestFile } from "./manifest.ts";
+export {
+  corpusValidator,
+  readManifest,
+  type ManifestFile,
+} from "./manifest.ts";
 export { type ReportLine } from "./report.ts";
 export {
   REFERENCE_SUBJECTS,

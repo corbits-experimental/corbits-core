@@ -4,29 +4,42 @@ import {
   parse,
   thrownMessage,
   type Failure,
+  type RunState,
+  type SignalsView,
   type StepView,
 } from "@corbits-experimental/core-protocol";
 import type { Address } from "../children.ts";
 import type { Draft } from "../draft.ts";
 import { childRunId, safeId } from "../ids.ts";
-import type { Flow } from "./definition.ts";
 import {
   kindOf,
   routeOf,
+  type Kind,
+  type LoopStep,
   type ReceiveStep,
+  type RunStep,
   type Shape,
   type WorkflowStep,
 } from "./steps.ts";
-import { primitive as defined, stepIds, view } from "./views.ts";
 
 // What a step records as it settles: the events every kind of step writes.
+// One whose step the workflow no longer has (`primitive` undefined) is
+// settled from the log alone: nothing tries it again or takes its failure.
+
+export type Spawning = RunStep | LoopStep;
+
+// The code of what fails because its workflow changed.
+export const CHANGED = "workflow-changed";
+
+export const intentOf = (kind: Kind, stepId: string, attempt: number): string =>
+  safeId(`${kind}-${stepId}-${String(attempt)}`);
 
 export function effectIntentId(
   primitive: WorkflowStep,
   stepId: string,
   attempt: number,
 ): string {
-  return `${kindOf(primitive)}-${stepId}-${String(attempt)}`;
+  return intentOf(kindOf(primitive), stepId, attempt);
 }
 
 export const deadlineTimer = (stepId: string, attempt: number): string =>
@@ -39,12 +52,19 @@ export const waitTimer = (stepId: string): string => safeId(`wait-${stepId}`);
 // awaiting its input.
 export function dropDeadline(d: Draft, step: StepView): void {
   d.clearTimer(deadlineTimer(step.stepId, step.attempt));
-  for (const awaited of d.state.signals.awaited) {
-    if (awaited.stepId !== step.stepId) continue;
-    if (!awaitsInput(awaited.signalName)) continue;
+  for (const awaited of awaitedBy(d.state, step.stepId)) {
     d.append({ kind: "signal.abandoned", data: awaited });
   }
 }
+
+// The inputs a receive step awaits.
+export const awaitedBy = (
+  state: RunState,
+  stepId: string,
+): SignalsView["awaited"] =>
+  state.signals.awaited.filter(
+    (one) => one.stepId === stepId && awaitsInput(one.signalName),
+  );
 
 // `inputId`: the input a receive step took, which no other step may take.
 export function completeStep(
@@ -91,7 +111,8 @@ export function takes(
     "receive-function",
     `step ${stepId}: where threw`,
   );
-  return took.ok ? took.value : took.error;
+  // Asked of a function that may answer anything: only true takes it.
+  return took.ok ? (took.value as unknown) === true : took.error;
 }
 
 export function spawnChild(
@@ -104,7 +125,14 @@ export function spawnChild(
 ): void {
   // Deterministic, so a recovered run re-derives the same child (`n`: the
   // step's attempt, the loop's iteration), under this one's version (§8.3).
-  const child = childRunId(d.runId, stepId, n);
+  // A step that was of another kind under another version may have used the
+  // number: the next one free, for the kernel takes an id once.
+  let free = n;
+  let child = childRunId(d.runId, stepId, free);
+  while (Object.hasOwn(d.state.children, child)) {
+    free += 1;
+    child = childRunId(d.runId, stepId, free);
+  }
   const { ref: directorRef, hash: directorHash, pool } = address;
   const spawned = {
     childRunId: child,
@@ -122,14 +150,14 @@ export function spawnChild(
 // retry waits at least the failure's `retryAfterMs`.
 export function failStep(
   d: Draft,
-  primitive: WorkflowStep,
+  primitive: WorkflowStep | undefined,
   step: StepView,
   error: Failure,
   final = false,
 ): void {
   dropDeadline(d, step);
   const { stepId, attempt } = step;
-  const retry = "retry" in primitive ? primitive.retry : undefined;
+  const retry = primitive && "retry" in primitive ? primitive.retry : undefined;
   const retryable = !final && error.retryable !== false;
   const fireAt =
     retryable && retry && attempt < retry.attempts
@@ -191,32 +219,29 @@ function fit(
 // and failing with code `invalid-output` when nothing does.
 export function completeAnswered(
   d: Draft,
-  primitive: WorkflowStep,
+  primitive: WorkflowStep | undefined,
   step: StepView,
   output: { ref: string },
   value: unknown,
 ): void {
-  const shape = "returns" in primitive ? primitive.returns : undefined;
-  if (shape === undefined) return completeStep(d, step, output);
+  const shape =
+    primitive && "returns" in primitive ? primitive.returns : undefined;
+  if (primitive === undefined || shape === undefined) {
+    return completeStep(d, step, output);
+  }
   const fitted = fit(shape, value, !("compute" in primitive));
   if (fitted.ok) return completeStep(d, step, jsonRef(fitted.value));
   const message = `step ${step.stepId}: ${fitted.why}`;
   failStep(d, primitive, step, { message, code: "invalid-output" });
 }
 
-// The running step whose effect `intent` is, a port's or a module's, and
-// what it runs.
-export function runningEffect(
+// A step begun as one kind under another version, and under this one of a
+// kind that nothing it waited for settles.
+export function failOfAnotherKind(
   d: Draft,
-  flow: Flow,
-  intent: { readonly data: { readonly intentId: string } },
-): [StepView, WorkflowStep] | [] {
-  for (const stepId of stepIds(d.state, flow)) {
-    const def = defined(flow, stepId);
-    const step = view(d.state, stepId);
-    if (!def || step?.phase !== "running") continue;
-    const expected = effectIntentId(def, stepId, step.attempt);
-    if (safeId(expected) === intent.data.intentId) return [step, def];
-  }
-  return [];
+  def: WorkflowStep,
+  step: StepView,
+): void {
+  const message = `step ${step.stepId}: it was begun as another kind of step, and nothing it waited for settles it`;
+  failStep(d, def, step, { message, code: CHANGED }, true);
 }

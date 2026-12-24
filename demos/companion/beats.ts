@@ -4,7 +4,6 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { BodyChild } from "./mind/bodies.ts";
-import { MIND_RUN } from "./mind/config.ts";
 import { check, type Records } from "./mind/records.ts";
 import {
   mark,
@@ -35,7 +34,7 @@ const UNDER_A_LINE = ['title "Desk tilt"', ...TILT].join("; ");
 // moves to it without a word. Asked, it answers there, of a talk from
 // before it woke.
 export async function wakes({
-  client,
+  pip,
   records,
   core2,
   basic,
@@ -43,7 +42,7 @@ export async function wakes({
 }: Scene): Promise<void> {
   await wokeQuietly(records, "basic");
   const from = await since(records);
-  await client.send(MIND_RUN, "Which body are you in now?");
+  await pip.send("Which body are you in now?");
   const greeting = await records.child(
     "basic's answer",
     { ref: "say", body: "basic", since: from },
@@ -66,10 +65,10 @@ export async function wakes({
 }
 
 export async function composes(scene: Scene): Promise<BodyChild> {
-  const { client, records, core2, basic, shoot } = scene;
+  const { pip, records, core2, basic, shoot } = scene;
   const from = await since(records);
   const seen = mark(basic);
-  await client.send(MIND_RUN, "Is the desk level?");
+  await pip.send("Is the desk level?");
   const screen = await records.child("the tilt screen", {
     ref: "screen",
     body: "basic",
@@ -132,13 +131,13 @@ async function unfinished(
 }
 
 export async function moves(scene: Scene, screen: BodyChild): Promise<void> {
-  const { client, records, core2, basic, shoot } = scene;
+  const { pip, records, core2, basic, shoot } = scene;
   const from = await since(records);
   const seen = mark(core2);
-  await client.send(MIND_RUN, "How do I level it?");
+  await pip.send("How do I level it?");
   const line = await working(records, from, "Loosen");
   await basic.kill("SIGKILL");
-  await client.send(MIND_RUN, "Are you still there?");
+  await pip.send("Are you still there?");
   await unfinished(records, from, line.childRunId);
   const again = await records.child(
     "the line again, on core2",
@@ -199,12 +198,12 @@ export async function taps(scene: Scene): Promise<void> {
 }
 
 export async function stops(scene: Scene, task: string): Promise<void> {
-  const { client, records, core2, shoot } = scene;
+  const { pip, records, core2, shoot } = scene;
   const from = await since(records);
   const seen = mark(core2);
   core2.send("shake");
   const cancelled = await records.until("the task cancelled", async () => {
-    const child = (await client.view(MIND_RUN, "children"))[task];
+    const child = (await pip.state()).children[task];
     return child?.status === "cancelled" ? child : undefined;
   });
   check(cancelled.cancelRequested, `the mind cancelled ${task} on the shake`);
@@ -228,7 +227,7 @@ export async function stops(scene: Scene, task: string): Promise<void> {
 }
 
 export async function resumes({
-  client,
+  pip,
   records,
   minds,
   core2,
@@ -237,7 +236,7 @@ export async function resumes({
   const after = await records.head();
   const from = await since(records);
   const seen = mark(core2);
-  await client.send(MIND_RUN, "What should I check next?");
+  await pip.send("What should I check next?");
   const thought = await records.event(
     "the inference intent",
     "intent.inference.complete",

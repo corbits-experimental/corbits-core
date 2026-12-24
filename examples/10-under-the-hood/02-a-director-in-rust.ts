@@ -4,27 +4,29 @@
 // supply: the director's id and the tools it offers. The Rust is in
 // examples/rust/stock/src/lib.rs, and its function has this signature:
 //
-//   fn decide((state, cause): (State, Cause)) -> Result<Vec<Command>, String>
+//   fn decide(run: &mut Draft) -> Result<(), Failure>
 //
 // This one asks a tool how many of an item are in stock, and completes
-// with whether to reorder. An error the Rust answers ends the run with code
+// with whether to reorder. A failure with a code, such as the tool's own, ends
+// the run under that code. An error of words alone ends it with code
 // `director-error` and the error's message, as a panic would.
 
 import { readFileSync } from "node:fs";
-import { defineTool, runLocal } from "@corbits-experimental/core-local";
-import type {
-  Cause,
-  Command,
-  RunState,
-} from "@corbits-experimental/core-protocol";
-import { defineDirector, wasm } from "@corbits-experimental/core";
-import { type } from "arktype";
+import {
+  defineDirector,
+  tool,
+  type,
+  wasm,
+  type RunState,
+} from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
+import type { Cause, Command } from "@corbits-experimental/core-protocol";
 
-const stockLevel = defineTool({
+const stockLevel = tool({
   name: "stock_level",
   description: "Units in stock of an item.",
   input: type({ sku: "string" }),
-  handler: ({ sku }) => ({ sku, units: sku === "kettle" ? 3 : 40 }),
+  run: ({ sku }) => ({ sku, units: sku === "kettle" ? 3 : 40 }),
 });
 
 const stockLibrary = await wasm(
@@ -36,12 +38,16 @@ const stockDirector = defineDirector({
   tools: [stockLevel],
 });
 
-const result = await runLocal(stockDirector, { input: { sku: "kettle" } });
-console.log(result.output); // {"units": 3, "reorder": true}
-console.log(result.events.map((event) => event.kind)); // ["run.started", "director.resolved", "intent.tools.run", "outcome.tools.run", "run.completed"]
+await using app = testRuntime();
+const run = await app.start(stockDirector, { sku: "kettle" });
+console.log(await run.output()); // {"units": 3, "reorder": true}
+const events = await run.log();
+console.log(events.map((event) => event.kind)); // ["run.started", "director.resolved", "intent.tools.run", "outcome.tools.run", "run.completed"]
 
-// An input with no `sku` makes the Rust answer an error.
-const refused = await runLocal(stockDirector, { input: {} });
-console.log(refused.status); // "failed"
-console.log(refused.error?.code); // "director-error"
-console.log(refused.error?.message); // "director stock threw deciding started: an order names a sku"
+// An input with no `sku` makes the Rust answer an error. `settled` says how
+// a run ended without throwing its failure.
+const refused = await app.start(stockDirector, {});
+const { status, error } = await refused.settled();
+console.log(status); // "failed"
+console.log(error?.code); // "director-error"
+console.log(error?.message); // "director stock threw deciding started: an order names a sku"

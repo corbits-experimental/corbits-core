@@ -10,7 +10,8 @@
 
 import { createIntegritySha256 } from "@corbits-experimental/core-adapter-integrity-sha256";
 import { canonicalJson } from "@corbits-experimental/core-adapter-kit";
-import { runLocal } from "@corbits-experimental/core-local";
+import { agent } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 import {
   chainContent,
   verifyLog,
@@ -22,7 +23,6 @@ import {
   integrityCases,
   runCases,
 } from "@corbits-experimental/core-protocol/conformance";
-import { defineAgent } from "@corbits-experimental/core";
 
 function hmacChain(secret: string): IntegrityScheme {
   const schemeId = "hmac";
@@ -72,12 +72,11 @@ function hmacChain(secret: string): IntegrityScheme {
 }
 
 const integrity = hmacChain("correct horse battery staple");
-const agent = defineAgent({ id: "greeter", systemPrompt: "Be brief." });
-const { events } = await runLocal(agent, {
-  input: "Hi.",
-  script: ["Hello!"],
-  integrity,
-});
+const greeter = agent({ name: "greeter", instructions: "Be brief." });
+await using app = testRuntime({ replies: ["Hello!"], integrity });
+const run = await app.start(greeter, "Hi.");
+await run.output();
+const events = await run.log({ stored: true });
 
 console.log(events[1]?.prev?.slice(0, 5)); // "hmac-"
 console.log((await verifyLog(events, { schemes: [integrity] })).ok); // true

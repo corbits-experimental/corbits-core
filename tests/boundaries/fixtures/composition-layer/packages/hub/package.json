@@ -4,7 +4,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@corbits-experimental/core-local": "workspace:*",
+    "@corbits-experimental/core": "workspace:*",
     "@corbits-experimental/core-protocol": "workspace:*"
   }
 }

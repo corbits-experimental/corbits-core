@@ -103,6 +103,7 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `Director`: the decision function a run executes.
 - `DirectorAddress`: where a run goes, `{ ref, pool? }`: the director it runs and the pool it runs in; a report's `unserved` lists them.
 - `DirectorId`: a director as a node names it to others, `{ ref, hash }`: what `pickDirector` reads and a claim carries.
+- `directorOf`: the director a run is resolved to: at the hash it last went on under where it is parked and that one is held, else as `directors` resolve the hash it is under.
 - `directorRegistry`: the resolver `(ref, hash?)` over `directors`, `previous` and all they reach, by `pickDirector`; throws on two directors of one ref among `directors`.
 - `DoorFacts`: what a node knows when its door judges an executor's call on a run: `{ run?, holder?, inbox? }`.
 - `DoorRefusal`: why a node's door refuses an executor's call: `{ status, error, detail }`, the detail saying what to change.
@@ -298,7 +299,7 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `parseWord`: an access word as `{ ok: true, word: { kind, value, pool? } }`, or `{ ok: false, refusal }`.
 - `patternRefusal`: why a string is not a name pattern, or undefined.
 - `Payload`: what `definePayload` returns.
-- `pickDirector`: the one rule a run's ref and hash resolve by: the director at that hash among `directors` or `previous`, else the current director of the ref, which takes the run over.
+- `pickDirector`: the one rule a run's ref and hash resolve by: the director at the hash a parked run last went on under, else at that hash among `directors` or `previous`, else the current director of the ref, which takes the run over.
 - `PORT_OPS`: every driven op's idempotence.
 - `portContext`: the `PortContext` of an intent of a run.
 - `PortContext`: the run and intent a driven call serves, the run's director, who started it under which labels, and the run that started it as its child.
@@ -314,7 +315,7 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `Problem`: schema and type: every refusal's body over HTTP, `{ error, detail? }`.
 - `problemOf`: the status and `Problem` that answer a node procedure's Failure over HTTP.
 - `Proof`: schema and type: `{ key, sig }`, a signature by a tagged key, on an event or anything else a key vouches for.
-- `PROTOCOL_VERSION`: this document's version, `"0.48.0"`.
+- `PROTOCOL_VERSION`: this document's version, `"0.49.0"`.
 - `PullRequest`: schema and type: what `inbox.pull` takes.
 - `PushDuty`: an input a node must push to a run: `{ runId, input, notBefore?, replaces? }`, `replaces` taking back an earlier push of its id first.
 - `pushInput`: checks a caller's input against the run's state, spills its large payloads or refuses it `too-large`, and pushes it, stamping `principal` when given.
@@ -347,6 +348,8 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `Removed`: what `eraseRun`, `eraseValues` and `deleteRun` return: `{ ok: true }` or `{ ok: false, error }`.
 - `RenewRequest`: schema and type: what `lease.renew` takes.
 - `RenewResult`: what `lease.renew` returns.
+- `Replaced`: a change of a run's version, as `replacedHash` reads it: `{ from, seq, times }`.
+- `replacedHash`: the last change of a run's version its log holds: the hash replaced, the seq of the `director.resolved` that did, and how many have; undefined for a run that only had one.
 - `resolvedDraft`: the `director.resolved` a decision under a director needs first when the log names another hash, declaring its modules, or undefined.
 - `ResultContent`: schema and type: what a call results in.
 - `routeOf`: an executor operation's route on the HTTP binding: `/work/<op>`, else `/ports/<port>/<op>`.
@@ -437,6 +440,7 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `triggerOf`: the `Trigger` a `RunInput` names.
 - `Turn`: schema and type: one conversation turn.
 - `unheldBytes`: why events cannot be written to a run: one names bytes the run does not hold at the size it states; or undefined.
+- `UNSERVED_CODES`: the codes only a node fails a run with, for one no executor served in time.
 - `unservedDueInMs`: how long until a run's work, as `UnservedSeen` says it waited, will have waited out its bound: at most 0 once it has, undefined with no work or no bound.
 - `UnservedEvent`: an event `unservedVerdict` names without its envelope: a queued cancel as pulled, the run's end, or an `input.refused`.
 - `UnservedListed`: what the stores listed of a run a node settles: `{ abandoned?: Abandoned, waiting?: Waiting }`.
@@ -458,6 +462,7 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `Waiting`: a run `inbox.waiting` lists: `{ runId, waitedMs }`, how long, by the store's clock, its oldest deliverable input has waited.
 - `WaitingOn`: what a run that has not ended waits on: `answer`, `input`, `signal`, `child`, `timer`, `message`, or `executor`, advice only.
 - `WaitingRequest`: schema and type: what `inbox.waiting` takes, `{ limit, runId? }`.
+- `wentOnUnder`: the hash a parked run last went on under, as the `parked` of the gate it waits at says; undefined for a run that is not parked.
 - `withBytes`: a value with each `bytes(...)` in it put and replaced by its descriptor.
 - `withErasure`: a node's blob store whose reads answer absent for each blob a `values.erased` of its run covers, from the record on, whatever the store still holds.
 - `withinBytes`: the longest prefix of events or inputs whose JCS fits `maxBytes`, never less than the first: a `read` or `pull` for a bounded reader.
@@ -480,6 +485,7 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `CaseReport`: how one case went: `{ name, ok, error? }`.
 - `codecCases`: what every codec passes: each value of `codec/values.jsonl` and each golden event comes back as JCS reads it, and a value nested past the depth limit does not decode.
 - `context`: a fresh `PortContext`, for a port call in a test.
+- `corpusValidator`: a validator of the corpus's own JSON Schemas, named by their paths, whose `$ref`s resolve against its folder.
 - `cryptoCases`: the crypto cases.
 - `executorCases`: the executor cases.
 - `ExecutorFixture`: what the executor cases take.

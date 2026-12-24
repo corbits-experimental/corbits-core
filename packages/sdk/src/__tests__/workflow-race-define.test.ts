@@ -8,7 +8,7 @@ import {
   tool,
   wait,
   type WorkflowStep,
-} from "../index.ts";
+} from "../internal/lower.ts";
 
 // What `defineWorkflow` refuses of a race before any run,
 // where no stored workflow can say it: the rest is in the corpus

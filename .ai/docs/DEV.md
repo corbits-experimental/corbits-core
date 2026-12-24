@@ -22,7 +22,7 @@ The hook runs `bun run check` before every commit.
 | `bun run boundaries`                                     | dependency-cruiser layering and public/private API rules.                                                                                                                                                                                                                                                                                                                |
 | `bun run check-deps`                                     | Workspace dependencies, exports and tsconfig references per layer.                                                                                                                                                                                                                                                                                                       |
 | `bun run spec check`                                     | The gate: every rule record against its checks, the lock and the generated pages. `--touched` reports only what the files changed since HEAD touch. A rule is a record in `packages/protocol/src/conformance/rules/<doc>/<area>.jsonl`; a citation goes stale when its rule's statement changes (`spec/lock.json`) and is re-confirmed with `bun run spec confirm <id>`. |
-| `bun test`                                               | All tests, including the ones that prove the boundary checks fail.                                                                                                                                                                                                                                                                                                       |
+| `bun run test`                                           | All tests, including the ones that prove the boundary checks fail.                                                                                                                                                                                                                                                                                                       |
 | `bun run loc`                                            | Production TypeScript lines per package, as a markdown table.                                                                                                                                                                                                                                                                                                            |
 | `bun run schema`                                         | Regenerates `packages/protocol/schema/protocol.schema.json` and `EXPORTS.md`.                                                                                                                                                                                                                                                                                            |
 | `bun run conformance`                                    | Regenerates the golden logs' states (`packages/protocol/src/conformance/states/`), the transitions' answers and `ports/operations.jsonl`.                                                                                                                                                                                                                                |
@@ -30,15 +30,17 @@ The hook runs `bun run check` before every commit.
 | `bun run spec <show\|for\|role\|ls\|grep\|rows\|impact>` | Looks rules up: `show <id>`, `for <path>` (the rules that bind a file), `role <role>`, `ls <prefix>`, `grep <words>`, `rows <id>` (the data rows citing it), `impact <id\|path>`. `rename <old> <new>` renames a rule and keeps its old id.                                                                                                                              |
 | `bun run conformance:rows`                               | Runs the data rows (`packages/protocol/src/conformance/`, laid out by `manifest.json`, checked by `schemas/`) against the reference testees.                                                                                                                                                                                                                             |
 | `bun run conformance:go`                                 | Runs the same rows with the Go runner in `conformance-go/`.                                                                                                                                                                                                                                                                                                              |
-| `bun run conformance:spikes`                             | Builds the Go, Rust and C++ spikes and runs the same rows on each (needs Go, cargo, CMake and Ninja). A row that fails, or is skipped without `spikes/unsupported.json` or the spike's own naming its family, fails.                                                                                                                                                     |
+| `bun run conformance:spikes`                             | Builds Core in Rust and the Go and C++ spikes and runs the same rows on each (needs Go, cargo, CMake and Ninja). A row that fails, or is skipped without `spikes/unsupported.json` or the implementation's own naming its family, fails.                                                                                                                                 |
 | `bun run wasm`                                           | Rebuilds every example's WebAssembly library from its Rust (Rust, below).                                                                                                                                                                                                                                                                                                |
 | `bun run codegen:check`                                  | Checks the schema against two code generators (Code generation, below).                                                                                                                                                                                                                                                                                                  |
 
 ## Tests
 
-`bun test` runs everything. One package's tests: `bun test
-packages/adapters/log-store-sqlite` (any path prefix works), or `bun test`
-inside the package's directory.
+`bun run test` runs everything, with 30 s for a test in every file. Plain
+`bun test` gives that to the first file alone and Bun's 5 s to the rest: Bun
+forgets what `scripts/test-setup.ts` sets once a file ends. One package's
+tests: `bun test packages/adapters/log-store-sqlite` (any path prefix works),
+or `bun test` inside the package's directory.
 
 Two families skip unless asked for. The Postgres adapters (`log-store`,
 `lease`, `inbox`, `blobs`) run when `PG_TEST_URL` is set, and without it each
@@ -82,14 +84,15 @@ A token in `HUB_TOKENS` may be given as its digest instead, `"sha256":
 (`bun run spec show hub.auth.tokens.digest`).
 
 Then a worker with scripted inference on a file of directors, as
-[README.md](../../README.md#running-it) starts one.
+[apps/worker](../../apps/worker/README.md) starts one.
 
 A director that uses a module runs on a worker whose
 `DIRECTORS` file also exports `adapters`, each module's adapter under the
 module's name; the worker gives them to the executor beside the ports the
 environment builds.
 
-Start a run with `POST /runs` (see [README.md](../../README.md#running-it)). For a
+Start a run with `POST /runs` (`bun run spec grep 'POST /runs'`), or in code with
+`connect({ hub, token })` of `@corbits-experimental/core-service`. For a
 real model set `INFERENCE=anthropic` and `ANTHROPIC_API_KEY`;
 `INFERENCE_MODEL` overrides the adapter's default model. Every variable
 is in [apps/hub](../../apps/hub/README.md) and
@@ -104,7 +107,8 @@ folders, each example numbered within its chapter
 all and checks each one's output against its `// expected` comments. An example
 imports workspace packages by name and nothing else of `examples/` but its
 own companion (`NN-chapter/NN-slug.<role>.ts`); `bun run boundaries` checks
-both.
+both. A `NN-slug.steps.ts` is no companion but a program: the same
+workflow as a `plan`, run and checked like any example.
 
 ## Demos
 
@@ -127,9 +131,36 @@ function ABI 1. `scripts/wasm.ts` pins what else would vary, crate names and
 local paths, so every machine makes the same bytes. After changing a crate run `bun run wasm`, which builds them
 all into `target/wasm/` (ignored) and copies each library beside its sources; `bun
 run wasm --check` builds and compares instead, and `bun test` runs that
-check when `cargo` is installed. A new crate also gives its functions calls
-to make in `packages/sdk/src/__tests__/fuel.test.ts`, which checks that
-every example library answers the same metered as shipped.
+check when `cargo` is installed. Rebuilt libraries
+have new hashes and spend other fuel: both are pinned under
+`packages/protocol/src/conformance`, by the `fixtures` of `wasm/fuel.jsonl` in
+`manifest.json` and by that file's rows, which hold every example library to
+the same answers metered as shipped. A new crate gets a row and a hash there.
+
+### Core in Rust
+
+`rust/corbits-core` is a workspace of its own, since it builds for the host:
+`corbits-core`, the library that is published; `derive/`, its
+`#[derive(Shaped)]`, published under the same version and before it, since a
+derive is a crate of its own; and `conformance/`, which is not published: the
+testee that answers the shared rows, and the tests that read the corpus.
+`bun run release:publish` publishes the npm packages alone. From that folder:
+
+```sh
+cargo test                                 # the library, and the corpus
+cargo test -- --ignored                    # with bun: against the TypeScript reference and hub
+cargo clippy --all-targets -- -D warnings
+cargo fmt --check
+```
+
+Its examples are in chapters as the TypeScript ones are
+([examples](../../rust/corbits-core/examples/README.md)): `cargo run --example
+hello` runs one, and `cargo test --test examples` runs them all and checks each
+one's output against its comments.
+
+`bun run conformance:spikes rust` from the root runs every row it serves
+([conformance/README.md](../../rust/corbits-core/conformance/README.md)). CI
+runs these too; `bun run check` does not.
 
 ## Code generation
 
@@ -173,12 +204,12 @@ Create `packages/<name>` (or `packages/adapters/<name>`) with a
 adapter) that references `packages/protocol`, and `@corbits-experimental/core-protocol` under
 `dependencies`. An adapter that uses the kit also lists `@corbits-experimental/core-adapter-kit`
 there and references `packages/adapter-kit`; the tsconfig references must
-match the workspace dependencies exactly. A new composition package (one
-that wires the executor to adapters, as `local` and `worker` do) is also
-added to `COMPOSITION` in `scripts/check-deps.ts` and to the
-`composition-over-executor-and-adapters` rule in `.dependency-cruiser.cjs`,
-with a negative case in `tests/boundaries`; until then both checkers hold it
-to `@corbits-experimental/core-protocol` alone. Add the package to the root
+match the workspace dependencies exactly. A package that may depend on more than
+`@corbits-experimental/core-protocol`, as `sdk` and `service` do, also needs a case of its own in
+`layerOf` (`scripts/check-deps.ts`) and in the rules of
+`.dependency-cruiser.cjs`, with a negative case in `tests/boundaries`; until
+then both checkers hold it to the protocol alone. An export beside `"."` is
+listed in `SANCTIONED_EXPORTS`. Add the package to the root
 `tsconfig.json` references, then run `bun install` and `bun run check`. A new
 adapter follows the [adapter rules](spec/roles/adapter.md): its port's conformance suite,
 `AsyncDisposable` if it owns resources, and the conformance rows it cites, with any failure code it adds.

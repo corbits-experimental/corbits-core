@@ -1,11 +1,6 @@
 import type { StepId, TimerId } from "../ids.ts";
 import type { Failure } from "../shapes/misc.ts";
-import {
-  shallow,
-  type Cell,
-  type Reducer,
-  type Writable,
-} from "./projection.ts";
+import { keyed, type Cell, type Reducer, type Writable } from "./projection.ts";
 
 // `scheduled` waits on a retry timer; `pending` means that timer fired and
 // the next attempt may start. `skipped` never started and never will, so
@@ -34,6 +29,9 @@ export interface StepView {
   // The step that left a skipped step nothing to run on, or that won the
   // race a cancelled one lost.
   readonly by?: StepId;
+  // The seq of the event that settled it, so the order in which steps
+  // settled is read from the state; absent until it has.
+  readonly settledSeq?: number;
 }
 
 export type StepsView = Readonly<Record<StepId, StepView>>;
@@ -74,6 +72,7 @@ function fireTimer(cell: Steps, timerId: TimerId): void {
 function putFailed(
   cell: Steps,
   data: { stepId: StepId; attempt: number; error: Failure; routedTo?: StepId },
+  settledSeq: number,
 ): void {
   const { stepId, attempt, error, routedTo } = data;
   put(cell, {
@@ -82,13 +81,15 @@ function putFailed(
     attempt,
     error,
     ...(routedTo === undefined ? {} : { routedTo }),
+    settledSeq,
   });
 }
 
 export const steps: Reducer<StepsView, Writable<StepsView>> = {
-  init: () => ({}),
-  copy: shallow,
+  init: keyed,
+  copy: keyed,
   step: (cell, event) => {
+    const settledSeq = event.seq;
     switch (event.kind) {
       case "step.started": {
         const { stepId, attempt, input } = event.data;
@@ -96,13 +97,13 @@ export const steps: Reducer<StepsView, Writable<StepsView>> = {
         break;
       }
       case "step.completed":
-        put(cell, { ...event.data, phase: "completed" });
+        put(cell, { ...event.data, phase: "completed", settledSeq });
         break;
       case "step.skipped":
-        put(cell, { ...event.data, phase: "skipped", attempt: 0 });
+        put(cell, { ...event.data, phase: "skipped", attempt: 0, settledSeq });
         break;
       case "step.failed":
-        putFailed(cell, event.data);
+        putFailed(cell, event.data, settledSeq);
         break;
       case "step.attemptScheduled": {
         const { stepId, nextAttempt, timerId } = event.data;
@@ -128,6 +129,7 @@ export const steps: Reducer<StepsView, Writable<StepsView>> = {
           phase: "cancelled",
           attempt: step.attempt,
           ...(by === undefined ? {} : { by }),
+          settledSeq,
         });
         break;
       }

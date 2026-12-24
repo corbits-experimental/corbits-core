@@ -1,7 +1,7 @@
 {
   "$schema": "schemas/manifest.schema.json",
   "format": 1,
-  "protocol": "0.48.0",
+  "protocol": "0.49.0",
   "operators": 1,
   "rules": "rules/",
   "capabilities": [
@@ -12,7 +12,8 @@
     "sdk",
     "party",
     "runner",
-    "socket"
+    "socket",
+    "durable"
   ],
   "files": [
     {
@@ -1413,6 +1414,11 @@
       ]
     },
     {
+      "path": "scenarios/back-and-parked-again-stays.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
       "path": "scenarios/cancel-drops-refused-appends.json",
       "family": "scenario",
       "schemas": ["schemas/scenario.schema.json"]
@@ -1579,6 +1585,56 @@
     },
     {
       "path": "scenarios/outcome-carries-intent.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/a-gate-named-as-a-park-is-none.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/any-gate-that-says-so-parks.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/parked-again-over-another-gate-goes-back.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/parked-at-two-gates.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/parked-between-two-workers.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/parked-document-goes-back.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/parked-goes-back.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/parked-not-held.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/parked-twice-goes-back.json",
+      "family": "scenario",
+      "schemas": ["schemas/scenario.schema.json"]
+    },
+    {
+      "path": "scenarios/parked-under-its-own-version-stays.json",
       "family": "scenario",
       "schemas": ["schemas/scenario.schema.json"]
     },
@@ -2024,6 +2080,17 @@
       "matching": "exact"
     },
     {
+      "path": "workflow/decide/changed.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/workflow-decide.schema.json"
+      ],
+      "subject": "sdk.workflow.decide",
+      "matching": "exact",
+      "requires": ["sdk"]
+    },
+    {
       "path": "workflow/decide/children.jsonl",
       "family": "pure",
       "schemas": [
@@ -2243,27 +2310,27 @@
       "fixtures": [
         {
           "path": "examples/rust/clock/clock.wasm",
-          "sha256": "27263a118bf3d71fae6f52825b27cf57d8d7ce6b242a7e523b68040dd41be74a"
+          "sha256": "49455d13024ff559ba209fe42841c711b12726d7e8984212643e8ee75cc58679"
         },
         {
           "path": "examples/rust/orders/orders.wasm",
-          "sha256": "dae425bcf9633b20687a733762632c7ab89d441c6d143bc04f9ff7c716c325ad"
+          "sha256": "9644ee8005a4e1fde54da46caa0b19a6352a62f38b8da4282bead799a726a6d6"
         },
         {
           "path": "examples/rust/runaway/runaway.wasm",
-          "sha256": "fa5947b1d8ad3e3339bc6c0556ea04dba6884b6140ee2072b24ec23dd0561ba9"
+          "sha256": "bc2d9d310b7ff834955436194e7b7bf34ddd9244e093c8eddf1a67e059ae70cc"
         },
         {
           "path": "examples/rust/stock/stock.wasm",
-          "sha256": "68752838c5a86373605f0f44e4badf584f402539286e44b60e3198c09bbe1ec4"
+          "sha256": "36b546a2aef8bba2f71a90081f06f6ba48179ba831aad460590a24cd516f2be0"
         },
         {
           "path": "examples/rust/support/support.wasm",
-          "sha256": "e790682c1a795bf51c1d2aab644ae3500d4bb32a2bdecf8cbc13d9bdd003cc69"
+          "sha256": "03b192a0dcdd802d3ebbadff829b4bf0b4c7a91448ca7c6c5ea4e8fc75fea32b"
         },
         {
           "path": "examples/rust/tagline/tagline.wasm",
-          "sha256": "54e6f32f19d0b202db95aa79565eebcd6fc1eb9da06e58ec1c1036b264c2cf8a"
+          "sha256": "e69f35c4dac9905c0467a4162d5cd092b8a831d645013f48f3d1a57e3f0e259e"
         }
       ]
     },
@@ -2814,6 +2881,84 @@
       "path": "modules/registry.json",
       "family": "table",
       "schemas": ["schemas/modules-registry.schema.json"]
+    },
+    {
+      "path": "durable/steps.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/durable-run.schema.json"],
+      "subject": "durable.run",
+      "matching": "exact",
+      "requires": ["durable"]
+    },
+    {
+      "path": "durable/order.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/durable-run.schema.json"],
+      "subject": "durable.run",
+      "matching": "exact",
+      "requires": ["durable"]
+    },
+    {
+      "path": "durable/retry.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/durable-run.schema.json"],
+      "subject": "durable.run",
+      "matching": "exact",
+      "requires": ["durable"]
+    },
+    {
+      "path": "durable/inputs.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/durable-run.schema.json"],
+      "subject": "durable.run",
+      "matching": "exact",
+      "requires": ["durable"]
+    },
+    {
+      "path": "durable/undo.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/durable-run.schema.json"],
+      "subject": "durable.run",
+      "matching": "exact",
+      "requires": ["durable"]
+    },
+    {
+      "path": "durable/stop.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/durable-run.schema.json"],
+      "subject": "durable.run",
+      "matching": "exact",
+      "requires": ["durable"]
+    },
+    {
+      "path": "durable/changed.jsonl",
+      "family": "pure",
+      "schemas": ["schemas/row.schema.json", "schemas/durable-run.schema.json"],
+      "subject": "durable.run",
+      "matching": "exact",
+      "requires": ["durable"]
+    },
+    {
+      "path": "durable/read.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/durable-read.schema.json"
+      ],
+      "subject": "durable.read",
+      "matching": "exact",
+      "requires": ["durable"]
+    },
+    {
+      "path": "durable/names.jsonl",
+      "family": "pure",
+      "schemas": [
+        "schemas/row.schema.json",
+        "schemas/durable-name.schema.json"
+      ],
+      "subject": "durable.step-name",
+      "matching": "exact",
+      "requires": ["durable"]
     }
   ]
 }

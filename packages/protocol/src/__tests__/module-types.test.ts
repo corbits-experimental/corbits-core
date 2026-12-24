@@ -149,8 +149,7 @@ export function mistakes(cause: Cause): void {
   });
 }
 
-// What every node's `ports` is checked against (`createExecutor`,
-// `createLocalRuntime`, `createWorker`).
+// What `createExecutor` checks its `ports` against.
 declare function node<const P extends ExecutorPorts>(
   options: Pick<ExecutorOptions<P>, "ports">,
 ): void;

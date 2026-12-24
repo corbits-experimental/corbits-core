@@ -1,37 +1,33 @@
-// Two models in one runtime. An agent's `source.sourceId` names the model
-// that answers it. `createInferenceRouted` joins several inference adapters
-// into one inference port, and it sends each request to the adapter that
-// `sourceId` names. Here both models are scripted. In an app, "fast" could
-// be a small model and "smart" a large one.
+// Two models in one runtime. Each agent names the model that answers it. In
+// an app that is `anthropic(..)` or `openai(..)`, say a small model for the
+// triager and a large one for the writer. Here both are only names, and
+// `replies` stands in for the two: as a function it hears what is asked and
+// of which model, and answers for that one.
 
-import { createInferenceScripted } from "@corbits-experimental/core-adapter-inference-scripted";
-import { createInferenceRouted } from "@corbits-experimental/core-adapter-kit";
-import { createLocalRuntime } from "@corbits-experimental/core-local";
-import { defineAgent } from "@corbits-experimental/core";
+import { agent } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const triager = defineAgent({
-  id: "triager",
-  systemPrompt: "Label the ticket: bug, question or idea. One word.",
-  source: { sourceId: "fast" },
+const triager = agent({
+  name: "triager",
+  instructions: "Label the ticket: bug, question or idea. One word.",
+  model: { sourceId: "fast" },
 });
-const writer = defineAgent({
-  id: "writer",
-  systemPrompt: "Draft a friendly reply to the ticket.",
-  source: { sourceId: "smart" },
+const writer = agent({
+  name: "writer",
+  instructions: "Draft a friendly reply to the ticket.",
+  model: { sourceId: "smart" },
 });
 
-const inference = createInferenceRouted({
-  adapters: {
-    fast: createInferenceScripted({ script: ["bug"] }),
-    smart: createInferenceScripted({ script: ["Sorry! A fix is coming."] }),
-  },
+await using app = testRuntime({
+  replies: ({ source }) =>
+    source.sourceId === "fast" ? "bug" : "Sorry! A fix is coming.",
 });
-await using runtime = createLocalRuntime({ ports: { inference } });
 
-const input = "The export button does nothing.";
-const triage = await runtime.run(triager, { input });
-const draft = await runtime.run(writer, { input });
+const ticket = "The export button does nothing.";
+const triage = await app.start(triager, ticket);
+const draft = await app.start(writer, ticket);
 
-console.log(triage.output); // "bug"
-console.log(draft.output); // "Sorry! A fix is coming."
-console.log(draft.state.usage.bySource.map((row) => row.sourceId)); // ["smart"]
+console.log(await triage.output()); // "bug"
+console.log(await draft.output()); // "Sorry! A fix is coming."
+const { usage } = await draft.state();
+console.log(usage.bySource.map((row) => row.sourceId)); // ["smart"]

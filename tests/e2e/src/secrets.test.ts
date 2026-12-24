@@ -6,20 +6,21 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { createCryptoWebcrypto } from "@corbits-experimental/core-adapter-crypto-webcrypto";
-import { callTool } from "@corbits-experimental/core-adapter-inference-scripted";
 import { createIsolationSubprocess } from "@corbits-experimental/core-adapter-isolation-subprocess";
-import type { ToolHandler } from "@corbits-experimental/core-adapter-kit";
 import { createSecretsMemory } from "@corbits-experimental/core-adapter-secrets-memory";
 import {
-  runLocal,
-  type RunLocalResult,
-} from "@corbits-experimental/core-local";
-import {
+  agent,
+  tool,
+  type Agent,
   type Event,
-  type Director,
-  type SidecarSpec,
+  type RuntimeOptions,
+} from "@corbits-experimental/core";
+import { calls, testRuntime } from "@corbits-experimental/core/testing";
+import type {
+  RunReport,
+  SidecarSpec,
+  ToolDefinition,
 } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
 
 const SECRET = "sk-live-not-for-logs-0123456789";
 const HANDLE = "billing-api-key";
@@ -31,11 +32,14 @@ const invoices = {
   inputSchema: { type: "object" },
 };
 
-function billing(spec?: SidecarSpec): Director {
-  return defineAgent({
-    id: "billing",
-    systemPrompt: "Answer questions about invoices.",
-    tools: [invoices],
+function billing(
+  offered: ToolDefinition,
+  spec?: SidecarSpec,
+): Agent<string, false> {
+  return agent({
+    name: "billing",
+    instructions: "Answer questions about invoices.",
+    tools: [offered],
     isolation: {
       ...(spec === undefined ? {} : { spec }),
       credentials: { apiKey: HANDLE },
@@ -43,10 +47,27 @@ function billing(spec?: SidecarSpec): Director {
   });
 }
 
-const script = [callTool("invoices"), "Two open invoices."];
+interface Ran extends RunReport {
+  readonly events: readonly Event[];
+}
+
+// One run of the agent in a runtime of its own, closed once it has ended.
+async function ran(
+  billed: Agent<string, false>,
+  options: Pick<RuntimeOptions, "secrets" | "adapters">,
+): Promise<Ran> {
+  await using app = testRuntime({
+    ...options,
+    replies: [calls("invoices"), "Two open invoices."],
+  });
+  const report = await app.operator.run(billed, {
+    input: "List my open invoices.",
+  });
+  return { ...report, events: await app.operator.events(report.runId) };
+}
 
 // The tool's result as the model read it.
-function toolResult(result: RunLocalResult): unknown {
+function toolResult(result: Ran): unknown {
   for (const { turn } of result.state.conversation) {
     for (const block of turn.content) {
       if (block.type === "tool_result") return block.content;
@@ -62,7 +83,7 @@ function expectNoSecret(events: readonly Event[]): void {
   expect(log).not.toContain('"envelope"');
 }
 
-function expectStoppedAtTheEnd(result: RunLocalResult): void {
+function expectStoppedAtTheEnd(result: Ran): void {
   expect(result.events.slice(-3).map((e) => e.kind)).toEqual([
     "run.completed",
     "intent.isolation.stop",
@@ -73,15 +94,14 @@ function expectStoppedAtTheEnd(result: RunLocalResult): void {
   ]);
 }
 
-test("`runLocal` runs an isolated agent unchanged: its tools run in an in-process sidecar, and `secrets` gives each credential by its handle [sdk.agent.isolation.local]", async () => {
-  const handler: ToolHandler = (_args, { credential }) =>
-    credential("apiKey") === SECRET ? INVOICES : "no key";
-  const result = await runLocal(billing(), {
-    input: "List my open invoices.",
-    script,
-    tools: [{ ...invoices, handler }],
-    secrets: { [HANDLE]: SECRET },
+test("a runtime of one process runs an isolated agent unchanged: its tools run in an in-process sidecar, and `secrets` gives each credential by its handle [sdk.agent.isolation.local][adapter.isolation.inprocess.local-default]", async () => {
+  const handled = tool({
+    name: "invoices",
+    description: invoices.description,
+    run: (_input, { credential }) =>
+      credential("apiKey") === SECRET ? INVOICES : "no key",
   });
+  const result = await ran(billing(handled), { secrets: { [HANDLE]: SECRET } });
   expect(result.status).toBe("completed");
   expect(result.output).toBe("Two open invoices.");
   expect(toolResult(result)).toEqual([{ type: "text", text: INVOICES }]);
@@ -113,11 +133,9 @@ test("a sidecar process reads its credential, uses it, and is stopped with the r
     command: [process.execPath, sidecar],
     env: { BILLING_URL: api.url.origin },
   };
-  const result = await runLocal(billing(spec), {
-    input: "List my open invoices.",
-    script,
+  const result = await ran(billing(invoices, spec), {
     secrets: { [HANDLE]: SECRET },
-    ports: { isolation },
+    adapters: { isolation },
   });
   expect(result.status).toBe("completed");
   expect(toolResult(result)).toEqual([{ type: "text", text: INVOICES }]);
@@ -140,12 +158,12 @@ test("a credential the agent may not use fails the run, naming it", async () => 
       },
     },
   });
-  const result = await runLocal(billing(), {
-    input: "List my open invoices.",
-    script,
-    tools: [{ ...invoices, handler: () => INVOICES }],
-    ports: { secrets },
+  const handled = tool({
+    name: "invoices",
+    description: invoices.description,
+    run: () => INVOICES,
   });
+  const result = await ran(billing(handled), { adapters: { secrets } });
   expect(result.status).toBe("failed");
   expect(result.state.status.error).toMatchObject({
     code: "denied",

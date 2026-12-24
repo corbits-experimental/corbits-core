@@ -5,20 +5,21 @@
 // moves to another body when the node ends a child its body did not serve,
 // hears what the person says on a body before the agent reads it, and
 // stops the running task and Pip's speech when the person shakes the body.
-import { defineTool } from "@corbits-experimental/core-adapter-kit";
+import {
+  agent,
+  asTool,
+  extend,
+  Failed,
+  tool,
+  type,
+  type LayerContext,
+} from "@corbits-experimental/core";
 import type {
   Cause,
   Command,
-  Director,
   Event,
   RunState,
 } from "@corbits-experimental/core-protocol";
-import {
-  asTool,
-  defineAgent,
-  extend,
-  type LayerContext,
-} from "@corbits-experimental/core";
 import {
   bodyChild,
   bodyChildren,
@@ -40,22 +41,22 @@ import {
   TOOLS,
   VOICE,
 } from "./config.ts";
+import { mindModel } from "./model.ts";
 import { catalogueText, compileScreen } from "./openui.ts";
 import { Plan } from "./plan.ts";
 import { answeredCall, recordingOf } from "./voice-calls.ts";
 
-export const showScreen = defineTool({
+export const showScreen = tool({
   name: TOOLS.screen,
   description: "Show a screen on your body, written in OpenUI Lang.",
-  inputSchema: {
-    type: "object",
-    properties: { source: { type: "string" } },
-    required: ["source"],
-  },
-  handler: (args) => {
-    const compiled = compileScreen(String(args["source"] ?? ""));
+  input: type({ source: "string" }),
+  run: ({ source }) => {
+    const compiled = compileScreen(source);
     if (!compiled.ok) {
-      throw new Error(`the screen does not compile: ${compiled.error}`);
+      throw new Failed({
+        code: "invalid-screen",
+        message: `the screen does not compile: ${compiled.error}`,
+      });
     }
     return JSON.stringify(compiled.tree);
   },
@@ -114,11 +115,12 @@ function signalText(
   return signalName === SIGNALS.shake ? shown.shake : false;
 }
 
-const agent = defineAgent({
-  id: MIND_REF,
-  systemPrompt: `${SYSTEM_PROMPT}\n\nOpenUI Lang catalogue:\n${catalogueText()}`,
+const pip = agent({
+  name: MIND_REF,
+  model: mindModel,
+  instructions: `${SYSTEM_PROMPT}\n\nOpenUI Lang catalogue:\n${catalogueText()}`,
   tools: [showScreen, tidyFolder],
-  conversation: "open",
+  conversation: true,
   config: { shown: SHOWN, task: TASK_REF },
   // Of the children, only a task that finished is news to the agent: what
   // a body did is the layer's business.
@@ -230,4 +232,4 @@ function decide(ctx: LayerContext): Command[] {
   return plan.commands;
 }
 
-export const companion: Director = extend(agent, { id: LAYER, decide });
+export const companion = extend(pip, { id: LAYER, decide });

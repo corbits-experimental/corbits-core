@@ -5,13 +5,14 @@
 // module's ops will not take a director that uses the module, and it says
 // so.
 
-import { createLocalRuntime, runLocal } from "@corbits-experimental/core-local";
 import {
-  type Director,
   defineModule,
-  readRun,
-} from "@corbits-experimental/core-protocol";
-import { type } from "arktype";
+  run,
+  runtime,
+  type,
+  type Director,
+} from "@corbits-experimental/core";
+import { readRun } from "@corbits-experimental/core-protocol";
 
 const payments = defineModule({
   name: "payments",
@@ -35,13 +36,16 @@ const orderDirector: Director = {
         : [],
 };
 
-const { events } = await runLocal(orderDirector, {
-  ports: {
+await using app = runtime({
+  adapters: {
     payments: payments.adapter({
       charge: () => ({ ok: true, output: { chargeId: "ch_1" } }),
     }),
   },
 });
+const order = await app.start(orderDirector);
+await order.settled();
+const events = await order.log();
 
 const readWithoutPayments = readRun(events);
 if (!readWithoutPayments.ok) throw new Error(readWithoutPayments.error.message);
@@ -54,9 +58,9 @@ console.log(
       readWithoutPayments.state.status.status,
 ); // true
 
-await using runtime = createLocalRuntime();
+// `run` makes a runtime of its own, and this one is given no adapter.
 try {
-  await runtime.start(orderDirector);
+  await run(orderDirector);
 } catch (error) {
   console.log((error as Error).message); // "director \"order\" uses payments@1, and no \"payments\" adapter was given"
 }

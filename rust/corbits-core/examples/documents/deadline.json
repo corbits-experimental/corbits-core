@@ -1,0 +1,33 @@
+{
+  "id": "launch",
+  "steps": {
+    "answer": {
+      "race": {
+        "approved": { "tool": "ask_editor" },
+        "expired": { "wait": { "forMs": 86400000 } }
+      }
+    },
+    "publish": {
+      "tool": "publish",
+      "input": { "from": "input" },
+      "when": {
+        "equals": [
+          { "from": "steps.answer.output.winner" },
+          { "literal": "approved" }
+        ]
+      }
+    },
+    "nudge": {
+      "send": "editor@example.com",
+      "subject": "Still waiting",
+      "input": { "from": "input" },
+      "when": {
+        "equals": [
+          { "from": "steps.answer.output.winner" },
+          { "literal": "expired" }
+        ]
+      }
+    }
+  },
+  "output": { "from": "steps.answer.output.winner" }
+}

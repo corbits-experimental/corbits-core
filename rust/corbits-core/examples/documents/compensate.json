@@ -1,0 +1,19 @@
+{
+  "id": "order",
+  "steps": {
+    "reserve": { "tool": "reserve" },
+    "charge": {
+      "tool": "charge",
+      "after": ["reserve"],
+      "input": { "from": "input" },
+      "compensate": "release"
+    },
+    "release": {
+      "tool": "release",
+      "input": {
+        "object": { "message": { "from": "steps.charge.error.message" } }
+      }
+    }
+  },
+  "output": { "from": "steps.charge.output" }
+}

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { AgentContext } from "../internal/agent/context.ts";
-import { defineAgent } from "../index.ts";
+import { defineAgent } from "../internal/lower.ts";
 import { tools } from "./agent-fixtures.ts";
 import { Log, STARTED } from "./log.ts";
 

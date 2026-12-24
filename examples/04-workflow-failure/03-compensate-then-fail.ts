@@ -1,57 +1,63 @@
-// A failure handed on by `onFailure` counts as handled, so the run goes on
-// and can complete. Sometimes the step that takes the failure only cleans
-// up, and the work must still fail. Here a declined card must release the
-// stock the order reserved, and the order must not complete. For that the
-// charge names its cleanup with `compensate` instead. The cleanup runs, and
-// then the run fails with the charge's own error, its message and code
-// unchanged, so a parent workflow that runs this order sees the same code.
-// When the card is paid, the release has no error to read, so it is
-// skipped.
+// A failure that `catch` takes counts as handled, so the workflow can go on
+// and complete. Sometimes what was done must only be taken back, and the
+// work must still fail. Here a declined card must release the stock the
+// order reserved, and the order must not complete. For that the
+// reservation says how to take it back, with `undo`. When a later step
+// fails, the undo runs, and then the run fails with that step's own error,
+// its message and code unchanged. So a parent workflow that runs this order
+// sees the same code. When the card is paid, nothing is taken back.
 
 import {
-  defineTool,
-  runLocal,
-  type RunLocalResult,
-} from "@corbits-experimental/core-local";
-import { defineWorkflow, from, tool } from "@corbits-experimental/core";
-import { type } from "arktype";
+  Failed,
+  tool,
+  type,
+  workflow,
+  type Run,
+} from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const reserve = defineTool({ name: "reserve", handler: () => "held" });
-const charge = defineTool({
+const reserve = tool({ name: "reserve", run: () => "held" });
+// A crash in the middle of an undo has it done again, so doing it twice has
+// to do no harm, and `idempotent` says so.
+const release = tool({
+  name: "release",
+  idempotent: true,
+  run: () => "released",
+});
+const charge = tool({
   name: "charge",
   input: type({ cents: "number" }),
-  handler: ({ cents }) => {
-    if (cents > 10_000) throw new Error("card declined");
+  run: ({ cents }) => {
+    if (cents > 10_000) {
+      throw new Failed({ code: "declined", message: "card declined" });
+    }
     return { chargeId: "ch_1" };
   },
 });
-const release = defineTool({ name: "release", handler: () => "released" });
 
-const order = defineWorkflow({
-  id: "order",
-  steps: {
-    reserve: tool("reserve"),
-    charge: tool("charge", {
-      after: ["reserve"],
-      input: from("input"),
-      compensate: "release",
-    }),
-    release: tool("release", { input: from("steps.charge.error") }),
+const order = workflow({
+  name: "order",
+  version: "1",
+  input: type({ cents: "number" }),
+  uses: [reserve, release, charge],
+  *run(flow, { cents }) {
+    yield* flow.call(reserve, {}, { undo: () => flow.call(release, {}) });
+    return yield* flow.call(charge, { cents });
   },
-  // Every order that completes was charged, so no `firstOf` is needed.
-  output: from("steps.charge.output"),
 });
-const tools = [reserve, charge, release];
-const stepPhases = (orderRun: RunLocalResult): string[] =>
-  Object.values(orderRun.state.steps).map(
+const stepPhases = async (orderRun: Run): Promise<string[]> =>
+  Object.values((await orderRun.state()).steps).map(
     (step) => `${step.stepId} ${step.phase}`,
   );
 
-const declined = await runLocal(order, { input: { cents: 40_000 }, tools });
-console.log(stepPhases(declined)); // ["reserve completed", "charge routed", "release completed"]
-console.log(declined.status); // "failed"
-console.log(declined.error); // {"message":"step charge: tool charge answered with an error: card declined","code":"tool-error"}
+await using app = testRuntime();
 
-const paid = await runLocal(order, { input: { cents: 4000 }, tools });
-console.log(stepPhases(paid)); // ["reserve completed", "charge completed", "release skipped"]
-console.log(paid.output); // {"chargeId":"ch_1"}
+const declined = await app.start(order, { cents: 40_000 });
+const { status, error } = await declined.settled();
+console.log(await stepPhases(declined)); // ["reserve completed", "charge failed", "undo-reserve completed"]
+console.log(status); // "failed"
+console.log(error?.code, error?.message); // "declined card declined"
+
+const paid = await app.start(order, { cents: 4000 });
+console.log(await paid.output()); // {"chargeId": "ch_1"}
+console.log(await stepPhases(paid)); // ["reserve completed", "charge completed"]

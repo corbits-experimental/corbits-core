@@ -1,48 +1,63 @@
-import type { Tool } from "@corbits-experimental/core-adapter-kit";
-import type { LocalRuntime } from "@corbits-experimental/core-local";
-import type { RunId, RunState } from "@corbits-experimental/core-protocol";
-
-export const WORD_COUNT = {
-  name: "word_count",
-  description: "Count the words in a text.",
-  inputSchema: { type: "object", properties: { text: { type: "string" } } },
-};
+import {
+  memory,
+  tool,
+  type,
+  type Operator,
+  type RunState,
+  type Stores,
+  type Tool,
+} from "@corbits-experimental/core";
+import type { RunId } from "@corbits-experimental/core-protocol";
 
 export function countWords(text: string): number {
   return text.split(/\s+/u).filter(Boolean).length;
 }
 
-export const wordCountTool: Tool = {
-  ...WORD_COUNT,
-  handler: (args) => String(countWords(String(args["text"] ?? ""))),
-};
+const WORD_COUNT = {
+  name: "word_count",
+  description: "Count the words in a text.",
+  input: type({ text: "string" }),
+} as const;
 
-// A tool that never answers on its own: it resolves `called` when invoked and
-// returns only when its call is aborted.
-export function hanging(tool: Tool): {
-  tool: Tool;
-  called: Promise<void>;
+export type WordCount = Tool<"word_count", { text: string }, string>;
+
+export const wordCount: WordCount = tool({
+  ...WORD_COUNT,
+  run: ({ text }) => String(countWords(text)),
+});
+
+// A `word_count` that never answers on its own: it resolves `called` when
+// invoked and returns only when its call is aborted.
+export function hangingWordCount(): {
+  readonly tool: WordCount;
+  readonly called: Promise<void>;
 } {
   const { promise: called, resolve } = Promise.withResolvers<void>();
   return {
     called,
-    tool: {
-      ...tool,
-      handler: (_args, { signal }) => {
+    tool: tool({
+      ...WORD_COUNT,
+      run: (_input, { signal }) => {
         resolve();
-        return new Promise((_, reject) => {
+        return new Promise<string>((_, reject) => {
           signal.addEventListener("abort", () => {
             reject(new Error("aborted"));
           });
         });
       },
-    },
+    }),
   };
 }
 
+// The stores of a family that keeps no blobs, with blobs in memory.
+export const withBlobs = (stores: Omit<Stores, "blobs">): Stores => ({
+  ...memory(),
+  ...stores,
+});
+
 // Every run in the tree under `runId`, parent first.
 export async function runTree(
-  runtime: LocalRuntime,
+  runtime: Operator,
   runId: RunId,
 ): Promise<RunState[]> {
   const state = await runtime.state(runId);
@@ -53,10 +68,7 @@ export async function runTree(
 }
 
 // The first child `runId` started.
-export async function childOf(
-  runtime: LocalRuntime,
-  runId: RunId,
-): Promise<RunId> {
+export async function childOf(runtime: Operator, runId: RunId): Promise<RunId> {
   const [child] = Object.keys((await runtime.state(runId)).children);
   if (child === undefined) throw new Error("no child spawned");
   return child;

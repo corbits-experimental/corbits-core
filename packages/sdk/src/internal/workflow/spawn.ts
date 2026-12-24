@@ -10,15 +10,16 @@ import type { Draft } from "../draft.ts";
 import { resolveAddress } from "./address.ts";
 import type { Flow } from "./definition.ts";
 import {
+  CHANGED,
   effectIntentId,
+  failOfAnotherKind,
   failStep,
-  runningEffect,
   spawnChild,
+  type Spawning,
 } from "./record.ts";
-import type { LoopStep, RunStep, WorkflowStep } from "./steps.ts";
+import type { WorkflowStep } from "./steps.ts";
+import { runningEffect } from "./under-way.ts";
 import { selectorContext } from "./views.ts";
-
-type Spawning = RunStep | LoopStep;
 
 export function isSpawning(step: WorkflowStep): step is Spawning {
   return "run" in step || "loop" in step;
@@ -73,7 +74,7 @@ export function startSpawn(
 
 function refused(
   d: Draft,
-  step: Spawning,
+  step: WorkflowStep | undefined,
   view: StepView,
   what: string,
   reason: string | undefined,
@@ -84,13 +85,58 @@ function refused(
 }
 
 // Spawns once access allows it or a person approved it.
-function allowed(d: Draft, step: Spawning, view: StepView): void {
+export function allowed(d: Draft, step: Spawning, view: StepView): void {
   const resolved = addressOf(d, step, view);
   if (!resolved.ok) return failStep(d, step, view, resolved.error, true);
   spawn(d, step, view, resolved.address);
 }
 
-function wordOf(d: Draft, step: Spawning, view: StepView): string {
+// The run goes on under another workflow, and the step had leave for a child
+// it has not started, or waits for a person's. Leave is for the address it was
+// asked for, which nothing keeps once access has answered: what this workflow
+// fixes needs none, and for the rest the step fails, to ask anew by its
+// `retry`.
+export function leaveIsVoid(d: Draft, step: Spawning, view: StepView): void {
+  for (const gate of d.state.gates.filter((g) => g.stepId === view.stepId)) {
+    d.clear(gate.gateId);
+  }
+  const resolved = addressOf(d, step, view);
+  if (!resolved.ok) return failStep(d, step, view, resolved.error, true);
+  if (resolved.fixed) return spawn(d, step, view, resolved.address);
+  failOfAnotherAddress(d, step, view);
+}
+
+function failOfAnotherAddress(d: Draft, step: Spawning, view: StepView): void {
+  const message = `step ${view.stepId}: leave to start its child was asked under another workflow`;
+  failStep(d, step, view, { message, code: CHANGED });
+}
+
+// Whether leave was asked for the address the step reads now: the workflow
+// may have changed since.
+function isLeaveFor({ data }: IntentEvent, { ref, pool }: Address): boolean {
+  const { context } = data.input as {
+    context?: { ref?: unknown; pool?: unknown };
+  };
+  return context?.ref === ref && context.pool === pool;
+}
+
+// It may start: at once, or, in a parked run, once that goes on.
+function mayStart(
+  d: Draft,
+  step: WorkflowStep | undefined,
+  view: StepView,
+): void {
+  if (d.held || step === undefined) return;
+  if (isSpawning(step)) allowed(d, step, view);
+  else failOfAnotherKind(d, step, view);
+}
+
+function wordOf(
+  d: Draft,
+  step: WorkflowStep | undefined,
+  view: StepView,
+): string {
+  if (step === undefined || !isSpawning(step)) return "its child";
   const resolved = addressOf(d, step, view);
   return resolved.ok ? spawnWord(resolved.address) : "its child";
 }
@@ -104,11 +150,21 @@ export function onSpawnAccess(
   intent: IntentEvent,
 ): void {
   const [view, step] = runningEffect(d, flow, intent);
-  if (!view || !step || !isSpawning(step)) return;
+  if (!view) return;
   const { result } = event.data;
   if (!result.ok) return failStep(d, step, view, result.error);
   const { decision, reason, request } = result.output;
-  if (decision === "allow") return allowed(d, step, view);
+  const starts = step !== undefined && isSpawning(step);
+  if (decision !== "deny" && starts) {
+    const now = addressOf(d, step, view);
+    if (!now.ok || now.fixed) return mayStart(d, step, view);
+    if (!isLeaveFor(intent, now.address)) {
+      return failOfAnotherAddress(d, step, view);
+    }
+  }
+  if (decision === "allow" || (decision === "ask" && !starts)) {
+    return mayStart(d, step, view);
+  }
   if (decision === "deny") {
     return refused(
       d,
@@ -131,11 +187,11 @@ export function onSpawnAccess(
 // A person answered the approval: approved spawns, declined is a deny.
 export function onSpawnAnswer(
   d: Draft,
-  step: Spawning,
+  step: WorkflowStep | undefined,
   view: StepView,
   answer: GateAnswer,
 ): void {
-  if (answer.decision === "approved") return allowed(d, step, view);
+  if (answer.decision === "approved") return mayStart(d, step, view);
   const what = `the request to start ${wordOf(d, step, view)} was declined`;
   refused(d, step, view, what, answer.reason?.trim());
 }

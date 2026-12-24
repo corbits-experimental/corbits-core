@@ -1,10 +1,11 @@
 # Every role: gate
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 ## Contents
 
 - [gate.type](#gatetype)
+- [gate.parked](#gateparked)
 - [gate.request](#gaterequest)
 - [gate.reason-expires](#gatereason-expires)
 - [gate.answered-by](#gateanswered-by)
@@ -16,6 +17,28 @@ Generated from the rule records. Do not edit. Protocol 0.48.0.
 
 <a id="gate.type"></a>
 **gate.type** · MUST · rows — `GateType = "approval" | "answer"`.
+
+## gate.parked
+
+<a id="gate.parked.shape"></a>
+**gate.parked.shape** · MUST · rows — `parked` is closed and always holds both hashes, neither empty. Neither is a value ([value.positions](value.md#value.positions)), so none is spilled or erased.
+
+Example `erasure/positions.jsonl#the-hashes-a-gate-is-parked-by-are-no-values`:
+
+```json
+{
+  "given": {
+    "kind": "gate.opened",
+    "data": {
+      "gateId": "g",
+      "type": "approval",
+      "request": "May it?",
+      "parked": { "directorHash": "h2", "wentOnHash": "h1" }
+    }
+  },
+  "answer": ["/request", "/call/arguments"]
+}
+```
 
 ## gate.request
 

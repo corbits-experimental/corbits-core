@@ -228,7 +228,14 @@ func described(v any) string {
 	if n, ok := v.(json.Number); ok {
 		return "the number " + n.String()
 	}
-	return kindOf(v)
+	switch kind := kindOf(v); kind {
+	case "null":
+		return kind
+	case "array", "object":
+		return "an " + kind
+	default:
+		return "a " + kind
+	}
 }
 
 func kindOf(v any) string {

@@ -21,10 +21,11 @@ exposes a projection API and nothing in this repo renders it.
 
 ## Status
 
-The protocol, the reference executor, the SDK, the hub, `@corbits-experimental/core-local`,
-`@corbits-experimental/core-worker`, the adapters and both apps are built; the documents named
-in [README.md](../../README.md) describe them, and `bun run loc` prints their size
-against a budget of about 30,000 production lines. Three audit-and-fix
+The protocol, the reference executor, the SDK (`@corbits-experimental/core`), the hub and its
+client, `@corbits-experimental/core-service`, the adapters and both apps are built; the documents
+named in [README.md](../../README.md) describe them, and `bun run loc` prints their
+size. A budget of about 30,000 production lines was set here once; 0.48.0 was
+already over it, with about 37,600. Three audit-and-fix
 rounds come before any tag; `v1.0.0-protocol.1` is cut when the owner cuts
 it. Builder's migration (D7) is its own project and may not shape anything
 here.

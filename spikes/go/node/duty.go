@@ -60,6 +60,18 @@ func ChildCancel(parentRunID string) port.NewInput {
 	return port.NewInput{Kind: d.Kind(), Data: d}
 }
 
+// childStop is what a child asked to stop, or outliving its parent, is sent:
+// the input its parent asked for while the parent lives and the child
+// declares that input's module, else a cancel.
+func childStop(parent *state.Run, child state.Child, s *state.Run) port.NewInput {
+	if in := child.CancelInput; in != nil && !parent.Ended() {
+		if name := event.Classify(in.Kind).Module; s.Declares(name) {
+			return port.NewInput{Kind: in.Kind, Data: event.NewModuleInput(in.Kind, name+":"+event.NodeIDs+"cancel", in.Data)}
+		}
+	}
+	return ChildCancel(parent.Status.RunID)
+}
+
 // DutiesOf works out what a node owes for run. lookup answers another run's
 // state, nil for one it does not know. A child's log that another run or
 // director started is an error: its id was taken.
@@ -125,8 +137,8 @@ func (o *Duties) child(parent *state.Run, child state.Child, s *state.Run) error
 		}
 		return nil
 	}
-	if cancel := ChildCancel(parentID); (child.CancelRequested || parent.Ended()) && !s.InputIDs[cancel.Data.ID()] {
-		o.Push = append(o.Push, Push{RunID: child.ChildRunID, Input: cancel})
+	if stop := childStop(parent, child, s); (child.CancelRequested || parent.Ended()) && !s.InputIDs[stop.Data.ID()] {
+		o.Push = append(o.Push, Push{RunID: child.ChildRunID, Input: stop})
 	}
 	return nil
 }

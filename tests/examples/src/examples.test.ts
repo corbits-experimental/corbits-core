@@ -3,6 +3,8 @@
 // provider key set), exits 0, writes nothing to stderr, and prints what its
 // `console.log(...); // <json>` comments say it prints. A companion
 // (`NN-slug.<role>.ts` beside it) is what its example runs, not an example.
+// `NN-slug.steps.ts` is one all the same: the workflow of `NN-slug.ts` as a
+// plan, a program of its own, which nothing else would run.
 
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -16,7 +18,7 @@ import {
 const root = join(import.meta.dir, "..", "..", "..");
 const dir = join(root, "examples");
 const CHAPTER = /^\d\d-[a-z0-9-]+$/u;
-const EXAMPLE = /^\d\d-[a-z0-9-]+\/(\d\d-[a-z0-9-]+)\.ts$/u;
+const EXAMPLE = /^\d\d-[a-z0-9-]+\/\d\d-[a-z0-9-]+(?:\.steps)?\.ts$/u;
 const COMPANION = /^(\d\d-[a-z0-9-]+\/\d\d-[a-z0-9-]+)\.[a-z]+\.ts$/u;
 
 // The TypeScript files of examples/ and of each chapter folder in it, as
@@ -80,12 +82,21 @@ async function run(name: string): Promise<Ran> {
 const runs = new Map(examples.map((name) => [name, run(name)]));
 
 test("every file in examples/ is an example in a chapter or its companion", () => {
-  const stems = new Set(examples.map((name) => name.slice(0, -".ts".length)));
+  const names = new Set(files);
   const strays = files.filter((name) => {
-    const companion = COMPANION.exec(name)?.[1];
-    return !EXAMPLE.test(name) && !(companion && stems.has(companion));
+    // Whatever is beside an example, its `.steps.ts` too, needs that example.
+    const beside = COMPANION.exec(name)?.[1];
+    return beside ? !names.has(`${beside}.ts`) : !EXAMPLE.test(name);
   });
   expect(strays).toEqual([]);
+});
+
+// A test for each program is made below from the same list, so a `.steps.ts`
+// that is not in it would never run, and no test would say so.
+test("every .steps.ts is run and checked as an example is", () => {
+  const steps = files.filter((name) => name.endsWith(".steps.ts"));
+  expect(steps.length).toBeGreaterThan(0);
+  expect(steps.filter((name) => !runs.has(name))).toEqual([]);
 });
 
 test("examples/README.md lists every example", () => {

@@ -25,10 +25,11 @@ only.
 | `memstore`            | memory log store, lease, inbox and blobs                                                  |
 | `wire`, `door`        | operations, routes, frames and problems as values; who may call and append                |
 | `httpport`            | the executor operations and `work.identity` and `work.claim` over HTTP; the endpoint rule |
+| `durable`             | durable functions: a run as an ordinary Go function of steps, undone when it fails        |
 | `weather`             | a hand-written director: a model call, a tool call, a reply                               |
 | `internal/rows`       | answers the pure rows; `internal/talk` the conversations; `internal/scenario` scenarios   |
 | `internal/*`          | the fixtures read in place, scripted ports, the weather director end to end               |
-| `cmd/testee`          | the three as one testee, over stdin and stdout                                            |
+| `cmd/testee`          | the three as one testee, over stdin and stdout; the durable rows' interpreter             |
 | `cmd/*`               | `weatherlog` and `fold` write logs and states for the checks; `worker` claims from a hub  |
 
 ## Build and test
@@ -55,7 +56,8 @@ bun spikes/go/check/interop.ts       # Go worker against the TS hub over HTTP, c
 corpus, through the runner that judges the TypeScript reference. Every pure
 row of the protocol, every conversation with the log store, lease, inbox,
 blobs, crypto and node, and every executor scenario passes. What it does not
-do is named in `../unsupported.json`: the SDK's directors, the WebAssembly
+do is named in `../unsupported.json` and in `unsupported.json` here: the
+SDK's directors and stored workflows, the WebAssembly
 host, adapters of outside services, the hub and its client, and the
 two-party example. A row outside that list that fails or is skipped fails
 the check.
@@ -78,6 +80,37 @@ Choices of this implementation, which the spec leaves open:
   `event.Misfit`, so the executor can record it refused.
 - Every number in an event is read as the double nearest it and written as
   `JSON.stringify` writes it.
+
+Durable functions:
+
+- A step is tried once and has no limit unless its author says so. By itself
+  a prompt is idempotent, and an op where its module declares it, but no call
+  or child; `NotIdempotent` says otherwise. An undo with no `Retry` is tried
+  ten times, from a second apart.
+- `durable.Undo("charge")` is a step: it awaits the undo of a step the function
+  no longer waits for.
+- `Until` takes a `time.Time`, and `UntilText` a time that came as text, which
+  the log keeps as it was written. A length of part of a millisecond is
+  refused, as the log could not hold it.
+- `Read` answers `ErrUnread` where one of the module's events is absent or
+  lacks the field that is read from it, one of the wrong type counted as none.
+  An erased `input.durable:stop` is none of them.
+- `Starting` gives a director the list of those its function may start. A child
+  that is not in it is refused, and where there is no list the node judges.
+- What a step may ask for is judged by the same code where the function asks
+  and where a record is read (`refused` in `durable/step.go`), so the two
+  cannot come to differ.
+- A module's event that lacks a field still counts as one of its kind. An end
+  that cannot be read ends the run with the code `unread`.
+- A branch let go does not come back from the step it waits for: it unwinds
+  as a test does at `t.FailNow`, its deferred functions run and begin no step.
+  The same happens to the whole function at the end of each decision, since
+  the next runs it again from its start. To keep it between two would leave
+  its goroutines blocked for good once nobody asks for that run again. A
+  decision is linear in the steps: 15 to 30 ms at 2,000 of them
+  (`go test -run '^$' -bench . ./cmd/testee`).
+- An error the function returns ends it with the code of the
+  `event.Failure` it is or wraps, or with `threw`.
 
 The weather director runs to completion, and the TypeScript reference
 accepts the logs it, its recovery and its cancel leave and folds the same

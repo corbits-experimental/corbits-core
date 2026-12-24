@@ -1,37 +1,30 @@
-// A model that never stops calling its tool. `maxTurns` limits how many
-// turns an agent takes from the model for one answer: a message that comes
-// once a reply has stood starts the count again, so an open conversation is
-// bounded per task, not over its life. Past the limit the run fails and
-// names the agent and the limit, instead of spending tokens forever.
+// A model that never stops calling its tool. `limits.turnsPerReply` limits
+// how many turns an agent takes from the model for one answer: a message
+// that comes once a reply has stood starts the count again, so an open
+// conversation is bounded per task, not over its life. Past the limit the
+// run fails and names the agent and the limit, instead of spending tokens
+// forever. `settled` says how a run ended without throwing.
 
-import {
-  callTool,
-  defineTool,
-  runLocal,
-} from "@corbits-experimental/core-local";
-import { defineAgent } from "@corbits-experimental/core";
+import { agent, tool } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const buildStatus = defineTool({
+const buildStatus = tool({
   name: "build_status",
   description: "The build's status now.",
-  handler: () => "running",
+  run: () => "running",
 });
 
-const agent = defineAgent({
-  id: "poller",
-  systemPrompt: "Wait until the build is green, then say so.",
+const poller = agent({
+  name: "poller",
+  instructions: "Wait until the build is green, then say so.",
   tools: [buildStatus],
-  maxTurns: 3,
+  limits: { turnsPerReply: 3 },
 });
 
-const result = await runLocal(agent, {
-  input: "Tell me when the build is green.",
-  script: [
-    callTool("build_status"),
-    callTool("build_status"),
-    callTool("build_status"),
-  ],
-});
+// Every time it is asked, the model calls the tool again.
+await using app = testRuntime({ replies: () => buildStatus.calls() });
+const run = await app.start(poller, "Tell me when the build is green.");
+const { status, error } = await run.settled();
 
-console.log(result.status); // "failed"
-console.log(result.error); // {"message": "agent poller asked for a tool and reached maxTurns (3) turns in one cycle; raise maxTurns if the task needs more", "code": "max-turns"}
+console.log(status); // "failed"
+console.log(error?.code, error?.message); // "max-turns agent poller took 3 turns for one reply and was not done"

@@ -12,6 +12,11 @@
       "properties": {
         "workflow": { "$ref": "workflow-stored.schema.json" },
         "registry": { "$ref": "workflow-registry.schema.json" },
+        "takesOver": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "The hashes of the versions whose runs the workflow takes over unasked."
+        },
         "clock": {
           "type": "string",
           "description": "The time an event's `at` counts from when it writes none: clock plus seq seconds."

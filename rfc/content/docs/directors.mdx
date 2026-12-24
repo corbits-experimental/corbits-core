@@ -5,7 +5,7 @@ description: The function that decides what an agent or a workflow does next, an
 
 ## What is a director?
 
-A director is the function that decides what an agent or a workflow does next. Every agent and every workflow is a director. An application usually creates a director using one of the director builder helpers (`defineAgent` and `defineWorkflow`).
+A director is the function that decides what an agent or a workflow does next. Every agent and every workflow is a director. An application usually creates a director with one of the helpers, `agent` and `workflow`.
 
 ## What is an executor?
 
@@ -189,10 +189,10 @@ Each time a worker asks the hub for work, it says how it would write to a log: i
 
 What the worker does with an error depends on the error:
 
-| The error                                        | What the worker does                                                                          |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| The hub refused it (`unfit`).                    | It stops. Its `stopped` promise rejects with the hub's reason.                                |
-| Anything else, such as a hub it could not reach. | It tries again and reports the error to `onError`, or prints it if the application gave none. |
+| The error                                        | What the worker does                                                                            |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| The hub refused it (`unfit`).                    | It stops. Its `stopped` promise rejects with the hub's reason.                                  |
+| Anything else, such as a hub it could not reach. | It tries again and reports the error to `onWarning`, or prints it if the application gave none. |
 
 ## Versions
 
@@ -201,10 +201,22 @@ A director's `hash` serves as a version identifier. A deploy that changes a dire
 What happens to work in flight at a deploy is the application's choice:
 
 - **By default it moves to the new version** at its next cause.
-- **It stays on the old version** when the node also holds that version, in `previous`. New work starts on the new version. Every worker that serves the director must hold the old version for this to work.
+- **It stays on the old version** when the new one names that version in `previous`. New work starts on the new version. Every worker that serves the director must hold the old version for this to work.
 
 ```ts
-createWorker({ ...options, directors: [refundV2], previous: [refundV1] });
+const refundV2 = workflow({
+  name: "refund",
+  version: "2",
+  input: Claim,
+  previous: [refundV1],
+  uses: [refund],
+  *run(flow, claim) {
+    yield* flow.approve("manager", claim);
+    return yield* flow.call(refund, claim);
+  },
+});
+
+await using working = worker({ hub, token, uses: [refundV2] });
 ```
 
 A child run starts on the version its parent's version carries, so work kept on an old version keeps its children there too. A start MAY ask for a hash, to begin on a version that is not the current one.
@@ -215,31 +227,31 @@ A director can be written by hand, but most are built using helpers. Each such h
 
 | Builder          | For                                   | Its `decide`                                                                                                                                                                          |
 | ---------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defineAgent`    | An agent: a prompt, a model and tools | Calls the model, asks [`access`](/docs/ports/access) about each tool call, runs the tools, and compacts the conversation. It completes with the reply, or waits for the next message. |
-| `defineWorkflow` | A workflow: steps written as data     | Starts each step when the steps before it have ended. See [Workflows and code](/docs/workflows).                                                                                      |
+| `agent`          | An agent: a prompt, a model and tools | Calls the model, asks [`access`](/docs/ports/access) about each tool call, runs the tools, and compacts the conversation. It completes with the reply, or waits for the next message. |
+| `workflow`       | A workflow: a function                | Runs the function from its top, gives it each result that the log holds, and starts the steps that it comes to next. See [Workflows and code](/docs/workflows).                       |
+| `load`           | A workflow: steps written as data     | Starts each step when the steps before it have ended.                                                                                                                                 |
 | `defineDirector` | A `decide` written by hand            | Calls the `decide` it is given, which MAY be a WebAssembly function.                                                                                                                  |
 
 ### Opening up an agent
 
-An agent's loop is fixed, and these optional fields of `defineAgent` are the places an application can change it. An agent that uses none of them behaves and hashes the same. Each function is pure and receives `{ state, cause, runId, config }`.
+An agent's loop is fixed, and these optional fields of `agent` are the places an application can change it. An agent that uses none of them behaves and hashes the same. Each function is pure and receives `{ state, cause, runId, config }`.
 
-| Field                     | What it does                                                                                                                                                                                  |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `modules`                 | The [modules](/docs/extensions/modules) the agent carries. Their inputs reach it.                                                                                                             |
-| `before`                  | Asked before each model call. It MAY show the model a turn, record module events, call a module operation, ask a person, or fail. It is asked again when the operation or the person answers. |
-| `show`                    | How an input is shown to the model. By default a message is shown with its sender, subject and attachments.                                                                                   |
-| `systemPrompt`, `source`  | MAY be functions, asked on every model call.                                                                                                                                                  |
-| `conversation: { until }` | When an open conversation ends.                                                                                                                                                               |
-| `compactor`               | How the conversation is summarized: another prompt and model, or a pure function.                                                                                                             |
-| `gateTimeoutMs`           | How long an approval waits. After that the call is refused and the model is told.                                                                                                             |
-| `config`                  | JSON given to the functions. It is part of the hash.                                                                                                                                          |
+| Field                   | What it does                                                                                                                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modules`               | The [modules](/docs/extensions/modules) the agent carries. Their inputs reach it.                                                                                                             |
+| `before`                | Asked before each model call. It MAY show the model a turn, record module events, call a module operation, ask a person, or fail. It is asked again when the operation or the person answers. |
+| `show`                  | How an input is shown to the model. By default a message is shown with its sender, subject and attachments.                                                                                   |
+| `instructions`, `model` | MAY be functions, asked on every model call.                                                                                                                                                  |
+| `compactor`             | How the conversation is summarized: another prompt and model, or a pure function.                                                                                                             |
+| `gateTimeoutMs`         | How long an approval waits. After that the call is refused and the model is told.                                                                                                             |
+| `config`                | JSON given to the functions. It is part of the hash.                                                                                                                                          |
 
 For example, retrieval before each model call:
 
 ```ts
-const librarian = defineAgent({
-  id: "librarian",
-  systemPrompt: "Answer from the passages you are shown.",
+const librarian = agent({
+  name: "librarian",
+  instructions: "Answer from the passages you are shown.",
   modules: [kb],
   before: ({ state, cause }) => {
     const found = kb.ops.search.outcome(cause);

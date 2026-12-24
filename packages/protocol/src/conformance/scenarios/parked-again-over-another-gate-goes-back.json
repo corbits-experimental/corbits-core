@@ -1,0 +1,323 @@
+{
+  "id": "parked-again-over-another-gate-goes-back",
+  "rule": "a director that takes over a run parked at a gate of another's clears it and parks the run at its own with the same `wentOnHash`, by which the run goes back to the version it fits",
+  "rules": ["director-version.parked.cleared", "exec.resolve"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h1"
+      }
+    },
+    {
+      "seq": 3,
+      "kind": "input.signal",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "data": {
+        "inputId": "s0",
+        "signalName": "n",
+        "signalId": "s0",
+        "payload": {}
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 3,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h2"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "gate.opened",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 3,
+      "data": {
+        "gateId": "saga-changed-1",
+        "type": "approval",
+        "parked": {
+          "directorHash": "h2",
+          "wentOnHash": "h1"
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h2",
+    "decisions": [
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "s1"
+            }
+          }
+        },
+        "state": {
+          "status": {
+            "directorHash": "h4"
+          }
+        },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "gate.cleared",
+              "data": {
+                "gateId": "saga-changed-1"
+              }
+            }
+          },
+          {
+            "type": "append",
+            "event": {
+              "kind": "gate.opened",
+              "data": {
+                "gateId": "durable-changed-1",
+                "type": "approval",
+                "request": {
+                  "problem": {
+                    "why": "begins",
+                    "step": "s"
+                  }
+                },
+                "parked": {
+                  "directorHash": "h4",
+                  "wentOnHash": "h1"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "s2"
+            }
+          }
+        },
+        "state": {
+          "status": {
+            "directorHash": "h1"
+          }
+        },
+        "commands": [
+          {
+            "type": "append",
+            "event": {
+              "kind": "gate.cleared",
+              "data": {
+                "gateId": "durable-changed-1"
+              }
+            }
+          },
+          {
+            "type": "complete"
+          }
+        ]
+      }
+    ]
+  },
+  "executors": {
+    "a": {
+      "hash": "h4"
+    },
+    "b": {
+      "hash": "h4",
+      "previous": ["h1"]
+    }
+  },
+  "steps": [
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "s1",
+          "signalName": "n",
+          "signalId": "s1",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 9
+      }
+    },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "s2",
+          "signalName": "n",
+          "signalId": "s2",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "run": "b",
+      "result": {
+        "status": "done",
+        "head": 13
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 6,
+        "kind": "input.signal",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "s1",
+          "signalName": "n",
+          "signalId": "s1",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 7,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 6,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h4"
+        }
+      },
+      {
+        "seq": 8,
+        "kind": "gate.cleared",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 6,
+        "data": {
+          "gateId": "saga-changed-1"
+        }
+      },
+      {
+        "seq": 9,
+        "kind": "gate.opened",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "cause": 6,
+        "data": {
+          "gateId": "durable-changed-1",
+          "type": "approval",
+          "request": {
+            "problem": {
+              "why": "begins",
+              "step": "s"
+            }
+          },
+          "parked": {
+            "directorHash": "h4",
+            "wentOnHash": "h1"
+          }
+        }
+      },
+      {
+        "seq": 10,
+        "kind": "input.signal",
+        "actor": {
+          "executorId": "b",
+          "lease": 4
+        },
+        "data": {
+          "inputId": "s2",
+          "signalName": "n",
+          "signalId": "s2",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 11,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "b",
+          "lease": 4
+        },
+        "cause": 10,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h1"
+        }
+      },
+      {
+        "seq": 12,
+        "kind": "gate.cleared",
+        "actor": {
+          "executorId": "b",
+          "lease": 4
+        },
+        "cause": 10,
+        "data": {
+          "gateId": "durable-changed-1"
+        }
+      },
+      {
+        "seq": 13,
+        "kind": "run.completed",
+        "actor": {
+          "executorId": "b",
+          "lease": 4
+        },
+        "cause": 10,
+        "data": {}
+      }
+    ]
+  }
+}

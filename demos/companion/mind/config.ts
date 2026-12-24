@@ -50,10 +50,10 @@ export const TIMING = {
   bodyWaitMs: 2_000,
   // How long the scripted model thinks, so a worker can die mid-thought.
   thinkMs: 2_500,
-  mindLeaseTtlMs: 3_000,
+  mindLease: "3s",
   // How long the tidy task works before it moves anything: long enough for
   // the person to stop it.
-  tidyWorkMs: 60_000,
+  tidyWork: "60s",
   // How long a recording may wait for the mind's run to be at rest before
   // the keeper gives up erasing it.
   eraseWithinMs: 60_000,

@@ -67,6 +67,8 @@ func (s *Run) waitingOn(tree []*Run, gated, queued bool) string {
 		return OnInput
 	}
 	switch {
+	case slices.ContainsFunc(s.Signals.Awaited, func(a event.SignalAwaitedData) bool { return a.SignalName == event.KindInputMessage }):
+		return OnMessage
 	case len(s.Signals.Awaited) > 0:
 		return OnSignal
 	case len(children) > 0:

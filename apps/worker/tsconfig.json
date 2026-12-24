@@ -31,9 +31,6 @@
       "path": "../../packages/adapters/inference-openai"
     },
     {
-      "path": "../../packages/adapters/inference-scripted"
-    },
-    {
       "path": "../../packages/adapters/isolation-docker"
     },
     {
@@ -76,10 +73,13 @@
       "path": "../../packages/adapters/messaging-memory"
     },
     {
-      "path": "../../packages/protocol"
+      "path": "../../packages/sdk"
     },
     {
-      "path": "../../packages/worker"
+      "path": "../../packages/service"
+    },
+    {
+      "path": "../../packages/protocol"
     }
   ]
 }

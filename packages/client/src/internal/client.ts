@@ -58,8 +58,8 @@ export interface HubClient {
   state(runId: string): Promise<RunReport<ServedState>>;
   // The run's report once it has ended or waits on something only a caller
   // can send (an answer, a module's input, a signal, a message), as
-  // `@corbits-experimental/core-local`'s `runtime.run` resolves it; it follows the stream until
-  // then.
+  // `operator.run` of `@corbits-experimental/core`'s runtime resolves it; it
+  // follows the stream until then.
   run(
     runId: string,
     options?: { signal?: AbortSignal },

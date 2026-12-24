@@ -5,6 +5,7 @@
 // lets a load name its memory the way multiple memories allow, which the
 // meter must refuse.
 
+import { random } from "./random.ts";
 import { section, sleb, text, uleb, vec } from "./wasm-fixtures.ts";
 
 const HELPERS = 3;
@@ -15,18 +16,6 @@ const CONSTS = [0, 1, -1, 7, 127, 128, 4095, 65_536, 0x7fff_ffff, -0x8000_0000];
 const BINARY = [0x6a, 0x6b, 0x6c, 0x71, 0x72, 0x73, 0x74, 0x46, 0x49];
 // The offset bytes a multi-memory load takes, some of them opcodes.
 const OFFSETS = [0x0e, 0x03, 0x02, 0x41, 0x0c, 0x04, 0x01];
-
-// mulberry32: the same numbers for a seed on every machine.
-function random(seed: number): () => number {
-  let state = seed;
-  return () => {
-    // Kept to 32 bits, as the reference implementation keeps it.
-    state = Math.imul(1, state + 0x6d2b79f5);
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
-  };
-}
 
 class Writer {
   out: number[] = [];

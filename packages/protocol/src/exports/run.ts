@@ -107,7 +107,7 @@ export {
   type FrameSocket,
 } from "../internal/transport/websocket.ts";
 export { type Clock } from "../internal/clock.ts";
-export { type FailureCode } from "../internal/failure-codes.ts";
+export { UNSERVED_CODES, type FailureCode } from "../internal/failure-codes.ts";
 export { envelopeHash, fnv1a64 } from "../internal/hash.ts";
 export {
   type Executor,
@@ -221,9 +221,11 @@ export {
 } from "../internal/run-states.ts";
 export { jsonRef, readRef, refValue, textRef } from "../internal/refs.ts";
 export {
+  directorOf,
   directorRegistry,
   pickDirector,
   reachable,
+  wentOnUnder,
   type DirectorAddress,
   type DirectorId,
 } from "../internal/registry.ts";

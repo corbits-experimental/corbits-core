@@ -1,53 +1,61 @@
-// A skipped step is not a failure, so a workflow whose steps were skipped
-// still completes. A free order skips its charge, because of the charge's
-// `when`, and so it skips the shipping that reads the charge. It completes
-// having shipped nothing. A declared `output` says what the workflow must
-// produce. If the output has no value once the work has ended, the run
-// fails with code "invalid-output", and the message names the step that was
-// skipped and what skipped it.
+// A function that comes to its end without a `return` has not failed, so
+// its run completes. Here a free order is not charged, and nobody thought
+// of shipping it: the run completes having shipped nothing, and gives null.
+// A declared `output` says what the workflow must produce. Then the editor
+// refuses a function with a way out that does not produce it. If the
+// function is run all the same, the run fails with the code
+// "invalid-output".
 
-import { defineTool, runLocal } from "@corbits-experimental/core-local";
-import {
-  defineWorkflow,
-  equals,
-  from,
-  literal,
-  tool,
-} from "@corbits-experimental/core";
-import { type } from "arktype";
+import { tool, type, workflow } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const charge = defineTool({
+const Order = type({ cents: "number", free: "boolean" });
+const Charge = type({ chargeId: "string" });
+const charge = tool({
   name: "charge",
-  input: type({ cents: "number", free: "boolean" }),
-  handler: () => ({ chargeId: "ch_1" }),
+  input: Order,
+  run: () => ({ chargeId: "ch_1" }),
 });
-const ship = defineTool({ name: "ship", handler: (paid) => paid });
-const tools = [charge, ship];
+const ship = tool({ name: "ship", input: Charge, run: (paid) => paid });
 
-const orderSteps = {
-  charge: tool("charge", {
-    input: from("input"),
-    when: equals(from("input.free"), literal(false)),
-  }),
-  ship: tool("ship", { input: from("steps.charge.output") }),
-};
-const freeOrder = { input: { cents: 0, free: true }, tools };
-
-const withoutOutput = defineWorkflow({ id: "order", steps: orderSteps });
-const shippedNothing = await runLocal(withoutOutput, freeOrder);
-console.log(shippedNothing.status, shippedNothing.output); // "completed {}"
-
-const withOutput = defineWorkflow({
-  id: "order",
-  steps: orderSteps,
-  output: from("steps.ship.output"),
+const withoutOutput = workflow({
+  name: "order",
+  version: "1",
+  input: Order,
+  uses: [charge, ship],
+  *run(flow, order) {
+    if (!order.free) {
+      const paid = yield* flow.call(charge, order);
+      return yield* flow.call(ship, paid);
+    }
+  },
 });
-const failed = await runLocal(withOutput, freeOrder);
-console.log(failed.status, failed.error?.code); // "failed invalid-output"
-console.log(failed.error?.message); // "workflow order: its output did not resolve: no output in steps.ship.output: ship was skipped by charge"
-
-const paid = await runLocal(withOutput, {
-  input: { cents: 4000, free: false },
-  tools,
+const withOutput = workflow({
+  name: "order",
+  version: "2",
+  input: Order,
+  output: Charge,
+  uses: [charge, ship],
+  // @ts-expect-error: a free order gives undefined, which is no charge.
+  *run(flow, order) {
+    if (!order.free) {
+      const paid = yield* flow.call(charge, order);
+      return yield* flow.call(ship, paid);
+    }
+  },
 });
-console.log(paid.output); // {"chargeId": "ch_1"}
+
+await using app = testRuntime();
+const freeOrder = { cents: 0, free: true };
+
+const shippedNothing = await app.start(withoutOutput, freeOrder);
+const nothing = await shippedNothing.settled();
+console.log(nothing.status, nothing.output); // "completed null"
+
+const failed = await app.start(withOutput, freeOrder);
+const { status, error } = await failed.settled();
+console.log(status, error?.code); // "failed invalid-output"
+console.log(error?.message); // "the output of order: must be an object (was null)"
+
+const paid = await app.start(withOutput, { cents: 4000, free: false });
+console.log(await paid.output()); // {"chargeId": "ch_1"}

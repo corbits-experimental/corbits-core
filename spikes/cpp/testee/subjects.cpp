@@ -5,6 +5,7 @@
 #include <memory>
 
 #include "corbits/blobs.hpp"
+#include "corbits/clock.hpp"
 #include "corbits/director.hpp"
 #include "corbits/hydrate.hpp"
 #include "corbits/memory.hpp"
@@ -12,6 +13,7 @@
 #include "corbits/pointer.hpp"
 #include "corbits/refs.hpp"
 #include "corbits/sha256.hpp"
+#include "corbits/testee/durable.hpp"
 #include "corbits/transition.hpp"
 #include "corbits/transport.hpp"
 
@@ -308,6 +310,11 @@ Shown envelope_hash(Given given) {
 
 // --- values and blobs ---
 
+Shown clock_instant(Given given) {
+  auto ms = instant_ms(text(given.value(), "iso"));
+  return ms ? Shown(std::to_string(*ms)) : threw("no IsoTime");
+}
+
 Shown blob_named(Given given) {
   auto salt = from_hex(text(given.value(), "salt")), content = from_hex(text(given.value(), "content"));
   if (!salt) return threw(salt.error());
@@ -344,41 +351,11 @@ Shown blobs_listed(Given given) {
   });
 }
 
-// The canonical form (RFC 8785): keys in the order of their UTF-16 units.
-std::u16string utf16(std::string_view s) {
-  std::u16string out;
-  for (std::size_t i = 0; i < s.size();) {
-    auto lead = static_cast<unsigned char>(s[i]);
-    std::size_t n = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : lead < 0xF0 ? 3 : 4;
-    std::uint32_t c = n == 1 ? lead : lead & (0xFFU >> (n + 1));
-    for (std::size_t j = 1; j < n; ++j) c = c << 6 | (static_cast<unsigned char>(s[i + j]) & 0x3FU);
-    i += n;
-    if (c >= 0x10000) {
-      out += static_cast<char16_t>(0xD7C0 + (c >> 10));
-      out += static_cast<char16_t>(0xDC00 + (c & 0x3FF));
-    } else {
-      out += static_cast<char16_t>(c);
-    }
-  }
-  return out;
-}
-void write_canonical(json::Writer& w, json::Value v) {
-  if (v.is_array()) {
-    w.begin_array();
-    for (auto item : v.items()) write_canonical(w, item);
-    w.end_array();
-  } else if (v.is_object()) {
-    std::map<std::u16string, json::Member> members;
-    for (auto m : v.members()) members.emplace(utf16(m.key), m);
-    w.begin_object();
-    for (const auto& [_, m] : members) {
-      w.key(m.key);
-      write_canonical(w, m.value);
-    }
-    w.end_object();
-  } else {
-    w.value(v);
-  }
+// What a turn, a list of blocks or a tool's result says.
+Shown run_text_of(Given given) {
+  auto v = given.value();
+  auto content = v.find_string("role") ? v.find("content") : std::nullopt;
+  return written([&](json::Writer& w) { w.string(content ? text_of(*content) : text_of_result(v)); });
 }
 
 Shown value_size(Given given) {
@@ -386,7 +363,7 @@ Shown value_size(Given given) {
   if (!value) return threw(value.error());
   auto bytes = json::to_string(value->value()).size();
   return written([&](json::Writer& w) {
-    w.begin_object().key("jcs").string(written([&](json::Writer& c) { write_canonical(c, value->value()); }));
+    w.begin_object().key("jcs").string(json::canonical(value->value()));
     w.key("bytes").integer(static_cast<std::int64_t>(bytes)).key("spills").boolean(bytes > kSpillOverBytes);
     w.end_object();
   });
@@ -631,6 +608,7 @@ constexpr Subject kSubjects[] = {
     {"run.replay", run_replay},
     {"run.fold", run_fold},
     {"run.read", run_read},
+    {"run.text-of", run_text_of},
     {"module.read", module_read},
     {"value.held", value_held},
     {"port.hydrate", port_hydrate},
@@ -638,6 +616,7 @@ constexpr Subject kSubjects[] = {
     {"port.transient", port_transient},
     {"port.context", port_context_of},
     {"port.envelope-hash", envelope_hash},
+    {"clock.instant", clock_instant},
     {"blobs.name", blob_named},
     {"blobs.servedRange", blob_range},
     {"blobs.listed", blobs_listed},
@@ -655,6 +634,9 @@ constexpr Subject kSubjects[] = {
     {"transport.endpoint", transport_endpoint},
     {"director.commands", director_commands},
     {"director.registry", director_registry},
+    {"durable.run", durable_run},
+    {"durable.read", durable_read},
+    {"durable.step-name", durable_step_name},
 };
 
 }  // namespace

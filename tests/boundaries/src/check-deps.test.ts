@@ -42,7 +42,7 @@ describe("check-deps", () => {
   test("adapters may depend on the kit; other packages and adapter-to-adapter may not", () => {
     const stderr = failing("kit-layer");
     expect(stderr).toContain(
-      "packages/sdk: workspace dependency @corbits-experimental/core-adapter-kit is outside its layer",
+      "packages/hub: workspace dependency @corbits-experimental/core-adapter-kit is outside its layer",
     );
     expect(stderr).toContain(
       "packages/adapters/uses-adapter: workspace dependency @corbits-experimental/core-adapter-uses-kit is outside its layer",
@@ -66,16 +66,16 @@ describe("check-deps", () => {
 });
 
 describe("check-deps: the composition layer", () => {
-  test("@corbits-experimental/core-local and @corbits-experimental/core-worker may depend on the executor and adapters, nothing below may depend on them, and the hub client depends on the protocol alone [client.imports.protocol-alone]", () => {
+  test("@corbits-experimental/core may depend on the executor and adapters, nothing below may depend on it, and the hub client depends on the protocol alone [client.imports.protocol-alone]", () => {
     const stderr = failing("composition-layer");
     expect(stderr).toContain(
-      "packages/hub: workspace dependency @corbits-experimental/core-local is outside its layer",
+      "packages/hub: workspace dependency @corbits-experimental/core is outside its layer",
     );
     expect(stderr).toContain(
-      "packages/local: workspace dependency @corbits-experimental/core is outside its layer",
+      "packages/sdk: workspace dependency @corbits-experimental/core-hub is outside its layer",
     );
     expect(stderr).toContain(
-      "packages/worker: workspace dependency @corbits-experimental/core-local is outside its layer",
+      "packages/sdk: workspace dependency @corbits-experimental/core-service is outside its layer",
     );
     expect(stderr).toContain(
       "packages/client: workspace dependency @corbits-experimental/core-hub is outside its layer",

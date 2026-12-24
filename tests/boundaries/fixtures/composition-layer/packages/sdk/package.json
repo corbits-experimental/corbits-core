@@ -4,6 +4,10 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@corbits-experimental/core-protocol": "workspace:*"
+    "@corbits-experimental/core-adapter-memory": "workspace:*",
+    "@corbits-experimental/core-executor": "workspace:*",
+    "@corbits-experimental/core-hub": "workspace:*",
+    "@corbits-experimental/core-protocol": "workspace:*",
+    "@corbits-experimental/core-service": "workspace:*"
   }
 }

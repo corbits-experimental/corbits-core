@@ -3,7 +3,9 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include "corbits/ports.hpp"
@@ -12,6 +14,9 @@ namespace corbits {
 
 // An IsoTime of milliseconds since the Unix epoch.
 [[nodiscard]] std::string iso_time(std::int64_t ms);
+// The milliseconds since the Unix epoch an IsoTime names, a finer fraction cut
+// off, or none for text that is no IsoTime.
+[[nodiscard]] std::optional<std::int64_t> instant_ms(std::string_view iso);
 
 // The time of day as ticks since `epoch_ms`, the time it was at tick 0. A
 // device without a set clock tells it once it learns the time.

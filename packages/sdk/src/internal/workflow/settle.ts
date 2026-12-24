@@ -12,19 +12,26 @@ import { answerContent } from "../common.ts";
 import type { Draft } from "../draft.ts";
 import type { Flow } from "./definition.ts";
 import type { LoopContext, LoopStep } from "./steps.ts";
-import { primitive, stepIds, view } from "./views.ts";
+import { childOf, runningEffect, runningTimer } from "./under-way.ts";
+import { primitive, view } from "./views.ts";
 import {
   called,
   completeAnswered,
   completeStep,
-  deadlineTimer,
+  effectIntentId,
   failStep,
-  runningEffect,
   spawnChild,
+  type Spawning,
   waitTimer,
 } from "./record.ts";
 import { addressOfChild } from "../children.ts";
-import { isSpawning, onSpawnAccess, onSpawnAnswer } from "./spawn.ts";
+import {
+  allowed,
+  leaveIsVoid,
+  onSpawnAccess,
+  onSpawnAnswer,
+  startSpawn,
+} from "./spawn.ts";
 
 // One iteration finished: converge, fail (routing to `onFailure`), or carry
 // on.
@@ -78,6 +85,29 @@ function iterate(
   spawnChild(d, step.stepId, address, iteration + 1, input, scheduleToStartMs);
 }
 
+// Begins what a parked run left be: the child access gave leave to start,
+// where that leave still counts, or the next iteration.
+export function spawnOn(
+  d: Draft,
+  flow: Flow,
+  def: Spawning,
+  step: StepView,
+  isVoid: boolean,
+): void {
+  const { stepId, attempt } = step;
+  const last = childOf(d, step);
+  if (last?.status === "completed") {
+    if ("loop" in def) return iterate(d, def, step, last);
+    // A loop's iteration that was booked, of a step that is a run now.
+    const output = last.output ?? jsonRef(null);
+    return completeAnswered(d, def, step, output, refValue(output));
+  }
+  const asked = effectIntentId(def, stepId, attempt);
+  if (isVoid) leaveIsVoid(d, def, step);
+  else if (d.state.intentIds.has(asked)) allowed(d, def, step);
+  else startSpawn(d, flow, def, step);
+}
+
 // A child's end settles the step that spawned it; the fold has recorded it
 // in the `children` view already.
 export function onChildEnded(
@@ -91,7 +121,7 @@ export function onChildEnded(
   const def = primitive(flow, stepId);
   const step = view(d.state, stepId);
   // A child its step let go (a deadline passed) no longer speaks for it.
-  if (!def || step?.phase !== "running" || child.cancelRequested) return;
+  if (step?.phase !== "running" || child.cancelRequested) return;
   if (result.status !== "completed") {
     return failStep(
       d,
@@ -103,7 +133,11 @@ export function onChildEnded(
       },
     );
   }
-  if ("loop" in def) return iterate(d, def, step, child);
+  if (def && "loop" in def) {
+    // The next iteration is not a parked run's to begin.
+    if (!d.held) iterate(d, def, step, child);
+    return;
+  }
   const output = result.output ?? jsonRef(null);
   completeAnswered(d, def, step, output, refValue(output));
 }
@@ -116,7 +150,7 @@ function onEffect(
   intent: IntentEvent,
 ): void {
   const [step, def] = runningEffect(d, flow, intent);
-  if (!step || !def) return;
+  if (!step) return;
   const { result } = event.data;
   if (!result.ok) return failStep(d, def, step, result.error);
   if (!("result" in result.output)) {
@@ -141,10 +175,15 @@ function onEffect(
       typeof tool.content === "string"
         ? tool.content
         : JSON.stringify(tool.content);
-    const name = "tool" in def ? def.tool : "";
+    // A tool that says it is not to be tried again, or when, is heeded.
+    const { retryable, retryAfterMs } = tool.error ?? {};
+    const { input } = intent.data;
+    const name = "call" in input ? input.call.name : "";
     return failStep(d, def, step, {
       message: `step ${step.stepId}: tool ${name} answered with an error: ${said}`,
       code: "tool-error",
+      ...(retryable === undefined ? {} : { retryable }),
+      ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
     });
   }
   completeAnswered(d, def, step, jsonRef(tool.content), tool.content);
@@ -158,14 +197,11 @@ export function onAnswer(
   const { gateId, answer } = event.data;
   const gate = d.clear(gateId);
   const step = view(d.state, gate?.stepId ?? "");
-  const def = step && primitive(flow, step.stepId);
-  if (step?.phase === "running" && def) {
-    if (gate?.type === "approval" && isSpawning(def)) {
-      return onSpawnAnswer(d, def, step, answer);
-    }
-    const content = answerContent(answer);
-    completeAnswered(d, def, step, jsonRef(content), content);
-  }
+  if (step?.phase !== "running") return;
+  const def = primitive(flow, step.stepId);
+  if (gate?.type === "approval") return onSpawnAnswer(d, def, step, answer);
+  const content = answerContent(answer);
+  completeAnswered(d, def, step, jsonRef(content), content);
 }
 
 // What a step waits on is let go: its live child asked to stop, its gate
@@ -186,22 +222,19 @@ export function letGo(d: Draft, stepId: string): void {
 // what it waits on is let go and it fails like any failure, through `retry`
 // and `onFailure`.
 export function onTimer(d: Draft, flow: Flow, timerId: string): void {
-  for (const stepId of stepIds(d.state, flow)) {
-    const def = primitive(flow, stepId);
-    const step = view(d.state, stepId);
-    if (!def || step?.phase !== "running") continue;
-    if ("wait" in def && timerId === waitTimer(stepId)) {
-      return completeStep(d, step, step.input ?? jsonRef(null));
-    }
-    if (timerId === deadlineTimer(stepId, step.attempt)) {
-      letGo(d, stepId);
-      const ms = "timeoutMs" in def ? String(def.timeoutMs) : "";
-      return failStep(d, def, step, {
-        message: `step ${stepId}: did not finish within its timeoutMs (${ms})`,
-        code: "timeout",
-      });
-    }
+  const step = runningTimer(d, timerId);
+  if (step === undefined) return;
+  const { stepId } = step;
+  if (timerId === waitTimer(stepId)) {
+    return completeStep(d, step, step.input ?? jsonRef(null));
   }
+  letGo(d, stepId);
+  const def = primitive(flow, stepId);
+  const ms = def && "timeoutMs" in def ? ` (${String(def.timeoutMs)})` : "";
+  failStep(d, def, step, {
+    message: `step ${stepId}: did not finish within its timeoutMs${ms}`,
+    code: "timeout",
+  });
 }
 
 // An effect a step issued came back: a tool's run, a message's send, or

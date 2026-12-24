@@ -2,13 +2,16 @@
 // runs a module op that checks it cites a source, and the reply waits for
 // the verdict. Asked again on the op's outcome, `after` lets a reply that
 // passed stand, and the run completes with it; one that failed, it shows
-// the model a note, and the model is asked again. `maxTurns` bounds the
-// turns of one answer, the replies sent back as well as tool rounds.
+// the model a note, and the model is asked again. `turnsPerReply` bounds
+// the turns of one answer, the replies sent back as well as tool rounds.
 
-import { createLocalRuntime } from "@corbits-experimental/core-local";
-import { defineModule, lastReply } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
-import { type } from "arktype";
+import {
+  agent,
+  defineModule,
+  lastReply,
+  type,
+} from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
 const citations = defineModule({
   name: "citations",
@@ -20,11 +23,11 @@ const citations = defineModule({
   },
 });
 
-const agent = defineAgent({
-  id: "researcher",
-  systemPrompt: "Answer what you are asked, citing a source.",
+const researcher = agent({
+  name: "researcher",
+  instructions: "Answer what you are asked, citing a source.",
   modules: [citations],
-  maxTurns: 4,
+  limits: { turnsPerReply: 4 },
   after: ({ state, cause }) => {
     const verdict = citations.ops.check.outcome(cause);
     if (!verdict) {
@@ -36,9 +39,9 @@ const agent = defineAgent({
   },
 });
 
-await using runtime = createLocalRuntime({
-  script: ["Tides follow the moon.", "Tides follow the moon (source: NOAA)."],
-  ports: {
+await using app = testRuntime({
+  replies: ["Tides follow the moon.", "Tides follow the moon (source: NOAA)."],
+  adapters: {
     citations: citations.adapter({
       check: ({ text }) => ({
         ok: true,
@@ -47,7 +50,8 @@ await using runtime = createLocalRuntime({
     }),
   },
 });
-const done = await runtime.run(agent, { input: "What drives the tides?" });
-console.log(done.status); // "completed"
-console.log(done.output); // "Tides follow the moon (source: NOAA)."
-console.log(done.state.usage.assistantTurns); // 2
+const run = await app.start(researcher, "What drives the tides?");
+const { status, output } = await run.settled();
+console.log(status); // "completed"
+console.log(output); // "Tides follow the moon (source: NOAA)."
+console.log((await run.state()).usage.assistantTurns); // 2

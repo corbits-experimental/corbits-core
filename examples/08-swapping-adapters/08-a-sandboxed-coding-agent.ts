@@ -10,14 +10,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createIsolationSubprocess } from "@corbits-experimental/core-adapter-isolation-subprocess";
 import { posixTools } from "@corbits-experimental/core-adapter-tools-posix";
-import { callTool, runLocal } from "@corbits-experimental/core-local";
-import { toolResults } from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
+import { agent, toolResults } from "@corbits-experimental/core";
+import { calls, testRuntime } from "@corbits-experimental/core/testing";
 
 const workdir = mkdtempSync(join(tmpdir(), "intx-sandboxed-coder-"));
-const agent = defineAgent({
-  id: "coder",
-  systemPrompt: "Write the code asked for, then run it.",
+const coder = agent({
+  name: "coder",
+  instructions: "Write the code asked for, then run it.",
   // What the model is offered; the sidecar's own copy runs them.
   tools: posixTools({ workdir }),
   isolation: {
@@ -31,23 +30,20 @@ const agent = defineAgent({
 });
 
 await using isolation = createIsolationSubprocess({ workdir });
-const result = await runLocal(agent, {
-  input: "Write hello.ts and run it.",
-  script: [
-    callTool("write_file", {
-      path: "hello.ts",
-      content: 'console.log("hello");',
-    }),
-    callTool("shell", { command: "bun hello.ts" }),
+await using app = testRuntime({
+  adapters: { isolation },
+  replies: [
+    calls("write_file", { path: "hello.ts", content: 'console.log("hello");' }),
+    calls("shell", { command: "bun hello.ts" }),
     "It prints hello.",
   ],
-  ports: { isolation },
 });
+const run = await app.start(coder, "Write hello.ts and run it.");
+const output = await run.output();
+const state = await run.state();
 
-console.log(
-  toolResults(result.state).map(({ name, text }) => `${name}: ${text}`),
-); // ["write_file: wrote 21 bytes to hello.ts", "shell: hello"]
-console.log(result.state.isolation[0]?.status); // "stopped"
-console.log(result.output); // "It prints hello."
+console.log(toolResults(state).map(({ name, text }) => `${name}: ${text}`)); // ["write_file: wrote 21 bytes to hello.ts", "shell: hello"]
+console.log(state.isolation[0]?.status); // "stopped"
+console.log(output); // "It prints hello."
 
 rmSync(workdir, { recursive: true });

@@ -1,0 +1,216 @@
+{
+  "id": "parked-not-held",
+  "rule": "a parked run whose last fitting version is not held stays under the hash that parked it where that is held, and else moves to the current one",
+  "rules": ["exec.resolve"],
+  "clock": "2026-01-01T00:00:00.000Z",
+  "log": [
+    {
+      "seq": 1,
+      "kind": "run.started",
+      "actor": {
+        "executorId": "node",
+        "lease": 1
+      },
+      "data": {
+        "directorRef": "d",
+        "trigger": {
+          "type": "manual",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 1,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h1"
+      }
+    },
+    {
+      "seq": 3,
+      "kind": "input.signal",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "data": {
+        "inputId": "s0",
+        "signalName": "n",
+        "signalId": "s0",
+        "payload": {}
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "director.resolved",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 3,
+      "data": {
+        "directorRef": "d",
+        "directorHash": "h2"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "gate.opened",
+      "actor": {
+        "executorId": "x",
+        "lease": 2
+      },
+      "cause": 3,
+      "data": {
+        "gateId": "durable-changed-1",
+        "type": "approval",
+        "request": {
+          "problem": {
+            "why": "begins",
+            "step": "s"
+          }
+        },
+        "parked": {
+          "directorHash": "h2",
+          "wentOnHash": "h1"
+        }
+      }
+    }
+  ],
+  "director": {
+    "ref": "d",
+    "hash": "h2",
+    "decisions": [
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "s1"
+            }
+          }
+        },
+        "state": {
+          "status": {
+            "directorHash": "h2"
+          }
+        },
+        "commands": []
+      },
+      {
+        "cause": {
+          "type": "input",
+          "event": {
+            "data": {
+              "inputId": "s2"
+            }
+          }
+        },
+        "state": {
+          "status": {
+            "directorHash": "h3"
+          }
+        },
+        "commands": []
+      }
+    ]
+  },
+  "executors": {
+    "a": {
+      "hash": "h3",
+      "previous": ["h2"]
+    },
+    "b": {
+      "hash": "h3"
+    }
+  },
+  "steps": [
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "s1",
+          "signalName": "n",
+          "signalId": "s1",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "run": "a",
+      "result": {
+        "status": "idle",
+        "head": 6
+      }
+    },
+    {
+      "push": {
+        "kind": "input.signal",
+        "data": {
+          "inputId": "s2",
+          "signalName": "n",
+          "signalId": "s2",
+          "payload": {}
+        }
+      }
+    },
+    {
+      "run": "b",
+      "result": {
+        "status": "idle",
+        "head": 8
+      }
+    }
+  ],
+  "expect": {
+    "log": [
+      {
+        "seq": 6,
+        "kind": "input.signal",
+        "actor": {
+          "executorId": "a",
+          "lease": 3
+        },
+        "data": {
+          "inputId": "s1",
+          "signalName": "n",
+          "signalId": "s1",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 7,
+        "kind": "input.signal",
+        "actor": {
+          "executorId": "b",
+          "lease": 4
+        },
+        "data": {
+          "inputId": "s2",
+          "signalName": "n",
+          "signalId": "s2",
+          "payload": {}
+        }
+      },
+      {
+        "seq": 8,
+        "kind": "director.resolved",
+        "actor": {
+          "executorId": "b",
+          "lease": 4
+        },
+        "cause": 7,
+        "data": {
+          "directorRef": "d",
+          "directorHash": "h3"
+        }
+      }
+    ]
+  }
+}

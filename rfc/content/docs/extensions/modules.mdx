@@ -21,8 +21,7 @@ Most extensions do not need one. An adapter, a wrapper around a port, a tool or 
 ## The smallest module
 
 ```ts
-import { defineModule } from "@corbits-experimental/core-protocol";
-import { type } from "arktype";
+import { defineModule, type } from "@corbits-experimental/core";
 
 const notes = defineModule({
   name: "notes",
@@ -72,24 +71,27 @@ A director uses a module through the handles the module gives it. The three kind
 **An agent** offers an operation to its model as a tool:
 
 ```ts
-const cashier = defineAgent({
-  id: "cashier",
-  systemPrompt: "Charge the customer what they owe.",
+const cashier = agent({
+  name: "cashier",
+  instructions: "Charge the customer what they owe.",
   tools: [asTool(payments.ops.charge, { description: "Charge a card." })],
 });
 ```
 
-**A workflow** calls an operation with a `call` step and waits for an input with a `receive` step:
+**A workflow** calls an operation with `flow.call` and waits for an input with `flow.receive`:
 
 ```ts
-const checkout = defineWorkflow({
-  id: "checkout",
-  steps: {
-    charge: call(payments.ops.charge),
-    paid: receive(payments.inputs.settled, {
-      after: ["charge"],
-      where: (r) => r.paid,
-    }),
+const checkout = workflow({
+  name: "checkout",
+  version: "1",
+  input: type({ amount: "number > 0", currency: "'EUR' | 'USD'" }),
+  uses: [payments],
+  *run(flow, sale) {
+    const { chargeId } = yield* flow.call(payments.ops.charge, sale);
+    yield* flow.receive(payments.inputs.settled, {
+      where: (settled) => settled.paid && settled.chargeId === chargeId,
+    });
+    return { chargeId };
   },
 });
 ```
@@ -98,7 +100,7 @@ const checkout = defineWorkflow({
 
 ```ts
 decide(_state, cause) {
-  if (cause.type === "started") return [payments.ops.charge.issue({ amount: 5 })];
+  if (cause.type === "started") return [payments.ops.charge.issue({ amount: 5, currency: "EUR" })];
   const charged = payments.ops.charge.outcome(cause); // typed, or undefined
   if (charged?.ok) return [{ type: "complete" }];
   return [];
@@ -135,17 +137,18 @@ A director lists its modules, and the executor records them in the log on `direc
 A module declares an operation. An adapter carries it out. A node is given the adapter under the module's name, beside the adapters of the ports:
 
 ```ts
-createWorker({
-  ...options,
-  directors: [checkout],
-  ports: { inference, payments: createPaymentsStripe({ apiKey }) },
+worker({
+  hub,
+  token,
+  uses: [checkout],
+  adapters: { payments: createPaymentsStripe({ apiKey }) },
 });
 ```
 
 To try a module, an inline function is enough:
 
 ```ts
-ports: {
+adapters: {
   payments: payments.adapter({
     charge: ({ amount }, { key }) => ({ ok: true, output: { chargeId: `ch_${key}` } }),
   }),
@@ -162,15 +165,15 @@ Two rules make an operation safe to use for something like a charge:
 The application's own webhook handler pushes a typed input to the run:
 
 ```ts
-await client.push(
-  runId,
-  payments.inputs.settled({ chargeId, paid: true }, { id: event.id }),
-);
+const app = connect({ hub, token });
+await app
+  .open(checkout, runId)
+  .push(payments.inputs.settled({ chargeId, paid: true }, { id: event.id }));
 ```
 
 `id` is required. It is the input's identity at its source, such as the provider's event id, so the same event delivered twice is appended once.
 
-In a workflow, `receive` first looks at inputs that arrived before the step started, so an early input is not lost. An input goes to one `receive` step at most.
+In a workflow, `flow.receive` first looks at inputs that arrived before it was reached, so an early input is not lost. An input goes to one `flow.receive` at most.
 
 ## Versions
 

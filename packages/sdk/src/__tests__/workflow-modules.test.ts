@@ -14,7 +14,7 @@ import {
   receive,
   wait,
   wasm,
-} from "../index.ts";
+} from "../internal/lower.ts";
 import { library, TRAP } from "./wasm-fixtures.ts";
 import { post } from "./workflow-fixtures.ts";
 import { running } from "./workflow-running.ts";
@@ -244,4 +244,21 @@ test("a workflow's hash names the op or input a step names as `<module>@<version
   expect(waitingOn(mail(1, Failure as never), "letter")).toBe(hash);
   expect(waitingOn(mail(2), "letter")).not.toBe(hash);
   expect(waitingOn(mail(1), "card")).not.toBe(hash);
+});
+
+const box = (name: string) =>
+  receive(defineModule({ name, inputs: { got: InboundMessage } }).inputs.got);
+
+test("a workflow carries the modules of its steps in the code-unit order of the steps' ids, whatever order they are written in [sdk.workflow.running.order]", () => {
+  const flow = defineWorkflow({
+    id: "w",
+    steps: {
+      b: box("bank"),
+      a9: box("ninth"),
+      a: box("post"),
+      a10: box("tenth"),
+    },
+  });
+  const names = flow.modules?.map(({ name }) => name);
+  expect(names).toEqual(["post", "tenth", "ninth", "bank"]);
 });

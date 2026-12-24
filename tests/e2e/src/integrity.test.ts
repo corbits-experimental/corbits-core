@@ -12,7 +12,11 @@ import {
   memoryHub,
   start,
 } from "@corbits-experimental/core-tests-hub";
-import { createLocalRuntime } from "@corbits-experimental/core-local";
+import {
+  agent as agentOf,
+  runtime as runtimeOf,
+} from "@corbits-experimental/core";
+import { scripted } from "@corbits-experimental/core/testing";
 import {
   type Event,
   type NewEvent,
@@ -20,7 +24,6 @@ import {
 } from "@corbits-experimental/core-protocol";
 import { integrityCases } from "@corbits-experimental/core-protocol/conformance";
 import { conformance } from "@corbits-experimental/core-protocol/conformance/bun";
-import { defineAgent } from "@corbits-experimental/core";
 import { afterStart } from "./hub-support.ts";
 
 const crypto = createCryptoWebcrypto();
@@ -45,16 +48,17 @@ test("a hub with a scheme seals, over HTTP, what an executor appends bare, and t
 });
 
 test("a fork of a signed run copies each event under the new runId with its id and at kept, and the node's door seals the copy afresh for the new run: its proofs are not the original's and its log verifies, signed by whoever signed the original's [fork.copy.bare][fork.copy.sealed]", async () => {
-  const agent = defineAgent({
-    id: "chat",
-    systemPrompt: "Chat.",
-    conversation: "open",
+  const agent = agentOf({
+    name: "chat",
+    instructions: "Chat.",
+    conversation: true,
   });
   const integrity = signing();
-  await using runtime = createLocalRuntime({
-    script: ["One.", "Two."],
+  await using app = runtimeOf({
+    inference: scripted(["One.", "Two."]),
     integrity,
   });
+  const runtime = app.operator;
   const { runId } = await runtime.run(agent, { input: "a" });
   await runtime.send(runId, "b");
   await runtime.run(runId);
@@ -84,10 +88,11 @@ test("a fork of a signed run copies each event under the new runId with its id a
   );
 });
 
-test("a local runtime given `integrity` (`createLocalRuntime({ integrity })`) seals its appends as a hub does: every event of a run, `run.started` and what its executor appends, is linked and proven by the scheme's key, and the log verifies [integrity.seals.all-appends]", async () => {
-  const agent = defineAgent({ id: "chat", systemPrompt: "Chat." });
+test("a local runtime given `integrity` (`runtime({ integrity })`) seals its appends as a hub does: every event of a run, `run.started` and what its executor appends, is linked and proven by the scheme's key, and the log verifies [integrity.seals.all-appends]", async () => {
+  const agent = agentOf({ name: "chat", instructions: "Chat." });
   const integrity = signing();
-  await using runtime = createLocalRuntime({ script: ["One."], integrity });
+  await using app = runtimeOf({ inference: scripted(["One."]), integrity });
+  const runtime = app.operator;
   const { runId } = await runtime.run(agent, { input: "a" });
   const events = await runtime.events(runId, { stored: true });
   expect(events.length).toBeGreaterThan(2);

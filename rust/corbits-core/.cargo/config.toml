@@ -1,0 +1,3 @@
+# The repository builds for WebAssembly by default; Core is a native library.
+[build]
+target = "host-tuple"

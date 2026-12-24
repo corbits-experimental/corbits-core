@@ -1,44 +1,55 @@
-// `run` takes a workflow as readily as an agent, so a workflow can be a
-// step of another. Here a gate opens two levels down, in the agent that the
-// inner workflow runs. The outer run's own state holds no gate. But the
-// `gates` that `runtime.run` returns list every gate in the tree of runs
-// below it, as `runtime.gates({ runId })` does, so the caller can still
-// find the gate and answer it.
+// `flow.child` takes a workflow as readily as an agent, so a workflow can
+// run another. Here a gate opens two levels down, in the agent that the
+// inner workflow runs. The outer run's own state holds no gate. But a run's
+// `gates()`, and `gate()` and `settled()` with it, look through the whole
+// tree of runs below it, so whoever started the outer run finds the
+// question and answers it.
 
 import {
-  callTool,
-  createLocalRuntime,
-  defineTool,
-} from "@corbits-experimental/core-local";
-import { defineAgent, defineWorkflow, run } from "@corbits-experimental/core";
+  agent,
+  pending,
+  tool,
+  type,
+  workflow,
+} from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const askPrice = defineTool({
+const askPrice = tool({
   name: "ask_price",
   description: "Ask a person what to charge.",
-  handler: () => ({ pending: { request: "What should the kettle cost?" } }),
+  run: () => pending<string>("What should the kettle cost?"),
 });
-const pricer = defineAgent({
-  id: "pricer",
-  systemPrompt: "Price the product you are given. Ask a person.",
+const pricer = agent({
+  name: "pricer",
+  instructions: "Price the product you are given. Ask a person.",
   tools: [askPrice],
 });
-const pricing = defineWorkflow({
-  id: "pricing",
-  steps: { price: run(pricer) },
+const pricing = workflow({
+  name: "pricing",
+  version: "1",
+  input: type("string"),
+  uses: [pricer],
+  *run(flow, product) {
+    return { price: yield* flow.child(pricer, product) };
+  },
 });
-const launch = defineWorkflow({
-  id: "launch",
-  steps: { pricing: run(pricing) },
+const launch = workflow({
+  name: "launch",
+  version: "1",
+  input: type("string"),
+  uses: [pricing],
+  *run(flow, product) {
+    return { pricing: yield* flow.child(pricing, product) };
+  },
 });
 
-await using runtime = createLocalRuntime({
-  script: [callTool("ask_price"), "It sells for 49 EUR."],
+await using app = testRuntime({
+  replies: [askPrice.calls(), "It sells for 49 EUR."],
 });
-const waiting = await runtime.run(launch, { input: "a solar kettle" });
-console.log(waiting.state.gates.length); // 0
+const launched = await app.start(launch, "a solar kettle");
+const gate = await launched.gate();
+console.log((await launched.state()).gates.length); // 0
+console.log([gate.from, gate.request]); // ["pricer", "What should the kettle cost?"]
 
-const [priceGate] = waiting.gates;
-console.log([priceGate?.directorRef, priceGate?.request]); // ["pricer", "What should the kettle cost?"]
-await runtime.answer(priceGate, { content: "49 EUR" });
-const finished = await runtime.run(waiting.runId);
-console.log(finished.output); // {"pricing": {"price": "It sells for 49 EUR."}}
+await gate.answer("49 EUR");
+console.log(await launched.output()); // {"pricing": {"price": "It sells for 49 EUR."}}

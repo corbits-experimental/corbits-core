@@ -29,6 +29,8 @@ export class Draft {
   readonly head: number;
   readonly at: string;
   readonly cause: Cause;
+  // A parked workflow's: what comes is booked, and nothing begins.
+  held = false;
 
   constructor(state: RunState, cause: Cause) {
     this.state = state;
@@ -81,6 +83,7 @@ export class Draft {
       stepId?: StepId;
       reason?: string;
       expiresAt?: string;
+      parked?: NonNullable<GateView["parked"]>;
     },
     request?: unknown,
   ): void {

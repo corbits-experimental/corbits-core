@@ -28,6 +28,9 @@ type Run struct {
 	Usage        Usage                   `json:"usage"`
 	Isolation    []Sidecar               `json:"isolation"`
 	Tools        []event.ToolDefinition  `json:"tools"` // nil, written null, before a listing
+
+	// replacedSeq is the seq of the director.resolved that set PreviousHash.
+	replacedSeq int64
 }
 
 // IDSet is a set of ids, written as a record of true.
@@ -35,12 +38,14 @@ type IDSet map[string]bool
 
 // Status is the status view.
 type Status struct {
-	Status            string            `json:"status"`
-	OpenGates         int               `json:"openGates"`
-	RunID             string            `json:"runId,omitzero"`
-	StartedID         string            `json:"startedId,omitzero"`
-	DirectorRef       string            `json:"directorRef,omitzero"`
-	DirectorHash      *string           `json:"directorHash,omitzero"`
+	Status       string  `json:"status"`
+	OpenGates    int     `json:"openGates"`
+	RunID        string  `json:"runId,omitzero"`
+	StartedID    string  `json:"startedId,omitzero"`
+	DirectorRef  string  `json:"directorRef,omitzero"`
+	DirectorHash *string `json:"directorHash,omitzero"`
+	// PreviousHash is the hash held before the latest that differed from it.
+	PreviousHash      *string           `json:"previousHash,omitzero"`
 	StartHash         string            `json:"startHash,omitzero"`
 	Modules           []event.ModuleRef `json:"modules,omitzero"`
 	Trigger           *event.Trigger    `json:"trigger,omitzero"`
@@ -84,6 +89,9 @@ type Step struct {
 	Error    *event.Failure `json:"error,omitzero"`
 	RoutedTo string         `json:"routedTo,omitzero"`
 	By       string         `json:"by,omitzero"`
+	// SettledSeq is the seq of the event that settled the step, 0 until one
+	// has: the order the steps settled in.
+	SettledSeq int64 `json:"settledSeq,omitzero"`
 }
 
 // Step phases.
@@ -145,19 +153,22 @@ type Timer struct {
 // Child is a ChildView. Children are a map; a reader that needs them in
 // an order takes the order spawned, SpawnedSeq (§6, Order).
 type Child struct {
-	ChildRunID        string              `json:"childRunId"`
-	DirectorRef       string              `json:"directorRef"`
-	DirectorHash      string              `json:"directorHash,omitzero"`
-	Pool              string              `json:"pool,omitzero"`
-	ScheduleToStartMs int64               `json:"scheduleToStartMs,omitzero"`
-	StepID            string              `json:"stepId,omitzero"`
-	Input             event.Ref           `json:"input"`
-	CancelRequested   bool                `json:"cancelRequested"`
-	Status            string              `json:"status,omitzero"`
-	Output            *event.Ref          `json:"output,omitzero"`
-	Error             *event.Failure      `json:"error,omitzero"`
-	Usage             []event.SourceUsage `json:"usage,omitzero"`
-	SpawnedSeq        int64               `json:"spawnedSeq"`
+	ChildRunID        string    `json:"childRunId"`
+	DirectorRef       string    `json:"directorRef"`
+	DirectorHash      string    `json:"directorHash,omitzero"`
+	Pool              string    `json:"pool,omitzero"`
+	ScheduleToStartMs int64     `json:"scheduleToStartMs,omitzero"`
+	StepID            string    `json:"stepId,omitzero"`
+	Input             event.Ref `json:"input"`
+	CancelRequested   bool      `json:"cancelRequested"`
+	// CancelInput is the input the child was asked to stop by, until a plain
+	// cancel was asked for.
+	CancelInput *event.CancelInput  `json:"cancelInput,omitzero"`
+	Status      string              `json:"status,omitzero"`
+	Output      *event.Ref          `json:"output,omitzero"`
+	Error       *event.Failure      `json:"error,omitzero"`
+	Usage       []event.SourceUsage `json:"usage,omitzero"`
+	SpawnedSeq  int64               `json:"spawnedSeq"`
 }
 
 // Usage is the usage view.
@@ -251,7 +262,13 @@ func (s *Run) Intent(intentID string) (event.Event, bool) {
 
 // GateOpen reports whether the gate is open.
 func (s *Run) GateOpen(gateID string) bool {
-	return slices.ContainsFunc(s.Gates, func(g Gate) bool { return g.GateID == gateID })
+	_, open := s.Gate(gateID)
+	return open
+}
+
+// Gate finds an open gate by id.
+func (s *Run) Gate(gateID string) (Gate, bool) {
+	return find(s.Gates, func(g Gate) bool { return g.GateID == gateID })
 }
 
 // Timer finds a timer by id.

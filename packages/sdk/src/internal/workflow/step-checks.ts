@@ -37,8 +37,16 @@ export function checkCounts(
   primitive: WorkflowStep,
   tools: readonly ToolDefinition[] | undefined,
 ): void {
+  const retry = "retry" in primitive ? primitive.retry : undefined;
+  const { backoffMs = 0 } = retry ?? {};
+  need(
+    id,
+    Number.isInteger(backoffMs) && backoffMs >= 0,
+    `retry.backoffMs must be a whole number, got ${String(backoffMs)}`,
+    "count",
+  );
   const counts = {
-    "retry.attempts": "retry" in primitive ? primitive.retry?.attempts : 1,
+    "retry.attempts": retry?.attempts,
     timeoutMs: "timeoutMs" in primitive ? primitive.timeoutMs : 1,
     forMs: "wait" in primitive ? primitive.wait.forMs : 1,
     maxIterations: "loop" in primitive ? primitive.maxIterations : 1,
@@ -80,7 +88,13 @@ export function checkMap(
   steps: Steps,
   tools: readonly ToolDefinition[] | undefined,
 ): void {
-  need(id, !("race" in map.map), "a map's step is not a race", "kind");
+  const inner = kindOf(map.map, `step ${id}: its step`);
+  need(
+    id,
+    inner !== "race" && inner !== "map",
+    `a map's step is not a ${inner}`,
+    "kind",
+  );
   for (const field of PLACEMENT) {
     need(
       id,
@@ -109,6 +123,5 @@ export function checkMap(
     `step ${String(taken)} has the id of one of its items; rename it`,
     "id",
   );
-  kindOf(map.map, `step ${id}: its step`);
   checkCounts(`${id}: its step`, map.map, tools);
 }

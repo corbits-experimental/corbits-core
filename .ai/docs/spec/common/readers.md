@@ -1,6 +1,6 @@
 # Every role: readers
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 ## Contents
 
@@ -32,7 +32,7 @@ Example `reads/text-of.jsonl#`:
 ```
 
 <a id="readers.text-of.blocks"></a>
-**readers.text-of.blocks** · MUST · rows — `textOf` joins the text, refusal and safety blocks by new lines (thinking and calls left out).
+**readers.text-of.blocks** · MUST · rows — `textOf` joins the text, refusal and safety blocks by new lines (thinking and calls left out), and trims the whole at both ends of what ECMAScript's `String.prototype.trim` takes off.
 
 Example `reads/text-of.jsonl#a-turn`:
 
@@ -54,7 +54,7 @@ Example `reads/text-of.jsonl#a-turn`:
 ```
 
 <a id="readers.text-of.result"></a>
-**readers.text-of.result** · MUST · rows — `textOf` reads a string as it is, a structured result as its JSON.
+**readers.text-of.result** · MUST · rows — `textOf` reads a string as it is, not trimmed, and a structured result as its JCS ([value.size.jcs](value.md#value.size.jcs)). Whoever reads what a tool gave knows it for that, and never reads an object as a turn, whatever keys it holds.
 
 Example `reads/text-of.jsonl#a-string`:
 
@@ -233,15 +233,16 @@ Example `reads/report.jsonl#no-director-resolved-yet`:
 <a id="readers.waiting-on"></a>
 **readers.waiting-on** · MUST · rows — `WaitingOn` is what a running run waits on, read in this order: The first case that applies answers.
 
-| #   | key             | when                                                                                                                                     | answer                                                                  | example                                                     |
-| --- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------- |
-| 1   | `answer`        | `gates` is not empty                                                                                                                     | `"answer"`                                                              | `reads/report.jsonl#a-child-gate-in-the-tree`               |
-| 2   | `child`         | a child has not ended and its own report (read over `tree`) is not settled, or `tree` does not hold it                                   | `"child"`                                                               | `reads/report.jsonl#a-child-still-working`                  |
-| 3   | `input`         | it awaits a signal named for a module's input kind (`input.<module>:<name>`, read from the name's grammar alone: a workflow's `receive`) | `"input"`                                                               | `reads/report.jsonl#a-module-input-with-its-deadline-armed` |
-| 4   | `signal`        | it awaits any other signal                                                                                                               | `"signal"`                                                              | `reads/report.jsonl#a-signal-not-a-module-input`            |
-| 5   | `settled-child` | every child that has not ended is settled                                                                                                | what its first child that has not ended, in the order spawned, waits on | `reads/report.jsonl#waits-on-the-first-child-spawned`       |
-| 6   | `timer`         | a timer has not fired                                                                                                                    | `"timer"`                                                               | `reads/report.jsonl#only-an-unfired-timer`                  |
-| 7   | `message`       | it has none of those, no intent in flight and a resolved director (an agent with an open conversation)                                   | `"message"`                                                             |                                                             |
+| #   | key               | when                                                                                                                                     | answer                                                                  | example                                                     |
+| --- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 1   | `answer`          | `gates` is not empty                                                                                                                     | `"answer"`                                                              | `reads/report.jsonl#a-child-gate-in-the-tree`               |
+| 2   | `child`           | a child has not ended and its own report (read over `tree`) is not settled, or `tree` does not hold it                                   | `"child"`                                                               | `reads/report.jsonl#a-child-still-working`                  |
+| 3   | `input`           | it awaits a signal named for a module's input kind (`input.<module>:<name>`, read from the name's grammar alone: a workflow's `receive`) | `"input"`                                                               | `reads/report.jsonl#a-module-input-with-its-deadline-armed` |
+| 4   | `message-awaited` | it awaits a signal named `input.message`                                                                                                 | `"message"`                                                             | `reads/report.jsonl#a-message-with-its-deadline-armed`      |
+| 5   | `signal`          | it awaits any other signal                                                                                                               | `"signal"`                                                              | `reads/report.jsonl#a-signal-not-a-module-input`            |
+| 6   | `settled-child`   | every child that has not ended is settled                                                                                                | what its first child that has not ended, in the order spawned, waits on | `reads/report.jsonl#waits-on-the-first-child-spawned`       |
+| 7   | `timer`           | a timer has not fired                                                                                                                    | `"timer"`                                                               | `reads/report.jsonl#only-an-unfired-timer`                  |
+| 8   | `message`         | it has none of those, no intent in flight and a resolved director (an agent with an open conversation)                                   | `"message"`                                                             |                                                             |
 
 ## readers.waiting-absent
 

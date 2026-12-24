@@ -1,7 +1,7 @@
 // The director of examples/10-under-the-hood/02-a-director-in-rust.ts: a
 // whole `decide`. It asks a tool how many of the ordered item are in stock,
 // then completes with whether to reorder.
-use corbits_fn::director::{Cause, Command, State};
+use corbits_fn::director::{Draft, Failure, On, ToolName};
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
@@ -19,28 +19,32 @@ struct Stock {
     units: u32,
 }
 
+const STOCK_LEVEL: ToolName<Lookup, Stock> = ToolName::new("stock_level");
+
 #[derive(Serialize)]
 struct Answer {
     units: u32,
     reorder: bool,
 }
 
-fn decide((state, cause): (State, Cause)) -> Result<Vec<Command>, String> {
-    Ok(match cause {
-        Cause::Started { .. } => {
-            let order: Order = state.input()?;
+fn decide(run: &mut Draft) -> Result<(), Failure> {
+    match run.on() {
+        On::Started => {
+            let order: Order = run.input()?;
             let sku = order.sku.ok_or("an order names a sku")?;
-            vec![Command::run_tool("count-1", "stock_level", Lookup { sku })]
+            run.call_tool_as("count-1", STOCK_LEVEL, &Lookup { sku });
         }
-        Cause::Outcome { event } => match event.tool_content::<Stock>() {
-            Ok(Stock { units }) => vec![Command::complete(&Answer {
+        // It calls one tool, so any reply is that one's.
+        On::ToolReply(_, reply) => {
+            let Stock { units } = reply.read(STOCK_LEVEL)?;
+            run.complete(Answer {
                 units,
                 reorder: units < 5,
-            })],
-            Err(failure) => vec![Command::fail(failure)],
-        },
-        Cause::Input { .. } => vec![],
-    })
+            });
+        }
+        _ => {}
+    }
+    Ok(())
 }
 
 corbits_fn::export!(decide);

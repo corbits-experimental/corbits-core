@@ -87,6 +87,10 @@ func (l *ledger) resolving(executorID, hash string) {
 	if l.st.Status.DirectorHash != nil {
 		held = *l.st.Status.DirectorHash
 	}
+	// A parked run is resolved under the hash it last went on under too.
+	if wentOn, parked := l.st.WentOnUnder(); parked && hash == wentOn {
+		return
+	}
 	if hash != held {
 		l.w.wrong("%s resolved the director under %q, not %q [scenario.director.hash][exec.resolve]", executorID, hash, held)
 	}

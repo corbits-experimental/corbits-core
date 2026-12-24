@@ -22,3 +22,4 @@ codegen/go/gen
 demos/companion/body/lib/Clippy
 # The companion demo's local data: stores, credentials and speech models.
 demos/companion/.data
+packages/sdk/src/__tests__/app/wrong/

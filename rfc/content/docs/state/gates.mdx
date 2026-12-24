@@ -24,11 +24,11 @@ With `ToolResult.pending`, a tool says that its result will come from a person o
 
 ## Shape
 
-| kind           | data                                                                                                                    |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `gate.opened`  | `{ gateId; type: GateType; stepId?: StepId; call?: ToolCall; request?: unknown; reason?: string; expiresAt?: IsoTime }` |
-| `gate.cleared` | `{ gateId }`                                                                                                            |
-| `input.answer` | `{ inputId; gateId: GateId; answer: GateAnswer }`                                                                       |
+| kind           | data                                                                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `gate.opened`  | `{ gateId; type: GateType; stepId?: StepId; call?: ToolCall; request?: unknown; reason?: string; expiresAt?: IsoTime; parked?: { directorHash: string; wentOnHash: string } }` |
+| `gate.cleared` | `{ gateId }`                                                                                                                                                                   |
+| `input.answer` | `{ inputId; gateId: GateId; answer: GateAnswer }`                                                                                                                              |
 
 ```ts
 type GateType = "approval" | "answer";

@@ -1,6 +1,6 @@
 # Every role: value
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 ## Contents
 
@@ -76,6 +76,7 @@ Example `parse/valid.jsonl#a-run-completed-whose-output-s-ref-is-of-a-scheme-no-
 | `run.completed`, `step.completed`             | `/output/ref`                                                                                            |
 | `run.failed`, `step.failed`                   | `/error/message`                                                                                         |
 | `step.started`, `child.spawned`               | `/input/ref`                                                                                             |
+| `child.cancelRequested`                       | `/input/data`, a module's slot                                                                           |
 | `gate.opened`                                 | `/request`, `/call/arguments`                                                                            |
 | `turn.appended`                               | `/turn/content`                                                                                          |
 | `turn.compacted`                              | `/summary`                                                                                               |

@@ -3,16 +3,14 @@
 // runs; without it, the new one takes them over and the log says so.
 
 import { expect, test } from "bun:test";
-import {
-  createLocalRuntime,
-  LocalError,
-} from "@corbits-experimental/core-local";
+import { memory } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 import {
   ofKind,
   textRef,
   type Director,
 } from "@corbits-experimental/core-protocol";
-import { memoryStores } from "./support.ts";
+import { refusal } from "./support.ts";
 
 // Waits for a message, then completes saying which version decided.
 const version = (hash: string): Director => ({
@@ -22,24 +20,29 @@ const version = (hash: string): Director => ({
     cause.type === "input" ? [{ type: "complete", output: textRef(hash) }] : [],
 });
 const [v0, v1, v2] = [version("v0"), version("v1"), version("v2")];
+// Holds `order` only among earlier versions: no version of it is current.
+const other: Director = { ref: "other", hash: "v1", decide: () => [] };
 
 // A run of v1, parked on its message, on stores a second runtime shares.
 async function parked() {
-  const ports = memoryStores();
-  await using first = createLocalRuntime({ ports });
-  const { runId } = await first.run(v1);
-  return { ports, runId };
+  const stores = memory();
+  await using first = testRuntime({ stores });
+  const { runId } = await first.operator.run(v1);
+  return { stores, runId };
 }
 
 async function deployed(
-  directors: Director[],
+  now: Director,
   previous: Director[],
 ): Promise<{ hashes: string[]; output: unknown }> {
-  const { ports, runId } = await parked();
-  await using second = createLocalRuntime({ ports, directors, previous });
-  await second.send(runId, "go");
-  const report = await second.run(runId);
-  const events = await second.events(runId);
+  const { stores, runId } = await parked();
+  await using second = testRuntime({
+    stores,
+    uses: [{ ...now, previous }],
+  });
+  await second.operator.send(runId, "go");
+  const report = await second.operator.run(runId);
+  const events = await second.operator.events(runId);
   const hashes = ofKind(events, "director.resolved").map(
     (e) => e.data.directorHash,
   );
@@ -47,40 +50,45 @@ async function deployed(
 }
 
 test("a run in flight whose node keeps its version in `previous` stays on it [director-version.in-flight.moves]", async () => {
-  expect(await deployed([v2], [v1])).toEqual({
+  expect(await deployed(v2, [v1])).toEqual({
     hashes: ["v1"],
     output: textRef("v1"),
   });
 });
 
 test("a run in flight whose node does not keep its version in `previous` moves to the current version at its next cause, recorded [director-version.in-flight.moves]", async () => {
-  expect(await deployed([v2], [])).toEqual({
+  expect(await deployed(v2, [])).toEqual({
     hashes: ["v1", "v2"],
     output: textRef("v2"),
   });
 });
 
-test("a sole executor refuses, writing nothing, a run whose ref it holds only at other hashes, and `@corbits-experimental/core-local` throws that refusal from `run` [director-version.sole.other-hashes]", async () => {
-  const { ports, runId } = await parked();
-  await using second = createLocalRuntime({ ports, previous: [v0] });
-  const before = (await second.events(runId)).length;
-  await second.send(runId, "go");
-  const refused = await second.run(runId).catch((error: unknown) => error);
-  expect(refused).toBeInstanceOf(LocalError);
-  expect((refused as LocalError).failure).toEqual({
+test("a sole executor refuses, writing nothing, a run whose ref it holds only at other hashes, and the runtime throws that refusal from `run` [director-version.sole.other-hashes]", async () => {
+  const { stores, runId } = await parked();
+  await using second = testRuntime({
+    stores,
+    uses: [{ ...other, previous: [v0] }],
+  });
+  const before = (await second.operator.events(runId)).length;
+  await second.operator.send(runId, "go");
+  const refused = await refusal(second.operator.run(runId));
+  expect(refused.toJSON()).toEqual({
     code: "unresolved",
     message: `run ${runId} is under order at v1, which this runtime does not hold: give that version in previous`,
   });
-  expect(await second.events(runId)).toHaveLength(before);
+  expect(await second.operator.events(runId)).toHaveLength(before);
 });
 
 test("a start's directorHash is a request: the run is decided by the version it names, not the current one, and director.resolved records the hash that decides [run.director-hash.resolved][director-version.start-hash]", async () => {
-  await using runtime = createLocalRuntime({ previous: [v1] });
-  const runId = await runtime.start(v2, { hash: v1.hash });
-  await runtime.send(runId, "go");
-  const report = await runtime.run(runId);
+  await using app = testRuntime();
+  const runId = await app.operator.start(
+    { ...v2, previous: [v1] } as Director,
+    { hash: v1.hash },
+  );
+  await app.operator.send(runId, "go");
+  const report = await app.operator.run(runId);
   expect(report.state.status.output).toEqual(textRef("v1"));
-  const [started, resolved] = await runtime.events(runId);
+  const [started, resolved] = await app.operator.events(runId);
   expect(started?.data).toMatchObject({ directorHash: "v1" });
   expect([resolved?.kind, resolved?.data]).toEqual([
     "director.resolved",

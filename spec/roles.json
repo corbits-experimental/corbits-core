@@ -101,7 +101,10 @@
     {
       "role": "executor",
       "title": "An executor drives a director over the ports: it holds a run's lease, appends to its log and calls its ports.",
-      "paths": ["packages/executor/**", "packages/worker/**"],
+      "paths": [
+        "packages/executor/**",
+        "packages/service/src/internal/worker/**"
+      ],
       "run": ["bun test packages/executor tests/executor"]
     },
     {
@@ -116,20 +119,27 @@
       "paths": [
         "packages/protocol/src/internal/node*.ts",
         "packages/protocol/src/internal/erase*.ts",
-        "packages/local/**"
+        "packages/sdk/src/internal/local/**"
       ],
-      "run": ["bun test packages/protocol packages/local tests/local"]
+      "run": ["bun test packages/protocol tests/local"]
     },
     {
       "role": "hub",
       "title": "A hub is a node served over HTTP: its door, its control plane and its workers.",
-      "paths": ["packages/hub/**", "apps/hub/**"],
+      "paths": [
+        "packages/hub/**",
+        "packages/service/src/internal/hub.ts",
+        "apps/hub/**"
+      ],
       "run": ["bun test packages/hub tests/hub"]
     },
     {
       "role": "client",
       "title": "A client calls a node from outside: it starts runs, pushes inputs and reads views.",
-      "paths": ["packages/client/**"],
+      "paths": [
+        "packages/client/**",
+        "packages/service/src/internal/connect.ts"
+      ],
       "run": ["bun test packages/client"]
     },
     {
@@ -137,6 +147,12 @@
       "title": "The SDK compiles agent and workflow definitions to directors.",
       "paths": ["packages/sdk/**"],
       "run": ["bun test packages/sdk"]
+    },
+    {
+      "role": "durable",
+      "title": "A durable function is a workflow written as ordinary code and run again against its run's log in every decision.",
+      "paths": ["packages/sdk/src/internal/durable/**"],
+      "run": ["bun test packages/sdk", "bun run conformance:rows"]
     },
     {
       "role": "reader",
@@ -204,7 +220,7 @@
     },
     {
       "package": "sdk",
-      "title": "`@corbits-experimental/core-sdk`.",
+      "title": "The engine inside `@corbits-experimental/core`: what a definition compiles to. The step and selector functions these rules name are not exported; `plan` (`core/plan`) and `load` (`core/stored`) write and read the same steps.",
       "dirs": ["sdk"],
       "paths": ["packages/sdk/**"],
       "run": ["bun test packages/sdk"]

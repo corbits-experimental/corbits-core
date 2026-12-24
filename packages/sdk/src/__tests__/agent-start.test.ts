@@ -4,7 +4,7 @@
 // refusals, whose codes the rows match.
 
 import { expect, test } from "bun:test";
-import { defineAgent, type AgentSpec } from "../index.ts";
+import { defineAgent, type AgentSpec } from "../internal/lower.ts";
 import { agent, source, tools } from "./agent-fixtures.ts";
 
 test("the hash is stable and covers the definition [director-version.hash]", () => {

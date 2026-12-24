@@ -1,9 +1,13 @@
 import { type } from "arktype";
 import { Name, RunId, StepId } from "../ids.ts";
 import { InboundMessage } from "../shapes/messages.ts";
-import { PrincipalId, safeInteger } from "../shapes/misc.ts";
+import { excluding, PrincipalId, safeInteger } from "../shapes/misc.ts";
 import { ValueRef } from "../shapes/value-ref.ts";
+import { MODULE_KINDS } from "../modules/names.ts";
 import { INPUT_ID } from "./input-id.ts";
+
+const { pattern, reserved } = MODULE_KINDS.input;
+const INPUT_KIND = excluding(pattern, reserved, "a module input's kind");
 
 // The decisions between a run and its node: the children and messages the
 // node carries to other runs, and the erasure it records.
@@ -22,7 +26,17 @@ export const NODE_DECISIONS = {
     "scheduleToStartMs?": safeInteger(1),
     input: { "+": "reject", ref: "string" },
   }),
-  "child.cancelRequested": type({ "+": "reject", childRunId: RunId }),
+  // `input`: what the node pushes in place of a cancel to a child whose
+  // director declares the module the kind names, `data` the module's own.
+  "child.cancelRequested": type({
+    "+": "reject",
+    childRunId: RunId,
+    "input?": {
+      "+": "reject",
+      kind: INPUT_KIND,
+      data: "unknown",
+    },
+  }),
   // A run speaks to its parent, or to a live child of its own: the node
   // pushes `message` to it as an `input.message` whose `inputId` is
   // `messageId`. `to` is `parent` or the child's run id.

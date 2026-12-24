@@ -1,0 +1,11 @@
+{
+  "id": "shorten",
+  "steps": {
+    "shorten": {
+      "loop": "editor",
+      "while": "too-long",
+      "carry": "say-so",
+      "maxIterations": 5
+    }
+  }
+}

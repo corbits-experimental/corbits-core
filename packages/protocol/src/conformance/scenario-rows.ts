@@ -150,6 +150,7 @@ async function scenarioLine(
   if ("unsupported" in got) {
     return { ...line, result: "skipped", reason: got.unsupported };
   }
+  if ("died" in got) return { ...line, result: "fail", reason: got.died };
   if ("refused" in got) {
     const reason = `refused ${got.refused.code}`;
     return { ...line, result: "fail", reason };

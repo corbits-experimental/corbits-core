@@ -4,14 +4,15 @@
 // the model. And an op tool's `result` says how its output reads, in place
 // of JSON.
 
-import { callTool, createLocalRuntime } from "@corbits-experimental/core-local";
 import {
+  agent,
+  asTool,
   defineModule,
   textOf,
   toolResults,
-} from "@corbits-experimental/core-protocol";
-import { asTool, defineAgent } from "@corbits-experimental/core";
-import { type } from "arktype";
+  type,
+} from "@corbits-experimental/core";
+import { calls, testRuntime } from "@corbits-experimental/core/testing";
 
 const tickets = defineModule({
   name: "tickets",
@@ -24,10 +25,10 @@ const tickets = defineModule({
   inputs: { closed: type({ ticketId: "string" }) },
 });
 
-const helpdesk = defineAgent({
-  id: "helpdesk",
-  systemPrompt: "File a ticket for each problem you are told of.",
-  conversation: "open",
+const helpdesk = agent({
+  name: "helpdesk",
+  instructions: "File a ticket for each problem you are told of.",
+  conversation: true,
   tools: [
     asTool(tickets.ops.open, {
       description: "Open a ticket.",
@@ -43,38 +44,34 @@ const helpdesk = defineAgent({
   },
 });
 
-await using runtime = createLocalRuntime({
-  ports: {
+await using app = testRuntime({
+  adapters: {
     tickets: tickets.adapter({
       open: () => ({ ok: true, output: { ticketId: "T-7" } }),
     }),
   },
-  script: [
+  replies: [
     "Hello.",
-    callTool("open", { title: "Printer jams" }),
+    calls("open", { title: "Printer jams" }),
     "Filed as T-7.",
     "Glad it works.",
   ],
 });
-const { runId } = await runtime.run(helpdesk, { input: "Hi." });
-
-const message = {
+const chat = app.chat(helpdesk);
+await chat.send("Hi.");
+await chat.send({
   from: "ada@example.com",
   subject: "Printer",
   content: "It jams.",
-};
-await runtime.push(runId, {
-  kind: "input.message",
-  data: { inputId: "mail-1", message },
 });
-await runtime.run(runId);
-await runtime.push(
-  runId,
+// What is not a message is pushed to the run, and the agent answers it too.
+await chat.run.push(
   tickets.inputs.closed({ ticketId: "T-7" }, { id: "T-7", principal: "sam" }),
 );
-const { state } = await runtime.run(runId);
+await chat.run.settled();
 
 // Tool results are user turns too, so they are left out here.
+const state = await chat.run.state();
 const userTurns = state.conversation.filter(
   ({ turn }) => turn.role === "user" && turn.content[0]?.type === "text",
 );

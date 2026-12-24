@@ -1,6 +1,6 @@
 # Role: director
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 A director is the decision function a run executes: given the state and a cause, it answers commands and never touches a port.
 
@@ -9,6 +9,7 @@ A director is the decision function a run executes: given the state and a cause,
 - [sidecar](#sidecar)
 - [blob](#blob)
 - [child](#child)
+- [director-version](#director-version)
 - [director](#director)
 - [ending](#ending)
 - [gate](#gate)
@@ -30,6 +31,13 @@ A director is the decision function a run executes: given the state and a cause,
 
 <a id="child.end.cause"></a>
 **child.end.cause** · MUST · rows — Like any input, `input.childEnded` is a cause the parent's director decides on: a parent waiting on a child waits on nothing else, and reads the end from its cause or from the view.
+
+## director-version
+
+<a id="director-version.parked.cleared"></a>
+**director-version.parked.cleared** · MUST · rows — When the run goes on or is parked again, its director clears each gate, whatever its id, that parked it ([director-version.parked](../common/director-version.md#director-version.parked)) under the hash the cause found, not the one the decision records. The new gate holds the same `wentOnHash`.
+
+Why: nobody else clears it, and it would wait for a person until the run ends. The run never went on under the code that parked it, so only that hash says what it fits.
 
 ## director
 
@@ -110,6 +118,35 @@ Example `parse/valid.jsonl#a-gate-on-a-call`:
   "answer": "accepted"
 }
 ```
+
+<a id="gate.parked"></a>
+**gate.parked** · MUST · rows — The gate a director parks a run at, whose log its code does not fit, holds `parked: { directorHash, wentOnHash }`: the hash the run is under, and the one it last went on under, the same where there is no other.
+
+Example `parse/valid.jsonl#a-gate-of-a-parked-run`:
+
+```json
+{
+  "given": {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "id": "e3",
+    "at": "2026-11-24T10:00:00.000Z",
+    "causationId": "e1",
+    "actor": { "executorId": "a", "lease": 1 },
+    "kind": "gate.opened",
+    "data": {
+      "gateId": "g",
+      "type": "approval",
+      "request": "May it?",
+      "parked": { "directorHash": "h2", "wentOnHash": "h1" }
+    }
+  },
+  "answer": "accepted"
+}
+```
+
+Why: a node gives the run back to the version it fits ([exec.resolve](executor.md#exec.resolve)). That is not `previousHash` ([view.status.previous-hash](../common/view.md#view.status.previous-hash)), which after two versions that did not fit is the first of the two.
 
 <a id="gate.pending"></a>
 **gate.pending** · MUST · rows — A tool that needs an outside answer says so by returning a pending result (`ToolResult.pending`); the director then opens an `answer` gate for that call whose `request` is the pending result's `request`.

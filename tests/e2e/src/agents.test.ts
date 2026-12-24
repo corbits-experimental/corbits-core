@@ -1,32 +1,26 @@
-// Each agent of agent-directors.ts run end to end on @corbits-experimental/core-local, asserted
-// on the folded RunState.
+// Each agent of agent-directors.ts run end to end in a runtime of one
+// process, asserted on the folded RunState.
 
 import { expect, test } from "bun:test";
-import {
-  createInferenceScripted,
-  say,
-} from "@corbits-experimental/core-adapter-inference-scripted";
-import { createInferenceRouted } from "@corbits-experimental/core-adapter-kit";
-import { createLocalRuntime, runLocal } from "@corbits-experimental/core-local";
+import { runtime } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 import {
   approvalAnswer,
-  approvalTool,
   auditAgent,
-  auditScript,
+  auditReplies,
   DEFAULT_OFFERING,
   multiProviderAgent,
   offeringMessage,
   payloadAgent,
   quickstartAgent,
+  requestApproval,
   richToolAgent,
-  SCRIPTS,
 } from "./agent-directors.ts";
-import { wordCountTool } from "./support.ts";
 
 test("quickstart: one exchange, one inference", async () => {
-  const { state, output } = await runLocal(quickstartAgent, {
+  await using app = testRuntime({ replies: ["hi there"] });
+  const { state, output } = await app.operator.run(quickstartAgent, {
     input: "hello",
-    script: [say("hi there")],
   });
   expect(state.status.status).toBe("completed");
   expect(state.conversation.map((e) => e.turn.role)).toEqual([
@@ -38,10 +32,9 @@ test("quickstart: one exchange, one inference", async () => {
 });
 
 test("audit-log: a tool call round trip leaves nothing in flight", async () => {
-  const { state } = await runLocal(auditAgent, {
+  await using app = testRuntime({ replies: auditReplies("one two three") });
+  const { state } = await app.operator.run(auditAgent, {
     input: "one two three",
-    script: auditScript("one two three"),
-    tools: [wordCountTool],
   });
   expect(state.status.status).toBe("completed");
   expect(state.inFlight).toEqual([]);
@@ -53,44 +46,32 @@ test("audit-log: a tool call round trip leaves nothing in flight", async () => {
 });
 
 test("rich-tool: a pending result parks the run on a gate until signalled", async () => {
-  await using runtime = createLocalRuntime({
-    tools: [approvalTool],
-    script: [
-      {
-        content: [
-          {
-            type: "tool_call",
-            id: "c1",
-            name: "request_approval",
-            arguments: { action: "ship" },
-          },
-        ],
-        usage: { input: 1, output: 1 },
-      },
-      say("shipped"),
-    ],
+  await using app = testRuntime({
+    replies: [requestApproval.calls({ action: "ship" }), "shipped"],
   });
+  const { operator } = app;
   const {
     runId,
     gates: [row],
-  } = await runtime.run(richToolAgent, { input: "ship it" });
+  } = await operator.run(richToolAgent, { input: "ship it" });
   expect(row?.type).toBe("answer");
   expect(row?.request).toEqual({ action: "ship" });
   if (row === undefined) throw new Error("no gate");
-  await runtime.push(runId, approvalAnswer(row.gateId));
-  const ran = await runtime.run(runId);
+  await operator.push(runId, approvalAnswer(row.gateId));
+  const ran = await operator.run(runId);
   expect(ran.status).toBe("completed");
   expect(ran.gates).toEqual([]);
 });
 
 test("structured-payload: the message payload is the user turn, under its sender", async () => {
-  await using runtime = createLocalRuntime({ script: [say("confirmed")] });
-  const waiting = await runtime.run(payloadAgent, {
+  await using app = testRuntime({ replies: ["confirmed"] });
+  const { operator } = app;
+  const waiting = await operator.run(payloadAgent, {
     trigger: { type: "inbox", payload: null },
   });
   expect(waiting.state.conversation).toEqual([]);
-  await runtime.push(waiting.runId, offeringMessage(DEFAULT_OFFERING));
-  const { status, state } = await runtime.run(waiting.runId);
+  await operator.push(waiting.runId, offeringMessage(DEFAULT_OFFERING));
+  const { status, state } = await operator.run(waiting.runId);
   expect(status).toBe("completed");
   const first = state.conversation[0]?.turn.content[0];
   const text = first?.type === "text" ? first.text : "";
@@ -103,18 +84,11 @@ test("structured-payload: the message payload is the user turn, under its sender
 });
 
 test("multi-provider: the served source is recorded per turn", async () => {
-  await using runtime = createLocalRuntime({
-    ports: {
-      inference: createInferenceRouted({
-        adapters: {
-          cheap: createInferenceScripted({ script: SCRIPTS["cheap"] ?? [] }),
-          smart: createInferenceScripted({ script: SCRIPTS["smart"] ?? [] }),
-        },
-      }),
-    },
-  });
+  // Its models are its own, so the runtime is given none.
+  await using app = runtime();
+  const agent = multiProviderAgent();
   const run = async (input: string) =>
-    (await runtime.run(multiProviderAgent, { input })).state;
+    (await app.operator.run(agent, { input })).state;
   // One after another, so each source's script is read in order.
   const states = [
     await run("short"),

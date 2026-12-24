@@ -48,7 +48,7 @@ test("acceptInput says `input: ` and the issues of a value that is no input, and
   const live = state("run-views");
   expect(
     message(acceptInput(live, { kind: "input.cancel", data: {} })),
-  ).toStartWith("input: ");
+  ).toMatch(/^input: .*reason/u);
   const input = {
     kind: "input.message",
     data: { inputId: "m1", message: { content: "hi" } },

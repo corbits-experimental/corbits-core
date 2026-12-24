@@ -200,43 +200,54 @@ describe("dependency-cruiser: the adapter kit", () => {
     });
     expect(violations(dir)).toContain("only-protocol");
   });
+});
 
-  test("the SDK imports `@corbits-experimental/core-protocol` and nothing else from the workspace: its importing the adapter kit fails [sdk.package.imports]", () => {
+describe("dependency-cruiser: the SDK", () => {
+  const engineFile = "packages/sdk/src/internal/ids.ts";
+
+  test("the SDK's engine imports `@corbits-experimental/core-protocol` and nothing else from the workspace: its importing the adapter kit fails [sdk.package.imports]", () => {
     const dir = copyWorkspace({
-      "packages/sdk/src/index.ts": `import { KIT_VERSION } from "@corbits-experimental/core-adapter-kit";\nexport const version = KIT_VERSION;\n`,
+      [engineFile]: `import { KIT_VERSION } from "@corbits-experimental/core-adapter-kit";\nexport const version = KIT_VERSION;\n`,
     });
-    expect(violations(dir)).toContain("only-protocol");
+    expect(violations(dir)).toContain("engine-only-protocol");
+  });
+
+  test("the SDK's engine importing the layer above it fails", () => {
+    const dir = copyWorkspace({
+      [engineFile]: `import { ms } from "./app/json.ts";\nexport const wait = ms;\n`,
+    });
+    expect(violations(dir)).toContain("engine-only-protocol");
   });
 });
 
 describe("dependency-cruiser: the composition layer", () => {
-  test("a lower layer importing @corbits-experimental/core-local fails", () => {
+  test("a lower layer importing @corbits-experimental/core fails", () => {
     const dir = copyWorkspace({
-      [executorIndex]: `import { runLocal } from "@corbits-experimental/core-local";\nexport const run = runLocal;\n`,
+      "packages/client/src/index.ts": `import { run } from "@corbits-experimental/core";\nexport const go = run;\n`,
     });
     expect(violations(dir)).toContain("only-protocol");
   });
 
-  test("an adapter importing @corbits-experimental/core-local fails", () => {
+  test("an adapter importing @corbits-experimental/core fails", () => {
     const dir = copyWorkspace(
       adapter(
-        "local-user",
-        `import { runLocal } from "@corbits-experimental/core-local";\nexport const run = runLocal;\n`,
+        "core-user",
+        `import { run } from "@corbits-experimental/core";\nexport const go = run;\n`,
       ),
     );
     expect(violations(dir)).toContain("only-protocol-or-kit");
   });
 
-  test("@corbits-experimental/core-local importing the sdk fails", () => {
+  test("@corbits-experimental/core importing the hub fails", () => {
     const dir = copyWorkspace({
-      "packages/local/src/index.ts": `import { defineAgent } from "@corbits-experimental/core";\nexport const define = defineAgent;\n`,
+      "packages/sdk/src/plan.ts": `import { createHub } from "@corbits-experimental/core-hub";\nexport const hub = createHub;\n`,
     });
     expect(violations(dir)).toContain("composition-over-executor-and-adapters");
   });
 
-  test("@corbits-experimental/core-worker importing @corbits-experimental/core-local fails", () => {
+  test("@corbits-experimental/core importing @corbits-experimental/core-service fails", () => {
     const dir = copyWorkspace({
-      "packages/worker/src/index.ts": `import { runLocal } from "@corbits-experimental/core-local";\nexport const run = runLocal;\n`,
+      "packages/sdk/src/plan.ts": `import { hub } from "@corbits-experimental/core-service";\nexport const serve = hub;\n`,
     });
     expect(violations(dir)).toContain("composition-over-executor-and-adapters");
   });
@@ -255,6 +266,23 @@ describe("dependency-cruiser: examples", () => {
     const dir = copyWorkspace({
       "examples/01-first/01-one.ts": `export const one = 1;\n`,
       "examples/02-second/01-two.ts": `import { one } from "../01-first/01-one.ts";\nconsole.log(one);\n`,
+    });
+    expect(violations(dir)).toEqual(["examples-stand-alone"]);
+  });
+
+  // No file imports a `.steps.ts`, and tests/examples runs it by its path.
+  test("an example's .steps.ts is a program of its own, not dead code", () => {
+    const dir = copyWorkspace({
+      "examples/01-first/01-one.ts": `console.log(1);\n`,
+      "examples/01-first/01-one.steps.ts": `console.log("one");\n`,
+    });
+    expect(violations(dir)).toEqual([]);
+  });
+
+  test("a .steps.ts importing another example's fails", () => {
+    const dir = copyWorkspace({
+      "examples/01-first/01-one.steps.ts": `export const one = 1;\n`,
+      "examples/01-first/02-two.steps.ts": `import { one } from "./01-one.steps.ts";\nconsole.log(one);\n`,
     });
     expect(violations(dir)).toEqual(["examples-stand-alone"]);
   });

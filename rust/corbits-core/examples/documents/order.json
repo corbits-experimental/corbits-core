@@ -1,0 +1,44 @@
+{
+  "id": "order",
+  "steps": {
+    "validate": { "compute": "validate" },
+    "draft": {
+      "run": "writer",
+      "input": { "from": "steps.validate.output.summary" }
+    },
+    "review": {
+      "tool": "ask_reviewer",
+      "after": ["draft"],
+      "input": { "from": "steps.validate.output.summary" },
+      "when": { "from": "steps.validate.output.review" }
+    },
+    "charge": {
+      "call": "payments:charge",
+      "after": ["draft", "review"],
+      "input": {
+        "object": {
+          "order": { "from": "steps.validate.output.id" },
+          "cents": { "from": "steps.validate.output.cents" }
+        }
+      }
+    },
+    "paid": {
+      "receive": "payments:settled",
+      "input": { "from": "steps.charge.output.chargeId" },
+      "where": "settles",
+      "timeoutMs": 86400000
+    },
+    "notify": {
+      "map": { "tool": "notify" },
+      "after": ["paid"],
+      "input": { "from": "steps.validate.output.channels" },
+      "tolerate": 1
+    }
+  },
+  "output": {
+    "object": {
+      "reply": { "from": "steps.draft.output" },
+      "told": { "from": "steps.notify.output" }
+    }
+  }
+}

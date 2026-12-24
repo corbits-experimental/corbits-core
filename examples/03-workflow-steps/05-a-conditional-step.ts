@@ -1,54 +1,42 @@
-// `when` makes a step conditional. When the step is ready to start, its
-// `when` is read, and it must read true or false. If it reads false, the
-// step does not run: the log records `step.skipped`, and the run goes on
-// without the step.
+// A step that runs only sometimes stands behind an `if`. The condition
+// reads the workflow's input or what an earlier step gave, so it goes the
+// same way when the function runs again. A step the function does not come
+// to leaves no trace: the log has no word of it.
 
-import { runLocal } from "@corbits-experimental/core-local";
-import { ofKind } from "@corbits-experimental/core-protocol";
-import {
-  defineAgent,
-  defineWorkflow,
-  equals,
-  from,
-  literal,
-  run,
-} from "@corbits-experimental/core";
+import { agent, type, workflow } from "@corbits-experimental/core";
+import { testRuntime } from "@corbits-experimental/core/testing";
 
-const writer = defineAgent({
-  id: "writer",
-  systemPrompt: "Write a one-line notice for the news you are given.",
+const writer = agent({
+  name: "writer",
+  instructions: "Write a one-line notice for the news you are given.",
 });
-const translator = defineAgent({
-  id: "translator",
-  systemPrompt: "Translate the text you are given into French.",
+const translator = agent({
+  name: "translator",
+  instructions: "Translate the text you are given into French.",
 });
 
-const workflow = defineWorkflow({
-  id: "notice",
-  steps: {
-    draft: run(writer, { input: from("input.news") }),
-    translate: run(translator, {
-      after: ["draft"],
-      // `equals` reads true when its two operands are the same JSON.
-      // `literal` is a value written in place.
-      when: equals(from("input.language"), literal("fr")),
-    }),
+const notice = workflow({
+  name: "notice",
+  version: "1",
+  input: type({ news: "string", language: "string" }),
+  uses: [writer, translator],
+  *run(flow, { news, language }) {
+    const draft = yield* flow.child(writer, news);
+    if (language !== "fr") return { draft };
+    const translate = yield* flow.child(translator, draft);
+    return { draft, translate };
   },
 });
 
-const english = await runLocal(workflow, {
-  input: { news: "The shop closes on Friday.", language: "en" },
-  script: ["Closed Friday."],
+await using app = testRuntime({
+  replies: ["Closed Friday.", "Closed Friday.", "Fermé vendredi."],
 });
-console.log(english.output); // {"draft": "Closed Friday."}
-console.log(english.state.steps["translate"]); // {"stepId": "translate", "phase": "skipped", "attempt": 0}
-const skippedSteps = ofKind(english.events, "step.skipped").map(
-  (event) => event.data,
-);
-console.log(skippedSteps); // [{"stepId": "translate"}]
+const news = "The shop closes on Friday.";
 
-const french = await runLocal(workflow, {
-  input: { news: "The shop closes on Friday.", language: "fr" },
-  script: ["Closed Friday.", "Fermé vendredi."],
-});
-console.log(french.output); // {"draft": "Closed Friday.", "translate": "Fermé vendredi."}
+const english = await app.start(notice, { news, language: "en" });
+console.log(await english.output()); // {"draft": "Closed Friday."}
+console.log(Object.keys((await english.state()).steps)); // ["writer"]
+
+const french = await app.start(notice, { news, language: "fr" });
+console.log(await french.output()); // {"draft": "Closed Friday.", "translate": "Fermé vendredi."}
+console.log(Object.keys((await french.state()).steps)); // ["writer", "translator"]

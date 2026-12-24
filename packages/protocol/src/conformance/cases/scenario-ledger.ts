@@ -1,6 +1,7 @@
 import {
   isUnrecorded,
   runState,
+  wentOnUnder,
   type AppendRequest,
   type Cause,
   type Event,
@@ -118,11 +119,13 @@ export class Ledger {
   }
 
   // A run's director is resolved under the hash the run is under, as the
-  // log holds it now: none when its start named none.
+  // log holds it now: none when its start named none. A parked run's is
+  // resolved under the hash it last went on under too.
   resolving(executor: string, hash: string | undefined): void {
     const { directorHash, startHash } = this.state.status;
     const held = directorHash ?? startHash;
     if (hash === held) return;
+    if (hash !== undefined && hash === wentOnUnder(this.state)) return;
     const what = `${executor} resolved the director under ${hash ?? "no hash"}, not ${held ?? "none"}`;
     this.problem(what, "scenario.director.hash", "exec.resolve");
   }

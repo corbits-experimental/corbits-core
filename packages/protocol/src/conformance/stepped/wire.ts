@@ -1,3 +1,4 @@
+import { TesteeDied } from "./died.ts";
 import type { Json, Outcome } from "./row.ts";
 
 // The stdio testee contract for conversations: JSON Lines, one request a line
@@ -21,7 +22,9 @@ export type WireReply =
       readonly id: number;
       readonly refused: { readonly code: string; readonly or?: string[] };
     }
-  | { readonly id: number; readonly unsupported: string };
+  | { readonly id: number; readonly unsupported: string }
+  // Never on the wire: what the runner puts for a reply that cannot come.
+  | { readonly id: number; readonly died: string };
 
 // A call's outcome on the wire, and back.
 export function outcomeReply(id: number, outcome: Outcome): WireReply {
@@ -32,6 +35,7 @@ export function outcomeReply(id: number, outcome: Outcome): WireReply {
 }
 
 export function replyOutcome(reply: WireReply): Outcome {
+  if ("died" in reply) throw new TesteeDied(reply.died);
   if ("answer" in reply) return { answer: reply.answer };
   if ("unsupported" in reply) return { unsupported: reply.unsupported };
   if ("refused" in reply) {

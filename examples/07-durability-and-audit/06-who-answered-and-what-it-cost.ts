@@ -4,47 +4,36 @@
 // are read from the events alone, as an auditor with nothing but the log
 // would read them.
 
-import {
-  callTool,
-  createLocalRuntime,
-  defineTool,
-  say,
-} from "@corbits-experimental/core-local";
-import {
-  answers,
-  runState,
-  totalUsage,
-} from "@corbits-experimental/core-protocol";
-import { defineAgent } from "@corbits-experimental/core";
+import { agent, pending, tool, totalUsage } from "@corbits-experimental/core";
+import { says, testRuntime } from "@corbits-experimental/core/testing";
+import { answers, runState } from "@corbits-experimental/core-protocol";
 
-const askBudget = defineTool({
+const askBudget = tool({
   name: "ask_budget",
   description: "Ask the finance team for a budget.",
-  handler: () => ({ pending: { request: "What is the offsite budget?" } }),
+  run: () => pending<string>("What is the offsite budget?"),
 });
-const agent = defineAgent({
-  id: "planner",
-  systemPrompt: "Plan the offsite. Ask finance for the budget.",
+const planner = agent({
+  name: "planner",
+  instructions: "Plan the offsite. Ask finance for the budget.",
   tools: [askBudget],
-  source: { sourceId: "default", model: "small" },
+  model: { sourceId: "default", model: "small" },
 });
 
-await using runtime = createLocalRuntime({
-  // A scripted reply can say what it cost. The tool call costs the
-  // default, 10 in and 5 out.
-  script: [
-    callTool("ask_budget"),
-    say("Book the lake house.", { usage: { input: 400, output: 60 } }),
+await using app = testRuntime({
+  // `says` tells what a reply cost. The tool call costs the default, 10 in
+  // and 5 out.
+  replies: [
+    askBudget.calls(),
+    says("Book the lake house.", { usage: { input: 400, output: 60 } }),
   ],
 });
-const {
-  runId,
-  gates: [budgetGate],
-} = await runtime.run(agent, { input: "Plan our offsite." });
-await runtime.answer(budgetGate, { content: "5000 EUR", principal: "pat" });
-await runtime.run(runId);
+const run = await app.start(planner, "Plan our offsite.");
+const budgetGate = await run.gate("ask_budget");
+await budgetGate.answer("5000 EUR", { principal: "pat" });
+await run.output();
 
-const events = await runtime.events(runId);
+const events = await run.log();
 const whoAnswered = answers(events).map(({ gate, answer }) => [
   gate.request,
   answer.principal,

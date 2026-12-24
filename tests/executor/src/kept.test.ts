@@ -153,7 +153,7 @@ test("the kept state is dropped when the fence finds a newer lease current: the 
   expect(reads[0]).toBe(1);
 });
 
-test("a kept state is folded again from seq 1, with `moduleFold`, when the run's director now carries other modules than it was folded with [executor.modules.refold]", async () => {
+test("a kept state is folded again from seq 1, with `moduleFold`, when the run's director now carries other modules than it was folded with [executor.modules.refold][exec.resolve]", async () => {
   const { a, runId, reads, serve } = await rested();
   const notes = defineModule({ name: "notes" });
   const withNotes = { ...idle, modules: [notes] };

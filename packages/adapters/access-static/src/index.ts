@@ -83,10 +83,15 @@ const matches = (
   principalMatches(rule.principal, context) &&
   FIELDS.every((field) => matchWord(rule[field] ?? "*", request[field]));
 
-export function createAccessStatic(options: AccessStaticOptions): Access {
+// Its rules are there to be read, so that a runtime can say which of them names
+// a tool that nobody carries.
+export function createAccessStatic(
+  options: AccessStaticOptions,
+): Access & Pick<AccessStaticOptions, "rules"> {
   const { rules } = options;
   for (const [index, rule] of rules.entries()) checkRule(rule, index);
   return {
+    rules: options.rules,
     decide(request, context, signal) {
       if (signal.aborted) return Promise.resolve(aborted());
       const rule = rules.find((r) => matches(r, request, context));

@@ -1,6 +1,6 @@
 # Role: integrity
 
-Generated from the rule records. Do not edit. Protocol 0.48.0.
+Generated from the rule records. Do not edit. Protocol 0.49.0.
 
 An integrity scheme links each event to the one before it and, given a key, signs it.
 
