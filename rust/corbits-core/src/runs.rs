@@ -4,46 +4,10 @@ use serde::Serialize;
 
 use crate::director::Director;
 use crate::local::{LocalRuntime, Run, RuntimeError, Start};
-use crate::names::DirectorName;
+use crate::names::NamesDirector;
 use crate::ports::stores::Stores;
 use crate::sealed::Seal;
 use crate::workflow::Misfit;
-
-/// A director by its name: a [`DirectorName`], which knows what it takes, or
-/// a text, which takes anything. Sealed: these are all there are.
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` names no director that takes `{I}`",
-    label = "a `DirectorName` whose input this is, or the director's ref as text"
-)]
-pub trait NamesDirector<I: ?Sized> {
-    #[doc(hidden)]
-    fn name(&self, _: Seal) -> &str;
-}
-
-impl<I, O> NamesDirector<I> for DirectorName<I, O> {
-    fn name(&self, _: Seal) -> &str {
-        self.as_str()
-    }
-}
-
-/// One that takes a text is started with one as it stands.
-impl<O> NamesDirector<str> for DirectorName<String, O> {
-    fn name(&self, _: Seal) -> &str {
-        self.as_str()
-    }
-}
-
-impl<I: ?Sized> NamesDirector<I> for &str {
-    fn name(&self, _: Seal) -> &str {
-        self
-    }
-}
-
-impl<I: ?Sized> NamesDirector<I> for &String {
-    fn name(&self, _: Seal) -> &str {
-        self
-    }
-}
 
 /// Every run of some stores: to start, find, follow and end them, from a
 /// process that need hold none of their code, such as a web server or an

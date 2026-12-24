@@ -17,6 +17,7 @@ use crate::event::shapes::{Object, Ref, ResultContent, ToolCall, ToolResult};
 use crate::event::{Decision, Failure, Id};
 use crate::readers::result_text;
 use crate::refs::json_ref;
+use crate::sealed::Seal;
 use crate::state::RunState;
 pub(crate) use crate::values::{
     as_ref, json_in, read, read_arguments, read_out, read_text, written, UNEXPECTED,
@@ -128,6 +129,42 @@ impl<I, O> From<DirectorName<I, O>> for String {
 impl<I, O> AsRef<str> for DirectorName<I, O> {
     fn as_ref(&self) -> &str {
         self.name
+    }
+}
+
+/// A director by its name: a [`DirectorName`], which knows what it takes, or
+/// a text, which takes anything. Sealed: these are all there are.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` names no director that takes `{I}`",
+    label = "a `DirectorName` whose input this is, or the director's ref as text"
+)]
+pub trait NamesDirector<I: ?Sized> {
+    #[doc(hidden)]
+    fn name(&self, _: Seal) -> &str;
+}
+
+impl<I, O> NamesDirector<I> for DirectorName<I, O> {
+    fn name(&self, _: Seal) -> &str {
+        self.as_str()
+    }
+}
+
+/// One that takes a text is started with one as it stands.
+impl<O> NamesDirector<str> for DirectorName<String, O> {
+    fn name(&self, _: Seal) -> &str {
+        self.as_str()
+    }
+}
+
+impl<I: ?Sized> NamesDirector<I> for &str {
+    fn name(&self, _: Seal) -> &str {
+        self
+    }
+}
+
+impl<I: ?Sized> NamesDirector<I> for &String {
+    fn name(&self, _: Seal) -> &str {
+        self
     }
 }
 

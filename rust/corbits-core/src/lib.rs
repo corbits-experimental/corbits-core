@@ -63,12 +63,14 @@ pub use event::{Failure, Id, Name};
 pub use executor::Executor;
 pub use local::{Follow, LocalRuntime, Run, RuntimeError};
 pub use modules::Shape;
-pub use names::{ChildReply, DirectorName, SignalName, SignalReply, StepName, ToolName, ToolReply};
+pub use names::{
+    ChildReply, DirectorName, NamesDirector, SignalName, SignalReply, StepName, ToolName, ToolReply,
+};
 pub use node::drive::Removal;
 pub use ports::stores::Stores;
 pub use readers::OpenGate;
 pub use report::{RunReport, WaitingOn};
-pub use runs::{NamesDirector, Runs};
+pub use runs::Runs;
 pub use serde_json::json;
 pub use served::{BuildError, OpFn};
 pub use serving::Serving;
