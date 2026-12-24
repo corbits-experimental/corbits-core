@@ -1,13 +1,7 @@
 import { DESCRIBED } from "../../internal/ports/describe.ts";
-import { chunksOf, decode, isBytes } from "../stepped/bytes.ts";
-import { canonical, refusalOf } from "../stepped/canonical.ts";
-import {
-  TesteeBroke,
-  type Json,
-  type Outcome,
-  type Started,
-  type Testee,
-} from "../stepped/row.ts";
+import { native, streamOf } from "../stepped/bytes.ts";
+import { outcomeOf, refusalOf } from "../stepped/canonical.ts";
+import { TesteeBroke, type Started, type Testee } from "../stepped/row.ts";
 import { Fault } from "./faults.ts";
 import { NODE_OPS } from "./ops.ts";
 import { openWorld, type Wire, type Wiring, type World } from "./world.ts";
@@ -31,26 +25,6 @@ const STORE_KEYS: Readonly<Record<string, keyof Wiring>> = {
   blobs: "blobs",
 };
 
-function native(value: Json): unknown {
-  if (isBytes(value) && "base64" in value) return decode(value);
-  if (Array.isArray(value)) return value.map((item) => native(item));
-  if (typeof value !== "object" || value === null) return value;
-  return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, native(item)]),
-  );
-}
-
-function streamOf(bytes: Json): ReadableStream<Uint8Array> {
-  const { chunks, end } = chunksOf(bytes);
-  return new ReadableStream<Uint8Array>({
-    start: (controller) => {
-      for (const chunk of chunks) controller.enqueue(chunk);
-      if (end === "close") controller.close();
-      else controller.error(new Error("the bytes ended in an error"));
-    },
-  });
-}
-
 type Method = (req: unknown, signal: AbortSignal) => Promise<unknown>;
 
 // A store operation the row makes, or undefined for a name that is none.
@@ -70,14 +44,9 @@ function storeCall(
     : (Reflect.apply(method, port, [req, signal]) as Promise<unknown>);
 }
 
-async function outcomeOf(running: () => Promise<unknown>): Promise<Outcome> {
-  try {
-    return { answer: await canonical(await running()) };
-  } catch (error) {
-    if (error instanceof Fault) return { refused: [error.code] };
-    return { refused: refusalOf(error) };
-  }
-}
+// A fault the row armed is refused by its own code.
+const codesOf = (error: unknown): string[] =>
+  error instanceof Fault ? [error.code] : refusalOf(error);
 
 interface State {
   world?: World | undefined;
@@ -101,7 +70,7 @@ function call(
   const { signal } = controller;
   const node = NODE_OPS[op];
   if (node !== undefined) {
-    return { id, outcome: outcomeOf(() => node(world, req, signal)) };
+    return { id, outcome: outcomeOf(() => node(world, req, signal), codesOf) };
   }
   const made = storeCall(world, op, full, signal);
   if (made === undefined) {
@@ -110,7 +79,7 @@ function call(
       outcome: Promise.resolve({ unsupported: `no operation ${op}` }),
     };
   }
-  return { id, outcome: outcomeOf(() => made) };
+  return { id, outcome: outcomeOf(() => made, codesOf) };
 }
 
 // A testee over the node `wire` opens; `implementation` names the wiring,

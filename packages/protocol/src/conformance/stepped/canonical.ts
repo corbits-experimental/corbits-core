@@ -3,7 +3,7 @@ import { BlobSizeError, readAll } from "../../internal/blobs/stored.ts";
 import { RunClosedError } from "../../internal/run-closed.ts";
 import { RUN_CLOSED } from "../../internal/transport/call.ts";
 import { encode } from "./bytes.ts";
-import type { Json } from "./row.ts";
+import type { Json, Outcome } from "./row.ts";
 
 // How an in-process port's answers and refusals are written as a
 // conversation reads them: the idioms the description leaves
@@ -58,4 +58,16 @@ export function refusalOf(error: unknown): string[] {
     return [`status-${String(status)}`];
   }
   return ["invalid-request"];
+}
+
+// What a call came to: its answer, or the codes its refusal may stand for.
+export async function outcomeOf(
+  running: () => Promise<unknown>,
+  codesOf: (error: unknown) => string[] = refusalOf,
+): Promise<Outcome> {
+  try {
+    return { answer: await canonical(await running()) };
+  } catch (error) {
+    return { refused: codesOf(error) };
+  }
 }
