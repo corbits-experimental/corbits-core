@@ -4,9 +4,10 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::hash::Hash;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::event::Id;
+use crate::locks::lock;
 use crate::modules::Module;
 use crate::state::RunState;
 
@@ -100,7 +101,7 @@ impl States {
 
     fn held(&self) -> MutexGuard<'_, Held> {
         // A state half kept is one folded again, whoever panicked.
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.0)
     }
 
     pub fn get(&self, run_id: &Id) -> Kept {

@@ -13,10 +13,11 @@ use tokio_util::sync::CancellationToken;
 
 use super::held::Held;
 use super::sent::Mailbox;
-use super::{lock, Hear, RuntimeError};
+use super::{Hear, RuntimeError};
 use crate::event::{Failure, Id, Name};
 use crate::executor::{Executor, RunOutcome};
 use crate::heard::{Heard, OnEvent};
+use crate::locks::lock;
 use crate::node::drive::Look;
 use crate::node::{Node, NodeError};
 use crate::ports::stores::Stores;

@@ -8,7 +8,7 @@ mod crash;
 mod stores;
 
 use std::collections::VecDeque;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -30,6 +30,7 @@ use crate::executor::rehearsal::Rehearsal;
 use crate::gates::{meant, was_opened};
 use crate::hydrate::hydrate;
 use crate::ids::safe_name;
+use crate::locks::lock;
 use crate::modules::{InputName, OpName};
 use crate::names::{as_ref, read_arguments, read_text, written, ToolName};
 use crate::node::accept::accept_input;
@@ -162,7 +163,7 @@ impl Scripted {
 
     /// What it was asked so far. Give the runtime an `Arc` of it to keep one.
     pub fn asked(&self) -> Vec<InferenceInput> {
-        let asked = self.asked.lock().unwrap_or_else(PoisonError::into_inner);
+        let asked = lock(&self.asked);
         asked.clone()
     }
 }
@@ -175,11 +176,11 @@ impl Inference for Scripted {
         _: PortContext,
     ) -> Result<InferenceOutput, Failure> {
         let nth = {
-            let mut asked = self.asked.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut asked = lock(&self.asked);
             asked.push(input.clone());
             asked.len()
         };
-        let mut replies = self.replies.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut replies = lock(&self.replies);
         let reply = replies.pop_front().ok_or_else(|| {
             let had = nth - 1;
             Failure::new(
@@ -357,8 +358,7 @@ impl TestRun {
         let beside = tools.into_iter().map(Into::into).collect();
         let now = Arc::new(Mutex::new(START));
         let clock = now.clone();
-        let clock: Clock =
-            Arc::new(move || iso_ms(*clock.lock().unwrap_or_else(PoisonError::into_inner)));
+        let clock: Clock = Arc::new(move || iso_ms(*lock(&clock)));
         let payload = fits(written("the run's input", &input));
         let director: Arc<dyn Director> = Arc::new(director);
         // As a runtime refuses it, whose runs nobody could tell apart.
@@ -754,7 +754,7 @@ impl TestRun {
     /// at its own time.
     #[track_caller]
     pub fn pass(&mut self, time: std::time::Duration) {
-        let now = || *self.now.lock().unwrap_or_else(PoisonError::into_inner);
+        let now = || *lock(&self.now);
         let until = now().saturating_add(i64::try_from(time.as_millis()).unwrap_or(i64::MAX));
         while !self.state().is_terminal() {
             let pending = self.state().timers.iter().filter(|timer| !timer.fired);
@@ -770,7 +770,7 @@ impl TestRun {
     }
 
     fn set_now(&self, at: i64) {
-        let mut now = self.now.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut now = lock(&self.now);
         *now = at.max(*now);
     }
 

@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 use std::num::NonZeroU64;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use async_trait::async_trait;
 use tokio::sync::Notify;
@@ -11,6 +11,7 @@ use tokio::time::Instant;
 use super::{index, instant_in, now_ms, until};
 use crate::event::{Id, Name};
 use crate::in_words::shows;
+use crate::locks::lock;
 use crate::ports::{
     Abandoned, AcquireRequest, AcquireResult, Holder, Lease, Listening, NodeLease, PortCall,
     ReleaseRequest, ReleaseResult, RenewRequest, RenewResult, WaitingRequest,
@@ -89,7 +90,7 @@ impl MemoryLease {
     }
 
     fn rows(&self) -> MutexGuard<'_, HashMap<Id, Row>> {
-        self.rows.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.rows)
     }
 
     /// When the first lease to run out after `since` does. It may have by

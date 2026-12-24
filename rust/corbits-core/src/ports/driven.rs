@@ -29,7 +29,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -50,6 +50,7 @@ pub use crate::event::shapes::{
 use crate::event::text::{Labels, Name, NonEmpty, Principal};
 use crate::event::{Failure, Id, Op};
 use crate::in_words::shows;
+use crate::locks::lock;
 use crate::state::RunState;
 use crate::tool::Tool;
 
@@ -146,7 +147,7 @@ impl Bytes {
     /// source is the descriptor with the key `kind` of `blob` added. Bytes
     /// the output does not name are dropped.
     pub fn hand(&self, bytes: Vec<u8>, media_type: &str) -> Value {
-        let mut handed = self.handed.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut handed = lock(&self.handed);
         let descriptor = json!({
             "blob": handed_name(handed.len()), "mediaType": media_type, "size": bytes.len(),
         });
@@ -159,7 +160,7 @@ impl Bytes {
     /// none of its events lists.
     pub(crate) async fn put_handed(&self, output: Value) -> Result<Value, Failure> {
         let handed = {
-            let mut handed = self.handed.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut handed = lock(&self.handed);
             std::mem::take(&mut *handed)
         };
         let mut blobs_named = HashSet::new();

@@ -18,7 +18,7 @@ pub use builder::ExecutorBuilder;
 use std::collections::HashMap;
 use std::error::Error;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde::ser::SerializeMap;
@@ -33,6 +33,7 @@ use crate::director::{Directors, Resolver};
 use crate::event::{Failure, Id, Name, ParseError};
 use crate::hex;
 use crate::in_words::{debug_in_words, shows};
+use crate::locks::lock;
 use crate::ports::driven::{DrivenPorts, ModuleAdapter};
 use crate::ports::{Inbox, Lease, LogStore, PortError};
 use crate::state::RunStatus;
@@ -365,7 +366,7 @@ impl Executor {
     /// and leaves no state behind.
     pub fn forget(&self, run_id: &Id) {
         self.states.forget(run_id);
-        let mut envelopes = (self.envelopes.lock()).unwrap_or_else(PoisonError::into_inner);
+        let mut envelopes = lock(&self.envelopes);
         envelopes.retain(|sealed| sealed.run_id != *run_id);
     }
 

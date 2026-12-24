@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::ops::Bound;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use async_trait::async_trait;
 
@@ -11,6 +11,7 @@ use crate::event::text::Labels;
 use crate::event::{Decision, Event, Id, NewEvent, Payload};
 use crate::in_words::shows;
 use crate::json::{jcs_bytes, to_json};
+use crate::locks::lock;
 use crate::ports::log::{append_verdict, check_append, LogFacts};
 use crate::ports::{
     AppendRequest, AppendResult, ListRunsRequest, LogStore, NodeLog, PortCall, PortError,
@@ -81,7 +82,7 @@ impl MemoryLogStore {
     }
 
     fn logs(&self) -> MutexGuard<'_, Logs> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.0)
     }
 }
 

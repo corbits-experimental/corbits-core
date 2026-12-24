@@ -2,9 +2,10 @@
 //! the next look reads only what was appended since.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::event::Id;
+use crate::locks::lock;
 
 /// How many runs are kept. Past it the one longest unread is dropped, and
 /// its log read whole again when next looked at.
@@ -33,7 +34,7 @@ impl<T> Default for Kept<T> {
 
 impl<T> Kept<T> {
     fn runs(&self) -> MutexGuard<'_, Runs<T>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.0)
     }
 
     pub fn get(&self, run_id: &Id) -> Option<Arc<T>> {

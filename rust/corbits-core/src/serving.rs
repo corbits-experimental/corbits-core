@@ -4,6 +4,7 @@ use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crate::director::{Director, Directors, Resolver};
+use crate::locks::lock;
 use crate::served::{BuildError, Modules, Served};
 
 type Several = Vec<Arc<dyn Director>>;
@@ -89,7 +90,7 @@ impl Held {
     }
 
     fn versions(&self) -> MutexGuard<'_, Versions> {
-        self.versions.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.versions)
     }
 
     /// `director` and all it may spawn, once something serves what they call.

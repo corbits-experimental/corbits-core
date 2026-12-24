@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::num::NonZeroU64;
 use std::pin::pin;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use tokio::task::JoinSet;
@@ -13,6 +13,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::{Executor, ExecutorError};
 use crate::event::Id;
+use crate::locks::lock;
 use crate::ports::{
     AcquireRequest, AcquireResult, Lease, ReleaseRequest, RenewRequest, RenewResult,
 };
@@ -25,7 +26,7 @@ pub(super) struct Kept(Arc<Mutex<HashMap<Id, u64>>>);
 impl Kept {
     fn leases(&self) -> std::sync::MutexGuard<'_, HashMap<Id, u64>> {
         // An insert or a removal leaves the map whole, whoever panicked.
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.0)
     }
 
     /// Keeps the newest lease of the run: a `run` dropped after the next
@@ -184,7 +185,7 @@ impl Drop for HeldLease {
 
 impl Shared {
     fn held(&self) -> std::sync::MutexGuard<'_, (Hold, Instant)> {
-        self.held.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.held)
     }
 
     fn lose(&self, how: Hold) {

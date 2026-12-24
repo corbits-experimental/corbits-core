@@ -10,7 +10,7 @@ mod sent;
 mod tests;
 mod watch;
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::Arc;
 use std::time::Duration;
 
 use serde::Serialize;
@@ -44,10 +44,6 @@ use held::Held;
 
 /// What is told of a run's problem.
 type Hear = Box<dyn Fn(Option<&Id>, &RuntimeError) + Send + Sync>;
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
 
 /// A policy that allows everything: a runtime in one process asks nobody
 /// unless it is given another.

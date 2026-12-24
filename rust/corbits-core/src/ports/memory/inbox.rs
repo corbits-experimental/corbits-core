@@ -1,7 +1,7 @@
 //! Each run's queue of inputs, some not due yet.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use async_trait::async_trait;
 use tokio::sync::Notify;
@@ -12,6 +12,7 @@ use crate::blobs::store::RunClosed;
 use crate::event::{Failure, Id, InputId, IsoTime, NewInput};
 use crate::in_words::shows;
 use crate::json::jcs_bytes;
+use crate::locks::lock;
 use crate::ports::{
     AckRequest, Inbox, Listening, NodeInbox, PortCall, PullRequest, Waiting, WaitingRequest,
 };
@@ -72,7 +73,7 @@ impl MemoryInbox {
     }
 
     fn queues(&self) -> MutexGuard<'_, Queues> {
-        self.queues.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.queues)
     }
 
     /// The inputs asked for that are due, or when the next one is, when none

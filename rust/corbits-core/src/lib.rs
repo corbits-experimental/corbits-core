@@ -40,6 +40,7 @@ mod gates;
 mod heard;
 mod ids;
 mod in_words;
+mod locks;
 mod names;
 mod parked;
 mod runs;
