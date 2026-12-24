@@ -10,6 +10,11 @@ const PACKAGE =
 const WORKSPACE = "^(packages|apps|examples|demos|tests)/";
 const ENGINE = "^packages/sdk/src/internal/(?!app/|local/)";
 
+// The conformance code of the protocol, and the files at its root but the two
+// entries, which put the layers over them together.
+const CONFORMANCE = "^packages/protocol/src/conformance/";
+const CORPUS = `${CONFORMANCE}(?!index\\.ts$|bun\\.ts$)[^/]+\\.ts$`;
+
 // Where execution starts: a package's public entries, an app's program, an
 // example and its companion, a test, a script, and a file the code runs as a
 // process of its own rather than importing. Everything else must be
@@ -62,6 +67,33 @@ module.exports = {
       severity: "error",
       from: { path: ENGINE },
       to: { path: WORKSPACE, pathNot: ["^packages/protocol/", ENGINE] },
+    },
+    {
+      name: "conformance-corpus-below",
+      comment:
+        "The files at the root of the protocol's conformance code read the corpus, match an answer and ask the pure subjects: they may import nothing of stepped/, node/ or cases/. Only the entries index.ts and bun.ts stand over all of them.",
+      severity: "error",
+      from: { path: CORPUS },
+      to: { path: CONFORMANCE, pathNot: CORPUS },
+    },
+    {
+      name: "conformance-stepped-over-corpus",
+      comment:
+        "conformance/stepped plays a conversation of rows on a testee: it may import the files at the root and itself, never the suites (cases/), the node testee (node/) or an entry.",
+      severity: "error",
+      from: { path: `${CONFORMANCE}stepped/` },
+      to: { path: CONFORMANCE, pathNot: [CORPUS, `${CONFORMANCE}stepped/`] },
+    },
+    {
+      name: "conformance-suites-apart",
+      comment:
+        "conformance/cases (the suites) and conformance/node (the node testee) stand over the stepped rows side by side: neither may import the other or an entry.",
+      severity: "error",
+      from: { path: `${CONFORMANCE}(cases|node)/` },
+      to: {
+        path: CONFORMANCE,
+        pathNot: [CORPUS, `${CONFORMANCE}(stepped|$1)/`],
+      },
     },
     {
       name: "composition-over-executor-and-adapters",
