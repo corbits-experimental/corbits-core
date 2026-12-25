@@ -13,10 +13,10 @@ import { answered, type Subject } from "./subjects-common.ts";
 import { answerOf, stubFunction, type FunctionStub } from "./workflow-stubs.ts";
 import {
   causeOf,
-  envelope,
+  decided,
   filled,
+  next,
   outcomeOf,
-  recorded,
   type CauseGiven,
   type OutcomeGiven,
 } from "./workflow-log.ts";
@@ -106,10 +106,7 @@ class Run {
   ) {}
 
   append(draft: object): Event {
-    const event = {
-      ...envelope(this.clock, this.log.length + 1),
-      ...draft,
-    } as Event;
+    const event = next(this.clock, this.log, draft);
     const legal = validateTransition(runState.fold(this.log), event);
     if (!legal.ok) throw new Error(`${event.kind}: ${legal.error.message}`);
     this.log.push(event);
@@ -122,7 +119,7 @@ class Run {
     for (const command of this.director.decide(state, cause)) {
       // This run is folded with no module, so what one records is left out.
       if (command.type === "module") continue;
-      this.append({ ...recorded(command), causationId });
+      this.append(decided(command, causationId));
     }
   }
 

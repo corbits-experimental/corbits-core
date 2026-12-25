@@ -1,8 +1,9 @@
-import type {
-  Cause,
-  Command,
-  Event,
-  IntentEvent,
+import {
+  parseEvent,
+  type Cause,
+  type Command,
+  type Event,
+  type IntentEvent,
 } from "@corbits-experimental/core-protocol";
 
 // How a workflow row writes a log (schemas/workflow-decide.schema.json): each
@@ -19,11 +20,32 @@ export function envelope(clock: string, seq: number): Record<string, unknown> {
   return { v: 1, runId: RUN_ID, seq, id: `e${String(seq)}`, at, actor: ACTOR };
 }
 
-// The log a row writes, each event filled out.
+// The next event of a log, its envelope filled out, read as a store would
+// read it.
+export function next(
+  clock: string,
+  log: readonly Event[],
+  draft: object,
+): Event {
+  const parsed = parseEvent({ ...envelope(clock, log.length + 1), ...draft });
+  if (!parsed.ok) throw new Error(parsed.issues.join("; "));
+  return parsed.value;
+}
+
+// The log a row writes, each event filled out and none judged: a row may give
+// a log that has lost something, to say what is read of it.
 export function filled(clock: string, written: readonly object[]): Event[] {
   return written.map(
     (event, index) => ({ ...envelope(clock, index + 1), ...event }) as Event,
   );
+}
+
+// What a decision is written as under the event it answers. An intent is no
+// answer to an event, so it names none.
+export function decided(command: Command, causationId: string): object {
+  const event = recorded(command);
+  const { kind } = event as { kind: string };
+  return kind.startsWith("intent.") ? event : { ...event, causationId };
 }
 
 // A cause as a row writes it: `started` with its time, or an input or

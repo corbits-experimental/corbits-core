@@ -265,11 +265,6 @@ fn run(given: &Value) -> Shown {
         run.feed(fed)?;
     }
     let shown = run.log.shown(log.map_or(2, Vec::len)).map(|mut event| {
-        let kind = event["kind"].as_str().unwrap_or_default();
-        // An intent is no answer to an event, so it names none.
-        if let (true, Some(event)) = (kind.starts_with("intent."), event.as_object_mut()) {
-            event.shift_remove("causationId");
-        }
         event["data"] = plain(event["data"].take());
         event
     });

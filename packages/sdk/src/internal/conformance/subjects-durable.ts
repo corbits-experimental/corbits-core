@@ -1,6 +1,5 @@
 import {
   moduleFold,
-  parseEvent,
   validateTransition,
   type Cause,
   type Director,
@@ -14,10 +13,10 @@ import { reading } from "../durable/reading.ts";
 import { programmed, type Program } from "./durable-program.ts";
 import type { Subject } from "./subjects-common.ts";
 import {
-  envelope,
+  decided,
   filled,
+  next,
   outcomeOf,
-  recorded,
   type OutcomeGiven,
 } from "./workflow-log.ts";
 
@@ -49,9 +48,6 @@ export interface RunGiven {
   readonly log?: readonly object[];
   readonly feed: readonly Fed[];
 }
-
-const isIntent = (event: object): boolean =>
-  (event as { kind: string }).kind.startsWith("intent.");
 
 const REF = "durable-row";
 
@@ -98,11 +94,7 @@ export class Run {
   }
 
   private event(draft: object): Event {
-    const { clock } = this.given;
-    const held = { ...envelope(clock, this.log.length + 1), ...draft };
-    const parsed = parseEvent(held);
-    if (!parsed.ok) throw new Error(parsed.issues.join("; "));
-    return frozen(parsed.value);
+    return frozen(next(this.given.clock, this.log, draft));
   }
 
   private append(draft: object): Event {
@@ -126,9 +118,7 @@ export class Run {
     this.resolve(causationId);
     const state = this.state();
     for (const command of this.director.decide(state, cause)) {
-      const event = recorded(command);
-      // An intent is no answer to an event, so it names none.
-      this.append(isIntent(event) ? event : { ...event, causationId });
+      this.append(decided(command, causationId));
     }
     const isCancel =
       cause.type === "input" && cause.event.kind === "input.cancel";

@@ -150,9 +150,6 @@ pub(super) struct Log {
     pub director: Arc<dyn Director>,
     clock: String,
     pub events: Vec<Event>,
-    /// The event each was decided on, intents' too: a row shows it, and the
-    /// log's own events hold it on their decisions alone.
-    causes: Vec<Option<Value>>,
     pub state: RunState,
 }
 
@@ -162,21 +159,12 @@ impl Log {
             director,
             clock: text(given, "clock")?.into(),
             events: Vec::new(),
-            causes: Vec::new(),
             state: RunState::default(),
         })
     }
 
     pub fn append(&mut self, event: &Value, judged: bool) -> Result<Event, String> {
-        let mut event = event.clone();
-        self.causes.push(event.get("causationId").cloned());
-        let kind = event["kind"].as_str().unwrap_or_default();
-        // Neither an intent nor an input answers an event, whatever a row says.
-        let answers_none = kind.starts_with("intent.") || kind.starts_with("input.");
-        if let (true, Some(fields)) = (answers_none, event.as_object_mut()) {
-            fields.shift_remove("causationId");
-        }
-        let event = filled(&self.clock, self.events.len() as u64 + 1, &event)?;
+        let event = filled(&self.clock, self.events.len() as u64 + 1, event)?;
         if judged {
             let verdict = validate_transition(&self.state, &event);
             verdict.map_err(|broken| format!("{}: {broken}", event.payload.kind()))?;
@@ -229,12 +217,11 @@ impl Log {
 
     /// Every event after the first `skipped`, as a row shows it.
     pub fn shown(&self, skipped: usize) -> impl Iterator<Item = Value> + '_ {
-        let events = self.events.iter().zip(&self.causes).skip(skipped);
-        events.map(|(event, by)| {
-            let event = json!(event);
+        self.events.iter().skip(skipped).map(|event| {
+            let mut event = json!(event);
             let mut shown = json!({ "kind": event["kind"], "data": event["data"] });
-            if let Some(by) = by {
-                shown["causationId"] = by.clone();
+            if let by @ Value::String(_) = event["causationId"].take() {
+                shown["causationId"] = by;
             }
             shown
         })
@@ -277,7 +264,10 @@ impl Log {
                 },
                 _ => json!({ "kind": "run.failed", "data": { "error": command["error"] } }),
             };
-            event["causationId"] = by.clone();
+            // An intent is no answer to an event, so it names none.
+            if !text(&event, "kind")?.starts_with("intent.") {
+                event["causationId"] = by.clone();
+            }
             self.append(&event, true)?;
         }
         Ok(())
