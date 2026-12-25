@@ -22,8 +22,8 @@ pub fn call(input: TokenStream) -> TokenStream {
     const WHAT: &str = "a tool's arguments, as in `call!(charge { order: order.id })`";
     let (core, input) = parts(input);
     let at = input.clone();
-    written(&core, input, WHAT, |expr| match expr {
-        Expr::Struct(call) => Ok(call),
+    let written = read(input, WHAT).and_then(|expr| match &expr {
+        Expr::Struct(call) => literal(&core, call),
         Expr::MethodCall(more) => Err(Error::new(
             more.method.span(),
             format!(
@@ -39,9 +39,12 @@ pub fn call(input: TokenStream) -> TokenStream {
             other.span(),
             format!("`call!` takes {WHAT}; a tool known by its name alone is `tool(\"charge\")`"),
         )),
-    })
-    .map_or_else(Error::into_compile_error, |(lets, held)| {
-        let at = at.into_iter().next().map_or_else(Span::call_site, |t| t.span());
+    });
+    written.map_or_else(Error::into_compile_error, |(lets, held)| {
+        let at = at
+            .into_iter()
+            .next()
+            .map_or_else(Span::call_site, |t| t.span());
         let make = quote!(#core::document::make::written);
         quote_spanned!(at=> { #lets #make::call(&#held) })
     })
@@ -70,16 +73,6 @@ fn read(input: TokenStream, what: &str) -> Result<Expr> {
         return Err(Error::new(Span::call_site(), format!("give it {what}")));
     }
     syn::parse2(input)
-}
-
-fn written(
-    core: &TokenStream,
-    input: TokenStream,
-    what: &str,
-    pick: impl Fn(&Expr) -> Result<&ExprStruct>,
-) -> Result<(TokenStream, Ident)> {
-    let expr = read(input, what)?;
-    literal(core, pick(&expr)?)
 }
 
 /// The `let`s that make a struct's literal, and the name of the last, which
