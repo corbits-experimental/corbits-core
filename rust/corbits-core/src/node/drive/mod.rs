@@ -32,6 +32,7 @@ use super::kept::Kept;
 use crate::blobs::spill::{WrongBytes, SPILL_OVER_BYTES};
 use crate::blobs::spilling::TakingBack;
 use crate::blobs::store::{random_bytes, BlobStore, PutError, RunClosed};
+use crate::cancelled::unless_cancelled;
 use crate::event::{parse_new_event, Failure, Id, Name, NewEvent, NewInput, ParseError, FORMAT};
 use crate::executor::Ids;
 use crate::hex;
@@ -185,11 +186,7 @@ async fn unless_stopped<T>(
     stop: &CancellationToken,
     call: impl Future<Output = T>,
 ) -> Result<T, NodeError> {
-    tokio::select! {
-        biased;
-        () = stop.cancelled() => Err(NodeError::Aborted),
-        answer = call => Ok(answer),
-    }
+    (unless_cancelled(stop, call).await).ok_or(NodeError::Aborted)
 }
 
 /// What a call that tidies up answers: it is made even when the caller gave

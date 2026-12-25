@@ -34,6 +34,7 @@ pub mod worker;
 pub mod workflow;
 
 mod arguments;
+mod cancelled;
 mod director_fn;
 mod draft;
 mod gates;

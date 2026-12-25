@@ -29,6 +29,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::blobs::spill::WrongBytes;
 use crate::blobs::store::{random_bytes, BlobStore};
+use crate::cancelled::unless_cancelled;
 use crate::director::{Directors, Resolver};
 use crate::event::{Failure, Id, Name, ParseError};
 use crate::hex;
@@ -345,11 +346,8 @@ impl Executor {
     /// Outside a tokio runtime with its time driver enabled.
     pub async fn run(&self, run_id: &Id) -> Result<RunResult, ExecutorError> {
         // A `stop` that waits for its runs keeps new ones from the lock.
-        let _running = tokio::select! {
-            biased;
-            () = self.halt.cancelled() => return Err(ExecutorError::Stopped),
-            running = self.running.read() => running,
-        };
+        let running = unless_cancelled(&self.halt, self.running.read()).await;
+        let _running = running.ok_or(ExecutorError::Stopped)?;
         self.take(run_id).await
     }
 

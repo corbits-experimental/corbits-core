@@ -14,6 +14,7 @@ use super::{Executor, ExecutorError, RunOutcome, RunResult};
 use crate::blobs::held::held_from;
 use crate::blobs::spill::{absent_values, fill, stored_values, AbsentValue};
 use crate::blobs::store::BlobStore;
+use crate::cancelled::unless_cancelled;
 use crate::director::Director;
 use crate::event::decision::ValuePosition;
 use crate::event::{parse_event, Event, Failure, Id, NewInput, FORMAT};
@@ -294,12 +295,10 @@ impl Executor {
     }
 
     pub(super) async fn take(&self, run_id: &Id) -> Result<RunResult, ExecutorError> {
-        let resolved = tokio::select! {
-            biased;
-            () = self.halt.cancelled() => return Err(ExecutorError::Stopped),
-            resolved = self.resolve(run_id) => resolved?,
+        let Some(resolved) = unless_cancelled(&self.halt, self.resolve(run_id)).await else {
+            return Err(ExecutorError::Stopped);
         };
-        let resolved = match resolved {
+        let resolved = match resolved? {
             Ok(resolved) => resolved,
             Err(answer) => return Ok(answer),
         };
@@ -343,12 +342,11 @@ impl Executor {
             } else {
                 seen
             };
-            let read = tokio::select! {
-                biased;
-                () = lease.halt.cancelled() => return Ok(result(RunOutcome::Lost, seen_head)),
-                read = self.read(run_id, from, &modules) => read?,
+            let read = self.read(run_id, from, &modules);
+            let Some(read) = unless_cancelled(&lease.halt, read).await else {
+                return Ok(result(RunOutcome::Lost, seen_head));
             };
-            match read {
+            match read? {
                 Ok(state) => state,
                 Err(refusal) => return Ok(refused(refusal, seen_head)),
             }
@@ -373,12 +371,11 @@ impl Executor {
     /// head, or `None` when the lease is lost.
     async fn fence(&self, run_id: &Id, lease: &HeldLease) -> Result<Option<u64>, ExecutorError> {
         let fence = AppendRequest::new(run_id.clone(), lease.lease, 0, Vec::new());
-        let fenced = tokio::select! {
-            biased;
-            () = lease.halt.cancelled() => return Ok(None),
-            fenced = self.options.log_store.append(fence) => fenced?,
+        let fenced = self.options.log_store.append(fence);
+        let Some(fenced) = unless_cancelled(&lease.halt, fenced).await else {
+            return Ok(None);
         };
-        let AppendResult::Ok { head, .. } = fenced else {
+        let AppendResult::Ok { head, .. } = fenced? else {
             lease.refused();
             return Ok(None);
         };

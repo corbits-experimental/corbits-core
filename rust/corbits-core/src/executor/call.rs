@@ -11,6 +11,7 @@ use super::batch::{Draft, Rejection};
 use super::guard::{brief, caught_async};
 use super::kept::{Envelopes, Sealed};
 use super::ExecutorOptions;
+use crate::cancelled::unless_cancelled;
 use crate::event::{Call, Event, Failure, Id, Intent, Issued, Op, Payload, PortResult};
 use crate::hydrate::{hydrate, redact, Redacted, SealedEnvelope};
 use crate::locks::lock;
@@ -211,10 +212,9 @@ pub(super) async fn call(
         }
     };
     let result = match answered {
-        Ok(output) => tokio::select! {
-            biased;
-            () = halt.cancelled() => return aborted(&intent),
-            put = bytes.put_handed(output) => put,
+        Ok(output) => match unless_cancelled(&halt, bytes.put_handed(output)).await {
+            Some(put) => put,
+            None => return aborted(&intent),
         },
         failed => failed,
     };
