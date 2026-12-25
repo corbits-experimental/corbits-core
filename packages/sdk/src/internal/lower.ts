@@ -14,7 +14,6 @@ export { defineAgent } from "./agent/define.ts";
 export type { AgentSpec } from "./agent/spec.ts";
 export { extend, type Layer, type LayerContext } from "./director/extend.ts";
 export type { RetryPolicy } from "./decision/draft.ts";
-export { WORKFLOW_GATE } from "./decision/parked.ts";
 export { defineDirector, type DirectorSpec } from "./director/define.ts";
 export { defineWorkflow } from "./workflow/define.ts";
 export { loadWorkflow } from "./workflow/load.ts";

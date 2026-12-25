@@ -91,10 +91,13 @@ module.exports = {
     {
       name: "engine-by-its-doors",
       comment:
-        "The rest of @corbits-experimental/core imports the engine by lower.ts and durable.ts, never a file behind them.",
+        "The rest of @corbits-experimental/core imports the engine by lower.ts and durable.ts, and the gate a run is parked at by decision/parked.ts, never another file behind them.",
       severity: "error",
       from: { path: SDK, pathNot: [ENGINE, "/__tests__/"] },
-      to: { path: ENGINE, pathNot: `${SDK}internal/(lower|durable)\\.ts$` },
+      to: {
+        path: ENGINE,
+        pathNot: `${SDK}internal/(lower|durable|decision/parked)\\.ts$`,
+      },
     },
     {
       name: "composition-over-executor-and-adapters",

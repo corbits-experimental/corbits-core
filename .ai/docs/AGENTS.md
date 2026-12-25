@@ -30,7 +30,8 @@ pre-commit hook runs it.
   any `decide` is written with, over `definition/`. `agent/`, `workflow/`,
   `durable/` and `director/` stand over both, each a way to make a director,
   and never import one another. `lower.ts` and `durable.ts` are the engine's
-  doors: the other half imports these two files and no other of it.
+  doors: the other half imports these two files, `decision/parked.ts` for the
+  gate a run is parked at, and no other of it.
   `conformance/` runs the shared rows on all of them.
 - `packages/service` (`@corbits-experimental/core-service`) is a hub, a worker and a client for a
   program that runs in several processes. It stands over all the others and may

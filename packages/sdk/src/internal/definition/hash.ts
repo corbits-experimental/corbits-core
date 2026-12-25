@@ -1,9 +1,6 @@
-import type {
-  Module,
-  ToolDefinition,
-} from "@corbits-experimental/core-protocol";
 import { sha256Hex } from "./sha256.ts";
 import { wasmAddress } from "./wasm.ts";
+import { byKey } from "./written.ts";
 
 // `Director.hash`: the SHA-256 of a definition, so a hash names one
 // definition and no other can be made to share it; `run.started` and a pin
@@ -34,15 +31,6 @@ function isModulePart(value: object): value is { ref: string } {
     "kind" in value &&
     "module" in value
   );
-}
-
-// Orders entries by key in code-unit order, so the order never depends on
-// the locale.
-export function byKey(
-  [a]: readonly [string, unknown],
-  [b]: readonly [string, unknown],
-): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 // Keys are sorted so authoring order never changes the hash. A nested director
@@ -83,16 +71,4 @@ export function definitionJson(value: unknown): string {
 
 export function definitionHash(kind: string, spec: unknown): string {
   return `sha256-${sha256Hex(`${kind}:${definitionJson(spec)}`)}`;
-}
-
-// A tool as the model sees it. A spec may hold a whole tool (a definition
-// with its handler); only the definition reaches the hash and the request.
-export function definitionOf(tool: ToolDefinition): ToolDefinition {
-  const { name, description, inputSchema } = tool;
-  return { name, description, inputSchema };
-}
-
-// How a spec's hash names a module it declares.
-export function moduleRef(module: Pick<Module, "name" | "version">): string {
-  return `${module.name}@${String(module.version)}`;
 }

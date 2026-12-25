@@ -1,5 +1,5 @@
 import type { ToolDefinition } from "@corbits-experimental/core-protocol";
-import { definitionOf } from "../definition/hash.ts";
+import { definitionOf } from "../definition/written.ts";
 import { selectorsOf, sources, withReads } from "./after.ts";
 import { absent, Presence } from "./presence.ts";
 import { checkRace, checkWinners } from "./racers.ts";

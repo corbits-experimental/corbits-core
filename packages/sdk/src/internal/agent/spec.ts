@@ -10,7 +10,7 @@ import {
   type ToolDefinition,
 } from "@corbits-experimental/core-protocol";
 import type { RetryPolicy } from "../decision/draft.ts";
-import { byKey, definitionOf, moduleRef } from "../definition/hash.ts";
+import { byKey, definitionOf, moduleRef } from "../definition/written.ts";
 import { checkName, notAnId } from "../definition/ids.ts";
 import { refusal } from "../definition/refusal.ts";
 import { isHeld } from "../decision/children.ts";
