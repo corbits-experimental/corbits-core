@@ -10,6 +10,7 @@ import {
   call,
   EXECUTOR,
   memoryHub,
+  memoryPorts,
   request,
   start,
   answerOf,
@@ -87,4 +88,23 @@ test("a start no executor takes within scheduleToStartMs is failed by the node, 
   expect(await settledWithin(claimed, 10)).toBe("pending");
   stop.abort();
   await claimed.catch(() => {});
+});
+
+test("a held claim does not look again and again while a run it cannot take waits under a bound of 30 days", async () => {
+  const ports = memoryPorts();
+  let looks = 0;
+  const inbox = {
+    ...ports.inbox,
+    waiting: (...asked: Parameters<typeof ports.inbox.waiting>) => {
+      looks += 1;
+      return ports.inbox.waiting(...asked);
+    },
+  };
+  const { hub } = memoryHub({ executors, ports: { ...ports, inbox } });
+  const scheduleToStartMs = 30 * 86_400_000;
+  await start(hub, "train", { pool: "gpu", scheduleToStartMs });
+  looks = 0;
+  expect((await heldClaim(hub, 100)).body.runIds).toEqual([]);
+  expect(looks).toBeLessThan(5);
+  await hub[Symbol.asyncDispose]();
 });

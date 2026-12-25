@@ -2,6 +2,7 @@ import {
   nextLease,
   releasedExpiry,
   RETIRED_EXPIRY,
+  timeoutSchedule,
 } from "@corbits-experimental/core-adapter-kit";
 import {
   abortable,
@@ -78,13 +79,15 @@ function listen(
       .filter((row) => row.executorId !== undefined && row.expires > now)
       .map((row) => row.expires - now);
     const wake = (): void => {
-      clearTimeout(timer);
+      cancel();
       listeners.delete(wake);
       signal.removeEventListener("abort", wake);
       resolve();
     };
-    const timer =
-      later.length === 0 ? undefined : setTimeout(wake, Math.min(...later));
+    const cancel =
+      later.length === 0
+        ? (): void => {}
+        : timeoutSchedule(wake, Math.min(...later));
     listeners.add(wake);
     signal.addEventListener("abort", wake, { once: true });
   });

@@ -22,6 +22,10 @@ interface Queued {
   readonly due: number;
 }
 
+// setTimeout fires at once for a delay past 2^31-1 ms, so a longer one is
+// capped there; whoever waits that long looks again when it fires.
+const MAX_DELAY = 2 ** 31 - 1;
+
 // Each run's queued inputs, in push order.
 class Queues {
   private readonly queues = new Map<RunId, Queued[]>();
@@ -57,7 +61,7 @@ class Queues {
         signal?.removeEventListener("abort", wake);
         resolve();
       };
-      const timer = setTimeout(wake, waitMs);
+      const timer = setTimeout(wake, Math.min(waitMs, MAX_DELAY));
       waiters.add(wake);
       signal?.addEventListener("abort", wake, { once: true });
     });
@@ -90,7 +94,9 @@ class Queues {
         resolve();
       };
       const timer =
-        later.length === 0 ? undefined : setTimeout(wake, Math.min(...later));
+        later.length === 0
+          ? undefined
+          : setTimeout(wake, Math.min(...later, MAX_DELAY));
       this.listeners.add(wake);
       signal.addEventListener("abort", wake, { once: true });
     });
