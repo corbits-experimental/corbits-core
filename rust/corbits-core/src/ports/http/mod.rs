@@ -31,7 +31,6 @@ use super::{
 use crate::blobs::store::{
     BlobBody, BlobPart, BlobStore, Deleting, PutError, PutResult, RunClosed,
 };
-use crate::director::Director;
 use crate::event::number::read_integers;
 use crate::event::text::BlobName;
 use crate::event::{parse_event, Event, Id, Name, NewInput, ParseError, FORMAT};
@@ -251,16 +250,6 @@ pub struct DirectorId {
     pub reference: String,
     /// Which version of it this is.
     pub hash: String,
-}
-
-impl DirectorId {
-    /// How a claim names `director`.
-    pub fn of(director: &dyn Director) -> Self {
-        Self {
-            reference: director.director_ref().into(),
-            hash: director.hash().into(),
-        }
-    }
 }
 
 /// What a worker asks of `work.claim`. It names no executor: the caller's

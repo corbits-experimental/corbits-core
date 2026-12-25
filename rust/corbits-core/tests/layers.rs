@@ -78,7 +78,6 @@ const NOT_YET: &[(&str, &str)] = &[
     ("director.rs", "workflow"),
     ("executor/rehearsal.rs", "testing"),
     ("ports/driven.rs", "tool"),
-    ("ports/http/mod.rs", "director"),
 ];
 
 fn layer_of(module: &str) -> Option<usize> {
