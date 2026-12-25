@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import type { Fetch } from "@corbits-experimental/core-adapter-kit";
 import { httpTransport } from "../internal/http.ts";
 import { client, type Client } from "../internal/client.ts";
+import type { RpcMessage, Transport } from "../internal/rpc.ts";
 import { answer } from "./fake-mcp.ts";
 
 // A Streamable HTTP server whose every initialize opens a session of its
@@ -46,7 +47,7 @@ const echo = (mcp: Client, text: string): Promise<unknown> =>
   mcp.request("tools/call", { name: "echo", arguments: { text } }, never());
 
 // Rejects as a fetch does, once its signal aborts.
-const aborted = ({ signal }: RequestInit): Promise<never> =>
+const aborted = ({ signal }: Pick<RequestInit, "signal">): Promise<never> =>
   new Promise((_resolve, reject) => {
     signal?.addEventListener("abort", () => {
       reject(signal.reason as Error);
@@ -103,3 +104,39 @@ test("a call that hears late that its session is lost leaves the new session ope
   expect(ended).toEqual(["s-1"]);
   expect([...live]).toEqual(["s-2"]);
 });
+
+// A client whose transport hangs in `method`, then takes a while to close.
+function slowToClose(method: string) {
+  const reached = Promise.withResolvers<void>();
+  let closed = 0;
+  const transport: Transport = {
+    send(sent, signal) {
+      if (sent.method !== method) {
+        return Promise.resolve(answer(sent as never) as RpcMessage);
+      }
+      reached.resolve();
+      return aborted({ signal });
+    },
+    async [Symbol.asyncDispose]() {
+      await Bun.sleep(50);
+      closed += 1;
+    },
+  };
+  const mcp = client("fake", () => transport);
+  return { mcp, reached: reached.promise, closed: () => closed };
+}
+
+test.each(["initialize", "notifications/initialized"])(
+  "a call aborted in %s ends at once, and the dispose waits until its connection has closed",
+  async (method) => {
+    const { mcp, reached, closed } = slowToClose(method);
+    const leaving = new AbortController();
+    const call = list(mcp, leaving.signal);
+    await reached;
+    leaving.abort();
+    await expect(call).rejects.toThrow("aborted");
+    expect(closed()).toBe(0);
+    await mcp[Symbol.asyncDispose]();
+    expect(closed()).toBe(1);
+  },
+);

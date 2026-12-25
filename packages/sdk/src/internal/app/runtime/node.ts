@@ -135,19 +135,22 @@ export class LocalNode {
     return work;
   }
 
-  // A drive nobody awaits: a child's, or a run a timer woke.
-  private aside(runId: RunId): Promise<RunState> {
-    return this.driving(runId).catch((error: unknown) => {
+  // A drive nobody awaits: a child's, or a run a timer woke. It never
+  // rejects: what it throws stops the node, and there is no state to give.
+  private async aside(runId: RunId): Promise<RunState | undefined> {
+    try {
+      return await this.driving(runId);
+    } catch (error) {
       this.fail(error);
-      return this.deps.states.state(runId);
-    });
+      return undefined;
+    }
   }
 
   // A run a timer woke, and each run above it that its end moves on: nobody
   // drives those either.
   private async onward(runId: RunId): Promise<void> {
     const state = await this.aside(runId);
-    const parent = isTerminal(state) ? parentOf(state) : undefined;
+    const parent = state && isTerminal(state) ? parentOf(state) : undefined;
     if (parent && !this.stopping.signal.aborted) {
       await this.onward(parent.parentRunId);
     }

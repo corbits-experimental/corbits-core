@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { authenticator } from "./auth.ts";
-import { bindingHandle, bindingRoutes } from "./binding.ts";
+import { answering, bindingHandle, bindingRoutes } from "./binding.ts";
 import { blobRoutes } from "./blob-routes.ts";
 import { hubContext, type Hub, type HubOptions } from "./context.ts";
 import {
@@ -49,7 +49,7 @@ export function createHub(options: HubOptions): Hub {
       app.fetch(typeof input === "string" ? new Request(input, init) : input),
     );
   const serving = (options.transports ?? []).map((transport) =>
-    transport.serve(handle),
+    transport.serve(answering(ctx, handle)),
   );
   return {
     fetch,

@@ -121,7 +121,7 @@ function watched({ door, id }: One, inputId: string, from: number): void {
 const holds = (ids: unknown, id: string): boolean =>
   typeof (ids as { has?: unknown }).has === "function"
     ? (ids as { has(one: string): boolean }).has(id)
-    : id in (ids as object);
+    : Object.hasOwn(ids as object, id);
 
 type Given = (
   input: NewInput,

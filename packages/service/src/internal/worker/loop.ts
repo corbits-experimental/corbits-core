@@ -143,7 +143,8 @@ function startable(
 }
 
 // The runs the hub offers for the free places; undefined where it did not
-// answer.
+// answer, or answered with no list of runs: that is no claim it held, so the
+// loop waits out a backoff rather than ask again at once.
 async function claimed(
   loop: Loop,
   max: number,

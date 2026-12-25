@@ -102,3 +102,41 @@ test("a worker refuses a module nobody serves with the code a runtime has for it
   })();
   expect(await code(made)).toBe("unserved-module");
 });
+
+test("an idle worker that is disposed stops without waiting out a backoff", async () => {
+  await using at = hubFor(greet);
+  const idle = worker({
+    hub: at.here.url,
+    token: "ex",
+    uses: [greet],
+    backoffMs: 5_000,
+  });
+  // By now the hub holds its claim.
+  await Bun.sleep(200);
+  const from = performance.now();
+  await idle[Symbol.asyncDispose]();
+  expect(performance.now() - from).toBeLessThan(1_000);
+});
+
+test("a claim answered with no list of runs is made again after a backoff, not at once", async () => {
+  let claims = 0;
+  const first = Promise.withResolvers<void>();
+  const answers = (request: Request): Response => {
+    if (request.url.endsWith("/identity")) {
+      return Response.json({ executorId: "w" });
+    }
+    claims += 1;
+    first.resolve();
+    return Response.json({});
+  };
+  await using node = Bun.serve({ port: 0, fetch: answers });
+  await using _ = worker({
+    hub: `http://127.0.0.1:${String(node.port)}`,
+    token: "ex",
+    uses: [greet],
+    backoffMs: 60_000,
+  });
+  await first.promise;
+  await Bun.sleep(300);
+  expect(claims).toBe(1);
+});

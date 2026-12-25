@@ -1,8 +1,10 @@
+import { abortable } from "../ports/abort.ts";
 import { kindOf } from "../ports/operations.ts";
 import { dial, type Held } from "./dial.ts";
 import { parseEndpoint } from "./endpoint.ts";
-import { DATA_FRAME_BYTES, decodeFrame, encodeFrame } from "./frames.ts";
+import { decodeFrame, encodeFrame } from "./frames.ts";
 import { checkedEndpoint } from "./http.ts";
+import { sendBytes, type FrameSocket } from "./send-bytes.ts";
 import type {
   Answer,
   Call,
@@ -22,53 +24,6 @@ type Incoming = ReadableStreamDefaultController<Uint8Array>;
 
 function abortError(): Error {
   return new DOMException("the call was aborted", "AbortError");
-}
-
-// A socket data frames go out on: `buffered` is what it holds unsent, and
-// `drain` resolves once it has sent some, or closed.
-export interface FrameSocket {
-  send(data: Uint8Array): unknown;
-  buffered(): number;
-  drain(): Promise<void>;
-}
-
-// A call's bytes as data frames under its id, the last one empty. It sends
-// the next frame only once the socket holds no more than a frame unsent,
-// so a slow reader holds the sender back rather than growing its buffer
-// by a whole blob.
-export async function sendBytes(
-  socket: FrameSocket,
-  id: number,
-  bytes: ReadableStream<Uint8Array>,
-  signal?: AbortSignal,
-): Promise<void> {
-  for await (const value of bytes) {
-    await sendFrom(socket, id, value, 0, signal);
-  }
-  socket.send(encodeFrame({ type: "data", id, bytes: new Uint8Array() }));
-}
-
-// `value` from `at` as data frames, each once the socket has room for it.
-async function sendFrom(
-  socket: FrameSocket,
-  id: number,
-  value: Uint8Array,
-  at: number,
-  signal?: AbortSignal,
-): Promise<void> {
-  if (at >= value.length) return;
-  await room(socket, signal);
-  const piece = value.subarray(at, at + DATA_FRAME_BYTES);
-  socket.send(encodeFrame({ type: "data", id, bytes: piece }));
-  await sendFrom(socket, id, value, at + DATA_FRAME_BYTES, signal);
-}
-
-// Resolves once `socket` holds no more than a frame unsent.
-async function room(socket: FrameSocket, signal?: AbortSignal): Promise<void> {
-  signal?.throwIfAborted();
-  if (socket.buffered() <= DATA_FRAME_BYTES) return;
-  await socket.drain();
-  await room(socket, signal);
 }
 
 // How long a client socket, which tells no drain, is left to send before
@@ -100,6 +55,17 @@ function ending(done: () => void): TransformStream<Uint8Array, Uint8Array> {
   } as Transformer<Uint8Array, Uint8Array>);
 }
 
+// Aborts once `answered` rejects, or `signal` aborts: a call that fails
+// while its bytes still go out has no use for the rest.
+function failing(
+  answered: Promise<Answer>,
+  signal: AbortSignal | undefined,
+): AbortSignal {
+  const over = new AbortController();
+  answered.catch((error: unknown) => over.abort(error));
+  return signal ? AbortSignal.any([over.signal, signal]) : over.signal;
+}
+
 // Tells the node a call is given up, while there is a connection to say so.
 function cancel(socket: WebSocket, id: number): void {
   if (socket.readyState !== WebSocket.OPEN) return;
@@ -123,8 +89,9 @@ class ClientTransportWebSocket implements ClientTransport {
   ) {}
 
   async call(call: Call, token: string, signal?: AbortSignal): Promise<Answer> {
+    // The connection is every call's: one that goes away leaves it to open.
+    const socket = await abortable(signal, () => this.live());
     if (signal?.aborted) throw abortError();
-    const socket = await this.live();
     this.next = (this.next + 1) % 0x1_0000_0000;
     const id = this.next;
     const bytesOut = kindOf(call.operation) === "bytes-out";
@@ -148,7 +115,8 @@ class ClientTransportWebSocket implements ClientTransport {
     );
     try {
       if (bytes !== undefined) {
-        await sendBytes(frameSocket(socket), id, bytes, signal);
+        const over = failing(answered, signal);
+        await sendBytes(frameSocket(socket), id, bytes, over);
       }
       const answer = await answered;
       if (answer.bytes !== undefined) {
@@ -196,7 +164,7 @@ class ClientTransportWebSocket implements ClientTransport {
     this.open ??= dial(this.endpoint, this.held).then(
       (socket) => {
         socket.addEventListener("message", ({ data }) => {
-          this.answer(new Uint8Array(data as ArrayBuffer));
+          this.answer(socket, new Uint8Array(data as ArrayBuffer));
         });
         socket.addEventListener("close", ({ code }) => {
           this.closed(`code ${String(code)}`);
@@ -211,7 +179,7 @@ class ClientTransportWebSocket implements ClientTransport {
     return this.open;
   }
 
-  private answer(data: Uint8Array): void {
+  private answer(socket: WebSocket, data: Uint8Array): void {
     const frame = decodeFrame(data);
     if (frame.type === "data") {
       const streaming = this.incoming.get(frame.id);
@@ -229,19 +197,26 @@ class ClientTransportWebSocket implements ClientTransport {
     this.pending.delete(frame.id);
     const ok = frame.status >= 200 && frame.status < 300;
     const bytes =
-      waiting.bytesOut && ok
-        ? new ReadableStream<Uint8Array>({
-            start: (controller) => {
-              this.incoming.set(frame.id, controller);
-            },
-          })
-        : undefined;
+      waiting.bytesOut && ok ? this.arriving(socket, frame.id) : undefined;
     waiting.resolve({
       status: frame.status,
       ...(frame.body.length === 0
         ? {}
         : { mediaType: frame.mediaType, body: frame.body }),
       ...(bytes === undefined ? {} : { bytes }),
+    });
+  }
+
+  // An answer's bytes as their data frames arrive.
+  private arriving(socket: WebSocket, id: number): ReadableStream<Uint8Array> {
+    return new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        this.incoming.set(id, controller);
+      },
+      // Its reader let the rest go, so the node need not send it.
+      cancel: () => {
+        if (this.incoming.delete(id)) cancel(socket, id);
+      },
     });
   }
 

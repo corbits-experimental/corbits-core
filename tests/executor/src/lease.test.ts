@@ -132,3 +132,30 @@ test("an executor given no `leaseTtlMs` acquires its lease for 30 s [executor.de
   expect((await executor.run("run-default-ttl")).status).toBe("idle");
   expect(ttls).toEqual([30_000]);
 });
+
+// Half of it is past the 2^31-1 ms a timer takes, where one fires at once.
+const DAYS_60 = 60 * 86_400_000;
+
+test("a lease of 60 days is not renewed while a short cycle holds it", async () => {
+  const base = memoryStores();
+  let renewals = 0;
+  const lease: Lease = {
+    ...base.lease,
+    renew: (req, signal) => {
+      renewals += 1;
+      return base.lease.renew(req, signal);
+    },
+  };
+  const { start } = await setup(
+    {
+      "tools.list": async () => {
+        await Bun.sleep(100);
+        return { ok: true, output: { tools: [] } };
+      },
+    },
+    director,
+    { leaseTtlMs: DAYS_60, stores: { ...base, lease } },
+  );
+  expect((await start()).status).toBe("done");
+  expect(renewals).toBe(0);
+});

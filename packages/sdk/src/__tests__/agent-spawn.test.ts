@@ -57,3 +57,53 @@ test("a call whose arguments do not fit a run tool's `input` is answered in the 
     '"text":"review: to must be',
   );
 });
+
+// A run whose call of the run tool `review` has started its child, and which
+// goes on in a version where `review` is a tool that starts no run.
+function changed(): { r: ReturnType<typeof running>; childRunId: string } {
+  let version = lead(board, {});
+  const director: Director = {
+    ref: version.ref,
+    hash: version.hash,
+    decide: (state, cause) => version.decide(state, cause),
+  };
+  const r = running(director, "Review this.");
+  const answer = (kind: string, output: unknown): void => {
+    const intent = r.events.findLast((e) => e.kind === kind);
+    if (intent === undefined) throw new Error(`no ${kind}`);
+    const { intentId } = intent.data as { intentId: string };
+    r.outcome(intentId, { ok: true, output });
+  };
+  const turn = assistant({ id: "c1", name: "review", arguments: {} });
+  answer("intent.inference.complete", { turn, usage, stopReason: "tool-use" });
+  answer("intent.access.decide", { decision: "allow" });
+  const review = { name: "review", description: "Reviews", inputSchema: {} };
+  version = defineAgent({
+    id: "lead",
+    systemPrompt: "Go.",
+    source,
+    tools: [review],
+  });
+  return { r, childRunId: Object.keys(r.state().children)[0] ?? "" };
+}
+
+test.each([
+  ["completed", "fine", { output: { ref: "text:fine" } }],
+  ["failed", "no quorum", { error: { message: "no quorum" } }],
+] as const)(
+  "a child that %s once its tool starts no run any more does not answer the call: the model is shown its end",
+  (status, said, ended) => {
+    const { r, childRunId } = changed();
+    const { head } = r.state();
+    const end = { status, ...ended };
+    r.input({
+      kind: "input.childEnded",
+      data: { inputId: "i1", childRunId, end },
+    });
+    const text = `run ${childRunId} (board/legal) ${status}: ${said}`;
+    const turn = { role: "user", content: [{ type: "text", text }] };
+    expect(r.events.slice(head + 1)).toMatchObject([
+      { kind: "turn.appended", data: { turn } },
+    ]);
+  },
+);
