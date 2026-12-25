@@ -11,7 +11,7 @@ use crate::event::decision::{
     StepFailed, StepStarted, TurnCompacted, UsageRecorded,
 };
 use crate::event::input::{Input, SignalInput};
-use crate::event::shapes::{ContentBlock, Role, SourceUsage};
+use crate::event::shapes::{add_usage, ContentBlock, Role, SourceUsage};
 use crate::event::{Answer, Call, Event, Id, Issued, Op, Outcome, Payload, PortResult, Recorded};
 
 use super::views::{
@@ -333,16 +333,6 @@ fn record_usage(state: &mut RunState, recorded: &UsageRecorded) {
         usage: *usage,
         source: source.clone(),
     });
-}
-
-/// Adds what was spent to the row of its source and model.
-pub(crate) fn add_usage(rows: &mut Vec<SourceUsage>, spent: SourceUsage) {
-    let same =
-        |row: &&mut SourceUsage| row.source_id == spent.source_id && row.model == spent.model;
-    match rows.iter_mut().find(same) {
-        Some(row) => row.usage += spent.usage,
-        None => rows.push(spent),
-    }
 }
 
 /// An outcome takes its intent out of flight, and what it answers changes

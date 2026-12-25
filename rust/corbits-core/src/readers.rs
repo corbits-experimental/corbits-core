@@ -7,11 +7,13 @@ use std::ops::Deref;
 use serde::{Deserialize, Serialize};
 
 use crate::event::decision::{Decision, GateOpened};
-use crate::event::shapes::{ContentBlock, GateAnswer, ResultBlock, Role, SourceUsage, TokenUsage};
+use crate::event::shapes::{
+    add_usage, ContentBlock, GateAnswer, ResultBlock, Role, SourceUsage, TokenUsage,
+};
 use crate::event::words::joined;
 pub use crate::event::words::{blocks_text, result_text};
 use crate::event::{Event, Id, Input, IsoTime, Name, Payload};
-use crate::state::{add_usage, ChildView, GateView, RunState};
+use crate::state::{ChildView, GateView, RunState};
 
 /// The children in the order they were spawned: the view is keyed, and its
 /// keys carry no order.

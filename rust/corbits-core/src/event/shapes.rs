@@ -1168,6 +1168,16 @@ pub struct SourceUsage {
     pub usage: TokenUsage,
 }
 
+/// Adds what was spent to the row of its source and model.
+pub(crate) fn add_usage(rows: &mut Vec<SourceUsage>, spent: SourceUsage) {
+    let same =
+        |row: &&mut SourceUsage| row.source_id == spent.source_id && row.model == spent.model;
+    match rows.iter_mut().find(same) {
+        Some(row) => row.usage += spent.usage,
+        None => rows.push(spent),
+    }
+}
+
 /// Why the model stopped.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
