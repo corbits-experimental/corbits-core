@@ -145,6 +145,10 @@ type Call = (
   init?: { signal?: AbortSignal; lastId?: string },
 ) => Promise<Response>;
 
+// The value a route answers as JSON.
+const valueOf = async <T>(answer: Promise<Response>): Promise<T> =>
+  (await (await answer).json()) as T;
+
 async function started(
   call: Call,
   routes: ByteRoutes,
@@ -158,8 +162,7 @@ async function started(
   const ready = hasBytes(req)
     ? { ...(await withBytes(req, routes.put(runId))), runId }
     : req;
-  const response = await call("POST", "/runs", ready);
-  return ((await response.json()) as Started).runId;
+  return (await valueOf<Started>(call("POST", "/runs", ready))).runId;
 }
 
 function caller(options: HubClientOptions): Call {
@@ -194,8 +197,7 @@ function followers(call: Call): {
         ...(lastId === undefined ? {} : { lastId }),
       });
   const observed: Observed = {
-    state: async (runId) =>
-      (await (await call("GET", run(runId))).json()) as RunReport<ServedState>,
+    state: async (runId) => await valueOf(call("GET", run(runId))),
     open: (runId, from) =>
       opener(
         (lastId) => `${run(runId)}/stream${search(lastId ? {} : { from })}`,
@@ -261,8 +263,7 @@ function senders(
 export function createHubClient(options: HubClientOptions): HubClient {
   const call = caller(options);
   const routes = byteRoutes(options);
-  const get = async <T>(path: string): Promise<T> =>
-    (await (await call("GET", path)).json()) as T;
+  const get = <T>(path: string): Promise<T> => valueOf(call("GET", path));
   const { observed, feed } = followers(call);
   const client: HubClient = {
     start: (directorRef, start = {}) =>
@@ -290,8 +291,7 @@ export function createHubClient(options: HubClientOptions): HubClient {
     delete: async (runId) => {
       await call("DELETE", run(runId));
     },
-    directors: async () =>
-      (await (await call("POST", "/work/directors")).json()) as ServedDirectors,
+    directors: () => valueOf(call("POST", "/work/directors")),
     bytes: routes.reader,
     eraseRuns: (query) => removal.eraseRuns(client, query),
     deleteRuns: (query) => removal.deleteRuns(client, query),

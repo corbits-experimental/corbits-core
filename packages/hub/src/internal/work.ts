@@ -15,18 +15,10 @@ import type { Authenticated } from "./auth.ts";
 import { addressOf } from "./claims.ts";
 import type { HubContext } from "./context.ts";
 import { candidates, serve, settle, type Candidate } from "./duties.ts";
-import {
-  json,
-  MAX_WAIT_MS,
-  problem,
-  Refusal,
-  refusal,
-  type Again,
-  type App,
-  type Call,
-} from "./http.ts";
+import { json, MAX_WAIT_MS, type Again, type App, type Call } from "./http.ts";
 import { checker, type Check } from "./parse.ts";
 import type { Operations } from "./port-operations.ts";
+import { Refusal, refusal } from "./refusal.ts";
 
 const asClaim = checker(ClaimRequest);
 // `work.identity` asks nothing: no body, or `{}`.
@@ -270,7 +262,7 @@ export function workRoutes(app: App, ctx: HubContext): void {
   app.post("/work/directors", (c) => {
     const caller = c.get("caller");
     const trusted = caller.role !== "executor" || reachesEvery(caller);
-    if (!trusted) return problem(403, "forbidden", SEES_ALL);
+    if (!trusted) throw refusal(403, "forbidden", SEES_ALL);
     return json(ctx.served.directors());
   });
 }

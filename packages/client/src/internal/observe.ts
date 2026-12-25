@@ -10,7 +10,8 @@ import { reconnecting, type Frame, type Open } from "./sse.ts";
 
 type Report = RunReport<ServedState>;
 
-const ENDED: ReadonlySet<string> = new Set([
+// The statuses of a run that has ended.
+export const ENDED: ReadonlySet<string> = new Set([
   "completed",
   "failed",
   "cancelled",

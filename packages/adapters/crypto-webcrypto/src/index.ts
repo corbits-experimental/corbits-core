@@ -1,4 +1,8 @@
-import { abortable, type Crypto } from "@corbits-experimental/core-protocol";
+import {
+  abortable,
+  joinBytes,
+  type Crypto,
+} from "@corbits-experimental/core-protocol";
 
 // Key strings: public keys are base64 of the raw 32-byte
 // key, private keys base64 of PKCS#8, since WebCrypto exports neither curve's
@@ -16,15 +20,6 @@ type KeyPair = { publicKey: string; privateKey: string };
 
 const toB64 = (bytes: Uint8Array): string => bytes.toBase64();
 const fromB64 = (b64: string): Bytes => Uint8Array.fromBase64(b64);
-const concat = (...parts: Uint8Array[]): Bytes => {
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let offset = 0;
-  for (const part of parts) {
-    out.set(part, offset);
-    offset += part.length;
-  }
-  return out;
-};
 
 async function generate(
   algorithm: { name: string },
@@ -89,7 +84,7 @@ async function seal(
     key,
     plaintext.slice(),
   );
-  return toB64(concat(epk, iv, new Uint8Array(sealed)));
+  return toB64(joinBytes([epk, iv, new Uint8Array(sealed)]));
 }
 
 async function open(

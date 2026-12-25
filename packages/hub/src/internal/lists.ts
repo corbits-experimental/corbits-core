@@ -10,8 +10,9 @@ import {
 } from "@corbits-experimental/core-protocol";
 import { ANY } from "./appends.ts";
 import type { HubContext } from "./context.ts";
-import { badRequest, json, refused, type App, type Ctx } from "./http.ts";
-import { queryCount, type Checked } from "./parse.ts";
+import { json, type App, type Ctx } from "./http.ts";
+import { queryCount } from "./parse.ts";
+import { badRequest } from "./refusal.ts";
 import { queryLabels, visibleRun } from "./scope.ts";
 import { frame, quiet, sse } from "./stream.ts";
 
@@ -58,24 +59,21 @@ interface Listing {
 }
 
 // `?order=oldest|newest`, `?live=true|false`, `?erased=true|false`.
-function listing(c: Ctx): Checked<Listing> {
+function listing(c: Ctx): Listing {
   const { order = "oldest", live = "false", erased } = c.req.query();
   if (order !== "oldest" && order !== "newest") {
-    return { ok: false, detail: "order must be oldest or newest" };
+    throw badRequest("order must be oldest or newest");
   }
   if (live !== "true" && live !== "false") {
-    return { ok: false, detail: "live must be true or false" };
+    throw badRequest("live must be true or false");
   }
   if (erased !== undefined && erased !== "true" && erased !== "false") {
-    return { ok: false, detail: "erased must be true or false" };
+    throw badRequest("erased must be true or false");
   }
   return {
-    ok: true,
-    value: {
-      newest: order === "newest",
-      live: live === "true",
-      ...(erased === undefined ? {} : { erased: erased === "true" }),
-    },
+    newest: order === "newest",
+    live: live === "true",
+    ...(erased === undefined ? {} : { erased: erased === "true" }),
   };
 }
 
@@ -111,42 +109,33 @@ function feed(ctx: HubContext, c: Ctx, labels: Labels | undefined): Response {
 
 export function listRoutes(app: App, ctx: HubContext): void {
   app.get("/runs", async (c) => {
-    const limit = queryCount("limit", c.req.query("limit"), 1);
-    if (!limit.ok) return badRequest(limit.detail);
-    const order = listing(c);
-    if (!order.ok) return badRequest(order.detail);
+    const limit = queryCount("limit", c.req.query("limit"), 1) ?? DEFAULT_PAGE;
+    const { newest, live, erased } = listing(c);
     const labels = queryLabels(c);
-    if (!labels.ok) return labels.response;
     const cursor = c.req.query("cursor");
     const req: ListRunsRequest = {
-      limit: limit.value ?? DEFAULT_PAGE,
-      ...(order.value.newest ? { newest: true } : {}),
-      ...(order.value.live ? { live: true } : {}),
+      limit,
+      ...(newest ? { newest } : {}),
+      ...(live ? { live } : {}),
       ...(cursor ? { cursor } : {}),
-      ...(labels.labels ? { labels: labels.labels } : {}),
+      ...(labels ? { labels } : {}),
     };
-    return json(await page(ctx, req, c.req.raw.signal, order.value.erased));
+    return json(await page(ctx, req, c.req.raw.signal, erased));
   });
-  app.get("/feed", (c) => {
-    const labels = queryLabels(c);
-    return labels.ok ? feed(ctx, c, labels.labels) : labels.response;
-  });
+  app.get("/feed", (c) => feed(ctx, c, queryLabels(c)));
   // Who waits on a person, across every live run or in one run's tree: a
   // child's gates too, which its parent's own `gates` view does not hold.
   app.get("/gates", async (c) => {
     const { signal } = c.req.raw;
     const labels = queryLabels(c);
-    if (!labels.ok) return labels.response;
     const root = c.req.query("runId");
     if (root === undefined) {
-      return json(openGates(await ctx.states.live(signal, labels.labels)));
+      return json(openGates(await ctx.states.live(signal, labels)));
     }
-    const found = await visibleRun(ctx, c, root);
-    if (!found.ok) return refused(found.error);
-    const tree = await ctx.states.tree(found.state, signal);
-    const asked = tree.filter(({ status }) =>
-      hasLabels(status.labels, labels.labels),
+    const { state } = await visibleRun(ctx, c, root);
+    const tree = await ctx.states.tree(state, signal);
+    return json(
+      openGates(tree.filter(({ status }) => hasLabels(status.labels, labels))),
     );
-    return json(openGates(asked));
   });
 }

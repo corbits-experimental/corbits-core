@@ -5,6 +5,7 @@ import {
 } from "@corbits-experimental/core-protocol";
 import { pause } from "./ambient.ts";
 import type { Pulled } from "./batch.ts";
+import { unlessHalted } from "./lease.ts";
 
 interface InboxDeps {
   // An input whose node spilled it is filled from `blobs`.
@@ -31,26 +32,8 @@ export interface Linger {
   readonly pullMs: number;
 }
 
-// What a cycle's rest comes to at `now`: how long its next pull may wait,
-// what is left of the linger, at most one pull's share, and 0 once it is
-// spent, or `moving`, with calls in flight or the run ended; and `until`,
-// when the rest stops lingering, set at the first pull of a rest.
-export function restWait(
-  linger: Linger,
-  rest: { readonly moving: boolean; readonly until?: number },
-  now: number,
-): { readonly waitMs: number; readonly until?: number } {
-  const { ms, pullMs } = linger;
-  const { moving, until } = rest;
-  if (moving || ms === 0) {
-    return until === undefined ? { waitMs: 0 } : { waitMs: 0, until };
-  }
-  const ends = until ?? now + ms;
-  return { waitMs: Math.max(Math.min(ends - now, pullMs), 0), until: ends };
-}
-
-// A cycle's rest: when it stops lingering, none while it is not at rest.
-// `now` reads the time `restWait` is asked at.
+// A cycle's rest: `until` is when it stops lingering, set at the first pull
+// of a rest and kept while a call holds the rest up.
 export class Rest {
   private until: number | undefined;
 
@@ -59,15 +42,15 @@ export class Rest {
     private readonly now: () => number,
   ) {}
 
-  // How long the next pull may wait (`restWait`).
+  // How long the next pull may wait: what is left of the linger, at most one
+  // pull's share, and 0 once it is spent, or `moving`, with calls in flight
+  // or the run ended.
   next(moving: boolean): number {
-    const { ms } = this.linger;
+    const { ms, pullMs } = this.linger;
     if (moving || ms === 0) return 0;
-    const rest =
-      this.until === undefined ? { moving } : { moving, until: this.until };
-    const { waitMs, until } = restWait(this.linger, rest, this.now());
-    this.until = until;
-    return waitMs;
+    const now = this.now();
+    this.until ??= now + ms;
+    return Math.max(Math.min(this.until - now, pullMs), 0);
   }
 
   // Something moved the run: its next rest lingers anew.
@@ -116,11 +99,9 @@ export async function ackInputs(
 ): Promise<boolean> {
   if (inputIds.length === 0) return true;
   const { ports, runId, lease } = deps;
-  try {
+  const acked = await unlessHalted(lease.halt, async () => {
     await ports.inbox.ack({ runId, inputIds }, lease.halt);
     return true;
-  } catch (error) {
-    if (lease.halt.aborted) return false;
-    throw error;
-  }
+  });
+  return acked ?? false;
 }

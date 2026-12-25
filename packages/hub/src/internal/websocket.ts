@@ -11,7 +11,8 @@ import {
   type Handle,
   type ServerTransport,
 } from "@corbits-experimental/core-protocol";
-import { MAX_BODY_BYTES, MAX_WAIT_MS } from "./http.ts";
+import { MAX_WAIT_MS } from "./http.ts";
+import { MAX_BODY_BYTES } from "./refusal.ts";
 
 export interface ServerTransportWebSocketOptions {
   // 0 or absent: a port the system picks, which `endpoint` then names.
