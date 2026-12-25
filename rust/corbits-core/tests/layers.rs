@@ -77,7 +77,6 @@ const LAYERS: &[(&str, &[&str])] = &[
 const NOT_YET: &[(&str, &str)] = &[
     ("director.rs", "workflow"),
     ("executor/rehearsal.rs", "testing"),
-    ("node/drive/mod.rs", "executor"),
     ("ports/driven.rs", "tool"),
     ("ports/http/mod.rs", "director"),
 ];

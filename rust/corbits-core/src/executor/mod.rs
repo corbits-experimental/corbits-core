@@ -32,6 +32,7 @@ use crate::cancelled::unless_cancelled;
 use crate::director::{Directors, Resolver};
 use crate::event::{Failure, Id, Name, ParseError};
 use crate::hex;
+pub use crate::ids::Ids;
 use crate::in_words::{debug_in_words, shows};
 use crate::locks::lock;
 use crate::ports::driven::{DrivenPorts, ModuleAdapter};
@@ -47,9 +48,6 @@ const MOST_ENVELOPES: usize = 10_000;
 /// The longest lease asked for: an instant past it may be none the runtime
 /// can count to.
 const LONGEST_LEASE: Duration = Duration::from_secs(365 * 24 * 60 * 60);
-
-/// Mints the ids of events and intents; each must be new to every log.
-pub type Ids = Arc<dyn Fn() -> Id + Send + Sync>;
 
 /// Ids no one else mints: 128 random bits, then a counter.
 fn unique_ids() -> Ids {
