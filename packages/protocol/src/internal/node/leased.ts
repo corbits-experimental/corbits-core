@@ -24,7 +24,7 @@ export type LeaseAnswer =
 export const START_LEASE_TTL_MS = 5_000;
 
 // How the lease goes back once the task is done, set as the task learns it.
-type Release = { unfinished?: boolean };
+export type Release = { unfinished?: boolean };
 
 // Whose lease a task takes, for how long, and whether it fences the log.
 export interface LeaseTask {

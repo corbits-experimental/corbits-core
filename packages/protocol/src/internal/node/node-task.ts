@@ -5,6 +5,7 @@ import { randomId, systemClock } from "../ambient.ts";
 import type { RunId } from "../shapes/ids.ts";
 import {
   leased,
+  type Release,
   type LeaseAnswer,
   type LeaseTask,
   type TaskNode,
@@ -79,45 +80,60 @@ export function runTask<F, A>(
   task: NodeTask<F, A>,
   signal?: AbortSignal,
 ): Promise<A> {
-  const { runId } = task;
   return leased(
     node,
     task,
-    async (answer, release) => {
-      const verdict = task.verdict(await task.read(answer));
-      const held = "held" in answer ? answer.held : 0;
-      const { unfinished } = verdict.release ?? {};
-      if (typeof unfinished === "boolean") release.unfinished = unfinished;
-      // Until the append is answered the run may have no log.
-      if (unfinished === "if-logged") release.unfinished = false;
-      const first = verdict.before ?? [];
-      const stopped = await reconcile(node, runId, held, first, signal);
-      if (stopped !== undefined) return task.failed(stopped);
-      if (verdict.append !== undefined) {
-        const events = stamped(node, runId, held, verdict.append.events);
-        const { expectedSeq } = verdict.append;
-        const appended = await node.ports.logStore.append(
-          { runId, expectedSeq, lease: held, events },
-          signal,
-        );
-        const found = !appended.ok && appended.error === "SequenceConflict";
-        if (unfinished === "if-logged") {
-          release.unfinished = appended.ok || found;
-        }
-        if (!appended.ok) return refusedAs(verdict.append, found);
-      }
-      const calls = verdict.reconcile ?? [];
-      const failure = await reconcile(node, runId, held, calls, signal);
-      return failure === undefined ? verdict.answer : task.failed(failure);
-    },
+    (answer, release) => judged(node, task, answer, release, signal),
     signal,
   );
 }
 
-const refusedAs = <A>(
+// The task under the lease's answer: read, judged, and what the verdict asks
+// for made in order, the first call refused ending it.
+async function judged<F, A>(
+  node: TaskNode,
+  task: NodeTask<F, A>,
+  answer: LeaseAnswer,
+  release: Release,
+  signal?: AbortSignal,
+): Promise<A> {
+  const { runId } = task;
+  const verdict = task.verdict(await task.read(answer));
+  const held = "held" in answer ? answer.held : 0;
+  const { append, before = [], reconcile: after = [] } = verdict;
+  const { unfinished } = verdict.release ?? {};
+  // Until the append is answered the run may have no log.
+  if (unfinished !== undefined) release.unfinished = unfinished === true;
+  const stopped = await reconcile(node, runId, held, before, signal);
+  if (stopped !== undefined) return task.failed(stopped);
+  if (append !== undefined) {
+    const wrote = await write(node, runId, held, append, signal);
+    if (unfinished === "if-logged") release.unfinished = wrote !== "refused";
+    if (wrote === "conflict") return append.conflict ?? append.refused;
+    if (wrote === "refused") return append.refused;
+  }
+  const failure = await reconcile(node, runId, held, after, signal);
+  return failure === undefined ? verdict.answer : task.failed(failure);
+}
+
+// The verdict's append, made under the lease: `conflict` when the log is not
+// at the seq it expects, `refused` when the lease was lost.
+async function write<A>(
+  node: TaskNode,
+  runId: RunId,
+  lease: number,
   append: NonNullable<Verdict<A>["append"]>,
-  found: boolean,
-): A => (found ? (append.conflict ?? append.refused) : append.refused);
+  signal?: AbortSignal,
+): Promise<"written" | "conflict" | "refused"> {
+  const { expectedSeq } = append;
+  const events = stamped(node, runId, lease, append.events);
+  const appended = await node.ports.logStore.append(
+    { runId, expectedSeq, lease, events },
+    signal,
+  );
+  if (appended.ok) return "written";
+  return appended.error === "SequenceConflict" ? "conflict" : "refused";
+}
 
 function stamped(
   node: TaskNode,
