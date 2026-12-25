@@ -47,6 +47,14 @@ struct Settled {
     outcome: Draft,
 }
 
+/// What became of the inputs of one pull.
+struct Recorded {
+    /// Those that are done with: in the log, or never to be.
+    acked: Vec<InputId>,
+    /// The next one's values could not be read, and it stays queued.
+    unread: bool,
+}
+
 pub(super) struct Cycle<'a> {
     envelope: Envelope<'a>,
     director: Option<Arc<dyn Director>>,
@@ -332,37 +340,13 @@ impl<'a> Cycle<'a> {
         if moved {
             self.rests_since = None;
         }
-        let mut acked = Vec::new();
-        let mut unread = false;
-        for input in inputs {
-            // One already in the log is a redelivery, and a timer's firing
-            // the run no longer waits on was queued before the run let go
-            // of its timer: neither is recorded (§3.2, §3.6).
-            if !is_unrecorded(&self.state, &input) {
-                let filled = unless_cancelled(&self.lease.halt, self.fill(&input)).await;
-                let Some(filled) = filled else {
-                    return Ok(Some(RunOutcome::Lost));
-                };
-                let filled = match filled {
-                    Ok(filled) => filled,
-                    // As a pull that fails: the calls in flight are still
-                    // recorded, and the input stays queued.
-                    Err(_) if !self.calls.is_empty() => {
-                        unread = true;
-                        break;
-                    }
-                    Err(error) => return Err(error),
-                };
-                if !self.take(&input, &filled).await? {
-                    return Ok(Some(RunOutcome::Lost));
-                }
-            }
-            acked.push(input.input_id().clone());
-        }
-        if !self.ack(acked).await? {
+        let Some(recorded) = self.record(inputs).await? else {
+            return Ok(Some(RunOutcome::Lost));
+        };
+        if !self.ack(recorded.acked).await? {
             return Ok(Some(RunOutcome::Lost));
         }
-        if unread {
+        if recorded.unread {
             return tokio::select! {
                 biased;
                 () = self.lease.halt.cancelled() => Ok(Some(RunOutcome::Lost)),
@@ -376,6 +360,39 @@ impl<'a> Cycle<'a> {
             RunOutcome::Idle
         };
         Ok((!moved && wait_ms == 0).then_some(status))
+    }
+
+    /// Records these inputs one by one, or answers `None` when the run is no
+    /// longer this executor's.
+    async fn record(&mut self, inputs: Vec<NewInput>) -> Taken<Option<Recorded>> {
+        let mut acked = Vec::new();
+        for input in inputs {
+            // One already in the log is a redelivery, and a timer's firing
+            // the run no longer waits on was queued before the run let go
+            // of its timer: neither is recorded (§3.2, §3.6).
+            if !is_unrecorded(&self.state, &input) {
+                let filled = unless_cancelled(&self.lease.halt, self.fill(&input)).await;
+                let Some(filled) = filled else {
+                    return Ok(None);
+                };
+                let filled = match filled {
+                    Ok(filled) => filled,
+                    // As a pull that fails: the calls in flight are still
+                    // recorded, and the input stays queued.
+                    Err(_) if !self.calls.is_empty() => {
+                        let unread = true;
+                        return Ok(Some(Recorded { acked, unread }));
+                    }
+                    Err(error) => return Err(error),
+                };
+                if !self.take(&input, &filled).await? {
+                    return Ok(None);
+                }
+            }
+            acked.push(input.input_id().clone());
+        }
+        let unread = false;
+        Ok(Some(Recorded { acked, unread }))
     }
 
     async fn fill(&self, input: &NewInput) -> Taken<Value> {
