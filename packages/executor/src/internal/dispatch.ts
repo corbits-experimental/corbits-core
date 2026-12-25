@@ -126,11 +126,7 @@ function portCallOf(
   return async (signal) => {
     const result = await adapter[op]!(hydrated.output, context, signal);
     if (!result.ok) return result;
-    const { envelopes } = transientOf(
-      port,
-      op as AnyOp,
-      result.output as never,
-    );
+    const { envelopes } = transientOf(port, op as AnyOp, result.output);
     for (const [hash, envelope] of envelopes ?? []) {
       deps.envelopes.set(hash, envelope);
     }
@@ -142,7 +138,7 @@ function portCallOf(
       >;
       deps.envelopes.delete(envelopeHash);
     }
-    const output = redactOutcome(port, op as AnyOp, result.output as never);
+    const output = redactOutcome(port, op as AnyOp, result.output);
     return { ok: true, output };
   };
 }

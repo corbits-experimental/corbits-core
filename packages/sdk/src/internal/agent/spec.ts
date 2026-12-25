@@ -173,7 +173,7 @@ function resolveIsolation(
   }
   return {
     spec: isolation.spec ?? {},
-    credentials: credentials as [string, CredentialHandle][],
+    credentials: credentials,
   };
 }
 

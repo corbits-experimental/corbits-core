@@ -5,7 +5,6 @@
 // every spelling it admits as loopback is read alike by every parser.
 
 export const SCHEMES = ["https", "wss", "http", "ws"] as const;
-export type Scheme = (typeof SCHEMES)[number];
 
 // The schemes whose hop is TLS, and so take `ca` and `pin`.
 const TLS: ReadonlySet<string> = new Set(["https", "wss"]);

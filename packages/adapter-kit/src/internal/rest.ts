@@ -85,7 +85,7 @@ export async function fetchJson(
       : failed({ message, code, retryable: false });
   }
   try {
-    return { ok: true, output: (await response.json()) as unknown };
+    return { ok: true, output: await response.json() };
   } catch {
     if (signal.aborted) return aborted();
     return failed({

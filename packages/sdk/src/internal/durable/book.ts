@@ -48,7 +48,7 @@ export class Book {
     this.working = new Set(
       Object.values(state.steps)
         .filter((view) => isOpen(view))
-        .map((view) => view.stepId as string),
+        .map((view) => view.stepId),
     );
   }
 

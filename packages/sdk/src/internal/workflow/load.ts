@@ -43,7 +43,7 @@ function stepOf(doc: unknown, registry: WorkflowRegistry): WorkflowStep {
     field,
     fieldOf(fields[field], value, registry),
   ]);
-  return Object.fromEntries(step) as unknown as WorkflowStep;
+  return Object.fromEntries(step) as WorkflowStep;
 }
 
 // A field's value as `defineWorkflow` takes it: `what` says what it names,

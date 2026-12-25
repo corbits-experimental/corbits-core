@@ -218,7 +218,7 @@ export function defineModule<
     ops: opHandles(built, spec.ops ?? {}),
     inputs: inputHandles(built, spec.inputs ?? {}),
     read: (state: RunState) => moduleStateOf(state, built),
-    adapter: (ops: AdapterOf<O>) => ops as unknown as ModuleAdapter<N>,
+    adapter: (ops: AdapterOf<O>) => ops as ModuleAdapter<N>,
   });
   return built;
 }

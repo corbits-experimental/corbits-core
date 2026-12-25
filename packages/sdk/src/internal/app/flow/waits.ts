@@ -102,7 +102,7 @@ export class Waits {
             request: json(request),
             ...(reason === undefined ? {} : { reason }),
           },
-        } as never,
+        },
         limitOf(options),
       );
     const first = ask();
@@ -118,7 +118,7 @@ export class Waits {
     return new Step(
       made,
       "message",
-      engine.step("message", { message: {} } as never, o),
+      engine.step("message", { message: {} }, o),
     );
   }
 
@@ -132,7 +132,7 @@ export class Waits {
     pure(`workflow ${of}: where`, where);
     const { kind } = input;
     const limit = timeout
-      ? engine.step(`${name}-timeout`, { sleep: { ms: ms(timeout) } } as never)
+      ? engine.step(`${name}-timeout`, { sleep: { ms: ms(timeout) } })
       : undefined;
     const late = (): Failed =>
       new Failed({
@@ -140,7 +140,7 @@ export class Waits {
         message: `no ${name} came within ${timeout ?? "its time"}`,
       });
     const wanted = {
-      ask: () => engine.step<unknown>(name, { input: { kind } } as never),
+      ask: () => engine.step<unknown>(name, { input: { kind } }),
       isMine: where as (v: unknown) => boolean,
       limit,
       late,
@@ -161,7 +161,7 @@ export class Waits {
       due instanceof Date
         ? { until: { at: due.toISOString() } }
         : { sleep: { ms: ms(due) } };
-    const raw = this.parts.engine.step("sleep", what as never);
+    const raw = this.parts.engine.step("sleep", what);
     return new Step(this.parts.made, "sleep", raw);
   }
 

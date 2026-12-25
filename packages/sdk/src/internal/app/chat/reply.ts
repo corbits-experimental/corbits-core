@@ -91,5 +91,5 @@ export function replyOf<Out>(
     [Symbol.asyncIterator]: all,
     text: (field?: string) =>
       field === undefined ? textOf(all()) : fieldOf(all(), field),
-  }) as unknown as Reply<Out>;
+  }) as Reply<Out>;
 }

@@ -1,6 +1,6 @@
 import { CLOCKED } from "./describe-clocked.ts";
 import { NONE, type Described } from "./describe-types.ts";
-import { OPERATIONS, type OperationName } from "./operations.ts";
+import type { OperationName } from "./operations.ts";
 
 export { BASIC, type Answer, type Described } from "./describe-types.ts";
 
@@ -147,17 +147,8 @@ export const DESCRIBED = {
   },
 } as const satisfies Partial<Record<OperationName, Described>>;
 
-export type DescribedOperation = keyof typeof DESCRIBED;
-
 // The storage port an operation belongs to, and its name within it.
 export function portOf(operation: string): { port: string; op: string } {
   const [port = "", op = ""] = operation.split(".");
   return { port, op };
 }
-
-// `lease.retire` is in `OPERATIONS` but no member of `Lease`: retiring is
-// `release` with `retire`. `work`'s are the binding's, not
-// a store's. Neither is described as a port operation.
-export const UNDESCRIBED: readonly OperationName[] = OPERATIONS.flatMap(
-  (row) => (row.operation in DESCRIBED ? [] : [row.operation]),
-);

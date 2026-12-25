@@ -77,10 +77,10 @@ export function workflow<
     fit,
     give: (gave) =>
       output ? read(output, gave, `the output of ${name}`) : gave,
-    run: run as unknown as Written["run"],
+    run: run as Written["run"],
   });
   const hash = definitionHash("function", { name, version });
-  const kept = durableDirector(name, hash, fn as never, parts);
+  const kept = durableDirector(name, hash, fn, parts);
   const again = { ...parts, modules: kept.modules ?? [] };
   const self: Workflow<In, Gave, N, Earlier<P>> = {
     ...kept,
@@ -92,7 +92,7 @@ export function workflow<
     replaying: (): Director => ({
       ...self,
       decide: (state: RunState, cause: Cause): Command[] =>
-        decide(fn as never, state, cause, undefined, again),
+        decide(fn, state, cause, undefined, again),
     }),
   };
   return self;

@@ -60,7 +60,7 @@ function opTool<In, Out>(
     name: options.name ?? op.name,
     description: options.description,
     inputSchema,
-    op: op as unknown as OpHandle<unknown, unknown>,
+    op: op as OpHandle<unknown, unknown>,
     // The op's outcome holds an output its schema took: an `Out`.
     ...(result ? { result: result as (output: unknown) => Shown } : {}),
   };

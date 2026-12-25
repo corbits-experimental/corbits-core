@@ -109,11 +109,11 @@ const newEventVariants = once(() => variants(NEW_ENVELOPE));
 // shape does. The unions are built on first use (`lazy`); they are the
 // published form, and a parse checks the one variant its kind names.
 export const Event: Type<Event> = lazy(
-  () => union(eventVariants().values()) as unknown as Type<Event>,
+  () => union(eventVariants().values()) as Type<Event>,
 );
 
 export const NewEvent: Type<NewEvent> = lazy(
-  () => union(newEventVariants().values()) as unknown as Type<NewEvent>,
+  () => union(newEventVariants().values()) as Type<NewEvent>,
 );
 
 // An input its node spilled names its blobs as an event does.
@@ -133,7 +133,7 @@ const inputVariants = once(
             kind: type.unit(kind),
             data,
             ...SPILLED,
-          } as never) as Type,
+          }) as Type,
         ]),
       [
         "input",
@@ -141,13 +141,13 @@ const inputVariants = once(
           "+": "reject",
           ...MODULE_WRAPPERS.input,
           ...SPILLED,
-        } as never) as Type,
+        }) as Type,
       ],
     ]),
 );
 
 export const NewInput: Type<NewInput> = lazy(
-  () => union(inputVariants().values()) as unknown as Type<NewInput>,
+  () => union(inputVariants().values()) as Type<NewInput>,
 );
 
 // The variant a value's kind names: a kernel kind's own, a module kind's

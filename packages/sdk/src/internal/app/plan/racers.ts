@@ -34,5 +34,5 @@ export function racersOf(where: string): Racers<unknown> {
     }),
     wait: (time: Duration) => ({ step: { wait: { forMs: ms(time) } } }),
   };
-  return made as unknown as Racers<unknown>;
+  return made as Racers<unknown>;
 }

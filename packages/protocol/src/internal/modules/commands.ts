@@ -26,7 +26,7 @@ function isPortOp(port: string, op: string): boolean {
 function appendProblem(event: DecisionDraft): string | undefined {
   const { kind } = event;
   // The guard reads only `kind`, which a draft has.
-  if (!isDecisionEvent(event as unknown as Event)) {
+  if (!isDecisionEvent(event as Event)) {
     return `append of ${kind}, which is not a decision`;
   }
   // A run ends through `complete` and `fail`, or a cancel; the director

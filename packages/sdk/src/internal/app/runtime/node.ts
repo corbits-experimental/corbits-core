@@ -149,7 +149,7 @@ export class LocalNode {
     const state = await this.aside(runId);
     const parent = isTerminal(state) ? parentOf(state) : undefined;
     if (parent && !this.stopping.signal.aborted) {
-      await this.onward(parent.parentRunId as RunId);
+      await this.onward(parent.parentRunId);
     }
   }
 

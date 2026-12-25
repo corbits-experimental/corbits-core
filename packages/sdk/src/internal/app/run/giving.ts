@@ -29,7 +29,7 @@ export function givingTo(
       const inputId = `durable:${door.newId()}`;
       try {
         const data = { inputId, data: { reason } };
-        await push({ kind: "input.durable:stop", data } as never, options);
+        await push({ kind: "input.durable:stop", data }, options);
       } catch (error) {
         if (!isFailed(error, "unknown-module")) throw error;
         const message =

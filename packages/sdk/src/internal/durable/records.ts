@@ -116,7 +116,7 @@ export const unknown = (state: RunState): string[] =>
       (view) =>
         recordOf(view) === null || (isOwn(view.stepId) && isErased(view)),
     )
-    .map((view) => view.stepId as string)
+    .map((view) => view.stepId)
     .toSorted();
 
 // The function's own steps, in the order it began them. The view is keyed
@@ -124,7 +124,7 @@ export const unknown = (state: RunState): string[] =>
 export function begun(state: RunState): Begun[] {
   return Object.values(state.steps)
     .flatMap((view) => {
-      const id = view.stepId as string;
+      const id = view.stepId;
       const record = isOwn(id) ? recordOf(view) : null;
       return record === null ? [] : [{ id, record }];
     })

@@ -76,5 +76,5 @@ export function testRuntime<A extends Adapters = Adapters>({
           typeof replies === "function" ? [] : replies.slice(asked().length),
       },
     },
-  ) as unknown as TestRuntime;
+  ) as TestRuntime;
 }

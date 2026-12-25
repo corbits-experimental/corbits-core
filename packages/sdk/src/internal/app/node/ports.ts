@@ -106,6 +106,6 @@ export function portsOf(
   return {
     access: accessPort(cycleOf, access),
     inference: given ?? modelsOf(cycleOf, onDelta),
-    tools: toolsPort(cycleOf, adapters?.tools as Tools | undefined, listed),
+    tools: toolsPort(cycleOf, adapters?.tools, listed),
   };
 }
