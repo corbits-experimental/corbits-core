@@ -1,5 +1,5 @@
 import { type } from "arktype";
-import { DeleteBlobsRequest } from "../ports/blobs.ts";
+import { DeleteBlobsRequest } from "./blobs.ts";
 import type { Failure } from "../shapes/misc.ts";
 
 // What a delete asks a store to remove: every blob of the run, only some,

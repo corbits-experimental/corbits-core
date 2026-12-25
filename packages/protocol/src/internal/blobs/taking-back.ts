@@ -7,16 +7,29 @@ import type { Blobs } from "../ports/blobs.ts";
 export function takingBack(
   blobs: Blobs,
   runId: RunId,
-): { blobs: Blobs; unput: () => Promise<void> } {
-  const ids: string[] = [];
+): { blobs: Blobs; unput: (signal?: AbortSignal) => Promise<void> } {
+  // One place for each put, in the order asked, filled once it is answered.
+  const puts: { blob?: string }[] = [];
   const put: Blobs["put"] = async (req, signal) => {
+    const place: { blob?: string } = {};
+    puts.push(place);
     const answer = await blobs.put(req, signal);
-    ids.push(answer.blob);
+    place.blob = answer.blob;
     return answer;
   };
   return {
-    blobs: { ...blobs, put },
-    unput: () =>
-      ids.length === 0 ? Promise.resolve() : blobs.delete({ runId, ids }),
+    blobs: {
+      put,
+      get: (req, signal) => blobs.get(req, signal),
+      stat: (req, signal) => blobs.stat(req, signal),
+      delete: (req, signal) => blobs.delete(req, signal),
+      close: (req, signal) => blobs.close(req, signal),
+    },
+    unput: async (signal) => {
+      const ids = puts.flatMap(({ blob }) =>
+        blob === undefined ? [] : [blob],
+      );
+      if (ids.length > 0) await blobs.delete({ runId, ids }, signal);
+    },
   };
 }

@@ -1,4 +1,4 @@
-import { DeleteShapeError } from "../blobs/deleting.ts";
+import { DeleteShapeError } from "../ports/deleting.ts";
 import { FORMAT } from "../events/envelope.ts";
 import type { NewEvent } from "../events/schema.ts";
 import { randomId, systemClock } from "../ambient.ts";

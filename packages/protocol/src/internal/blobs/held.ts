@@ -1,6 +1,6 @@
 import { valueKey } from "./erased.ts";
 import type { Event } from "../events/schema.ts";
-import type { LogReader } from "./filled-log.ts";
+import type { LogReader } from "../ports/log-store.ts";
 import { moduleFold } from "../modules/fold.ts";
 import { classifyKind } from "../events/kinds.ts";
 import type { Module } from "../modules/module.ts";

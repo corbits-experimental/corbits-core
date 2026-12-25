@@ -1,4 +1,4 @@
-import { erasedBy, isErased } from "../blobs/erased.ts";
+import { unrecorded } from "../blobs/erased.ts";
 import { bytesOf, heldInUse, queuedInUse } from "./erase-in-use.ts";
 import { unheld, type RemoveFacts, type Removed } from "./erase-verdicts.ts";
 import { blobsOf, erasureRecord, unnamedBytes } from "./erasure-record.ts";
@@ -70,13 +70,10 @@ export function eraseValuesVerdict(facts: ValuesFacts): Verdict<Removed> {
     const queued = queuedInUse(runId, facts.queued ?? [], bytes);
     if (queued !== undefined) return { answer: queued };
   }
-  const erased = erasedBy(events);
-  const fresh: ValueRef[] = [
-    ...positions.filter((ref) => !isErased(erased, ref.seq, ref.path)),
-    ...bytes
-      .filter((blob) => erased.through === 0 && !erased.blobs.has(blob))
-      .map((blob) => ({ blob })),
-  ];
+  const fresh = unrecorded<ValueRef>(events, [
+    ...positions,
+    ...bytes.map((blob) => ({ blob })),
+  ]);
   const reconcile = [{ op: "blobs.delete" as const, ids: [...ids, ...bytes] }];
   if (fresh.length === 0) return { answer: { ok: true }, reconcile };
   const append = {

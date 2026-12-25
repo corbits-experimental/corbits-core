@@ -1,5 +1,5 @@
 import type { BlobEntry } from "../shapes/blob.ts";
-import { listingBytes, unheldBytes } from "./bytes.ts";
+import { listingBytes } from "./bytes.ts";
 import { jcs, jcsBytes } from "../shapes/jcs.ts";
 import type { RunId } from "../shapes/ids.ts";
 import type { Blobs } from "../ports/blobs.ts";
@@ -18,8 +18,6 @@ import {
 } from "../events/positions.ts";
 import { blobName, byteStream, readAll, SALT_BYTES } from "./stored.ts";
 
-export { takingBack } from "./taking-back.ts";
-
 // An event as stored is at most this many bytes of its JCS.
 export const MAX_EVENT_BYTES = 262_144;
 
@@ -33,6 +31,10 @@ export const SPILL_OVER_BYTES = 16_384;
 export interface SpillOptions {
   readonly over?: number;
 }
+
+// The size over which a node told `spill` sends a payload to its blobs.
+export const spillsOver = (spill: SpillOptions | undefined): number =>
+  spill?.over ?? SPILL_OVER_BYTES;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -71,17 +73,16 @@ function storedBytes(event: Carrier, over?: number): number {
   return jcsBytes({ ...event, data });
 }
 
-// Whether `event` carries `sigs` and is too large even with every payload
-// in blobs: signatures are not a payload, so no blob store makes room.
-export function signedOver(event: Carrier, room = 0): boolean {
+// What a writer is told of an event whose `sigs` leave it no room even with
+// every payload in blobs: signatures are not a payload, so no blob store
+// makes room. Undefined for any other event.
+export function sigsFix(event: Carrier, room = 0): string | undefined {
   const sigs =
     valueAt(event.data, "/sigs") ?? valueAt(event.data, "/answer/sigs");
-  return sigs !== undefined && storedBytes(event, 0) + room > MAX_EVENT_BYTES;
+  return sigs !== undefined && storedBytes(event, 0) + room > MAX_EVENT_BYTES
+    ? ": its sigs never leave the log, so no blob store makes room; send fewer or smaller signatures"
+    : undefined;
 }
-
-// What a writer is told of `sigs` that leave an event no room.
-export const SIGS_FIX =
-  ": its sigs never leave the log, so no blob store makes room; send fewer or smaller signatures";
 
 // Why `event` cannot be stored, or undefined: the words the executor, a
 // node and the hub refuse a large event or input with (`too-large`).
@@ -93,11 +94,11 @@ export function tooLarge(
 ): string | undefined {
   const bytes = storedBytes(event, over) + room;
   if (bytes <= MAX_EVENT_BYTES) return undefined;
-  const fix = signedOver(event, room)
-    ? SIGS_FIX
-    : over === undefined
+  const fix =
+    sigsFix(event, room) ??
+    (over === undefined
       ? ": give the node a blob store (ports.blobs) and its payloads leave the log"
-      : "";
+      : "");
   return `${event.kind} is ${String(bytes)} bytes, over the ${String(MAX_EVENT_BYTES)} an event may be${fix}`;
 }
 
@@ -112,7 +113,7 @@ export async function spillEvents<E extends Carrier>(
   options: SpillOptions = {},
   signal?: AbortSignal,
 ): Promise<E[]> {
-  const over = options.over ?? SPILL_OVER_BYTES;
+  const over = spillsOver(options);
   return await Promise.all(
     events.map(async (event) => {
       const listed = listingBytes(event);
@@ -129,51 +130,6 @@ export async function spillEvents<E extends Carrier>(
       return emptied(named.length === 0 ? listed : { ...listed, blobs: named });
     }),
   );
-}
-
-// Why a node does not write an event an operator asked for: it is too large
-// for an event, or names bytes the run does not hold.
-export interface SpillRefusal {
-  readonly code: "too-large" | "blob-not-held";
-  readonly message: string;
-}
-
-// One event a node writes, its bytes listed and its large payloads in the
-// node's blobs, or why not; `room` is kept for an envelope still to come.
-export async function spillOne<E extends Carrier>(
-  node: {
-    readonly ports: { readonly blobs?: Blobs | undefined };
-    readonly spill?: SpillOptions | undefined;
-  },
-  runId: RunId,
-  event: E,
-  room: number | undefined,
-  signal?: AbortSignal,
-): Promise<E | SpillRefusal> {
-  const { blobs } = node.ports;
-  const over = blobs && (node.spill?.over ?? SPILL_OVER_BYTES);
-  const large = tooLarge(event, over, room);
-  if (large !== undefined) return { code: "too-large", message: large };
-  const unheld = await unheldBytes(blobs, runId, [event], signal);
-  if (unheld !== undefined) return { code: "blob-not-held", message: unheld };
-  if (blobs === undefined) return event;
-  const [spilled = event] = await spillEvents(
-    blobs,
-    runId,
-    [event],
-    node.spill,
-    signal,
-  );
-  return spilled;
-}
-
-// The blobs `stored` names that `given` did not: the values its spilling
-// put, under names never given before.
-export function spilledBy(given: Carrier, stored: Carrier): string[] {
-  const had = new Set(valueEntries(given).map(({ blob }) => blob));
-  return valueEntries(stored)
-    .map(({ blob }) => blob)
-    .filter((blob) => !had.has(blob));
 }
 
 // The value a blob holds, read whole as stored and checked against its

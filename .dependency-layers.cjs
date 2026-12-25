@@ -71,6 +71,16 @@ const layers = [
     to: { path: `^${PROTOCOL}/[^/]+/` },
   },
   {
+    name: "protocol-node-by-blobs-doors",
+    comment: `${PROTOCOL}/node asks blobs/ whole questions: how an event is stored and taken back (writing.ts), what a run's bytes, records and limits are (bytes.ts, erased.ts, held.ts, spill.ts) and a log read filled (filled-log.ts). How a blob is named, kept, capped or deleted again is blobs/'s own: give one of these files what the node needs to know.`,
+    severity: "error",
+    from: { path: `^${PROTOCOL}/node/` },
+    to: {
+      path: `^${PROTOCOL}/blobs/`,
+      pathNot: `^${PROTOCOL}/blobs/(bytes|erased|filled-log|held|spill|writing)\\.ts$`,
+    },
+  },
+  {
     name: "app-words-import-no-folder",
     comment:
       "The files that lie flat in src/internal/app are the words its folders share: they may import each other and the engine, and none of the folders.",

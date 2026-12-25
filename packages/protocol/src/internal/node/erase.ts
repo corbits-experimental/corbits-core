@@ -1,4 +1,4 @@
-import { SPILL_OVER_BYTES } from "../blobs/spill.ts";
+import { spillsOver } from "../blobs/spill.ts";
 import { QUEUED_READ } from "./erase-in-use.ts";
 import {
   deleteRunVerdict,
@@ -91,6 +91,15 @@ export async function removeRun<F>(
   }
 }
 
+// What an erasure's facts say of its node and of who ordered it.
+export const ordered = (
+  node: BlobNode,
+  { principal }: EraseOptions,
+): { over: number; principal?: string } => ({
+  over: spillsOver(node.spill),
+  ...(principal === undefined ? {} : { principal }),
+});
+
 // Erases every value of an ended run and keeps its log: first its inbox
 // and blob store closed, the inputs still queued and its blobs with them,
 // then the record, `values.erased` with no `values` (`eraseRunVerdict`).
@@ -101,12 +110,10 @@ export function eraseRun(
   runId: string,
   options: EraseOptions = {},
 ): Promise<Removed> {
-  const { signal, principal } = options;
-  const over = node.spill?.over ?? SPILL_OVER_BYTES;
-  const by = principal === undefined ? {} : { principal };
+  const { signal } = options;
+  const by = ordered(node, options);
   const read = async (id: RunId, lease: LeaseAnswer) => ({
     ...(await removeFacts(node, id, lease, false, signal)),
-    over,
     ...by,
   });
   return removeRun(node, runId, { read, verdict: eraseRunVerdict }, signal);

@@ -47,3 +47,16 @@ export function isErased(
   if (seq === undefined) return false;
   return seq <= erased.through || erased.named.has(valueKey(seq, path));
 }
+
+// Which of `values` no record among `events` covers yet.
+export function unrecorded<V extends ValueRef>(
+  events: readonly (Carrier & { readonly seq?: number })[],
+  values: readonly V[],
+): V[] {
+  const erased = erasedBy(events);
+  return values.filter((ref) =>
+    isPosition(ref)
+      ? !isErased(erased, ref.seq, ref.path)
+      : erased.through === 0 && !erased.blobs.has(ref.blob),
+  );
+}

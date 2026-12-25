@@ -155,3 +155,6 @@ export function appendVerdict(
   }
   return "write";
 }
+
+// A store as a reader sees it, which nothing appends through.
+export type LogReader = Pick<LogStore, "read" | "head" | "listRuns">;

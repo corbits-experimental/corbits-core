@@ -1,4 +1,4 @@
-import { DeleteShapeError } from "../../internal/blobs/deleting.ts";
+import { DeleteShapeError } from "../../internal/ports/deleting.ts";
 import { BlobSizeError, readAll } from "../../internal/blobs/stored.ts";
 import { RunClosedError } from "../../internal/ports/run-closed.ts";
 import { RUN_CLOSED } from "../../internal/transport/call.ts";

@@ -1,6 +1,6 @@
-import { erasedBy, isErased } from "../blobs/erased.ts";
+import { unrecorded } from "../blobs/erased.ts";
 import { valueEntries } from "../events/positions.ts";
-import { copyBlobs, renamed } from "../blobs/bytes.ts";
+import { copyInto } from "../blobs/bytes.ts";
 import { refuse, type Failure } from "../shapes/misc.ts";
 import { formatFailure } from "../events/envelope.ts";
 import type { Event, NewEvent } from "../events/schema.ts";
@@ -48,17 +48,12 @@ function nearest(events: readonly Event[], through: number): number[] {
 }
 
 // The new run's events: the prefix bare, under the new id, each with its id,
-// time and format, and every blob name it holds its copy's, for the node to
-// seal as it seals any batch. The store assigns `seq`
+// time and format, for the node to seal as it seals any batch. The store assigns `seq`
 // again, in the same order. A bound on the run's wait for an executor is
 // kept: the fork is released unfinished, and its wait counts from then.
-function rehome(
-  event: Event,
-  runId: RunId,
-  names: ReadonlyMap<string, string>,
-): NewEvent {
+function rehome(event: Event, runId: RunId): NewEvent {
   const { seq: _seq, prev: _prev, proof: _proof, ...rest } = event;
-  return renamed(Object.assign(rest, { runId }), names) as NewEvent;
+  return Object.assign(rest, { runId }) as NewEvent;
 }
 
 // The first `through` events of run `from`, or why they are no log.
@@ -112,18 +107,16 @@ export async function forkRun(
   }
   const gone = await erasedValue(node, events, prefix, signal);
   if (gone !== undefined) return refuse("not-found", gone);
-  const ids = prefix.flatMap((e) => (e.blobs ?? []).map(({ blob }) => blob));
   // Copied under the new run's lease into a run with no log, so a fork that
   // is refused leaves nothing under the new id; a retried fork finds its
   // copy in place, its event ids the same, and its append answers as the
   // first did.
   const first = async (_: number, fresh: boolean): Promise<NewEvent[]> => {
     const { blobs } = node.ports;
-    const names =
-      fresh && blobs !== undefined
-        ? await copyBlobs(blobs, from, runId, ids, signal)
-        : new Map<string, string>();
-    return prefix.map((e) => rehome(e, runId, names));
+    const own = prefix.map((event) => rehome(event, runId));
+    return fresh && blobs !== undefined
+      ? await copyInto(blobs, from, runId, own, signal)
+      : own;
   };
   return newRun(await appendFirst(node, runId, first, false, signal), runId);
 }
@@ -159,9 +152,10 @@ export function goneValue(
   sizes: readonly (number | undefined)[],
 ): string | undefined {
   const from = events[0]?.runId ?? "";
-  const erased = erasedBy(events);
-  const gone = valuesOf(prefix).find(
-    ({ seq, path }, i) => isErased(erased, seq, path) || sizes[i] === undefined,
+  const values = valuesOf(prefix);
+  const left = new Set(unrecorded(events, values));
+  const gone = values.find(
+    (value, i) => !left.has(value) || sizes[i] === undefined,
   );
   return gone === undefined
     ? undefined
