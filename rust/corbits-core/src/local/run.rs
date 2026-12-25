@@ -22,7 +22,7 @@ use crate::event::text::{NonEmpty, Principal};
 use crate::event::{Decision, Event, Failure, Id, InputId, Name, Payload};
 use crate::gates::{asks, listed, meant, was_opened};
 use crate::in_words::shows;
-use crate::modules::{reduce_with, InputName, Module};
+use crate::modules::{reduce_with, InputName, Module, ModuleFailed};
 use crate::names::{read_text, written};
 use crate::node::drive::{random_id, Removal};
 use crate::node::start::StartRequest;
@@ -719,16 +719,13 @@ impl Run {
         &self,
         director: &(impl Director + ?Sized),
     ) -> Result<Option<Misfit>, RuntimeError> {
-        // With the director's own modules: without them each of its events
-        // would be one of a module that is absent.
-        let modules: Vec<&dyn Module> = director.modules().iter().map(|held| &**held).collect();
-        let mut state = RunState::default();
-        for event in self.events().await? {
-            if let Err(why) = reduce_with(&mut state, &modules, &event) {
+        let state = match folded_for(director, self.events().await?) {
+            Ok(state) => state,
+            Err(why) => {
                 let why = Failure::new("director-error", why.to_string());
                 return Ok(Some(Misfit::Unread(why)));
             }
-        }
+        };
         // It may have ended, or been deleted, since it was listed.
         if state.is_terminal() || state.head == 0 {
             return Ok(None);
@@ -1197,12 +1194,8 @@ impl Run {
         let Some(director) = director.filter(|held| !held.modules().is_empty()) else {
             return Ok(state);
         };
-        let modules: Vec<&dyn Module> = director.modules().iter().map(|held| &**held).collect();
-        let mut state = RunState::default();
-        for event in self.events().await? {
-            reduce_with(&mut state, &modules, &event).map_err(|why| RuntimeError::store(&why))?;
-        }
-        Ok(state)
+        let state = folded_for(&*director, self.events().await?);
+        state.map_err(|why| RuntimeError::store(&why))
     }
 
     /// Its log, with each large value where it was, unless it was erased.
@@ -1214,6 +1207,20 @@ impl Run {
         let inner = &self.runtime.inner;
         Ok(inner.node.events(&self.run_id, &inner.stop).await?)
     }
+}
+
+/// The state a log folds to with the modules of `director`: without them
+/// each of its events would be one of a module that is absent.
+fn folded_for(
+    director: &(impl Director + ?Sized),
+    log: Vec<Event>,
+) -> Result<RunState, ModuleFailed> {
+    let modules: Vec<&dyn Module> = director.modules().iter().map(|held| &**held).collect();
+    let mut state = RunState::default();
+    for event in log {
+        reduce_with(&mut state, &modules, &event)?;
+    }
+    Ok(state)
 }
 
 /// Whether no worker has ever had the run of this state.
