@@ -119,23 +119,7 @@ fn input(input: &FnArg) -> Result<Input> {
     let name = name.ident.clone();
     let is_with = |attr: &&Attribute| attr.path().is_ident("with");
     if let Some(with) = input.attrs.iter().find(is_with) {
-        with.meta.require_path_only()?;
-        let mut others = input.attrs.iter();
-        if let Some(serde) = others.find(|attr| attr.path().is_ident("serde")) {
-            return Err(Error::new(
-                serde.span(),
-                "no caller sends a `#[with]` argument, so `serde` reads none",
-            ));
-        }
-        return match &ty {
-            Type::Reference(to) if to.lifetime.as_ref().is_none_or(|of| of.ident != "static") => {
-                Err(Error::new(
-                    ty.span(),
-                    "each call is given a clone of a `#[with]` argument: take it by value, an `Arc` say",
-                ))
-            }
-            _ => Ok(Input::With(name, ty)),
-        };
+        return held(with, &input.attrs, name, ty);
     }
     if let Type::Reference(to) = &ty {
         if last(&to.elem) {
@@ -150,6 +134,26 @@ fn input(input: &FnArg) -> Result<Input> {
     }
     let attrs = input.attrs.iter().filter(|attr| is_ours(attr)).cloned();
     Ok(Input::Sent(attrs.collect(), name, ty))
+}
+
+/// The argument that `with` marks.
+fn held(with: &Attribute, attrs: &[Attribute], name: Ident, ty: Type) -> Result<Input> {
+    with.meta.require_path_only()?;
+    if let Some(serde) = attrs.iter().find(|attr| attr.path().is_ident("serde")) {
+        return Err(Error::new(
+            serde.span(),
+            "no caller sends a `#[with]` argument, so `serde` reads none",
+        ));
+    }
+    match &ty {
+        Type::Reference(to) if to.lifetime.as_ref().is_none_or(|of| of.ident != "static") => {
+            Err(Error::new(
+                ty.span(),
+                "each call is given a clone of a `#[with]` argument: take it by value, an `Arc` say",
+            ))
+        }
+        _ => Ok(Input::With(name, ty)),
+    }
 }
 
 /// Where a type borrows.
