@@ -13,9 +13,9 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use super::book::{millis, Gave};
-use super::format::{Record, Retry, UndoOf, What};
 use super::host::Host;
-use super::refused::{check_asked, check_undo, not_whole, refused};
+use super::record::{check_asked, check_undo, Record, Retry, UndoOf, What};
+use super::refused::{not_whole, refused};
 use super::spot::locked;
 use super::undo::{written, Given, Undoing};
 use super::Flow;

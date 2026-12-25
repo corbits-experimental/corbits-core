@@ -5,7 +5,8 @@ use std::fmt;
 
 use serde_json::{json, Value};
 
-use super::format::{Problem, Record, What, Why};
+use super::format::{Problem, Why};
+use super::record::{Record, What};
 use crate::event::{Failure, Id};
 use crate::json::jcs;
 use crate::refs::{json_ref, ref_value};

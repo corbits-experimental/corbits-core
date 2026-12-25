@@ -7,8 +7,9 @@ use std::sync::Arc;
 use serde_json::{json, Value};
 
 use super::book::{Book, Gave};
-use super::format::{id, is_doubtful, undo_id, undone_by, Record, Retry, Stop, What, STOP};
+use super::format::{id, is_doubtful, undo_id, undone_by, Stop, STOP};
 use super::known::is_erased;
+use super::record::{Record, Retry, What};
 use crate::event::decision::{
     ChildCancelRequested, GateRef, StepAttemptScheduled, StepBy, StepCompleted, StepFailed,
     StepStarted, StopInput,

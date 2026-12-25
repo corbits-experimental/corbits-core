@@ -3,9 +3,8 @@
 use serde_json::json;
 
 use super::book::Book;
-use super::format::{
-    call_id, changed_gate, child_id, id, Call, Child, Gate, Op, Problem, Prompt, Record, What,
-};
+use super::format::{call_id, changed_gate, child_id, id, Problem};
+use super::record::{Call, Child, Gate, Op, Prompt, Record, What};
 use crate::director::Command;
 use crate::event::decision::{ChildSpawned, GateOpened, GateType, Parked};
 use crate::event::port::{InferenceIssued, ToolsRunInput};

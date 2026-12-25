@@ -7,9 +7,9 @@ use std::task::{Context, Poll};
 
 use super::book::Gave;
 use super::carried::Carried;
-use super::format::Record;
 use super::ids::Ids;
 use super::known::Records;
+use super::record::Record;
 use super::refused::refused;
 use super::spot::{is_run_here, locked, Awaited, Caller};
 use crate::event::shapes::InferenceSourceRef;

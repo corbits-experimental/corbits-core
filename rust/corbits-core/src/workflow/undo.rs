@@ -10,8 +10,8 @@ use serde::ser::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
-use super::format::{Record, What};
-use super::refused::{given, refused};
+use super::record::{given, Record, What};
+use super::refused::refused;
 use super::step::Step;
 use super::Flow;
 use crate::arguments::Arguments;

@@ -3,7 +3,7 @@
 use serde_json::Value;
 
 use super::book::Book;
-use super::format::What;
+use super::record::What;
 use crate::event::decision::SignalWait;
 use crate::event::{Decision, Id, InputId};
 
