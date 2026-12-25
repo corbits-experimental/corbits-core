@@ -1,3 +1,4 @@
+import { abortable } from "../ports/abort.ts";
 import { kindOf } from "../ports/operations.ts";
 import { dial, type Held } from "./dial.ts";
 import { parseEndpoint } from "./endpoint.ts";
@@ -123,8 +124,9 @@ class ClientTransportWebSocket implements ClientTransport {
   ) {}
 
   async call(call: Call, token: string, signal?: AbortSignal): Promise<Answer> {
+    // The connection is every call's: one that goes away leaves it to open.
+    const socket = await abortable(signal, () => this.live());
     if (signal?.aborted) throw abortError();
-    const socket = await this.live();
     this.next = (this.next + 1) % 0x1_0000_0000;
     const id = this.next;
     const bytesOut = kindOf(call.operation) === "bytes-out";
