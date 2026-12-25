@@ -1,21 +1,15 @@
 import {
-  parentOf,
   refValue,
   type RunState,
-  type StepPhase,
   type StepView,
 } from "@corbits-experimental/core-protocol";
+import { inputOf } from "../decision/views.ts";
 import type { Flow } from "./definition.ts";
 import { racerIds } from "./racers.ts";
 import { idOrder, type ItemStep, type WorkflowStep } from "./steps.ts";
 import type { SelectorContext } from "./selectors.ts";
 
-// A step that has started and not settled: running, or waiting on a retry.
-export const LIVE: ReadonlySet<StepPhase> = new Set([
-  "running",
-  "scheduled",
-  "pending",
-]);
+export { isOpen } from "../decision/views.ts";
 
 // What each step runs, in step-id order: a map's, its step, once per item;
 // a race's, its racers.
@@ -92,12 +86,8 @@ export function selectorContext(state: RunState): SelectorContext {
       ...(step.error ? { error: step.error } : {}),
     },
   ]);
-  // A workflow run as a child sees its parent's input, not the wrapper the
-  // node builds around it.
-  const parent = parentOf(state);
-  const input = parent ? refValue(parent.input) : state.status.trigger?.payload;
   return {
-    input,
+    input: inputOf(state),
     steps: Object.fromEntries(steps) as SelectorContext["steps"],
   };
 }

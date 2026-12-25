@@ -1,23 +1,11 @@
 import {
-  isModuleKind,
   jsonSchemaOf,
-  type Cause,
   type Director,
-  type Module,
-  type ModuleCause,
-  type ToolDefinition,
   type OpHandle,
+  type ToolDefinition,
 } from "@corbits-experimental/core-protocol";
-import type { Shown } from "./agent/context.ts";
-import { refusal } from "./refusal.ts";
-import type { NamedSpawn, Spawn, SpawnTool } from "./agent/spawn-tool.ts";
-
-export type Outcome = Cause & { type: "outcome" };
-type ModuleOutcome = ModuleCause & { type: "outcome" };
-
-export function isModuleOutcome(cause: Outcome): cause is ModuleOutcome {
-  return isModuleKind(cause.event.kind);
-}
+import type { Shown } from "./context.ts";
+import type { NamedSpawn, Spawn, SpawnTool } from "./spawn-tool.ts";
 
 // A module's op offered to a model as a tool: its definition,
 // whose input schema is the op's, the op the agent calls for it, and how
@@ -25,6 +13,12 @@ export function isModuleOutcome(cause: Outcome): cause is ModuleOutcome {
 export interface OpTool extends ToolDefinition {
   readonly op: OpHandle<unknown, unknown>;
   readonly result?: (output: unknown) => Shown;
+}
+
+interface OpToolOptions<Out> {
+  readonly name?: string;
+  readonly description: string;
+  readonly result?: (output: Out) => Shown;
 }
 
 // A run offered to a model as a tool: a call
@@ -37,11 +31,7 @@ export type SpawnToolOptions = Omit<Spawn, "child"> & {
 
 export function asTool<In, Out>(
   op: OpHandle<In, Out>,
-  options: {
-    readonly name?: string;
-    readonly description: string;
-    readonly result?: (output: Out) => Shown;
-  },
+  options: OpToolOptions<Out>,
 ): OpTool;
 export function asTool(
   child: Director | NamedSpawn,
@@ -49,7 +39,7 @@ export function asTool(
 ): SpawnTool;
 export function asTool(
   target: OpHandle<unknown, unknown> | Director | NamedSpawn,
-  options: SpawnToolOptions | Parameters<typeof opTool>[1],
+  options: SpawnToolOptions | OpToolOptions<unknown>,
 ): OpTool | SpawnTool {
   if ("module" in target) return opTool(target, options);
   const { name, description, ...spawn } = options as SpawnToolOptions;
@@ -62,11 +52,7 @@ export function asTool(
 
 function opTool<In, Out>(
   op: OpHandle<In, Out>,
-  options: {
-    readonly name?: string;
-    readonly description: string;
-    readonly result?: (output: Out) => Shown;
-  },
+  options: OpToolOptions<Out>,
 ): OpTool {
   const inputSchema = jsonSchemaOf(op.input, { dialect: null });
   const { result } = options;
@@ -82,21 +68,4 @@ function opTool<In, Out>(
 
 export function isOpTool(tool: ToolDefinition): tool is OpTool {
   return "op" in tool && typeof tool.op === "object" && tool.op !== null;
-}
-
-// The modules a director carries for what it uses, each once. Two modules
-// of one name are a composition mistake: the log could not tell them apart.
-export function modulesOf(id: string, used: readonly Module[]): Module[] {
-  const byName = new Map<string, Module>();
-  for (const module of used) {
-    const known = byName.get(module.name);
-    if (known !== undefined && known !== module) {
-      throw refusal(
-        `${id}: two modules are named ${module.name}; a director carries one module of a name`,
-        "module-twice",
-      );
-    }
-    byName.set(module.name, module);
-  }
-  return [...byName.values()];
 }

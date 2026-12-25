@@ -3,9 +3,9 @@ import {
   type Failure,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
+import type { Draft } from "../decision/draft.ts";
 import type { Flow } from "./definition.ts";
-import type { WorkflowStep } from "./steps.ts";
+import { isSpawning, type WorkflowStep } from "./steps.ts";
 import { primitive as primitiveOf, selectorContext, view } from "./views.ts";
 import { evaluate, refOf, type Resolved } from "./selectors.ts";
 import {
@@ -15,7 +15,7 @@ import {
   startSend,
   startTool,
 } from "./effects.ts";
-import { isSpawning, startSpawn } from "./spawn.ts";
+import { startSpawn } from "./spawn.ts";
 import { waitUntil } from "./wait.ts";
 import { deadlineTimer, failStep, waitTimer } from "./record.ts";
 
@@ -44,16 +44,20 @@ function problemOf(
   resolved: Resolved,
   due: Resolved | undefined,
 ): Failure | undefined {
-  const why = resolved.ok
-    ? due && !due.ok
-      ? `its wait did not resolve: ${due.message}`
-      : "map" in primitive && !Array.isArray(resolved.value)
-        ? `a map's input must be a list, got ${JSON.stringify(resolved.value)}`
-        : undefined
-    : `its input did not resolve: ${resolved.message}`;
-  return why === undefined
-    ? undefined
-    : { message: `step ${stepId}: ${why}`, code: "invalid-input" };
+  const invalid = (why: string): Failure => ({
+    message: `step ${stepId}: ${why}`,
+    code: "invalid-input",
+  });
+  if (!resolved.ok) {
+    return invalid(`its input did not resolve: ${resolved.message}`);
+  }
+  if (due && !due.ok) {
+    return invalid(`its wait did not resolve: ${due.message}`);
+  }
+  const { value } = resolved;
+  return "map" in primitive && !Array.isArray(value)
+    ? invalid(`a map's input must be a list, got ${JSON.stringify(value)}`)
+    : undefined;
 }
 
 // Starts a step not yet started, or its next attempt once one is pending.

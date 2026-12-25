@@ -1,5 +1,6 @@
 import type {
   Cause,
+  Command,
   Event,
   IntentEvent,
 } from "@corbits-experimental/core-protocol";
@@ -32,8 +33,7 @@ export type CauseGiven =
   | { readonly type: "started"; readonly at: string }
   | { readonly type: "input" | "outcome"; readonly seq: number };
 
-function intentOf(log: readonly Event[], event: Event): IntentEvent {
-  const { intentId } = event.data as { intentId?: string };
+function intentOf(log: readonly Event[], intentId: unknown): IntentEvent {
   const intent = log.find(
     (one): one is IntentEvent =>
       one.kind.startsWith("intent.") &&
@@ -48,5 +48,45 @@ export function causeOf(log: readonly Event[], given: CauseGiven): Cause {
   const event = log[given.seq - 1];
   if (event === undefined) throw new Error(`no event ${String(given.seq)}`);
   if (given.type === "input") return { type: "input", event } as Cause;
-  return { type: "outcome", event, intent: intentOf(log, event) } as Cause;
+  const { intentId } = event.data as { intentId?: string };
+  return { type: "outcome", event, intent: intentOf(log, intentId) } as Cause;
+}
+
+export interface OutcomeGiven {
+  readonly intentId: string;
+  readonly result: unknown;
+}
+
+// The outcome a feed gives, as the event it is, and the intent it answers.
+export function outcomeOf(
+  log: readonly Event[],
+  { intentId, result }: OutcomeGiven,
+): { intent: IntentEvent; draft: object } {
+  const intent = intentOf(log, intentId);
+  const kind = intent.kind.replace("intent.", "outcome.");
+  const data = { intentId, result };
+  return { intent, draft: { kind, data, causationId: intent.id } };
+}
+
+// The event a command puts in the log, as an executor writes it.
+export function recorded(command: Command): object {
+  switch (command.type) {
+    case "append":
+      return command.event;
+    case "module": {
+      const { kind, data, intentId, key } = command;
+      if (!kind.startsWith("intent.")) return { kind, data: { data } };
+      return { kind, data: { intentId, input: data, ...(key ? { key } : {}) } };
+    }
+    case "issue": {
+      const { port, op, input, intentId } = command;
+      return { kind: `intent.${port}.${op}`, data: { intentId, input } };
+    }
+    case "complete": {
+      const { output } = command;
+      return { kind: "run.completed", data: output ? { output } : {} };
+    }
+    case "fail":
+      return { kind: "run.failed", data: { error: command.error } };
+  }
 }

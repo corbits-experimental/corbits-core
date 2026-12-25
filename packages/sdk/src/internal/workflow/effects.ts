@@ -4,15 +4,15 @@ import {
   receivedOf,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import { isRecord } from "../common.ts";
-import type { Draft } from "../draft.ts";
+import { isRecord } from "../definition/json.ts";
+import type { Draft } from "../decision/draft.ts";
 import {
   awaitedBy,
   called,
   completeAnswered,
   completeStep,
-  effectIntentId,
   failStep,
+  intentOf,
   takes,
 } from "./record.ts";
 import type {
@@ -66,15 +66,10 @@ export function startCall(
   const input = parse(op.input, value);
   if (!input.ok) {
     const message = `step ${step.stepId}: its input does not fit ${op.ref}: ${input.issues.join("; ")}`;
-    return failStep(
-      d,
-      primitive,
-      step,
-      { message, code: "invalid-input" },
-      true,
-    );
+    const error = { message, code: "invalid-input" };
+    return failStep(d, primitive, step, error, true);
   }
-  const intentId = effectIntentId(primitive, step.stepId, step.attempt);
+  const intentId = intentOf("call", step.stepId, step.attempt);
   // The same on every attempt and naming the run: one call per step and run.
   const key = `${d.runId}/call-${step.stepId}`;
   d.module({ type: "module", kind: op.kind, data: input.value, intentId, key });
@@ -108,7 +103,7 @@ export function startTool(
   const id = `${stepId}-${String(attempt)}`;
   const args = isRecord(value) ? value : { input: value };
   const call = { id, name: primitive.tool, arguments: args };
-  const intentId = effectIntentId(primitive, stepId, attempt);
+  const intentId = intentOf("tool", stepId, attempt);
   d.issue("tools", "run", { call, grants: [] }, intentId);
 }
 
@@ -125,6 +120,6 @@ export function startSend(
     ...(subject === undefined ? {} : { subject }),
     ...(value === undefined ? {} : { payload }),
   };
-  const intentId = effectIntentId(primitive, stepId, attempt);
+  const intentId = intentOf("send", stepId, attempt);
   d.issue("messaging", "send", { message }, intentId);
 }

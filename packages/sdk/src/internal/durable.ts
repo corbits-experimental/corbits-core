@@ -8,5 +8,5 @@ export type { Flow } from "./durable/flow.ts";
 export type { Retry } from "./durable/format.ts";
 export type { Step } from "./durable/step.ts";
 export { StepFailed } from "./durable/thrown.ts";
-export { definitionHash } from "./hash.ts";
-export { wasmAddress } from "./wasm.ts";
+export { definitionHash } from "./definition/hash.ts";
+export { wasmAddress } from "./definition/wasm.ts";

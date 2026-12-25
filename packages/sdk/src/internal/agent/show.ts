@@ -3,7 +3,7 @@ import type {
   Cause,
   InboundMessage,
 } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
+import type { Draft } from "../decision/draft.ts";
 import { contextOf, type Shown } from "./context.ts";
 import { asText, busy, shownTurn } from "./conversation.ts";
 import { infer } from "./inference.ts";

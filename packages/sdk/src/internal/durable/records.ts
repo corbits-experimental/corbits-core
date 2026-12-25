@@ -176,10 +176,6 @@ export function unanswered(state: RunState): (id: string) => boolean {
   };
 }
 
-const OPEN = new Set(["running", "scheduled", "pending"]);
-export const isOpen = (view?: { readonly phase: string }): boolean =>
-  view !== undefined && OPEN.has(view.phase);
-
 export const doubted = (d: DurableState): Set<string> =>
   new Set(d.doubted.map((one) => one.step));
 

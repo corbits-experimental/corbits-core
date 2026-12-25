@@ -1,3 +1,5 @@
+import { refusal as coded } from "../definition/refusal.ts";
+
 // Why a workflow is refused before any run, as a code beside the message
 // (rule sdk.stored.refused-code): the message is this SDK's own wording, the
 // code is what a stored workflow's rows match in any language.
@@ -32,12 +34,16 @@ export function refusal(
   code: RefusalCode,
   cause?: unknown,
 ): Refusal {
-  const error = new Error(
-    message,
-    cause === undefined ? undefined : { cause },
-  ) as Error & { code: RefusalCode };
-  error.code = code;
-  return error;
+  return coded(message, code, { cause }) as Refusal;
+}
+
+// What `make` answers; what it throws is refused as `code`, in its own words.
+export function recoded<T>(code: RefusalCode, make: () => T): T {
+  try {
+    return make();
+  } catch (error) {
+    throw refusal((error as Error).message, code, error);
+  }
 }
 
 // The code `error` carries, if it is a refusal.

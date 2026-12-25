@@ -1,8 +1,8 @@
 import { isId, type ToolDefinition } from "@corbits-experimental/core-protocol";
-import { notAnId } from "../ids.ts";
+import { notAnId } from "../definition/ids.ts";
 import { refuse } from "./refusal.ts";
 import { comparison, nested, type Selector } from "./selectors.ts";
-import { checkCounts } from "./step-checks.ts";
+import { checkFields } from "./step-checks.ts";
 import {
   idOrder,
   isItemId,
@@ -82,7 +82,7 @@ export function checkRace(
     "placement",
   );
   for (const [name, racer] of Object.entries(race.race)) {
-    const at = `step ${id}: racer ${name}`;
+    const at = `${where}: racer ${name}`;
     const kind = kindOf(racer, at);
     refuse(
       at,
@@ -99,7 +99,7 @@ export function checkRace(
       );
     }
     checkRacerId(at, `${id}-${name}`, steps);
-    checkCounts(`${id}: racer ${name}`, racer, tools);
+    checkFields(at, racer, tools);
   }
 }
 

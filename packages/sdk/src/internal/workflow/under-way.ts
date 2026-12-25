@@ -4,8 +4,8 @@ import {
   type RunState,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
-import { childRunId } from "../ids.ts";
+import type { Draft } from "../decision/draft.ts";
+import { childRunId } from "../definition/ids.ts";
 import type { Flow } from "./definition.ts";
 import { awaitedBy, deadlineTimer, intentOf, waitTimer } from "./record.ts";
 import { idOrder, type Kind, type WorkflowStep } from "./steps.ts";

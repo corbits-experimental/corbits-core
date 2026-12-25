@@ -11,7 +11,7 @@ import {
   type Selector,
   type WorkflowStep,
 } from "../internal/lower.ts";
-import { Draft } from "../internal/draft.ts";
+import { Draft } from "../internal/decision/draft.ts";
 import { withReads } from "../internal/workflow/after.ts";
 import { schedule } from "../internal/workflow/schedule.ts";
 import { Log, STARTED } from "./log.ts";

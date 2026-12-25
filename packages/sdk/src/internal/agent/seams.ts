@@ -1,5 +1,5 @@
 import type { GateAnswer } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
+import type { Draft } from "../decision/draft.ts";
 import { reasonRefused } from "./compact.ts";
 import { contextOf, type SeamContext, type SeamDecision } from "./context.ts";
 import { shownTurn } from "./conversation.ts";

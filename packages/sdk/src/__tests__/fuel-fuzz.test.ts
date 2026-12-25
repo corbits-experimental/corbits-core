@@ -4,7 +4,7 @@
 // unit per instruction it ran, and, when it would never return, is stopped.
 
 import { expect, test } from "bun:test";
-import { FUEL_GLOBAL, meter } from "../internal/fuel.ts";
+import { FUEL_GLOBAL, meter } from "../internal/definition/fuel.ts";
 import { program } from "./fuel-programs.ts";
 
 // What a call may spend here: enough for any program that ends, little

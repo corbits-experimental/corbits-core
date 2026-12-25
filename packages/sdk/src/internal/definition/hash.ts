@@ -1,6 +1,6 @@
-import { byKey } from "./common.ts";
 import { sha256Hex } from "./sha256.ts";
 import { wasmAddress } from "./wasm.ts";
+import { byKey } from "./written.ts";
 
 // `Director.hash`: the SHA-256 of a definition, so a hash names one
 // definition and no other can be made to share it; `run.started` and a pin

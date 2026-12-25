@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { safeId } from "../internal/ids.ts";
+import { safeId } from "../internal/definition/ids.ts";
 import { evaluate, type Selector } from "../internal/workflow/selectors.ts";
 
 const ctx = {

@@ -7,7 +7,8 @@ import {
   type DecisionDraft,
   type RunState,
 } from "@corbits-experimental/core-protocol";
-import { childRunId } from "../ids.ts";
+import { isOpen } from "../decision/views.ts";
+import { childRunId } from "../definition/ids.ts";
 import { fail, give, type Gave } from "./answers.ts";
 import { lackOf, type Lack, type Parts } from "./carried.ts";
 import { isSame, isSameUndo } from "./changed.ts";
@@ -19,7 +20,7 @@ import {
   type DurableState,
 } from "./format.ts";
 import { durableState } from "./noted.ts";
-import { begun, inOrder, isOpen, recordOf } from "./records.ts";
+import { begun, inOrder, recordOf } from "./records.ts";
 
 // The book of a run's steps in one decision: the state its log folds to,
 // and what the decision writes, which the state follows at once. Nothing in

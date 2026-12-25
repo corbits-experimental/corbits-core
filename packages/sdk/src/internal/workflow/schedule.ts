@@ -4,7 +4,7 @@ import {
   type RunState,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
+import type { Draft } from "../decision/draft.ts";
 import type { Flow } from "./definition.ts";
 import { afterOnly, selectorsOf, sources } from "./after.ts";
 import { fillMap } from "./map.ts";
@@ -18,7 +18,7 @@ import {
 } from "./selectors.ts";
 import { startStep } from "./start.ts";
 import { idOrder, type WorkflowStep } from "./steps.ts";
-import { LIVE, selectorContext, view } from "./views.ts";
+import { isOpen, selectorContext, view } from "./views.ts";
 
 // What a step it comes after is to a step `id`: done (completed, or routed
 // its failure to `id`, which then reads its error), absent for good
@@ -164,7 +164,7 @@ function failing(
 
 function finish(d: Draft, flow: Flow): void {
   const all = idOrder(flow.steps).map((id) => view(d.state, id));
-  if (all.some((step) => step && LIVE.has(step.phase))) return;
+  if (all.some((step) => isOpen(step))) return;
   const views = all.filter((step) => step !== undefined);
   const failed = failing(d, flow, views);
   if (failed) {
@@ -212,7 +212,7 @@ export function schedule(d: Draft, flow: Flow): void {
 // ends the run, and the node cancels every live child (§3.3).
 export function cancel(d: Draft): void {
   for (const stepId of idOrder(d.state.steps)) {
-    if (LIVE.has(d.state.steps[stepId]!.phase)) {
+    if (isOpen(d.state.steps[stepId])) {
       d.append({ kind: "cancel.propagated", data: { stepId } });
     }
   }
