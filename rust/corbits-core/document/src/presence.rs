@@ -7,10 +7,10 @@ use std::rc::Rc;
 
 use serde_json::Value;
 
+use crate::flow::Flow;
 use crate::order::{order, ById};
 use crate::selector::{step_field, Selector};
 use crate::step::Step;
-use crate::Flow;
 
 /// The text two values of one kind share when they are the same to a reader
 /// of JSON: `1.0` is `1`.

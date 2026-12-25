@@ -34,20 +34,24 @@ pub mod worker;
 pub mod workflow;
 
 mod arguments;
+mod cancelled;
 mod director_fn;
 mod draft;
 mod gates;
 mod heard;
 mod ids;
 mod in_words;
+mod locks;
 mod names;
 mod parked;
+mod recent;
 mod runs;
 mod sealed;
 mod served;
 mod serving;
 mod shaped;
 mod standing;
+mod values;
 
 pub use agent::Agent;
 pub use arguments::Arguments;
@@ -63,13 +67,13 @@ pub use executor::Executor;
 pub use local::{Follow, LocalRuntime, Run, RuntimeError};
 pub use modules::Shape;
 pub use names::{
-    ChildReply, DirectorName, SignalName, SignalReply, StepName, ToolName, ToolReply, ValueError,
+    ChildReply, DirectorName, NamesDirector, SignalName, SignalReply, StepName, ToolName, ToolReply,
 };
 pub use node::drive::Removal;
 pub use ports::stores::Stores;
 pub use readers::OpenGate;
 pub use report::{RunReport, WaitingOn};
-pub use runs::{NamesDirector, Runs};
+pub use runs::Runs;
 pub use serde_json::json;
 pub use served::{BuildError, OpFn};
 pub use serving::Serving;
@@ -77,6 +81,7 @@ pub use shaped::Shaped;
 pub use standing::{FailedAt, NotUndone, Standing, Waiting, WaitsFor};
 pub use state::{RunState, RunStatus};
 pub use tool::{Tool, ToolAnswer, ToolUse};
+pub use values::ValueError;
 #[cfg(feature = "http")]
 pub use worker::Worker;
 pub use workflow::{Flow, Workflow};

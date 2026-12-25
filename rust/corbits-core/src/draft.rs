@@ -25,13 +25,12 @@ use crate::event::{
 };
 use crate::ids::child_run_id;
 use crate::modules::{record_in, EventName, InputName, Module, OpName, OpReply, StateName};
-use crate::names::{
-    as_ref, read, ChildReply, SignalName, SignalReply, StepName, ToolName, ToolReply, ValueError,
-};
+use crate::names::{ChildReply, SignalName, SignalReply, StepName, ToolName, ToolReply};
 use crate::state::views::GateView;
 use crate::state::RunState;
 use crate::time::{instant_ms, iso_ms};
 use crate::transition::timer_input_id;
+use crate::values::{as_ref, read, ValueError};
 
 /// The timer that closes a gate is named for it.
 pub(crate) const EXPIRE: &str = "expire-";
@@ -503,8 +502,9 @@ impl<'a> Draft<'a> {
     /// [`state`](Self::state) and [`module_state`](Self::module_state) have
     /// it at once.
     pub fn record<T: Serialize>(&mut self, event: EventName<T>, data: &T) {
-        match event.append(data) {
-            Ok(command) => {
+        match event.recorded(data) {
+            Ok((module, name, data)) => {
+                let command = Command::ModuleEvent { module, name, data };
                 self.fold(&command);
                 self.push(command);
             }
@@ -551,8 +551,14 @@ impl<'a> Draft<'a> {
     }
 
     fn op<I: Serialize, O>(&mut self, op: OpName<I, O>, key: Option<String>, input: &I) {
-        match op.call(key, input) {
-            Ok(command) => self.push(command),
+        match op.input(input) {
+            Ok(input) => self.push(Command::ModuleCall {
+                module: op.module().into(),
+                op: op.as_str().into(),
+                input,
+                key,
+                intent_id: None,
+            }),
             Err(why) => self.wrong(why),
         }
     }

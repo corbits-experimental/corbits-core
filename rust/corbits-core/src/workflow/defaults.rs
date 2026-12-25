@@ -1,7 +1,7 @@
 //! How often a step is tried when its function does not say. The record holds
 //! it, and no engine adds to that.
 
-use super::format::{Record, Retry};
+use super::record::{Record, Retry};
 
 impl Record {
     /// A repeat does no harm: one whose process died is made again, unless

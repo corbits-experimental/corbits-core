@@ -10,8 +10,7 @@ mod sent;
 mod tests;
 mod watch;
 
-use std::fmt;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::Arc;
 use std::time::Duration;
 
 use serde::Serialize;
@@ -22,15 +21,13 @@ pub use run::{Follow, GateAt, Run, Start};
 use crate::blobs::spilling::SpillingLog;
 use crate::blobs::store::BlobStore;
 use crate::director::Director;
-use crate::event::port::{AccessDecision, AccessOutput, AccessRequest};
-use crate::event::shapes::GrantRef;
-use crate::event::{Event, Failure, Id, Name};
+use crate::event::{Event, Id, Name};
 use crate::executor::{Executor, ExecutorOptions};
 use crate::heard::OnEvent;
+use crate::in_words::shows;
 use crate::node::drive::random_id;
 use crate::node::erasure::WithErasure;
 use crate::node::Node;
-use crate::ports::driven::{Access, PortContext};
 use crate::ports::stores::Stores;
 use crate::ports::{ListRunsRequest, NodeLog};
 use crate::report::RunReport;
@@ -45,28 +42,6 @@ use held::Held;
 /// What is told of a run's problem.
 type Hear = Box<dyn Fn(Option<&Id>, &RuntimeError) + Send + Sync>;
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-/// A policy that allows everything: a runtime in one process asks nobody
-/// unless it is given another.
-pub(crate) struct AllowAll;
-
-#[async_trait::async_trait]
-impl Access for AllowAll {
-    async fn decide(&self, _: AccessRequest, _: PortContext) -> Result<AccessOutput, Failure> {
-        // Named in the log, so a reader can tell that nobody was asked.
-        let grant = GrantRef {
-            grant_id: "allow-all".into(),
-        };
-        Ok(AccessOutput {
-            matched: Some(vec![grant]),
-            ..AccessOutput::new(AccessDecision::Allow)
-        })
-    }
-}
-
 /// What a [`LocalRuntime`] is made with.
 #[must_use]
 pub struct LocalRuntimeBuilder {
@@ -79,12 +54,7 @@ pub struct LocalRuntimeBuilder {
     on_event: Option<Arc<OnEvent>>,
 }
 
-impl fmt::Debug for LocalRuntimeBuilder {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("LocalRuntimeBuilder")
-            .finish_non_exhaustive()
-    }
-}
+shows!(LocalRuntimeBuilder {});
 
 serves!(LocalRuntimeBuilder);
 
@@ -284,11 +254,7 @@ pub struct LocalRuntime {
     _owner: Arc<Owner>,
 }
 
-impl fmt::Debug for LocalRuntime {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("LocalRuntime").finish_non_exhaustive()
-    }
-}
+shows!(LocalRuntime {});
 
 impl LocalRuntime {
     /// A runtime with stores in memory, no model and every tool allowed,
@@ -298,10 +264,8 @@ impl LocalRuntime {
     ///
     /// Never.
     pub fn builder() -> LocalRuntimeBuilder {
-        let mut served = Served::default();
-        served.ports = served.ports.access(AllowAll);
         LocalRuntimeBuilder {
-            served,
+            served: Served::allowing_all(),
             stores: None,
             name: None,
             concurrency: None,

@@ -9,8 +9,9 @@ use std::time::Duration;
 use serde_json::{json, Value};
 
 use super::carried::Carried;
-use super::format::{id, Kept, Parked, Problem, Record, NAME};
+use super::format::{id, Kept, Parked, Problem, NAME};
 use super::known::{Known, Left};
+use super::record::Record;
 use crate::director::{apply_decision, Cause, Command};
 use crate::event::decision::{TimerRef, TimerSet};
 use crate::event::{Decision, Failure, Id, IsoTime, Issued};

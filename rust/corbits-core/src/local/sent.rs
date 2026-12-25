@@ -6,9 +6,10 @@ use std::num::NonZeroU64;
 use std::sync::{Arc, Mutex};
 
 use super::drive::Inner;
-use super::{lock, RuntimeError};
+use super::RuntimeError;
 use crate::event::input::RefusedInput;
 use crate::event::{Failure, Id, Input, InputId, Payload};
+use crate::locks::lock;
 use crate::ports::ReadRequest;
 
 #[derive(Debug)]

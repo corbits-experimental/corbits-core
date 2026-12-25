@@ -448,32 +448,23 @@ pub fn doc(attrs: &[Attribute]) -> String {
         },
         _ => None,
     });
-    let mut paragraphs = vec![String::new()];
+    let mut lines = Vec::new();
     for text in written {
         // `/** .. */` is one text, whose lines may begin with a star.
-        let block = text.contains('\n');
-        for line in text.lines() {
+        let is_block = text.contains('\n');
+        lines.extend(text.lines().map(|line| {
             let line = line.trim();
-            let line = match line.strip_prefix('*') {
-                Some(rest) if block => rest.trim(),
-                _ => line,
-            };
-            let last = paragraphs.last_mut().expect("there is always one");
-            match (line.is_empty(), last.is_empty()) {
-                (true, true) => {}
-                (true, false) => paragraphs.push(String::new()),
-                (false, true) => last.push_str(line),
-                (false, false) => {
-                    last.push(' ');
-                    last.push_str(line);
-                }
-            }
-        }
-        if text.is_empty() && paragraphs.last().is_some_and(|last| !last.is_empty()) {
-            paragraphs.push(String::new());
+            let starred = line.strip_prefix('*').filter(|_| is_block);
+            starred.map_or(line, str::trim).to_owned()
+        }));
+        // `///` alone is an empty line, and has none.
+        if text.is_empty() {
+            lines.push(String::new());
         }
     }
-    paragraphs.retain(|paragraph| !paragraph.is_empty());
+    let paragraphs = lines.split(String::is_empty);
+    let paragraphs = paragraphs.filter(|lines| !lines.is_empty());
+    let paragraphs: Vec<String> = paragraphs.map(|lines| lines.join(" ")).collect();
     paragraphs.join("\n\n")
 }
 

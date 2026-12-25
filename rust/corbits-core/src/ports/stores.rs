@@ -1,18 +1,13 @@
 //! The stores one set of runs lives in, given whole to whoever works on them.
 
-use std::fmt;
 use std::sync::Arc;
 
 use super::memory::{MemoryInbox, MemoryLease, MemoryLogStore};
 use super::{Inbox, Lease, LogStore, NodeInbox, NodeLease, NodeLog};
 use crate::blobs::spilling::SpillingLog;
 use crate::blobs::store::{BlobStore, MemoryBlobs};
-use crate::event::shapes::MediaSource;
-use crate::event::text::{BlobName, MediaType};
-use crate::event::{Failure, Id};
+use crate::in_words::shows;
 use crate::integrity::{Scheme, SealingLog};
-use crate::local::RuntimeError;
-use crate::node::NodeError;
 use crate::time::{system_clock, Clock};
 
 /// Where runs are kept. A clone is the same stores.
@@ -120,36 +115,6 @@ impl Stores {
         made.is_some_and(|made| Arc::ptr_eq(made, &self.log))
     }
 
-    /// Puts bytes beside a run, `image/png` say, and answers what a block of its
-    /// input, or of an answer to its gate, names them by. The run may be one
-    /// that is yet to start, by the id it will have: bytes for one that never
-    /// does stay until someone deletes them. [`Run::attach`](crate::Run::attach)
-    /// does it for a run there is.
-    ///
-    /// # Errors
-    ///
-    /// `invalid-request` for a media type that is none or when there are no
-    /// blobs, and as the blob store fails.
-    pub async fn attach(
-        &self,
-        run_id: &Id,
-        bytes: &[u8],
-        media_type: &str,
-    ) -> Result<MediaSource, RuntimeError> {
-        let media_type = MediaType::new(media_type).map_err(|why| RuntimeError::invalid(&why))?;
-        let Some(blobs) = &self.blobs else {
-            let why = "these stores have no blobs to attach to";
-            return Err(RuntimeError::Refused(Failure::new("invalid-request", why)));
-        };
-        let put = blobs.put(run_id, Some(bytes.len() as u64), bytes).await;
-        let put = put.map_err(|why| RuntimeError::from(NodeError::from(why)))?;
-        Ok(MediaSource::Blob {
-            blob: BlobName::new(put.blob).map_err(|why| RuntimeError::store(&why))?,
-            media_type,
-            size: put.size,
-        })
-    }
-
     /// Stores in memory, gone with the process. They go by the system's
     /// clock: with another, [`in_memory_at`](Self::in_memory_at) it.
     pub fn in_memory() -> Self {
@@ -169,11 +134,7 @@ impl Stores {
     }
 }
 
-impl fmt::Debug for Stores {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Stores").finish_non_exhaustive()
-    }
-}
+shows!(Stores {});
 
 /// The part of [`Stores`] an executor works on, and all a hub gives one:
 /// made `.into()` of either.
@@ -186,11 +147,7 @@ pub struct ExecutorStores {
     pub(crate) clock: Option<Clock>,
 }
 
-impl fmt::Debug for ExecutorStores {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ExecutorStores").finish_non_exhaustive()
-    }
-}
+shows!(ExecutorStores {});
 
 impl From<Stores> for ExecutorStores {
     fn from(stores: Stores) -> Self {

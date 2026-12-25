@@ -21,7 +21,8 @@ use crate::event::shapes::{GateAnswer, InboundMessage, MediaSource, Trigger};
 use crate::event::text::{NonEmpty, Principal};
 use crate::event::{Decision, Event, Failure, Id, InputId, Name, Payload};
 use crate::gates::{asks, listed, meant, was_opened};
-use crate::modules::{reduce_with, InputName, Module};
+use crate::in_words::shows;
+use crate::modules::{reduce_with, InputName, Module, ModuleFailed};
 use crate::names::{read_text, written};
 use crate::node::drive::{random_id, Removal};
 use crate::node::start::StartRequest;
@@ -41,13 +42,7 @@ pub struct Start {
     request: Result<StartRequest, RuntimeError>,
 }
 
-impl fmt::Debug for Start {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Start")
-            .field("request", &self.request)
-            .finish_non_exhaustive()
-    }
-}
+shows!(Start { request });
 
 impl Start {
     pub(super) fn new(
@@ -229,6 +224,51 @@ struct Unheld {
     is_new: bool,
 }
 
+impl Unheld {
+    /// The run of `state`, when it has work and nobody holds it.
+    async fn seen(
+        inner: &Inner,
+        run_id: Id,
+        state: &RunState,
+        has_input: bool,
+    ) -> Result<Option<Self>, RuntimeError> {
+        if state.is_terminal() {
+            return Ok(None);
+        }
+        let is_new = is_untaken(state);
+        let has_work = is_new
+            || has_input
+            || (!state.in_flight.is_empty() && inner.is_abandoned(&run_id).await?);
+        if !has_work || inner.holder(&run_id).await?.is_some() {
+            return Ok(None);
+        }
+        let director = state.status.director_ref.as_ref();
+        Ok(Some(Self {
+            run_id,
+            director: director.map(ToString::to_string).unwrap_or_default(),
+            is_new,
+        }))
+    }
+
+    /// What a caller hears who `waited` for a worker in vain.
+    fn given_up(&self, waited: Duration) -> RuntimeError {
+        let (run_id, director) = (self.run_id.clone(), self.director.clone());
+        if self.is_new {
+            RuntimeError::Unresolved {
+                run_id,
+                director,
+                waited: Some(waited),
+            }
+        } else {
+            RuntimeError::Unheld {
+                run_id,
+                director,
+                waited,
+            }
+        }
+    }
+}
+
 /// How often a run that another process may drive is looked at, at first.
 const POLL: Duration = Duration::from_millis(50);
 const SLOWEST_POLL: Duration = Duration::from_secs(5);
@@ -352,21 +392,7 @@ impl<'a> Watcher<'a> {
             Some(unheld) => {
                 let waited = self.unheld.get_or_insert_with(Instant::now).elapsed();
                 if waited >= UNHELD {
-                    let (run_id, director) = (unheld.run_id.clone(), unheld.director.clone());
-                    return Err(if unheld.is_new {
-                        let waited = Some(waited);
-                        RuntimeError::Unresolved {
-                            run_id,
-                            director,
-                            waited,
-                        }
-                    } else {
-                        RuntimeError::Unheld {
-                            run_id,
-                            director,
-                            waited,
-                        }
-                    });
+                    return Err(unheld.given_up(waited));
                 }
                 wait = wait.min(UNHELD - waited);
             }
@@ -395,14 +421,7 @@ pub struct Follow {
     poll: Duration,
 }
 
-impl fmt::Debug for Follow {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Follow")
-            .field("run", &self.run)
-            .field("after", &self.after)
-            .finish_non_exhaustive()
-    }
-}
+shows!(Follow { run, after });
 
 impl Follow {
     /// The next event, or `None` once the run ended and all were given.
@@ -731,16 +750,13 @@ impl Run {
         &self,
         director: &(impl Director + ?Sized),
     ) -> Result<Option<Misfit>, RuntimeError> {
-        // With the director's own modules: without them each of its events
-        // would be one of a module that is absent.
-        let modules: Vec<&dyn Module> = director.modules().iter().map(|held| &**held).collect();
-        let mut state = RunState::default();
-        for event in self.events().await? {
-            if let Err(why) = reduce_with(&mut state, &modules, &event) {
+        let state = match folded_for(director, self.events().await?) {
+            Ok(state) => state,
+            Err(why) => {
                 let why = Failure::new("director-error", why.to_string());
                 return Ok(Some(Misfit::Unread(why)));
             }
-        }
+        };
         // It may have ended, or been deleted, since it was listed.
         if state.is_terminal() || state.head == 0 {
             return Ok(None);
@@ -778,19 +794,8 @@ impl Run {
                 // It may have ended in another process.
                 inner.held.forget(&id);
             }
-            if inner.is_front && unheld.is_none() && !state.is_terminal() {
-                let is_new = is_untaken(&state);
-                let has_work = is_new
-                    || has_input
-                    || (!state.in_flight.is_empty() && inner.is_abandoned(&id).await?);
-                if has_work && inner.holder(&id).await?.is_none() {
-                    let director = state.status.director_ref.as_ref();
-                    unheld = Some(Unheld {
-                        run_id: id,
-                        director: director.map(ToString::to_string).unwrap_or_default(),
-                        is_new,
-                    });
-                }
+            if inner.is_front && unheld.is_none() {
+                unheld = Unheld::seen(inner, id, &state, has_input).await?;
             }
             let children = children_to_look_up(&state).into_iter();
             ids.extend(
@@ -1209,12 +1214,8 @@ impl Run {
         let Some(director) = director.filter(|held| !held.modules().is_empty()) else {
             return Ok(state);
         };
-        let modules: Vec<&dyn Module> = director.modules().iter().map(|held| &**held).collect();
-        let mut state = RunState::default();
-        for event in self.events().await? {
-            reduce_with(&mut state, &modules, &event).map_err(|why| RuntimeError::store(&why))?;
-        }
-        Ok(state)
+        let state = folded_for(&*director, self.events().await?);
+        state.map_err(|why| RuntimeError::store(&why))
     }
 
     /// Its log, with each large value where it was, unless it was erased.
@@ -1226,6 +1227,20 @@ impl Run {
         let inner = &self.runtime.inner;
         Ok(inner.node.events(&self.run_id, &inner.stop).await?)
     }
+}
+
+/// The state a log folds to with the modules of `director`: without them
+/// each of its events would be one of a module that is absent.
+fn folded_for(
+    director: &(impl Director + ?Sized),
+    log: Vec<Event>,
+) -> Result<RunState, ModuleFailed> {
+    let modules: Vec<&dyn Module> = director.modules().iter().map(|held| &**held).collect();
+    let mut state = RunState::default();
+    for event in log {
+        reduce_with(&mut state, &modules, &event)?;
+    }
+    Ok(state)
 }
 
 /// Whether no worker has ever had the run of this state.

@@ -452,6 +452,33 @@ async fn a_push_not_sent_leaves_no_copy_and_one_not_answered_does() {
 }
 
 #[tokio::test]
+async fn a_start_answered_busy_takes_back_what_it_put_and_nothing_else() {
+    let (stores, node) = node();
+    let node = node.spill_over(0);
+    let run_id = id("run-1");
+    let other = stores.blobs.put(&run_id, None, b"of another").await;
+    let other = [other.unwrap().blob];
+    // Another executor holds a newer lease, which the lease store lost.
+    let newer = AppendRequest::fence(run_id.clone(), 9);
+    let fenced = stores.log.append(newer).await.unwrap();
+    assert!(matches!(fenced, AppendResult::Ok { .. }));
+
+    let started = node.start_duty(&duty("run-1"), &never()).await.unwrap();
+    assert_eq!(started, StartResult::Busy);
+    assert_eq!(stores.blobs.count(&run_id), 1);
+    let sizes = stores.blobs.stat(&run_id, &other).await.unwrap();
+    assert_eq!(sizes, [Some(10)]);
+
+    // What was put stays when it cannot be deleted: the caller hears of it,
+    // once the lease went back.
+    stores.break_call("blobs.delete", Fault::Fails);
+    let started = node.start_duty(&duty("run-1"), &never()).await;
+    assert!(matches!(started, Err(NodeError::Port(_))));
+    assert_eq!(stores.blobs.count(&run_id), 2);
+    assert_eq!(stores.lease.holder(&run_id).await.unwrap(), None);
+}
+
+#[tokio::test]
 async fn an_input_pushed_twice_is_spilled_once() {
     let (stores, node) = node();
     let node = node.spill_over(0);

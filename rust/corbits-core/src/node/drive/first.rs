@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
 
 use super::lease::{Held, Left};
-use super::{asked, events_of, unless_stopped, unput, Node, NodeError};
+use super::{asked, events_of, settled, unless_stopped, Node, NodeError};
 use crate::blobs::bytes::{copy_blobs, hand_off, renamed};
 use crate::blobs::entries;
 use crate::blobs::spill::{signed_over, spill_one, SpillRefusal, MAX_EVENT_BYTES, SIGS_FIX};
@@ -213,14 +213,9 @@ impl Node {
             Ok(answer) => *answer == StartResult::Started,
             Err(_) => sent,
         };
-        let taken = match taking.filter(|_| !written) {
-            Some(taking) => unput(taking, run_id, stop).await,
-            None => Ok(()),
-        };
+        let result = settled(result, taking, written, run_id, stop).await;
         held.release(stop).await;
-        let answer = result?;
-        taken?;
-        Ok(answer)
+        result
     }
 
     async fn append_held(

@@ -16,12 +16,15 @@ use tokio::time::{sleep, sleep_until, Instant};
 
 use crate::event::{Event, Failure, Id, Name};
 use crate::executor::{Executor, ExecutorBuilder, ExecutorError, RunOutcome, RunResult};
-use crate::heard::OnEvent;
-use crate::local::AllowAll;
+use crate::heard::{Heard, OnEvent};
+use crate::in_words::shows;
 use crate::ports::http::{ClaimRequest, DirectorId, HttpPorts, RemoteError};
-use crate::ports::{PortError, PortErrorKind};
+use crate::ports::{
+    AppendRequest, AppendResult, LogStore, PortCall, PortError, PortErrorKind, ReadRequest,
+};
 use crate::served::{serves, BuildError, Served};
 use crate::serving::{Held, Serving};
+use crate::standing::FailedAt;
 
 #[cfg(test)]
 mod tests;
@@ -53,6 +56,49 @@ pub struct RunParked(pub Failure);
 
 type Hear = dyn Fn(Option<&Id>, &(dyn Error + 'static)) + Send + Sync;
 
+/// What `on_event` did, for whoever hears of a worker's problems.
+#[derive(Clone, Debug, thiserror::Error)]
+#[error("on_event panicked: {0}")]
+struct Panicked(String);
+
+/// The log of the worker's executor, which tells whoever runs the worker of
+/// what is written: as it is, so once, whoever goes on with the run.
+struct ToldLog {
+    log: Arc<dyn LogStore>,
+    on_event: Option<Arc<OnEvent>>,
+    hear: Arc<Hear>,
+}
+
+#[crate::async_trait]
+impl LogStore for ToldLog {
+    async fn append(&self, req: AppendRequest) -> PortCall<AppendResult> {
+        let run_id = req.run_id.clone();
+        let heard = Heard::of(&req, self.on_event.is_some());
+        let appended = self.log.append(req).await?;
+        if !matches!(appended, AppendResult::Ok { .. }) {
+            return Ok(appended);
+        }
+        if let Some(why) = heard.tell(self.on_event.as_deref()) {
+            (self.hear)(Some(&run_id), &Panicked(why));
+        }
+        if let Some(why) = heard.parked {
+            (self.hear)(Some(&run_id), &RunParked(why));
+        }
+        if let Some(why) = heard.failed {
+            // The step is known from what came before, which a hub that does
+            // not answer keeps to itself.
+            let log = self.log.read(ReadRequest::new(run_id.clone())).await;
+            let failed = FailedAt::of(&log.unwrap_or_default(), &why);
+            (self.hear)(Some(&run_id), &failed);
+        }
+        Ok(appended)
+    }
+
+    async fn read(&self, req: ReadRequest) -> PortCall<Vec<Event>> {
+        self.log.read(req).await
+    }
+}
+
 /// A [`Worker`] in the making: see [`Worker::builder`].
 #[must_use]
 pub struct WorkerBuilder {
@@ -65,15 +111,11 @@ pub struct WorkerBuilder {
     on_event: Option<Arc<OnEvent>>,
 }
 
-impl fmt::Debug for WorkerBuilder {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("WorkerBuilder")
-            .field("hub", &self.hub)
-            .field("concurrency", &self.concurrency)
-            .field("drain", &self.drain)
-            .finish_non_exhaustive()
-    }
-}
+shows!(WorkerBuilder {
+    hub,
+    concurrency,
+    drain
+});
 
 serves!(WorkerBuilder);
 
@@ -229,11 +271,9 @@ impl Worker {
     ///   seconds when there is no work: the claim is dropped, and an idle
     ///   worker returns at once.
     pub fn builder(hub: HttpPorts) -> WorkerBuilder {
-        let mut served = Served::default();
-        served.ports = served.ports.access(AllowAll);
         WorkerBuilder {
             hub: Arc::new(hub),
-            served,
+            served: Served::allowing_all(),
             learns: false,
             concurrency: 8,
             drain: Duration::from_secs(30),
@@ -301,9 +341,13 @@ impl Worker {
             name = self.name() => name?,
         };
         let hear = self.hear.clone();
-        let executor = self.executor.named(name);
-        let on_problem = move |run_id: &Id, why: &(dyn Error + 'static)| hear(Some(run_id), why);
-        let executor = executor.tells(self.on_event, on_problem);
+        let executor = self.executor.named(name).logged_by(|log| {
+            Arc::new(ToldLog {
+                log,
+                on_event: self.on_event,
+                hear,
+            })
+        });
         let executor = executor.over(self.serves.directors.clone());
         let executor = executor.expect("a hub has no clock to differ from");
         let mut runs = Runs {

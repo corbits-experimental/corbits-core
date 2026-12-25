@@ -12,6 +12,7 @@ use super::store::{BlobBody, BlobPart, BlobStore, Deleting, PutError, PutResult}
 use crate::event::decision::ValuesErased;
 use crate::event::{parse_new_event, Decision, Event, Id, NewEvent, Payload};
 use crate::json::to_json;
+use crate::locks::lock;
 use crate::ports::{
     AppendError, AppendRequest, AppendResult, ListRunsRequest, LogStore, NodeLog, PortCall,
     PortError, PortErrorKind, ReadRequest, RunsPage,
@@ -54,7 +55,7 @@ impl BlobStore for TakingBack<'_> {
         bytes: &[u8],
     ) -> Result<PutResult, PutError> {
         let put = self.blobs.put(run_id, size, bytes).await?;
-        let mut all = self.put.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut all = lock(&self.put);
         all.push(put.blob.clone());
         Ok(put)
     }

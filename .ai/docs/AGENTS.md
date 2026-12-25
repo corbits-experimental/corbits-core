@@ -49,6 +49,13 @@ check-deps` checks `package.json` and tsconfig references. There is no
 override: a change that needs another workspace dependency changes the plan
 first.
 
+Within the Rust crate `corbits-core` a module imports from its own layer and
+those below: text and bytes, events, state, ports and stores, the node, an
+author's modules, tools, the director, workflows and documents, reports, the
+executor, and what an application starts. `rust/corbits-core/tests/layers.rs`
+places every module and lists the imports that do not yet hold to it; that
+list only gets shorter.
+
 ## Public and private API
 
 - A package's public API is exactly its `package.json` `exports` map, and that

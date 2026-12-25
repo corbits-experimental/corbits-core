@@ -104,6 +104,25 @@ fn bad(seq: u64, why: impl std::fmt::Display) -> LogVerdict {
     }
 }
 
+/// Why a log cannot be verified at all, whatever its chain says: an event out
+/// of its place, of another format, or not as it is stored.
+fn unreadable(events: &[Value]) -> Option<LogVerdict> {
+    let mut placed = events.iter().zip(1..);
+    if let Some((_, at)) = placed.find(|(event, at)| seq_at(event) != Some(*at)) {
+        return Some(bad(at, "it is out of place"));
+    }
+    events.iter().zip(1..).find_map(|(event, at)| {
+        let mut format = event["v"].clone();
+        read_integers(&mut format);
+        if format != FORMAT {
+            let reason = format!("format {format}, and this reader reads up to {FORMAT}");
+            return Some(bad(at, reason));
+        }
+        let filled = "it holds a value its blobs name: verify a log as stored, then fill it";
+        is_filled(event).then(|| bad(at, filled))
+    })
+}
+
 /// Whether the chain of a log read from seq 1 holds under one of `schemes`
 /// and, given `trusted`, every event is signed by one of those keys.
 ///
@@ -127,25 +146,8 @@ pub fn verify_log(
     schemes: &[&dyn Scheme],
     trusted: Option<&[String]>,
 ) -> LogVerdict {
-    let mut placed = events.iter().zip(1..);
-    if let Some((_, at)) = placed.find(|(event, at)| seq_at(event) != Some(*at)) {
-        return bad(at, "it is out of place");
-    }
-    for (event, at) in events.iter().zip(1..) {
-        let mut format = event["v"].clone();
-        read_integers(&mut format);
-        if format != FORMAT {
-            return bad(
-                at,
-                format!("format {format}, and this reader reads up to {FORMAT}"),
-            );
-        }
-        if is_filled(event) {
-            return bad(
-                at,
-                "it holds a value its blobs name: verify a log as stored, then fill it",
-            );
-        }
+    if let Some(unreadable) = unreadable(events) {
+        return unreadable;
     }
     let Some(first) = events.first() else {
         return bad(0, "the log is empty");

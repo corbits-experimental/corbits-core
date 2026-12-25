@@ -5,7 +5,8 @@
 use serde_json::{json, Value};
 
 use super::WorkflowDocument;
-use super::{split_path, Bound, Flow, Problem, Segment, Selector, Step, StepKind};
+use super::{part, split_path, Bound, Flow, Problem, Segment, Selector, Step, StepKind};
+use crate::modules::ModuleOp;
 
 /// Why no value of the shape has the path, or why one may not.
 #[derive(Clone, Default)]
@@ -19,12 +20,14 @@ fn never(why: String) -> Lack {
     Lack { never, maybe: None }
 }
 
+fn op_of<'b>(name: &'b str, bound: &'b Bound) -> Option<&'b ModuleOp> {
+    let op = bound.part(name)?;
+    op.module.spec().ops().get(op.name)
+}
+
 fn output_of(step: &Step, bound: &Bound) -> Option<Value> {
     match &step.kind {
-        StepKind::Call(op) => {
-            let op = bound.part(op)?;
-            Some(op.module.spec().ops().get(op.name)?.output.written())
-        }
+        StepKind::Call(op) => Some(op_of(op, bound)?.output.written()),
         StepKind::Receive { input, .. } => {
             let input = bound.part(input)?;
             Some(input.module.spec().inputs().get(input.name)?.written())
@@ -149,26 +152,39 @@ fn union(members: &[Value], segments: &[Segment], at: &str) -> Lack {
     }
 }
 
-fn lack_of(path: &str, flow: &Flow, bound: &Bound) -> Lack {
-    let segments = split_path(path).unwrap_or_default();
-    let [Segment::Key(root), Segment::Key(id), Segment::Key(field), rest @ ..] = &segments[..]
+/// What a path into a step reads: the step, its `input` or `output`, that
+/// field as the path has it, and the way within it.
+struct OfStep<'f> {
+    step: &'f Step,
+    field: String,
+    at: String,
+    within: Vec<Segment>,
+}
+
+fn into_step<'f>(path: &str, flow: &'f Flow) -> Option<OfStep<'f>> {
+    let mut segments = split_path(path)?.into_iter();
+    let (Some(Segment::Key(root)), Some(Segment::Key(id)), Some(Segment::Key(field))) =
+        (segments.next(), segments.next(), segments.next())
     else {
-        return Lack::default();
+        return None;
     };
-    let Some(step) = flow.step(id).filter(|_| root == "steps") else {
-        return Lack::default();
-    };
-    let schema = match (field.as_str(), &step.kind) {
-        ("output", _) => output_of(step, bound),
-        ("input", StepKind::Call(op)) => bound.part(op).and_then(|op| {
-            let ops = op.module.spec().ops();
-            ops.get(op.name).map(|op| op.input.written())
-        }),
-        _ => None,
-    };
-    schema.map_or_else(Lack::default, |schema| {
-        walk(&schema, rest, &format!("steps.{id}.{field}"))
+    let step = flow.step(&id).filter(|_| root == "steps")?;
+    Some(OfStep {
+        step,
+        at: format!("steps.{id}.{field}"),
+        field,
+        within: segments.collect(),
     })
+}
+
+fn lack_of(path: &str, flow: &Flow, bound: &Bound) -> Option<Lack> {
+    let read = into_step(path, flow)?;
+    let schema = match (&*read.field, &read.step.kind) {
+        ("output", _) => output_of(read.step, bound)?,
+        ("input", StepKind::Call(op)) => op_of(op, bound)?.input.written(),
+        _ => return None,
+    };
+    Some(walk(&schema, &read.within, &read.at))
 }
 
 /// Every path no value of its shape has, or, outside `firstOf`, that a value
@@ -186,7 +202,7 @@ pub(super) fn check(flow: &Flow, bound: &Bound) -> Vec<Problem> {
         let paths = selector.paths_at(&at).into_iter();
         let problem = paths.filter_map(|read| {
             let path = read.path;
-            let lack = lack_of(path, flow, bound);
+            let lack = lack_of(path, flow, bound)?;
             let why = match (lack.never, lack.maybe) {
                 (Some(never), _) => format!("{path} cannot resolve: {never}"),
                 (None, Some(maybe)) if read.required => format!(
@@ -213,8 +229,7 @@ fn wants(step: &Step, bound: &Bound) -> Option<(Value, String)> {
             Some((schema, format!("function {name}")))
         }
         StepKind::Call(name) => {
-            let op = bound.part(name)?;
-            let schema = op.module.spec().ops().get(op.name)?.input.written();
+            let schema = op_of(name, bound)?.input.written();
             Some((schema, format!("op {name}")))
         }
         _ => None,
@@ -244,56 +259,56 @@ fn misfits(schema: &Value, value: &Value) -> bool {
 
 /// Where what a step hands over as it is written cannot be what is wanted.
 fn handed(schema: &Value, selector: &Selector, at: &str, to: &str, notes: &mut Vec<Problem>) {
-    let mut note = |at: String, why: String| notes.push(Problem::new("input-shape", at, why));
-    match selector {
-        Selector::Literal(value) if misfits(schema, value) => {
-            note(
-                at.into(),
-                format!("{to} takes {} here, not {value}", described(schema)),
-            );
+    let other = match selector {
+        Selector::Literal(value) if misfits(schema, value) => value.to_string(),
+        Selector::List(_) if misfits(schema, &json!([])) => "a list".into(),
+        Selector::Object(_) if misfits(schema, &json!({})) => "an object".into(),
+        Selector::Object(fields) => return fields_handed(schema, fields, at, to, notes),
+        _ => return,
+    };
+    let wanted = described(schema);
+    let why = format!("{to} takes {wanted} here, not {other}");
+    notes.push(Problem::new("input-shape", at, why));
+}
+
+fn fields_handed(
+    schema: &Value,
+    fields: &[(String, Selector)],
+    at: &str,
+    to: &str,
+    notes: &mut Vec<Problem>,
+) {
+    let Some(known) = schema["properties"].as_object() else {
+        return;
+    };
+    let mut note = |at: &str, why: String| notes.push(Problem::new("input-shape", at, why));
+    let required = schema["required"].as_array().into_iter().flatten();
+    for key in required.filter_map(Value::as_str) {
+        if !fields.iter().any(|(field, _)| field == key) {
+            note(at, format!("{to} needs {key}, which its input has not"));
         }
-        Selector::List(_) if misfits(schema, &json!([])) => {
-            note(
-                at.into(),
-                format!("{to} takes {} here, not a list", described(schema)),
-            );
-        }
-        Selector::Object(_) if misfits(schema, &json!({})) => {
-            note(
-                at.into(),
-                format!("{to} takes {} here, not an object", described(schema)),
-            );
-        }
-        Selector::Object(fields) => {
-            let Some(known) = schema["properties"].as_object() else {
-                return;
-            };
-            let required = schema["required"].as_array().into_iter().flatten();
-            for key in required.filter_map(Value::as_str) {
-                if !fields.iter().any(|(field, _)| field == key) {
-                    note(
-                        at.into(),
-                        format!("{to} needs {key}, which its input has not"),
-                    );
-                }
-            }
-            for (key, inner) in fields {
-                let at = format!("{at}/object/{}", key.replace('~', "~0").replace('/', "~1"));
-                match known.get(key) {
-                    Some(schema) => handed(schema, inner, &at, to, notes),
-                    None if schema["additionalProperties"].is_object() => {}
-                    None => {
-                        let known: Vec<&str> = known.keys().map(String::as_str).collect();
-                        let hint = super::hint(key, known.iter().copied());
-                        let known = known.join(", ");
-                        let why = format!("{to} takes no {key}; it takes {known}{hint}");
-                        notes.push(Problem::new("input-shape", at, why));
-                    }
-                }
-            }
-        }
-        _ => {}
     }
+    for (key, inner) in fields {
+        let at = format!("{at}/object/{}", part(key));
+        if let Some(schema) = known.get(key) {
+            handed(schema, inner, &at, to, notes);
+        } else if !schema["additionalProperties"].is_object() {
+            let known: Vec<&str> = known.keys().map(String::as_str).collect();
+            let hint = super::hint(key, known.iter().copied());
+            let known = known.join(", ");
+            let why = format!("{to} takes no {key}; it takes {known}{hint}");
+            notes.push(Problem::new("input-shape", at, why));
+        }
+    }
+}
+
+/// Whether the step sends `{ input }`, as a tool is sent what is no object.
+fn is_wrapped(step: &Step, input: &Selector) -> bool {
+    let may_be_object = matches!(
+        input,
+        Selector::Object(_) | Selector::From(_) | Selector::Merge(_)
+    );
+    matches!(step.kind, StepKind::Tool(_)) && !may_be_object
 }
 
 /// What the types of this program's own tools and functions say of a
@@ -303,22 +318,10 @@ pub(super) fn notes(document: &WorkflowDocument, bound: &Bound) -> Vec<Problem> 
     let mut notes = Vec::new();
     for (id, step) in &flow.steps {
         let at = format!("/steps/{id}");
-        if let (Some((schema, of)), Some(input)) = (wants(step, bound), &step.input) {
-            // A tool is sent what is no object as `{ input }`.
-            let plain = !matches!(
-                input,
-                Selector::Object(_) | Selector::From(_) | Selector::Merge(_)
-            );
-            let wrapped = matches!(step.kind, StepKind::Tool(_)) && plain;
-            if !wrapped {
-                handed(
-                    &schema,
-                    input,
-                    &format!("{at}/input"),
-                    &format!("step {id}: {of}"),
-                    &mut notes,
-                );
-            }
+        let input = step.input.as_ref().filter(|input| !is_wrapped(step, input));
+        if let (Some((schema, of)), Some(input)) = (wants(step, bound), input) {
+            let (at, to) = (format!("{at}/input"), format!("step {id}: {of}"));
+            handed(&schema, input, &at, &to, &mut notes);
         }
         for (at, selector) in step.selectors_at(&at) {
             notes.extend(unread(selector, &at, &format!("step {id}"), flow, bound));
@@ -334,19 +337,12 @@ pub(super) fn notes(document: &WorkflowDocument, bound: &Bound) -> Vec<Problem> 
 fn unread(selector: &Selector, at: &str, of: &str, flow: &Flow, bound: &Bound) -> Vec<Problem> {
     let paths = selector.paths_at(at).into_iter();
     let note = paths.filter_map(|read| {
-        let segments = split_path(read.path)?;
-        let [Segment::Key(root), Segment::Key(id), Segment::Key(field), rest @ ..] = &segments[..]
-        else {
-            return None;
-        };
-        let step = flow
-            .step(id)
-            .filter(|_| root == "steps" && field == "output")?;
-        let StepKind::Compute(name) = &step.kind else {
+        let of_step = into_step(read.path, flow).filter(|one| one.field == "output")?;
+        let StepKind::Compute(name) = &of_step.step.kind else {
             return None;
         };
         let schema = bound.function(name)?.answers.as_ref()?;
-        let why = walk(schema, rest, &format!("steps.{id}.output")).never?;
+        let why = walk(schema, &of_step.within, &of_step.at).never?;
         let why = format!("{of}: {} cannot resolve: {why}", read.path);
         Some(Problem::new("shape", read.at, why))
     });

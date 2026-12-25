@@ -8,7 +8,8 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use super::changed::is_same;
-use super::format::{attempt_of, Child, Op, Record, What, NAME};
+use super::format::{attempt_of, NAME};
+use super::record::{Child, Op, Record, What};
 use super::Parts;
 use crate::event::kind::{classify, KindOf};
 use crate::event::shapes::{ModuleRef, Ref};

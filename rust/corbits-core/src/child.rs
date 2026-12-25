@@ -12,6 +12,7 @@ use crate::event::shapes::{Ref, Trigger};
 use crate::event::text::{InputId, NonEmpty};
 use crate::event::{Id, Input, NewInput};
 use crate::fnv::fnv1a64;
+use crate::ids::timer_input_id;
 use crate::json::object;
 use crate::readers::tree_usage;
 use crate::state::{ChildView, RunState, RunStatus};
@@ -108,7 +109,7 @@ fn node_input(id: String, input: impl FnOnce(InputId) -> Input) -> NewInput {
 
 /// The input that fires timer `timer_id`.
 pub fn timer_input(timer_id: &Id) -> NewInput {
-    node_input(crate::transition::timer_input_id(timer_id), |input_id| {
+    node_input(timer_input_id(timer_id), |input_id| {
         Input::Timer(TimerInput {
             input_id,
             timer_id: timer_id.clone(),

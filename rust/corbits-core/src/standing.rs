@@ -342,73 +342,57 @@ fn waiting(state: &RunState, log: &[Event], last: &Event) -> Vec<Waiting> {
         };
         begun.entry(id).or_insert(&event.at);
     }
-    let since = |id: &str| (*begun.get(id).unwrap_or(&&last.at)).clone();
+    let since = |id: &str| *begun.get(id).unwrap_or(&&last.at);
     let open = state.steps.values().filter(|step| !step.phase.is_settled());
     let mut waiting: Vec<Waiting> = open
         .map(|step| Waiting {
-            step: step.step_id.to_string(),
-            on: waits_for(state, step),
-            since: since(&step.step_id),
             attempt: step.attempt,
             last_error: step.error.clone(),
             tool: asked_about(state, Some(&step.step_id)),
+            ..Waiting::new(&step.step_id, waits_for(state, step), since(&step.step_id))
         })
         .collect();
     // The rest is no step's: what an agent or a director of one's own asked
     // for, and the gate a run is parked at.
-    let mut one = |step: &str, on, since: IsoTime, tool| {
-        waiting.push(Waiting {
-            step: step.into(),
-            on,
-            since,
-            attempt: 1,
-            last_error: None,
-            tool,
-        });
-    };
-    for open in state
-        .gates
-        .iter()
-        .filter(|open| open.gate.step_id.is_none())
-    {
+    let gates = state.gates.iter();
+    for open in gates.filter(|open| open.gate.step_id.is_none()) {
         let gate = &open.gate.gate_id;
-        let tool = open.gate.call.as_ref().map(|call| call.name.clone());
         let on = WaitsFor::Person(gate.clone());
-        one(gate, on, open.opened_at.clone(), tool);
+        waiting.push(Waiting {
+            tool: open.gate.call.as_ref().map(|call| call.name.clone()),
+            ..Waiting::new(gate, on, &open.opened_at)
+        });
     }
     if state.steps.is_empty() {
         for event in state.in_flight.iter() {
             let asked = event.intent();
-            one(
+            waiting.push(Waiting::new(
                 &asked.intent_id,
                 called(&asked.call),
-                event.at.clone(),
-                None,
-            );
+                &event.at,
+            ));
         }
         let children = state.children.values();
         for child in children.filter(|child| child.status.is_none()) {
             let run_id = &child.child_run_id;
-            one(run_id, WaitsFor::Child(run_id.clone()), since(run_id), None);
+            let on = WaitsFor::Child(run_id.clone());
+            waiting.push(Waiting::new(run_id, on, since(run_id)));
         }
         for wait in &state.signals.awaited {
-            one("", signalled(&wait.signal_name), last.at.clone(), None);
+            waiting.push(Waiting::new("", signalled(&wait.signal_name), &last.at));
         }
         for timer in state.timers.iter().filter(|timer| !timer.fired) {
             let id = &timer.timer_id;
-            one(id, WaitsFor::Until(timer.at.clone()), last.at.clone(), None);
+            waiting.push(Waiting::new(
+                id,
+                WaitsFor::Until(timer.at.clone()),
+                &last.at,
+            ));
         }
     }
     let waits_on = run_report(state, &[state], false).waiting_on;
     if waiting.is_empty() && waits_on == Some(WaitingOn::Message) {
-        waiting.push(Waiting {
-            step: String::new(),
-            on: WaitsFor::Message,
-            since: last.at.clone(),
-            attempt: 1,
-            last_error: None,
-            tool: None,
-        });
+        waiting.push(Waiting::new("", WaitsFor::Message, &last.at));
     }
     waiting.sort_by_key(|waiting| ms(&waiting.since));
     waiting
@@ -456,6 +440,17 @@ fn asked_about(state: &RunState, step: Option<&Id>) -> Option<String> {
 }
 
 impl Waiting {
+    fn new(step: &str, on: WaitsFor, since: &IsoTime) -> Self {
+        Self {
+            step: step.into(),
+            on,
+            since: since.clone(),
+            attempt: 1,
+            last_error: None,
+            tool: None,
+        }
+    }
+
     /// What it waits for, for a person: `a person to approve refund`.
     fn what(&self) -> impl fmt::Display + '_ {
         struct What<'a>(&'a Waiting);
@@ -549,61 +544,30 @@ fn between(from: &IsoTime, to: &IsoTime) -> Lasted {
     Lasted(Duration::from_millis(lasted))
 }
 
-impl fmt::Display for Standing {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}  {}  ", self.run_id, self.director)?;
-        let parked_at = self.parked_at();
+impl Standing {
+    /// How the run stands, and since when.
+    fn write_phase(&self, f: &mut fmt::Formatter<'_>, parked_at: Option<&Waiting>) -> fmt::Result {
         let since_start = between(&self.started, &self.read_at);
         match self.phase {
             None => {
                 let waited = self.unheld_for.map_or(since_start, Lasted);
-                write!(f, "not taken: no worker has had it for {waited}")?;
+                write!(f, "not taken: no worker has had it for {waited}")
             }
             Some(Phase::Ended) => {
                 let lasted = between(&self.started, &self.last_event);
-                write!(f, "{} after {lasted}", self.status.as_str())?;
+                write!(f, "{} after {lasted}", self.status.as_str())
             }
             Some(Phase::Parked) => {
                 let since = parked_at.map_or(&self.last_event, |at| &at.since);
-                write!(f, "parked for {}", between(since, &self.read_at))?;
+                write!(f, "parked for {}", between(since, &self.read_at))
             }
-            Some(Phase::Undoing) => write!(f, "undoing, begun {since_start} ago")?,
-            Some(Phase::Running) => write!(f, "running for {since_start}")?,
+            Some(Phase::Undoing) => write!(f, "undoing, begun {since_start} ago"),
+            Some(Phase::Running) => write!(f, "running for {since_start}"),
         }
-        if let Some(misfit) = &self.parked {
-            let at = parked_at.map_or("a gate", |at| &at.step);
-            write!(f, "\n  parked at {at}: {misfit}")?;
-        }
-        if let Some(failed) = &self.failed_at {
-            f.write_str("\n  ")?;
-            failed.alone(f)?;
-        }
-        for waiting in &self.waiting {
-            if parked_at == Some(waiting) {
-                continue;
-            }
-            f.write_str("\n  waits")?;
-            let place = waiting.place();
-            if !place.is_empty() {
-                write!(f, " at {place}")?;
-            }
-            if waiting.attempt > 1 {
-                write!(f, ", attempt {},", waiting.attempt)?;
-            } else if !place.is_empty() {
-                f.write_str(",")?;
-            }
-            let lasted = between(&waiting.since, &self.read_at);
-            write!(f, " for {}, {lasted}", waiting.what())?;
-            if let Some(why) = &waiting.last_error {
-                write!(f, "; before: {why}")?;
-            }
-        }
-        if self.phase == Some(Phase::Ended) && !self.owed.is_empty() {
-            let failed = self.failed_at.as_ref();
-            let left = failed.map(|failed| listed(&failed.not_undone));
-            let left = left.unwrap_or_else(|| self.owed.join(", "));
-            write!(f, "\n  not undone: {left}")?;
-        }
+    }
+
+    /// Who has the run, or what waits for someone to.
+    fn write_holder(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if !self.unheard.is_empty() {
             let (what, wait) = (unheard(&self.unheard), self.unheld_for);
             write!(f, "\n  {what} for a worker")?;
@@ -620,6 +584,57 @@ impl fmt::Display for Standing {
             }
             _ => Ok(()),
         }
+    }
+}
+
+impl Waiting {
+    /// One wait, as a line under its run.
+    fn write_line(&self, f: &mut fmt::Formatter<'_>, read_at: &IsoTime) -> fmt::Result {
+        f.write_str("\n  waits")?;
+        let place = self.place();
+        if !place.is_empty() {
+            write!(f, " at {place}")?;
+        }
+        if self.attempt > 1 {
+            write!(f, ", attempt {},", self.attempt)?;
+        } else if !place.is_empty() {
+            f.write_str(",")?;
+        }
+        let lasted = between(&self.since, read_at);
+        write!(f, " for {}, {lasted}", self.what())?;
+        match &self.last_error {
+            Some(why) => write!(f, "; before: {why}"),
+            None => Ok(()),
+        }
+    }
+}
+
+impl fmt::Display for Standing {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}  {}  ", self.run_id, self.director)?;
+        let parked_at = self.parked_at();
+        self.write_phase(f, parked_at)?;
+        if let Some(misfit) = &self.parked {
+            let at = parked_at.map_or("a gate", |at| &at.step);
+            write!(f, "\n  parked at {at}: {misfit}")?;
+        }
+        if let Some(failed) = &self.failed_at {
+            f.write_str("\n  ")?;
+            failed.alone(f)?;
+        }
+        for waiting in &self.waiting {
+            if parked_at == Some(waiting) {
+                continue;
+            }
+            waiting.write_line(f, &self.read_at)?;
+        }
+        if self.phase == Some(Phase::Ended) && !self.owed.is_empty() {
+            let failed = self.failed_at.as_ref();
+            let left = failed.map(|failed| listed(&failed.not_undone));
+            let left = left.unwrap_or_else(|| self.owed.join(", "));
+            write!(f, "\n  not undone: {left}")?;
+        }
+        self.write_holder(f)
     }
 }
 

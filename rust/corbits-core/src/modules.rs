@@ -326,6 +326,16 @@ fn parse(event: &Value) -> Result<Event, ReadRunError> {
     })
 }
 
+/// The modules a `director.resolved` declares.
+fn resolved_modules(event: &Event) -> Vec<ModuleRef> {
+    match &event.payload {
+        Payload::Decision(Decision::DirectorResolved(resolved)) => {
+            resolved.modules.clone().unwrap_or_default()
+        }
+        _ => Vec::new(),
+    }
+}
+
 /// Every kind is the kernel's or of a module the run declares by then;
 /// answers the modules it declared.
 fn declared(events: &[Value]) -> Result<Vec<ModuleRef>, ReadRunError> {
@@ -342,13 +352,7 @@ fn declared(events: &[Value]) -> Result<Vec<ModuleRef>, ReadRunError> {
         }
         let kind = event["kind"].as_str().unwrap_or_default();
         if kind == "director.resolved" {
-            let resolved = parse(event)?;
-            current = match &resolved.payload {
-                Payload::Decision(Decision::DirectorResolved(resolved)) => {
-                    resolved.modules.clone().unwrap_or_default()
-                }
-                _ => Vec::new(),
-            };
+            current = resolved_modules(&parse(event)?);
             for module in &current {
                 if !all.contains(module) {
                     all.push(module.clone());

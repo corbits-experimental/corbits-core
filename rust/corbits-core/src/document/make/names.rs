@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 
 use super::later::{Given, Later, Read, StepRef, Told, Unknown};
 use crate::modules::{InputName, OpName};
-use crate::names::{DirectorName, ToolName};
+use crate::names::{typed_name, DirectorName, ToolName};
 use crate::sealed::Seal;
 
 /// A pure function of a registry by name, with what it takes and what it
@@ -24,29 +24,7 @@ pub struct FunctionName<I, O> {
     of: PhantomData<fn(&I) -> O>,
 }
 
-impl<I, O> Clone for FunctionName<I, O> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-impl<I, O> Copy for FunctionName<I, O> {}
-impl<I, O> fmt::Debug for FunctionName<I, O> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "FunctionName({})", self.name)
-    }
-}
-impl<I, O> FunctionName<I, O> {
-    /// The name, for the types annotated.
-    pub const fn new(name: &'static str) -> Self {
-        let of = PhantomData;
-        Self { name, of }
-    }
-
-    /// The name alone.
-    pub const fn as_str(self) -> &'static str {
-        self.name
-    }
-}
+typed_name!(FunctionName<I, O>);
 
 /// What a registry holds a pure function under: a [`FunctionName`], which the
 /// function must fit, or text, which any does. Sealed: these are all there
@@ -88,7 +66,7 @@ impl<Args, O> NamesPure<Args, O> for String {
 }
 
 macro_rules! named {
-    ($(#[$doc:meta])* $of:ident, $typed:ident<$i:ident, $o:ident> => $gives:ty, ($($bound:tt)*)) => {
+    ($(#[$doc:meta])* $of:ident, $typed:ident<$i:ident, $o:ident> by $text:ident => $gives:ty, ($($bound:tt)*)) => {
         $(#[$doc])*
         pub trait $of {
             /// What it takes.
@@ -102,7 +80,7 @@ macro_rules! named {
             type Input = $i;
             type Output = $gives;
             fn name(&self) -> String {
-                $typed::to_owned_name(*self)
+                self.$text().into()
             }
         }
         named!(text $of: &str, String, &String, &&str);
@@ -118,32 +96,13 @@ macro_rules! named {
     )+};
 }
 
-trait OwnedName {
-    fn to_owned_name(self) -> String;
-}
-impl<I, O> OwnedName for ToolName<I, O> {
-    fn to_owned_name(self) -> String {
-        self.as_str().into()
-    }
-}
-impl<I, O> OwnedName for OpName<I, O> {
-    fn to_owned_name(self) -> String {
-        self.to_string()
-    }
-}
-impl<I, O> OwnedName for FunctionName<I, O> {
-    fn to_owned_name(self) -> String {
-        self.as_str().into()
-    }
-}
-
 named! {
     /// A tool by its name: `charge::TOOL`, or text. Sealed.
     #[diagnostic::on_unimplemented(
         message = "`{Self}` names no tool",
         note = "give a `ToolName`, as `charge::TOOL` is, or its name as text; a call with its arguments is `call!(charge {{ .. }})`"
     )]
-    NamesTool, ToolName<I, O> => O::Read, (Told)
+    NamesTool, ToolName<I, O> by as_str => O::Read, (Told)
 }
 named! {
     /// A module's op by its name: an `OpName`, or `"payments:charge"`. Sealed.
@@ -151,7 +110,7 @@ named! {
         message = "`{Self}` names no op",
         note = "give an `OpName`, or `\"module:op\"`; a tool's call is `call!(charge {{ .. }})`"
     )]
-    NamesOp, OpName<I, O> => O, (Sized)
+    NamesOp, OpName<I, O> by to_string => O, (Sized)
 }
 named! {
     /// A pure function by its name: a [`FunctionName`], or text. Sealed.
@@ -159,7 +118,7 @@ named! {
         message = "`{Self}` names no function",
         note = "give a `FunctionName`, or the name it has in the registry as text"
     )]
-    NamesFunction, FunctionName<I, O> => O, (Sized)
+    NamesFunction, FunctionName<I, O> by as_str => O, (Sized)
 }
 
 /// A module's input by its name: an `InputName`, or `"payments:settled"`.

@@ -11,6 +11,7 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 
+use super::finite;
 use super::step::ListOf;
 use crate::event::Failure;
 use crate::names::written;
@@ -480,7 +481,7 @@ impl<T: Serialize> Given for T {
     type Value = T;
     fn given(&self) -> Read {
         let mut read = Read::new(json!({ "literal": null }));
-        let value = super::super::finite::check(self)
+        let value = finite::check(self)
             .and_then(|()| written("a value written into it", self).map_err(|why| why.to_string()));
         match value {
             Ok(value) => read.selector = json!({ "literal": value }),
