@@ -1,6 +1,5 @@
 import type { RunId } from "../shapes/ids.ts";
-import type { LogReader } from "../blobs/filled-log.ts";
-import type { ListRunsRequest } from "../ports/log-store.ts";
+import type { ListRunsRequest, LogReader } from "../ports/log-store.ts";
 import { spawnOrder } from "../projections/readers.ts";
 import type { RunState } from "../projections/run-state.ts";
 import { readState } from "./read-state.ts";

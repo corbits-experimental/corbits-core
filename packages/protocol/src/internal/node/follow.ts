@@ -1,7 +1,7 @@
 import { checkFormat } from "../events/envelope.ts";
 import type { Event } from "../events/schema.ts";
 import type { RunId } from "../shapes/ids.ts";
-import type { LogReader } from "../blobs/filled-log.ts";
+import type { LogReader } from "../ports/log-store.ts";
 import { TERMINAL_KINDS } from "../projections/terminal.ts";
 
 type Step<T> = Promise<IteratorResult<T, undefined> | "continue">;

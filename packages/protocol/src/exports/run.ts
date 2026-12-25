@@ -19,7 +19,8 @@ export {
 } from "../internal/transition/accept.ts";
 export { applyDecision } from "../internal/modules/apply-decision.ts";
 export { imageBlock } from "../internal/shapes/content.ts";
-export { filledLog, type LogReader } from "../internal/blobs/filled-log.ts";
+export { filledLog } from "../internal/blobs/filled-log.ts";
+export { type LogReader } from "../internal/ports/log-store.ts";
 export { heldAbsent, heldValues, notingReads } from "../internal/blobs/held.ts";
 export {
   fillEvents,
@@ -35,7 +36,7 @@ export {
   DeleteShapeError,
   deleting,
   type Deleting,
-} from "../internal/blobs/deleting.ts";
+} from "../internal/ports/deleting.ts";
 export {
   blobName,
   BlobSizeError,

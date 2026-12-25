@@ -1,4 +1,4 @@
-import { DeleteShapeError } from "../../internal/blobs/deleting.ts";
+import { DeleteShapeError } from "../../internal/ports/deleting.ts";
 import type { Blobs } from "../../internal/ports/blobs.ts";
 import { rowCases } from "../stepped/cases.ts";
 import { check, equal } from "./assert.ts";

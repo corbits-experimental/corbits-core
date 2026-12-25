@@ -5,7 +5,7 @@
 use std::cell::RefCell;
 use std::future::Future;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::task::{Context, Waker};
 use std::thread;
 
@@ -137,4 +137,30 @@ fn a_guard_that_spawns_a_task_has_its_runtime_on_any_thread() {
             tokio::task::yield_now().await;
         }
     });
+}
+
+/// Says so as it is dropped.
+struct Says(&'static str, Arc<Mutex<Vec<&'static str>>>);
+
+impl Drop for Says {
+    fn drop(&mut self) {
+        self.1.lock().unwrap().push(self.0);
+    }
+}
+
+#[test]
+fn what_a_function_captured_outlives_the_runs_kept_of_it() {
+    let dropped = Arc::new(Mutex::new(Vec::new()));
+    let captured = Says("captured", dropped.clone());
+    let kept = move |flow: Flow, (): ()| {
+        let run = Says("run", captured.1.clone());
+        async move {
+            let _run = run;
+            flow.message().await
+        }
+    };
+    let run = TestRun::start(Workflow::new("t", "1", kept), ());
+    dropped.lock().unwrap().clear();
+    drop(run);
+    assert_eq!(*dropped.lock().unwrap(), ["run", "captured"]);
 }

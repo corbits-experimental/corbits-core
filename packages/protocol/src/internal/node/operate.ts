@@ -1,7 +1,7 @@
 import { MAX_DEPTH, nestsTooDeep, parse } from "../shapes/parse.ts";
 import { PARENT_TRIGGER } from "../shapes/child-link.ts";
 import { randomId } from "../ambient.ts";
-import { MAX_EVENT_BYTES, SIGS_FIX, signedOver } from "../blobs/spill.ts";
+import { MAX_EVENT_BYTES, sigsFix } from "../blobs/spill.ts";
 import { nameRefusal, RunId } from "../shapes/ids.ts";
 import type { StartRequest } from "./operator.ts";
 import type { RunState } from "../projections/run-state.ts";
@@ -173,10 +173,10 @@ export const ENVELOPE_BYTES = 1_024;
 // What would make a start too large for an event fit.
 function fixOf(node: StartNode, duty: StartDuty): string {
   const { runId: _runId, ...data } = duty;
-  if (signedOver({ kind: "run.started", data }, ENVELOPE_BYTES)) {
-    return SIGS_FIX;
-  }
-  return node.ports.blobs === undefined ? NO_BLOBS_FIX : SPILLED_FIX;
+  return (
+    sigsFix({ kind: "run.started", data }, ENVELOPE_BYTES) ??
+    (node.ports.blobs === undefined ? NO_BLOBS_FIX : SPILLED_FIX)
+  );
 }
 
 // A run's first append as a `NewRun`: `run-exists` when the id has a log,

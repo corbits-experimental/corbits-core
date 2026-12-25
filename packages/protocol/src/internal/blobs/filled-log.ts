@@ -3,9 +3,6 @@ import type { Blobs } from "../ports/blobs.ts";
 import type { LogStore } from "../ports/log-store.ts";
 import { fillEvents } from "./spill.ts";
 
-// A store as a reader sees it, which nothing appends through.
-export type LogReader = Pick<LogStore, "read" | "head" | "listRuns">;
-
 // `logStore` read with the values its runs' blobs hold put back; with no
 // blob store, as it is. A value an erasure record covers reads absent
 // whatever the blobs hold: a record follows what it

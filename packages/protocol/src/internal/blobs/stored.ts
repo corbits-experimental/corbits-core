@@ -12,7 +12,7 @@ import type {
 } from "../ports/blobs.ts";
 import { RunClosedError } from "../ports/run-closed.ts";
 import { Sha256 } from "./sha256.ts";
-import { deleting, type Deleting } from "./deleting.ts";
+import { deleting, type Deleting } from "../ports/deleting.ts";
 
 // A blob as a store holds it: 16 random bytes, then the
 // content. Its name hashes both, so a name says nothing of its content once

@@ -190,9 +190,10 @@ type Function = dyn Fn(Flow, &RunState) -> replay::Body + Send + Sync;
 #[derive(Clone)]
 pub struct Workflow {
     parts: Arc<Parts>,
-    function: Arc<Function>,
-    /// Beside the parts, which every function kept in it holds.
+    /// Beside the parts, which every function kept in it holds, and above
+    /// what the author's captured, to be dropped before it.
     keeper: Arc<keeper::Keeper>,
+    function: Arc<Function>,
 }
 
 impl fmt::Debug for Workflow {

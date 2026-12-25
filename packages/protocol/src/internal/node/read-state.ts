@@ -1,5 +1,5 @@
 import type { RunId } from "../shapes/ids.ts";
-import type { LogReader } from "../blobs/filled-log.ts";
+import type { LogReader } from "../ports/log-store.ts";
 import { moduleFold } from "../modules/fold.ts";
 import type { Module } from "../modules/module.ts";
 import { runState, type RunState } from "../projections/run-state.ts";
