@@ -159,6 +159,7 @@ macro_rules! typed_name {
         }
     };
 }
+pub(crate) use typed_name;
 
 /// A tool by name, with its arguments and what it answers: `()` for a tool
 /// that takes none, or answers nothing.

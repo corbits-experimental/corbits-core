@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 
 use super::later::{Given, Later, Read, StepRef, Told, Unknown};
 use crate::modules::{InputName, OpName};
-use crate::names::{DirectorName, ToolName};
+use crate::names::{typed_name, DirectorName, ToolName};
 use crate::sealed::Seal;
 
 /// A pure function of a registry by name, with what it takes and what it
@@ -24,29 +24,7 @@ pub struct FunctionName<I, O> {
     of: PhantomData<fn(&I) -> O>,
 }
 
-impl<I, O> Clone for FunctionName<I, O> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-impl<I, O> Copy for FunctionName<I, O> {}
-impl<I, O> fmt::Debug for FunctionName<I, O> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "FunctionName({})", self.name)
-    }
-}
-impl<I, O> FunctionName<I, O> {
-    /// The name, for the types annotated.
-    pub const fn new(name: &'static str) -> Self {
-        let of = PhantomData;
-        Self { name, of }
-    }
-
-    /// The name alone.
-    pub const fn as_str(self) -> &'static str {
-        self.name
-    }
-}
+typed_name!(FunctionName<I, O>);
 
 /// What a registry holds a pure function under: a [`FunctionName`], which the
 /// function must fit, or text, which any does. Sealed: these are all there
