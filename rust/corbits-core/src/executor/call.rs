@@ -8,11 +8,11 @@ use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
 
 use super::batch::{Draft, Rejection};
-use super::guard::{brief, caught_async};
 use super::kept::{Envelopes, Sealed};
 use super::ExecutorOptions;
 use crate::cancelled::unless_cancelled;
 use crate::event::{Call, Event, Failure, Id, Intent, Issued, Op, Payload, PortResult};
+use crate::guard::{brief, caught_async};
 use crate::hydrate::{hydrate, redact, Redacted, SealedEnvelope};
 use crate::locks::lock;
 use crate::modules::{Module, Shape};

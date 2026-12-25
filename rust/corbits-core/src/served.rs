@@ -19,12 +19,12 @@ use crate::event::Failure;
 use crate::executor::ExecutorOptions;
 use crate::in_words::debug_in_words;
 use crate::modules::OpName;
-use crate::names::{read, written};
 use crate::ports::driven::{Access, DrivenPorts, ModuleAdapter, PortContext, Tools};
 use crate::ports::PortError;
 use crate::sealed::Seal;
 use crate::time::{system_clock, Clock};
 use crate::tool::{failure, within_grace, Carried};
+use crate::values::{read, written};
 
 /// A policy that allows everything: a runtime in one process and a worker
 /// ask nobody unless they are given another.

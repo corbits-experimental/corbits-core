@@ -50,8 +50,8 @@ override: a change that needs another workspace dependency changes the plan
 first.
 
 In the Rust crate `corbits-core` a module imports from its own layer and those
-below. `rust/corbits-core/tests/layers.rs` places every module and lists the
-imports that do not hold to it yet; that list only gets shorter.
+below. `rust/corbits-core/tests/layers.rs` places every module and names the
+one import that points up; none is added.
 
 ## Public and private API
 

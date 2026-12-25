@@ -1,8 +1,13 @@
 //! Ids made of others: of an author's words, by the rules the TypeScript SDK
-//! makes them, and of a timer's id.
+//! makes them, and of a timer's id. And what mints the ids of events.
+
+use std::sync::Arc;
 
 use crate::event::Id;
 use crate::fnv::fnv1a64;
+
+/// Mints the ids of events and intents; each must be new to every log.
+pub type Ids = Arc<dyn Fn() -> Id + Send + Sync>;
 
 /// The longest an id may be.
 const MOST: usize = 128;

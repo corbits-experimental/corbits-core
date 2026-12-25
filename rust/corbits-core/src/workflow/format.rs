@@ -4,7 +4,6 @@
 //! of the conformance rules).
 
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::fmt;
 use std::sync::{Arc, LazyLock};
 
 use serde::{Deserialize, Deserializer, Serialize};
@@ -14,6 +13,7 @@ use crate::event::shapes::present;
 use crate::event::{Failure, Id};
 use crate::fnv::fnv1a64;
 use crate::ids::{child_run_id, safe_id};
+use crate::misfit::Problem;
 use crate::modules::{InputName, Module, ModuleError, ModuleEvent, ModuleSpec, Shape};
 use crate::shaped::Shaped;
 use crate::state::RunState;
@@ -67,85 +67,6 @@ impl Stop {
     pub fn because(reason: impl Into<String>) -> Self {
         Self {
             reason: Some(reason.into()),
-        }
-    }
-}
-
-/// Why a parked run's function does not fit its log.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-#[non_exhaustive]
-pub enum Why {
-    /// The log's record of the step cannot be read, or what it gave was
-    /// erased, so the function cannot be run on past it.
-    Unread,
-    /// It asks for something else at the step than the log's.
-    Asks,
-    /// It begins the step, which the log does not hold.
-    Begins,
-    /// It lets go of the step, which the log still waits for.
-    LetsGo,
-    /// It waits for the step, which the log let go.
-    Waits,
-    /// It does not come to the step, which the log holds.
-    Gone,
-    /// It ends where the log goes on.
-    Ends,
-    /// Something this release has no word for, in the word of the SDK that
-    /// parked the run.
-    #[serde(untagged)]
-    Other(String),
-}
-
-/// What does not fit between a function and a run's log.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct Problem {
-    /// What the function does otherwise.
-    pub why: Why,
-    /// At which step, unless it ended.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "present"
-    )]
-    pub step: Option<String>,
-}
-
-impl Problem {
-    pub(super) fn new(why: Why, step: &str) -> Self {
-        let step = Some(step.into());
-        Self { why, step }
-    }
-}
-
-impl fmt::Display for Problem {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let step = self.step.as_deref().unwrap_or("?");
-        match &self.why {
-            Why::Unread => write!(
-                f,
-                "this release cannot read what the log says step {step} asked for, or what it gave was erased"
-            ),
-            Why::Asks => write!(f, "the workflow now asks for something else at step {step}"),
-            Why::Begins => write!(
-                f,
-                "the workflow now begins step {step}, which the log does not have there"
-            ),
-            Why::LetsGo => write!(
-                f,
-                "the workflow now lets go of step {step}, which the log still waits for"
-            ),
-            Why::Waits => write!(
-                f,
-                "the workflow now waits for step {step}, which the log let go"
-            ),
-            Why::Gone => write!(
-                f,
-                "the workflow no longer comes to step {step}, which the log holds"
-            ),
-            Why::Ends => f.write_str("the workflow now ends where the log goes on"),
-            Why::Other(why) => write!(f, "the workflow does not fit the log at step {step}: {why}"),
         }
     }
 }

@@ -6,11 +6,11 @@ use std::time::Duration;
 use crate::event::{Failure, Id};
 use crate::executor::ExecutorError;
 use crate::in_words::debug_in_words;
-use crate::names::ValueError;
 use crate::node::NodeError;
 use crate::ports::PortError;
 use crate::served::BuildError;
 use crate::standing::FailedAt;
+use crate::values::ValueError;
 
 /// Why a runtime could not do what it was asked. A run that failed is no
 /// error: its [`RunReport`](crate::RunReport) says so.

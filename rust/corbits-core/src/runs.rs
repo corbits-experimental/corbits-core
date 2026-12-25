@@ -7,11 +7,11 @@ use crate::event::shapes::MediaSource;
 use crate::event::text::{BlobName, MediaType};
 use crate::event::{Failure, Id};
 use crate::local::{LocalRuntime, Run, RuntimeError, Start};
+use crate::misfit::Misfit;
 use crate::names::NamesDirector;
 use crate::node::NodeError;
 use crate::ports::stores::Stores;
 use crate::sealed::Seal;
-use crate::workflow::Misfit;
 
 /// Every run of some stores: to start, find, follow and end them, from a
 /// process that need hold none of their code, such as a web server or an

@@ -16,6 +16,7 @@ const LAYERS: &[(&str, &[&str])] = &[
             "hex",
             "sha256",
             "json",
+            "guard",
             "locks",
             "recent",
             "cancelled",
@@ -54,13 +55,23 @@ const LAYERS: &[(&str, &[&str])] = &[
     ("functions a model may call", &["tool", "arguments"]),
     (
         "what decides a run, and what it may say",
-        &["director", "director_fn", "draft", "commands"],
+        &[
+            "director",
+            "director_fn",
+            "draft",
+            "commands",
+            "misfit",
+            "parked",
+        ],
     ),
     (
         "the ways to write a director",
-        &["workflow", "document", "agent", "parked"],
+        &["workflow", "document", "agent"],
     ),
-    ("a run told to a person", &["report", "standing", "gates"]),
+    (
+        "a run told to a person",
+        &["report", "standing", "gates", "parked_words"],
+    ),
     (
         "driving runs with directors and ports",
         &["executor", "heard", "served", "serving"],
@@ -71,17 +82,10 @@ const LAYERS: &[(&str, &[&str])] = &[
     ),
 ];
 
-/// The imports that still point up, each a file and the module it asks. One
-/// that is mended leaves the list: none is ever added.
-const NOT_YET: &[(&str, &str)] = &[
-    ("director.rs", "workflow"),
-    ("executor/rehearsal.rs", "testing"),
-    ("modules.rs", "executor"),
-    ("node/drive/mod.rs", "executor"),
-    ("ports/driven.rs", "tool"),
-    ("ports/http/mod.rs", "director"),
-    ("workflow/replay.rs", "executor"),
-];
+/// The imports that point up and stay, each a file and the module it asks. A
+/// tool is given a `PortContext`, which carries the tools of its run: one
+/// idea in two layers. A trait to part them would box each tool per call.
+const KNOWN: &[(&str, &str)] = &[("ports/driven.rs", "tool")];
 
 fn layer_of(module: &str) -> Option<usize> {
     LAYERS
@@ -204,5 +208,5 @@ fn no_module_imports_from_a_layer_above_its_own() {
             }
         }
     }
-    assert_eq!(up, NOT_YET, "left: what points up; right: what is known to");
+    assert_eq!(up, KNOWN, "left: what points up; right: what is known to");
 }

@@ -1,163 +1,36 @@
 //! A run as its caller holds it.
 
+mod start;
+mod wait;
+
 use std::collections::{HashSet, VecDeque};
 use std::fmt;
-use std::future::{Future, IntoFuture};
-use std::pin::Pin;
 use std::sync::Arc;
-use std::time::Duration;
 
 use serde::Serialize;
 use serde_json::{json, Value};
-use tokio::sync::broadcast::Receiver;
-use tokio::time::Instant;
 
-use super::drive::{Backoff, Because, Inner, TOLD_AFTER};
+use super::drive::Inner;
 use super::sent::{Outbox, Sent};
 use super::{LocalRuntime, RuntimeError};
 use crate::director::Director;
 use crate::event::input::CancelOrigin;
-use crate::event::shapes::{GateAnswer, InboundMessage, MediaSource, Trigger};
-use crate::event::text::{NonEmpty, Principal};
-use crate::event::{Decision, Event, Failure, Id, InputId, Name, Payload};
+use crate::event::shapes::{GateAnswer, InboundMessage, MediaSource};
+use crate::event::{Decision, Event, Failure, Id, InputId, Payload};
 use crate::gates::{asks, listed, meant, was_opened};
-use crate::in_words::shows;
 use crate::modules::{reduce_with, InputName, Module, ModuleFailed};
-use crate::names::{read_text, written};
 use crate::node::drive::{random_id, Removal};
-use crate::node::start::StartRequest;
-use crate::parked;
 use crate::readers::{children_to_look_up, spawn_order, OpenGate};
 use crate::report::{is_settled, run_report_in_words, RunReport, WaitingOn};
 use crate::standing::{Hands, Standing};
 use crate::state::{ChildView, GateView, RunState, RunStatus};
+use crate::values::{read_text, written};
 use crate::workflow::{Misfit, Stop, STOP};
+use crate::{parked, parked_words};
 
-/// A run about to start: `.await` it.
-#[must_use = "a run starts when it is awaited"]
-pub struct Start {
-    runtime: LocalRuntime,
-    /// Of a run started by a director's name, none.
-    director: Option<Arc<dyn Director>>,
-    request: Result<StartRequest, RuntimeError>,
-}
-
-shows!(Start { request });
-
-impl Start {
-    pub(super) fn new(
-        runtime: LocalRuntime,
-        director: Arc<dyn Director>,
-        input: &impl Serialize,
-    ) -> Self {
-        let start = Self::named(runtime, director.director_ref(), input);
-        // This one, whatever other version is held by the time it is first
-        // driven.
-        let hash = NonEmpty::new(director.hash()).ok();
-        let start = start.with(|request| {
-            request.director_hash = hash;
-            Ok(())
-        });
-        Self {
-            director: Some(director),
-            ..start
-        }
-    }
-
-    pub(super) fn named<I: Serialize + ?Sized>(
-        runtime: LocalRuntime,
-        director: &str,
-        input: &I,
-    ) -> Self {
-        let request = || {
-            let payload = written("the run's input", input)?;
-            let name = Name::new(director).map_err(|why| RuntimeError::invalid(&why))?;
-            let kind = NonEmpty::new("manual").expect("not empty");
-            Ok(StartRequest::new(name, Trigger { kind, payload }))
-        };
-        Self {
-            request: request(),
-            runtime,
-            director: None,
-        }
-    }
-
-    fn with(mut self, set: impl FnOnce(&mut StartRequest) -> Result<(), RuntimeError>) -> Self {
-        self.request = self.request.and_then(|mut request| {
-            set(&mut request)?;
-            Ok(request)
-        });
-        self
-    }
-
-    /// The run's id, one made for it otherwise. A second start of an id is
-    /// refused as `run-exists`.
-    pub fn run_id(self, run_id: impl Into<String>) -> Self {
-        let run_id = Id::new(run_id);
-        self.with(|request| {
-            request.run_id = Some(run_id.map_err(|why| RuntimeError::invalid(&why))?);
-            Ok(())
-        })
-    }
-
-    /// Whom the run is for, as the caller authenticated them.
-    pub fn principal(self, principal: Principal) -> Self {
-        self.with(|request| {
-            request.principal = Some(principal);
-            Ok(())
-        })
-    }
-
-    /// A label to find the run by.
-    pub fn label(self, name: impl Into<String>, value: impl Into<String>) -> Self {
-        let (name, value) = (name.into(), value.into());
-        self.with(|request| {
-            request.labels.get_or_insert_default().insert(name, value);
-            Ok(())
-        })
-    }
-}
-
-impl IntoFuture for Start {
-    type Output = Result<Run, RuntimeError>;
-    type IntoFuture = Pin<Box<dyn Future<Output = Self::Output> + Send>>;
-
-    fn into_future(self) -> Self::IntoFuture {
-        Box::pin(async move {
-            let Self {
-                runtime,
-                director,
-                request,
-            } = self;
-            let mut request = request?;
-            let inner = runtime.ready()?;
-            if let Some(director) = &director {
-                if inner.held.directors.hold(director)? {
-                    inner.retry_unresolved();
-                }
-            }
-            // Known before the run is, which may be driven at once.
-            let run_id = request.run_id.get_or_insert_with(random_id).clone();
-            if let Some(director) = &director {
-                inner.held.starts(&run_id, director);
-            }
-            if let Err(why) = inner.node.start(request, &inner.stop).await {
-                let why = RuntimeError::from(why);
-                // A store that failed may have the run in its log all the same.
-                if let (Some(director), false) = (&director, matches!(why, RuntimeError::Store(_)))
-                {
-                    inner.held.did_not_start(&run_id, director);
-                }
-                return Err(why);
-            }
-            if let Some(director) = director {
-                inner.held.began(&run_id, director);
-            }
-            inner.go_on(&run_id, Because::Input);
-            Ok(Run::new(runtime, run_id))
-        })
-    }
-}
+pub use start::Start;
+pub use wait::Follow;
+use wait::{Patience, Seen, Unheld, Watcher, POLL, READ_AHEAD};
 
 /// The gate [`Run::answer`] answers: one that [`Run::gate`] or a
 /// [`RunReport`] gave, a child's included, or one of the run itself by its id.
@@ -198,281 +71,6 @@ pub struct Run {
 impl fmt::Debug for Run {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_tuple("Run").field(&self.run_id.as_str()).finish()
-    }
-}
-
-/// What a waiting caller saw of a run and of those it started.
-struct Seen {
-    report: RunReport,
-    /// That of the run first.
-    states: Vec<RunState>,
-    tree: HashSet<Id>,
-    /// The heads of their logs, all together.
-    heads: u64,
-    /// Some of them are driven here, so when they come to rest is heard of.
-    is_driven: bool,
-    /// One of them that has work and is in no worker's hands, and its
-    /// director: looked for by a caller who drives no run.
-    unheld: Option<Unheld>,
-}
-
-/// A run with work that nobody has in hand.
-struct Unheld {
-    run_id: Id,
-    director: String,
-    /// No worker has ever had it.
-    is_new: bool,
-}
-
-impl Unheld {
-    /// The run of `state`, when it has work and nobody holds it.
-    async fn seen(
-        inner: &Inner,
-        run_id: Id,
-        state: &RunState,
-        has_input: bool,
-    ) -> Result<Option<Self>, RuntimeError> {
-        if state.is_terminal() {
-            return Ok(None);
-        }
-        let is_new = is_untaken(state);
-        let has_work = is_new
-            || has_input
-            || (!state.in_flight.is_empty() && inner.is_abandoned(&run_id).await?);
-        if !has_work || inner.holder(&run_id).await?.is_some() {
-            return Ok(None);
-        }
-        let director = state.status.director_ref.as_ref();
-        Ok(Some(Self {
-            run_id,
-            director: director.map(ToString::to_string).unwrap_or_default(),
-            is_new,
-        }))
-    }
-
-    /// What a caller hears who `waited` for a worker in vain.
-    fn given_up(&self, waited: Duration) -> RuntimeError {
-        let (run_id, director) = (self.run_id.clone(), self.director.clone());
-        if self.is_new {
-            RuntimeError::Unresolved {
-                run_id,
-                director,
-                waited: Some(waited),
-            }
-        } else {
-            RuntimeError::Unheld {
-                run_id,
-                director,
-                waited,
-            }
-        }
-    }
-}
-
-/// How often a run that another process may drive is looked at, at first.
-const POLL: Duration = Duration::from_millis(50);
-const SLOWEST_POLL: Duration = Duration::from_secs(5);
-/// How long a caller who drives no run waits for a worker to take what waits
-/// for one: as long as a lease lasts, after which another takes up what one
-/// left.
-const UNHELD: Duration = Duration::from_secs(30);
-/// How many events are read ahead of whoever follows a run.
-const READ_AHEAD: u64 = 500;
-
-/// Returns once a run of `tree` may stand otherwise.
-async fn moved(moves: &mut Receiver<Id>, tree: &HashSet<Id>) {
-    // One that fell behind cannot know, and looks.
-    while moves
-        .recv()
-        .await
-        .is_ok_and(|run_id| !tree.contains(&run_id))
-    {}
-}
-
-/// Whether trying again is worth while: a store may fail for a moment.
-#[derive(Debug)]
-struct Patience {
-    backoff: Backoff,
-    failures: u32,
-}
-
-impl Patience {
-    fn new() -> Self {
-        Self {
-            backoff: Backoff::new(),
-            failures: 0,
-        }
-    }
-
-    /// Waits before another try, or gives up with `why`.
-    async fn after(&mut self, inner: &Inner, why: RuntimeError) -> Result<(), RuntimeError> {
-        if !matches!(why, RuntimeError::Store(_)) || self.failures + 1 >= TOLD_AFTER {
-            return Err(why);
-        }
-        self.failures += 1;
-        inner.rest(self.backoff.next()).await;
-        Ok(())
-    }
-}
-
-/// A caller who waits for a run, and looks at it each time it may stand
-/// otherwise.
-struct Watcher<'a> {
-    run: &'a Run,
-    /// What was seen last, and whoever tells of a move since.
-    last: Option<(Seen, Receiver<Id>)>,
-    patience: Patience,
-    /// What it waits for may come of another process while a run of the tree
-    /// is driven here: one that holds a run for the moment, or a child of it.
-    looks_again: bool,
-    poll: Duration,
-    heads: u64,
-    /// Since when a run has had work, and no worker went on with any of them.
-    unheld: Option<Instant>,
-}
-
-impl<'a> Watcher<'a> {
-    fn new(run: &'a Run) -> Self {
-        Self {
-            run,
-            last: None,
-            patience: Patience::new(),
-            looks_again: false,
-            poll: POLL,
-            heads: 0,
-            unheld: None,
-        }
-    }
-
-    /// Looks at the run, but at once only the first time.
-    async fn look(&mut self) -> Result<&Seen, RuntimeError> {
-        if let Some((seen, moves)) = self.last.take() {
-            self.wait(&seen, moves).await?;
-        }
-        loop {
-            let inner = self.run.runtime.ready()?;
-            // Subscribed before looked, so no move falls between the two.
-            let moves = inner.moves();
-            let seen = async {
-                let seen = self.run.look(inner).await?;
-                for run_id in self.run.outbox.unheard() {
-                    inner.mailbox.collect(inner, &run_id).await?;
-                }
-                Ok(seen)
-            };
-            let seen = match seen.await {
-                Ok(seen) => seen,
-                Err(why) => {
-                    self.patience.after(inner, why).await?;
-                    continue;
-                }
-            };
-            self.patience = Patience::new();
-            if let Some(why) = self.run.outbox.refusal() {
-                return Err(RuntimeError::Refused(why));
-            }
-            return Ok(&self.last.insert((seen, moves)).0);
-        }
-    }
-
-    /// Waits until the run may stand otherwise than it was `seen` to.
-    async fn wait(&mut self, seen: &Seen, mut moves: Receiver<Id>) -> Result<(), RuntimeError> {
-        let inner = self.run.runtime.ready()?;
-        if seen.heads != self.heads {
-            (self.poll, self.heads) = (POLL, seen.heads);
-            self.unheld = None;
-        }
-        let mut wait = if seen.is_driven {
-            SLOWEST_POLL
-        } else {
-            self.poll
-        };
-        let polls = inner.shared && (self.looks_again || !seen.is_driven);
-        match &seen.unheld {
-            Some(unheld) => {
-                let waited = self.unheld.get_or_insert_with(Instant::now).elapsed();
-                if waited >= UNHELD {
-                    return Err(unheld.given_up(waited));
-                }
-                wait = wait.min(UNHELD - waited);
-            }
-            None => self.unheld = None,
-        }
-        tokio::select! {
-            () = inner.closing.cancelled() => {}
-            () = moved(&mut moves, &seen.tree) => {}
-            () = tokio::time::sleep(wait), if polls => {
-                self.poll = (self.poll * 2).min(SLOWEST_POLL);
-            }
-        }
-        Ok(())
-    }
-}
-
-/// The events of a [`Run`], as they come: see [`Run::follow`].
-#[must_use = "it reads nothing until its `next` is awaited"]
-pub struct Follow {
-    run: Run,
-    after: u64,
-    next: VecDeque<Event>,
-    /// The run ended, and all it wrote was read.
-    is_over: bool,
-    patience: Patience,
-    poll: Duration,
-}
-
-shows!(Follow { run, after });
-
-impl Follow {
-    /// The next event, or `None` once the run ended and all were given.
-    /// Dropped while it waits, as in a `select!`, it loses nothing.
-    ///
-    /// A call that the run left under way when it ended may still write its
-    /// answer after this said `None`.
-    ///
-    /// # Errors
-    ///
-    /// `no-such-run` once the run is deleted, and as [`Run::report`] when a
-    /// store does not answer several times over. Ask again to go on.
-    pub async fn next(&mut self) -> Result<Option<Event>, RuntimeError> {
-        // What is kept of a read is kept in one go, after the last await of
-        // it: whenever this is dropped, the next call goes on from there.
-        loop {
-            if let Some(event) = self.next.pop_front() {
-                self.after = event.seq;
-                return Ok(Some(event));
-            }
-            if self.is_over {
-                return Ok(None);
-            }
-            let inner = self.run.runtime.ready()?;
-            // Subscribed before looked, so no move falls between the two.
-            let mut moves = inner.moves();
-            let (events, ended) = match self.run.after(self.after).await {
-                Ok(read) => read,
-                Err(why) => {
-                    self.patience.after(inner, why).await?;
-                    continue;
-                }
-            };
-            self.patience = Patience::new();
-            self.is_over = ended;
-            if ended || !events.is_empty() {
-                (self.next, self.poll) = (events.into(), POLL);
-                continue;
-            }
-            // Its log is as far as whatever keeps it from going on.
-            let is_driven = inner.is_driven(&self.run.run_id)?;
-            let wait = if is_driven { SLOWEST_POLL } else { self.poll };
-            let tree = HashSet::from([self.run.run_id.clone()]);
-            tokio::select! {
-                () = inner.closing.cancelled() => {}
-                () = moved(&mut moves, &tree) => {}
-                () = tokio::time::sleep(wait), if inner.shared => {
-                    self.poll = (self.poll * 2).min(SLOWEST_POLL);
-                }
-            }
-        }
     }
 }
 
@@ -589,7 +187,7 @@ impl Run {
             }
             // It is parked as a whole, whatever it left under way.
             let own = gates.iter().filter(|gate| gate.run_id == self.run_id);
-            if let Some(why) = own.filter(is_new).find_map(|gate| parked::why(gate)) {
+            if let Some(why) = own.filter(is_new).find_map(|gate| parked_words::why(gate)) {
                 return Err(RuntimeError::Failed(why));
             }
             let inner = self.runtime.ready()?;
@@ -1243,15 +841,10 @@ fn folded_for(
     Ok(state)
 }
 
-/// Whether no worker has ever had the run of this state.
-fn is_untaken(state: &RunState) -> bool {
-    state.status.status == RunStatus::Running && state.status.director_hash.is_none()
-}
-
 /// Why a run at rest does not open this gate: what it waits for in its place.
 fn refuses(report: &RunReport, states: &[RunState], name: &str) -> RuntimeError {
     // One parked below it holds it up.
-    if let Some(why) = report.gates.iter().find_map(|gate| parked::why(gate)) {
+    if let Some(why) = report.gates.iter().find_map(|gate| parked_words::why(gate)) {
         return RuntimeError::Failed(why);
     }
     let asked = listed(report.gates.iter().map(|gate| &**gate));

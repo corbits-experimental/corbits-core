@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::modules::Shape;
-use crate::names::{read, written};
 use crate::shaped::Shaped;
+use crate::values::{read, written};
 
 /// What a loop's `while` and `carry` are given: one iteration, once it is
 /// done.

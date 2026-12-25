@@ -14,6 +14,7 @@ use tokio::sync::watch;
 use tokio::task::{self, JoinError, JoinSet};
 use tokio::time::{sleep, sleep_until, Instant};
 
+use crate::director::Director;
 use crate::event::{Event, Failure, Id, Name};
 use crate::executor::{Executor, ExecutorBuilder, ExecutorError, RunOutcome, RunResult};
 use crate::heard::{Heard, OnEvent};
@@ -25,6 +26,16 @@ use crate::ports::{
 use crate::served::{serves, BuildError, Served};
 use crate::serving::{Held, Serving};
 use crate::standing::FailedAt;
+
+impl DirectorId {
+    /// How a claim names `director`.
+    pub fn of(director: &dyn Director) -> Self {
+        Self {
+            reference: director.director_ref().into(),
+            hash: director.hash().into(),
+        }
+    }
+}
 
 #[cfg(test)]
 mod tests;
