@@ -18,7 +18,7 @@ use crate::event::{Failure, Id, Name};
 use crate::executor::{Executor, RunOutcome};
 use crate::heard::{Heard, OnEvent};
 use crate::locks::lock;
-use crate::node::drive::Look;
+use crate::node::drive::{Look, Served};
 use crate::node::{Node, NodeError};
 use crate::ports::stores::Stores;
 use crate::ports::{Holder, WaitingRequest};
@@ -464,45 +464,40 @@ impl Inner {
                 Ok(step) => self.mailbox.collect(self, run_id).await.map(|()| step),
                 failed => failed,
             };
-            let error = match stepped {
+            let lets_go = match stepped {
                 Ok(step @ (Step::Rests | Step::Ended)) => {
                     self.rested(run_id, matches!(step, Step::Ended));
                     (backoff, failures) = (Backoff::new(), 0);
-                    if self.lets_go(run_id).await {
-                        return true;
-                    }
-                    continue;
+                    self.lets_go(run_id).await
                 }
                 Ok(Step::Busy) => {
                     failures = 0;
-                    None
+                    self.rest(backoff.next()).await;
+                    false
                 }
                 Ok(Step::Unresolved { director, due }) => {
-                    if self.unresolved(run_id, director, due, learned).await {
-                        return true;
-                    }
-                    continue;
+                    self.unresolved(run_id, director, due, learned).await
                 }
                 Err(RuntimeError::Stopped) => return false,
                 Err(why @ RuntimeError::Refused(_)) => {
                     self.trouble(run_id, why, true);
-                    if self.parks(run_id, |_| false) {
-                        return true;
+                    self.parks(run_id, |_| false)
+                }
+                Err(why) => {
+                    // An append whose answer was lost may be in the log, and
+                    // nothing it makes the node owe was done.
+                    self.owes(run_id, true);
+                    failures += 1;
+                    if failures >= TOLD_AFTER {
+                        self.trouble(run_id, why, false);
                     }
-                    continue;
+                    self.rest(backoff.next()).await;
+                    false
                 }
-                Err(why) => Some(why),
             };
-            if let Some(why) = error {
-                // An append whose answer was lost may be in the log, and
-                // nothing it makes the node owe was done.
-                self.owes(run_id, true);
-                failures += 1;
-                if failures >= TOLD_AFTER {
-                    self.trouble(run_id, why, false);
-                }
+            if lets_go {
+                return true;
             }
-            self.rest(backoff.next()).await;
         }
         false
     }
@@ -595,21 +590,7 @@ impl Inner {
     pub async fn serve(self: &Arc<Self>, run_id: &Id) -> Result<(), RuntimeError> {
         let children = match self.node.serve_duties(run_id, None, &self.stop).await {
             Ok(served) => {
-                for start in &served.duties.start {
-                    let child = &start.run_id;
-                    let never = served.not_started.iter().any(|(id, _)| id == child);
-                    // Another node was at it, and may have failed since.
-                    if !never && self.stores.log.head(child).await? == 0 {
-                        let why = format!("child {child} of run {run_id} has not started yet");
-                        return Err(RuntimeError::Store(why));
-                    }
-                    self.retry(child);
-                }
-                for push in &served.duties.push {
-                    if push.not_before.is_none() {
-                        self.retry(&push.run_id);
-                    }
-                }
+                self.go_on_with(run_id, &served).await?;
                 let first = served.not_started.first();
                 first.map_or(Ok(()), |(child, why)| {
                     Err(format!("child {child} of run {run_id}: {why:?}"))
@@ -623,6 +604,31 @@ impl Inner {
             children.map_err(|why| RuntimeError::Refused(Failure::new("child-not-started", why)));
         if let Some(active) = lock(&self.driven).active.get_mut(run_id) {
             active.children = Some(children);
+        }
+        Ok(())
+    }
+
+    /// Goes on with the runs that were started or given an input for what
+    /// `run_id` is owed.
+    async fn go_on_with(
+        self: &Arc<Self>,
+        run_id: &Id,
+        served: &Served,
+    ) -> Result<(), RuntimeError> {
+        for start in &served.duties.start {
+            let child = &start.run_id;
+            let never = served.not_started.iter().any(|(id, _)| id == child);
+            // Another node was at it, and may have failed since.
+            if !never && self.stores.log.head(child).await? == 0 {
+                let why = format!("child {child} of run {run_id} has not started yet");
+                return Err(RuntimeError::Store(why));
+            }
+            self.retry(child);
+        }
+        for push in &served.duties.push {
+            if push.not_before.is_none() {
+                self.retry(&push.run_id);
+            }
         }
         Ok(())
     }
