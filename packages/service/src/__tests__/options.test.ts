@@ -102,3 +102,18 @@ test("a worker refuses a module nobody serves with the code a runtime has for it
   })();
   expect(await code(made)).toBe("unserved-module");
 });
+
+test("an idle worker that is disposed stops without waiting out a backoff", async () => {
+  await using at = hubFor(greet);
+  const idle = worker({
+    hub: at.here.url,
+    token: "ex",
+    uses: [greet],
+    backoffMs: 5_000,
+  });
+  // By now the hub holds its claim.
+  await Bun.sleep(200);
+  const from = performance.now();
+  await idle[Symbol.asyncDispose]();
+  expect(performance.now() - from).toBeLessThan(1_000);
+});
