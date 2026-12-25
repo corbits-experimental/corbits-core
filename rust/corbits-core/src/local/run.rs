@@ -224,6 +224,51 @@ struct Unheld {
     is_new: bool,
 }
 
+impl Unheld {
+    /// The run of `state`, when it has work and nobody holds it.
+    async fn seen(
+        inner: &Inner,
+        run_id: Id,
+        state: &RunState,
+        has_input: bool,
+    ) -> Result<Option<Self>, RuntimeError> {
+        if state.is_terminal() {
+            return Ok(None);
+        }
+        let is_new = is_untaken(state);
+        let has_work = is_new
+            || has_input
+            || (!state.in_flight.is_empty() && inner.is_abandoned(&run_id).await?);
+        if !has_work || inner.holder(&run_id).await?.is_some() {
+            return Ok(None);
+        }
+        let director = state.status.director_ref.as_ref();
+        Ok(Some(Self {
+            run_id,
+            director: director.map(ToString::to_string).unwrap_or_default(),
+            is_new,
+        }))
+    }
+
+    /// What a caller hears who `waited` for a worker in vain.
+    fn given_up(&self, waited: Duration) -> RuntimeError {
+        let (run_id, director) = (self.run_id.clone(), self.director.clone());
+        if self.is_new {
+            RuntimeError::Unresolved {
+                run_id,
+                director,
+                waited: Some(waited),
+            }
+        } else {
+            RuntimeError::Unheld {
+                run_id,
+                director,
+                waited,
+            }
+        }
+    }
+}
+
 /// How often a run that another process may drive is looked at, at first.
 const POLL: Duration = Duration::from_millis(50);
 const SLOWEST_POLL: Duration = Duration::from_secs(5);
@@ -347,21 +392,7 @@ impl<'a> Watcher<'a> {
             Some(unheld) => {
                 let waited = self.unheld.get_or_insert_with(Instant::now).elapsed();
                 if waited >= UNHELD {
-                    let (run_id, director) = (unheld.run_id.clone(), unheld.director.clone());
-                    return Err(if unheld.is_new {
-                        let waited = Some(waited);
-                        RuntimeError::Unresolved {
-                            run_id,
-                            director,
-                            waited,
-                        }
-                    } else {
-                        RuntimeError::Unheld {
-                            run_id,
-                            director,
-                            waited,
-                        }
-                    });
+                    return Err(unheld.given_up(waited));
                 }
                 wait = wait.min(UNHELD - waited);
             }
@@ -763,19 +794,8 @@ impl Run {
                 // It may have ended in another process.
                 inner.held.forget(&id);
             }
-            if inner.is_front && unheld.is_none() && !state.is_terminal() {
-                let is_new = is_untaken(&state);
-                let has_work = is_new
-                    || has_input
-                    || (!state.in_flight.is_empty() && inner.is_abandoned(&id).await?);
-                if has_work && inner.holder(&id).await?.is_none() {
-                    let director = state.status.director_ref.as_ref();
-                    unheld = Some(Unheld {
-                        run_id: id,
-                        director: director.map(ToString::to_string).unwrap_or_default(),
-                        is_new,
-                    });
-                }
+            if inner.is_front && unheld.is_none() {
+                unheld = Unheld::seen(inner, id, &state, has_input).await?;
             }
             let children = children_to_look_up(&state).into_iter();
             ids.extend(
