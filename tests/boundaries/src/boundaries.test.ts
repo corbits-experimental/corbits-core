@@ -1,5 +1,7 @@
-import { describe, expect, test } from "bun:test";
-import { copyWorkspace, violations } from "./planted.ts";
+import { afterEach, describe, expect, test } from "bun:test";
+import { copyWorkspace, removeWorkspaces, violations } from "./planted.ts";
+
+afterEach(removeWorkspaces);
 
 const executorIndex = "packages/executor/src/index.ts";
 

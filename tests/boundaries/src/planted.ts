@@ -1,4 +1,3 @@
-import { afterEach } from "bun:test";
 import {
   cpSync,
   existsSync,
@@ -22,11 +21,13 @@ const config = join(repo, ".dependency-cruiser.cjs");
 
 const workspaces: string[] = [];
 
-afterEach(() => {
+// Each test file asks for it after each test: a hook set here would be the
+// first file's alone.
+export function removeWorkspaces(): void {
   for (const dir of workspaces.splice(0)) {
     rmSync(dir, { recursive: true, force: true });
   }
-});
+}
 
 // A directory with a package.json is a package; one without (such as
 // packages/adapters/) is a layer that holds packages. Stray files such as

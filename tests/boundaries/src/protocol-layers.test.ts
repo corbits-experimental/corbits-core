@@ -1,5 +1,7 @@
-import { expect, test } from "bun:test";
-import { copyWorkspace, violations } from "./planted.ts";
+import { afterEach, expect, test } from "bun:test";
+import { copyWorkspace, removeWorkspaces, violations } from "./planted.ts";
+
+afterEach(removeWorkspaces);
 
 test.each([
   ["shapes", "../events/schema", "protocol-shapes-imports-down"],
