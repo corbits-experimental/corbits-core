@@ -10,7 +10,7 @@ import type { Draft } from "../decision/draft.ts";
 import { modulesOf } from "../definition/modules.ts";
 import type { Flow } from "./definition.ts";
 import { completeStep, failStep, takes } from "./record.ts";
-import { refusal } from "./refusal.ts";
+import { recoded } from "./refusal.ts";
 import { runningEffect } from "./under-way.ts";
 import { primitive, runs, stepIds, view } from "./views.ts";
 
@@ -30,11 +30,7 @@ function flowModules(flow: Flow): Module[] {
 // The modules a workflow carries, each once; two of one name are refused
 // as `modules`.
 export function carriedModules(flow: Flow): Module[] {
-  try {
-    return modulesOf(flow.id, flowModules(flow));
-  } catch (error) {
-    throw refusal((error as Error).message, "modules", error);
-  }
+  return recoded("modules", () => modulesOf(flow.id, flowModules(flow)));
 }
 
 // A module's input arrived: the first running receive step of its kind, in

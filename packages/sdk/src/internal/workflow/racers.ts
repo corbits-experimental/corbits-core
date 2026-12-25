@@ -82,7 +82,7 @@ export function checkRace(
     "placement",
   );
   for (const [name, racer] of Object.entries(race.race)) {
-    const at = `step ${id}: racer ${name}`;
+    const at = `${where}: racer ${name}`;
     const kind = kindOf(racer, at);
     refuse(
       at,
@@ -99,7 +99,7 @@ export function checkRace(
       );
     }
     checkRacerId(at, `${id}-${name}`, steps);
-    checkCounts(`${id}: racer ${name}`, racer, tools);
+    checkCounts(at, racer, tools);
   }
 }
 

@@ -6,7 +6,7 @@ import type {
 import { modulesOf } from "../definition/modules.ts";
 import { isWasmLibrary, type WasmLibrary } from "../definition/wasm.ts";
 import type { NamedChild } from "./address.ts";
-import { refusal } from "./refusal.ts";
+import { recoded, refusal } from "./refusal.ts";
 import { checkTools } from "./stored-form.ts";
 
 // What a stored workflow's names mean: the directors, tools and modules the
@@ -83,9 +83,5 @@ export function toolsOf(
 }
 
 export function checkModules(registry: WorkflowRegistry): void {
-  try {
-    modulesOf("its registry", registry.modules ?? []);
-  } catch (error) {
-    throw refusal((error as Error).message, "modules", error);
-  }
+  recoded("modules", () => modulesOf("its registry", registry.modules ?? []));
 }

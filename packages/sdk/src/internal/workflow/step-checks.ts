@@ -1,7 +1,7 @@
 import { isId, type ToolDefinition } from "@corbits-experimental/core-protocol";
 import { checkName, notAnId } from "../definition/ids.ts";
 import { addressProblem } from "./address.ts";
-import { refuse, refusal, type RefusalCode } from "./refusal.ts";
+import { recoded, refuse } from "./refusal.ts";
 import {
   isItemId,
   kindOf,
@@ -13,34 +13,25 @@ import {
 
 // A workflow's id is a name, said before any of its steps.
 export function checkWorkflowId(id: string): void {
-  try {
+  recoded("id", () => {
     checkName("defineWorkflow: id", id);
-  } catch (error) {
-    throw refusal((error as Error).message, "id", error);
-  }
+  });
 }
 
 export function checkStepId(id: string): void {
-  if (!isId(id)) throw refusal(`step ${id}: ${notAnId("its id")}`, "id");
+  refuse(`step ${id}`, isId(id), notAnId("its id"), "id");
 }
 
-// The checks of one step's own fields, said of `step <id>`.
-const need = (
-  id: string,
-  ok: boolean,
-  problem: string,
-  code: RefusalCode,
-): void => refuse(`step ${id}`, ok, problem, code);
-
+// The checks of one step's own fields, said of `where`.
 export function checkCounts(
-  id: string,
+  where: string,
   primitive: WorkflowStep,
   tools: readonly ToolDefinition[] | undefined,
 ): void {
   const retry = "retry" in primitive ? primitive.retry : undefined;
   const { backoffMs = 0 } = retry ?? {};
-  need(
-    id,
+  refuse(
+    where,
     Number.isInteger(backoffMs) && backoffMs >= 0,
     `retry.backoffMs must be a whole number, got ${String(backoffMs)}`,
     "count",
@@ -56,8 +47,8 @@ export function checkCounts(
         : 1,
   };
   for (const [field, count = 1] of Object.entries(counts)) {
-    need(
-      id,
+    refuse(
+      where,
       Number.isInteger(count) && count > 0,
       `${field} must be a positive integer, got ${String(count)}`,
       "count",
@@ -66,12 +57,12 @@ export function checkCounts(
   if ("run" in primitive || "loop" in primitive) {
     const child = "run" in primitive ? primitive.run : primitive.loop;
     const why = addressProblem(child, primitive);
-    need(id, why === undefined, String(why), "address");
+    refuse(where, why === undefined, String(why), "address");
   }
   if ("tool" in primitive && tools) {
     const known = tools.map((tool) => tool.name);
-    need(
-      id,
+    refuse(
+      where,
       known.includes(primitive.tool),
       `names unknown tool ${primitive.tool}; the workflow's tools are ${known.join(", ")}`,
       "tool",
@@ -88,40 +79,41 @@ export function checkMap(
   steps: Steps,
   tools: readonly ToolDefinition[] | undefined,
 ): void {
-  const inner = kindOf(map.map, `step ${id}: its step`);
-  need(
-    id,
+  const where = `step ${id}`;
+  const inner = kindOf(map.map, `${where}: its step`);
+  refuse(
+    where,
     inner !== "race" && inner !== "map",
     `a map's step is not a ${inner}`,
     "kind",
   );
   for (const field of PLACEMENT) {
-    need(
-      id,
+    refuse(
+      where,
       map.map[field] === undefined,
       `a map's step takes no ${field}`,
       "placement",
     );
   }
   const { concurrency = 1, tolerate = 0 } = map;
-  need(
-    id,
+  refuse(
+    where,
     Number.isInteger(concurrency) && concurrency > 0,
     `concurrency must be a positive integer, got ${String(concurrency)}`,
     "count",
   );
-  need(
-    id,
+  refuse(
+    where,
     Number.isInteger(tolerate) && tolerate >= 0,
     `tolerate must be a whole number, got ${String(tolerate)}`,
     "count",
   );
   const taken = Object.keys(steps).find((other) => isItemId(id, other));
-  need(
-    id,
+  refuse(
+    where,
     taken === undefined,
     `step ${String(taken)} has the id of one of its items; rename it`,
     "id",
   );
-  checkCounts(`${id}: its step`, map.map, tools);
+  checkCounts(`${where}: its step`, map.map, tools);
 }

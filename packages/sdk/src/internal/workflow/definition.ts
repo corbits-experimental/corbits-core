@@ -3,7 +3,7 @@ import { definitionOf } from "../definition/hash.ts";
 import { selectorsOf, sources, withReads } from "./after.ts";
 import { absent, Presence } from "./presence.ts";
 import { checkRace, checkWinners } from "./racers.ts";
-import { refuse, refusal, within, type RefusalCode } from "./refusal.ts";
+import { refuse, refusal, within } from "./refusal.ts";
 import {
   paths,
   required,
@@ -66,23 +66,14 @@ function withDefaultInput(id: string, primitive: WorkflowStep): WorkflowStep {
 }
 
 // The workflow's output is checked as a step is, and named as itself.
-const OUTPUT = Symbol("output");
-type Checked = string | typeof OUTPUT;
-
-function need(
-  id: Checked,
-  ok: boolean,
-  problem: string,
-  code: RefusalCode,
-): void {
-  refuse(id === OUTPUT ? "its output" : `step ${id}`, ok, problem, code);
-}
+const OUTPUT = "its output";
 
 function checkNames(id: string, primitive: WorkflowStep, steps: Steps): void {
-  kindOf(primitive, `step ${id}`);
+  const where = `step ${id}`;
+  kindOf(primitive, where);
   const { onFailure, compensate } = primitive;
-  need(
-    id,
+  refuse(
+    where,
     onFailure === undefined || compensate === undefined,
     "takes onFailure or compensate, not both: with onFailure the named step stands in and the run goes on; with compensate it runs and the run still fails",
     "handlers",
@@ -92,9 +83,9 @@ function checkNames(id: string, primitive: WorkflowStep, steps: Steps): void {
     ...(onFailure === undefined ? [] : [["onFailure", onFailure] as const]),
     ...(compensate === undefined ? [] : [["compensate", compensate] as const]),
   ]) {
-    need(id, other !== id, `${field} names the step itself`, "names");
-    need(
-      id,
+    refuse(where, other !== id, `${field} names the step itself`, "names");
+    refuse(
+      where,
       Object.hasOwn(steps, other),
       `${field} names ${other}, which is not a step`,
       "names",
@@ -102,25 +93,31 @@ function checkNames(id: string, primitive: WorkflowStep, steps: Steps): void {
   }
 }
 
-// A path reads the run's input or a step's input, output or error.
-function checkPath(id: Checked, path: string, steps: Steps): void {
+// A path reads the run's input or a step's input, output or error; `own`: the
+// step that reads it, which it may not read.
+function checkPath(
+  where: string,
+  path: string,
+  steps: Steps,
+  own?: string,
+): void {
   const [root, key, field] = splitPath(path) ?? [];
   if (root === "input") return;
   const named = root === "steps" && typeof key === "string";
-  need(
-    id,
+  refuse(
+    where,
     named && (field === "input" || field === "output" || field === "error"),
     `path ${path} reads nothing; a path is input or steps.<id>.input, .output or .error, then keys with dots and indices as [0]`,
     "path",
   );
   const other = String(key);
-  need(
-    id,
+  refuse(
+    where,
     Object.hasOwn(steps, other),
     `path ${path} names ${other}, which is not a step`,
     "path",
   );
-  need(id, other !== id, `path ${path} reads the step itself`, "path");
+  refuse(where, other !== own, `path ${path} reads the step itself`, "path");
 }
 
 // A step's error is read once it failed and routed: a step with neither
@@ -130,8 +127,8 @@ function checkError(id: string, selector: Selector, steps: Steps): void {
   for (const path of required(selector)) {
     const [other = "", field] = stepField(path) ?? [];
     if (field !== "error") continue;
-    need(
-      id,
+    refuse(
+      `step ${id}`,
       routeOf(steps[other]) !== undefined,
       `path ${path} reads the error of ${other}, which has neither onFailure nor compensate; its failure fails the run, so nothing reads it`,
       "error-read",
@@ -151,7 +148,7 @@ function checkOutput(selector: Selector, presence: Presence): void {
       path === undefined
         ? `firstOf (none of ${gone.join(", ")}) has no value; give it an operand that has one`
         : `${path} has no value; read it inside firstOf, with what to read instead`;
-    need(OUTPUT, gone.length === 0, `when ${how}, ${why}`, "output-absent");
+    refuse(OUTPUT, gone.length === 0, `when ${how}, ${why}`, "output-absent");
   }
 }
 
@@ -184,7 +181,9 @@ function placed(spec: WorkflowSpec): Steps {
     checkStepId(id);
     checkNames(id, primitive, spec.steps);
     for (const selector of selectorsOf(primitive)) {
-      for (const path of paths(selector)) checkPath(id, path, spec.steps);
+      for (const path of paths(selector)) {
+        checkPath(`step ${id}`, path, spec.steps, id);
+      }
     }
   }
   for (const path of spec.output ? paths(spec.output) : []) {
@@ -204,26 +203,30 @@ function checked(spec: WorkflowSpec): Flow {
     Object.entries(read).map(([id, step]) => [id, withDefaultInput(id, step)]),
   );
   for (const [id, primitive] of Object.entries(read)) {
+    const where = `step ${id}`;
     for (const selector of selectorsOf(steps[id]!)) {
       checkError(id, selector, read);
-      checkWinners(`step ${id}`, selector, read);
+      checkWinners(where, selector, read);
       const why = checkShapes(selector, spec);
-      need(id, why === undefined, String(why), "shape");
+      refuse(where, why === undefined, String(why), "shape");
     }
-    checkCounts(id, primitive, spec.tools);
+    checkCounts(where, primitive, spec.tools);
     if ("map" in primitive) checkMap(id, primitive, spec.steps, spec.tools);
     if ("race" in primitive) checkRace(id, primitive, read, spec.tools);
   }
   const presence = new Presence(steps);
   const [dead, reason] = presence.cannotRun() ?? [];
   if (dead !== undefined) {
-    need(dead, false, `can never run: ${String(reason)}`, "never-runs");
+    throw refusal(
+      `step ${dead}: can never run: ${String(reason)}`,
+      "never-runs",
+    );
   }
   if (spec.output) {
-    checkWinners("its output", spec.output, read);
+    checkWinners(OUTPUT, spec.output, read);
     checkOutput(spec.output, presence);
     const why = checkShapes(spec.output, spec);
-    need(OUTPUT, why === undefined, String(why), "shape");
+    refuse(OUTPUT, why === undefined, String(why), "shape");
   }
   return {
     id: spec.id,
