@@ -201,16 +201,23 @@ async fn tidied<T>(stop: &CancellationToken, call: impl Future<Output = T>) -> O
     tokio::time::timeout(STOP_GRACE, call).await.ok()
 }
 
-/// Deletes the blobs put for what was not written.
-async fn unput(
-    taking: TakingBack<'_>,
+/// What came of an append or a push, once the blobs put for it are deleted
+/// again, unless they are `named` by what a store holds or may hold. Its own
+/// error is told before one of the deleting.
+async fn settled<T>(
+    came: Result<T, NodeError>,
+    taking: Option<TakingBack<'_>>,
+    named: bool,
     run_id: &Id,
     stop: &CancellationToken,
-) -> Result<(), NodeError> {
-    match tidied(stop, taking.unput(run_id)).await {
-        Some(taken) => Ok(taken?),
-        None => Err(NodeError::Aborted),
-    }
+) -> Result<T, NodeError> {
+    let Some(taking) = taking.filter(|_| !named) else {
+        return came;
+    };
+    let taken = tidied(stop, taking.unput(run_id)).await;
+    let came = came?;
+    taken.ok_or(NodeError::Aborted)??;
+    Ok(came)
 }
 
 /// A port's answer, unless the caller gives up first.

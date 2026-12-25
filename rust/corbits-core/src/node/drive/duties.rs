@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use tokio_util::sync::CancellationToken;
 
-use super::{asked, unless_stopped, unput, Node, NodeError};
+use super::{asked, settled, unless_stopped, Node, NodeError};
 use crate::blobs::bytes::{hand_off, listing_bytes};
 use crate::blobs::entries;
 use crate::blobs::spilling::TakingBack;
@@ -164,14 +164,9 @@ impl Node {
         let pushed = self.push_copied(duty, taking.as_ref(), &mut sent, stop);
         let pushed = pushed.await;
         // A push sent and not answered may be queued, and names its copies.
-        let queued = matches!(pushed, Ok(true)) || (pushed.is_err() && sent);
-        if let Some(taking) = taking.filter(|_| !queued) {
-            let taken = unput(taking, &run_id, stop).await;
-            if pushed.is_ok() {
-                taken?;
-            }
-        }
-        pushed.map(drop)
+        let queued = *pushed.as_ref().unwrap_or(&sent);
+        let settled = settled(pushed, taking, queued, &run_id, stop).await;
+        settled.map(drop)
     }
 
     /// Whether the run took the input. A closed run takes nothing, and the
