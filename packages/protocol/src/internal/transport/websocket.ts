@@ -89,9 +89,7 @@ class ClientTransportWebSocket implements ClientTransport {
   ) {}
 
   async call(call: Call, token: string, signal?: AbortSignal): Promise<Answer> {
-    // The connection is every call's: one that goes away leaves it to open.
-    const socket = await abortable(signal, () => this.live());
-    if (signal?.aborted) throw abortError();
+    const socket = await this.ready(call, signal);
     this.next = (this.next + 1) % 0x1_0000_0000;
     const id = this.next;
     const bytesOut = kindOf(call.operation) === "bytes-out";
@@ -110,10 +108,10 @@ class ClientTransportWebSocket implements ClientTransport {
     };
     signal?.addEventListener("abort", onAbort, { once: true });
     const { operation, mediaType, body, bytes } = call;
-    socket.send(
-      encodeFrame({ type: "call", id, token, operation, mediaType, body }),
-    );
     try {
+      socket.send(
+        encodeFrame({ type: "call", id, token, operation, mediaType, body }),
+      );
       if (bytes !== undefined) {
         const over = failing(answered, signal);
         await sendBytes(frameSocket(socket), id, bytes, over);
@@ -132,7 +130,24 @@ class ClientTransportWebSocket implements ClientTransport {
     } catch (error) {
       signal?.removeEventListener("abort", onAbort);
       this.abandon(socket, id);
+      // Those `sendBytes` took are locked, and let go there.
+      bytes?.cancel(error).catch(() => {});
       throw error;
+    }
+  }
+
+  // The socket for `call`. The connection is every call's: one that goes away
+  // leaves it to open. One that ends here has its bytes let go, which nothing
+  // has begun to read.
+  private async ready(call: Call, signal?: AbortSignal): Promise<WebSocket> {
+    try {
+      const socket = await abortable(signal, () => this.live());
+      signal?.throwIfAborted();
+      return socket;
+    } catch (error) {
+      const why = signal?.aborted ? abortError() : error;
+      call.bytes?.cancel(why).catch(() => {});
+      throw why;
     }
   }
 
