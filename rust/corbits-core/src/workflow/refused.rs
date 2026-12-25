@@ -44,23 +44,14 @@ pub(super) fn nests_deeper(value: &Value, than: usize) -> bool {
     !fits(value, than)
 }
 
-/// What a tool, an op or a child is sent.
-pub(super) fn with_of(what: &What) -> Option<Value> {
-    match what {
-        What::Call(call) => Some(Value::Object(call.with.clone())),
-        What::Op(op) => op.with.clone(),
-        What::Child(child) => child.with.clone(),
-        _ => None,
-    }
-}
-
 /// The value a step sends, or shows a person.
-fn given(what: &What) -> Option<Cow<'_, Value>> {
+pub(super) fn given(what: &What) -> Option<Cow<'_, Value>> {
     match what {
-        What::Gate(gate) => gate.request.as_ref().map(Cow::Borrowed),
+        What::Call(call) => Some(Cow::Owned(Value::Object(call.with.clone()))),
         What::Op(op) => op.with.as_ref().map(Cow::Borrowed),
         What::Child(child) => child.with.as_ref().map(Cow::Borrowed),
-        what => with_of(what).map(Cow::Owned),
+        What::Gate(gate) => gate.request.as_ref().map(Cow::Borrowed),
+        _ => None,
     }
 }
 
@@ -116,7 +107,7 @@ pub(super) fn check_undo(undo: &Record) -> Result<(), Failure> {
     if key.is_empty() {
         return Err(refused("the argument an undo is given has no name"));
     }
-    match with_of(&undo.what) {
+    match given(&undo.what).as_deref() {
         Some(Value::Object(with)) if with.contains_key(key) => Err(refused(format!(
             "the undo's argument {key:?} is to be given its step's output, and holds a value already: leave it out, `null` too"
         ))),

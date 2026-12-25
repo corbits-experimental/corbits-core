@@ -1,6 +1,7 @@
 //! What takes a step's effect back, which the log keeps as data: a step with
 //! a place left for what the one it undoes gives.
 
+use std::borrow::Cow;
 use std::cell::Cell;
 use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -10,7 +11,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 
 use super::format::{Record, What};
-use super::refused::{refused, with_of};
+use super::refused::{given, refused};
 use super::step::Step;
 use super::Flow;
 use crate::arguments::Arguments;
@@ -202,7 +203,7 @@ fn count(value: &Value) -> usize {
 /// Takes the place left for the output out of what the undo sends, and names
 /// the argument it was left at.
 fn take_place(what: &mut What) -> Result<Option<String>, Failure> {
-    let with = with_of(what).unwrap_or_default();
+    let with = given(what).map_or(Value::Null, Cow::into_owned);
     let places = count(&with);
     if places == 0 {
         return Ok(None);
