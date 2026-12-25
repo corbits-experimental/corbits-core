@@ -25,6 +25,59 @@ import {
 
 type ChildView = RunState["children"][RunId];
 
+// Whether the run `state` folds is the one `child` was spawned as. The same
+// spawn under another parent is the child of the run this one was forked from
+// (§3.1): it is that run's to hear from and to cancel, so it is not.
+function isSpawnOf(
+  parentRunId: RunId,
+  child: ChildView,
+  state: RunState,
+): boolean {
+  const link = parentOf(state);
+  if (
+    link === undefined ||
+    link.stepId !== child.stepId ||
+    state.status.directorRef !== child.directorRef
+  ) {
+    // Another run already holds the id: reporting its end, or cancelling it,
+    // would answer the wrong parent.
+    throw new Error(
+      `child run ${child.childRunId} of ${parentRunId} exists under another parent or director`,
+    );
+  }
+  return link.parentRunId === parentRunId;
+}
+
+// The inputs a started child and its parent are owed: what the child said and
+// its end to the parent, a cancel or the input asked for in its place to the
+// child.
+function childPushes(
+  parent: RunState,
+  parentRunId: RunId,
+  child: ChildView,
+  state: RunState,
+): PushDuty[] {
+  const ended = isTerminal(parent);
+  const { childRunId } = child;
+  // Before the end, so a parent hears first what its child said.
+  const said = ended ? [] : messagesBetween(parent, childRunId, state);
+  if (isTerminal(state)) {
+    const end = childEnded(childRunId, endOf(state));
+    return ended || parent.inputIds.has(end.data.inputId)
+      ? said
+      : [...said, { runId: parentRunId, input: end }];
+  }
+  // No child outlives its parent: a live child is cancelled when its parent
+  // asks, and when its parent ends, asked or not. A parent that goes on may
+  // have asked for an input in the cancel's place.
+  if (!child.cancelRequested && !ended) return said;
+  const asked = ended ? undefined : childInput(child, state);
+  const input = asked ?? childCancel(parentRunId);
+  return state.inputIds.has(input.data.inputId)
+    ? said
+    : [...said, { runId: childRunId, input }];
+}
+
 function childDuties(
   parent: RunState,
   parentRunId: RunId,
@@ -32,46 +85,11 @@ function childDuties(
   state: RunState | undefined,
   duties: NodeDuties,
 ): void {
-  const ended = isTerminal(parent);
-  const { childRunId } = child;
   if (state === undefined || state.head === 0) {
     // A child of a run that has ended is not worth starting just to cancel.
-    if (ended) return;
-    duties.start.push(childStart(parent, child));
-    return;
-  }
-  const link = parentOf(state);
-  const spawn =
-    link !== undefined &&
-    link.stepId === child.stepId &&
-    state.status.directorRef === child.directorRef;
-  // The same spawn under another parent is the child of the run this one
-  // was forked from (§3.1): it is that run's to hear from and to cancel.
-  if (spawn && link.parentRunId !== parentRunId) return;
-  if (!spawn) {
-    // Another run already holds the id: reporting its end, or cancelling it,
-    // would answer the wrong parent.
-    throw new Error(
-      `child run ${childRunId} of ${parentRunId} exists under another parent or director`,
-    );
-  }
-  // Before the end, so a parent hears first what its child said.
-  if (!ended) duties.push.push(...messagesBetween(parent, childRunId, state));
-  if (isTerminal(state)) {
-    const end = childEnded(childRunId, endOf(state));
-    if (!ended && !parent.inputIds.has(end.data.inputId)) {
-      duties.push.push({ runId: parentRunId, input: end });
-    }
-    return;
-  }
-  // No child outlives its parent: a live child is cancelled when its parent
-  // asks, and when its parent ends, asked or not. A parent that goes on may
-  // have asked for an input in the cancel's place.
-  if (!child.cancelRequested && !ended) return;
-  const asked = ended ? undefined : childInput(child, state);
-  const input = asked ?? childCancel(parentRunId);
-  if (!state.inputIds.has(input.data.inputId)) {
-    duties.push.push({ runId: childRunId, input });
+    if (!isTerminal(parent)) duties.start.push(childStart(parent, child));
+  } else if (isSpawnOf(parentRunId, child, state)) {
+    duties.push.push(...childPushes(parent, parentRunId, child, state));
   }
 }
 
