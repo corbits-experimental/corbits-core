@@ -8,7 +8,7 @@ import type {
   IntegrityScheme,
   SpillOptions,
 } from "@corbits-experimental/core-protocol";
-import type { Stores } from "../../local/stores.ts";
+import type { Stores } from "./stores.ts";
 import type { Duration } from "../json.ts";
 import type { Adapters, NodeOptions } from "../node/options.ts";
 

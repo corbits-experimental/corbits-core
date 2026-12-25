@@ -15,7 +15,7 @@ import {
   type RunState,
   type RunStates,
 } from "@corbits-experimental/core-protocol";
-import { Failed } from "../app/failed.ts";
+import { Failed } from "../failed.ts";
 import { Timers } from "./timers.ts";
 import type { Wakeups } from "./wakeups.ts";
 

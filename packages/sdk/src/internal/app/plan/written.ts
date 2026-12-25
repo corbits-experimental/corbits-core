@@ -38,7 +38,7 @@ export class Written {
     id: string,
     reads: unknown,
     options: Options | undefined,
-    make: (placed: object) => WorkflowStep,
+    make: (placed: object) => object,
   ): never {
     const o = options ?? {};
     this.checkWon(id, reads, o.when);
@@ -49,7 +49,7 @@ export class Written {
     const step = make({
       ...(o.after ? { after: this.afterOf(o.after) } : {}),
       ...placedOf(this.where(id), o),
-    });
+    }) as WorkflowStep;
     this.steps[id] = step;
     if (step.when) this.optional.set(id, step);
     return refTo(`steps.${id}.output`, { id });

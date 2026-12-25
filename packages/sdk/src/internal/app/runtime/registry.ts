@@ -4,8 +4,8 @@ import {
   unservedModule,
   type Director,
 } from "@corbits-experimental/core-protocol";
-import { Failed } from "../app/failed.ts";
-import { reachOf } from "../app/typed.ts";
+import { Failed } from "../failed.ts";
+import { reachOf } from "../typed.ts";
 import type { Wired } from "./ports.ts";
 
 // The directors runs may name: those given, every director started, and what

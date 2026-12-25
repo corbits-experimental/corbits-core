@@ -4,15 +4,15 @@ import type {
   Director,
   RunState,
 } from "@corbits-experimental/core-protocol";
-import { decide, definitionHash, durableDirector } from "../durable.ts";
-import type { Flow } from "./flow/flow.ts";
-import type { UsedBy } from "./flow/listed.ts";
-import type { Flowing } from "./flow/made.ts";
-import { functionOf, type Written } from "./flow/written.ts";
-import type { Json } from "./json.ts";
-import { fitted, named, read, type Shape } from "./shape.ts";
-import type { Typed } from "./typed.ts";
-import { partsOf, type Use } from "./uses.ts";
+import { decide, definitionHash, durableDirector } from "../../durable.ts";
+import type { Flow } from "./flow.ts";
+import type { UsedBy } from "./listed.ts";
+import type { Flowing } from "./made.ts";
+import { functionOf, type Written } from "./written.ts";
+import type { Json } from "../json.ts";
+import { fitted, named, read, type Shape } from "../shape.ts";
+import type { Typed } from "../typed.ts";
+import { partsOf, type Use } from "../uses.ts";
 
 export interface Workflow<
   In = unknown,

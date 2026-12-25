@@ -5,9 +5,9 @@ import {
   withErasure,
   type SpillOptions,
 } from "@corbits-experimental/core-protocol";
-import { takeBack } from "../app/left-behind.ts";
-import type { Node } from "../app/node/serve.ts";
-import type { RuntimeOptions } from "../app/runtime/options.ts";
+import { takeBack } from "./left-behind.ts";
+import type { Node } from "../node/serve.ts";
+import type { RuntimeOptions } from "./options.ts";
 import { secretsOf } from "./secrets.ts";
 import type { LocalPorts, Stores } from "./stores.ts";
 

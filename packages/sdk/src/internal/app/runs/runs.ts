@@ -1,13 +1,13 @@
 import { chatOf } from "../chat/chat.ts";
 import type { ChatOptions } from "../chat/types.ts";
 import type { AnyDirector } from "../typed.ts";
-import { Answers } from "./answers.ts";
-import type { Door } from "./door.ts";
-import { gateOf } from "./gate.ts";
-import { runOf } from "./run.ts";
+import { Answers } from "../run/answers.ts";
+import type { Door } from "../run/door.ts";
+import { gateOf } from "../run/gate.ts";
+import { runOf } from "../run/run.ts";
 import { saying } from "./saying.ts";
 import type { Runs } from "./face.ts";
-import type { Run } from "./types.ts";
+import type { Run } from "../run/types.ts";
 
 export function runsOf(node: Door): Runs {
   const door = saying(node);

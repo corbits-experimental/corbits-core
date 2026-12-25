@@ -1,4 +1,4 @@
-import type { Stores } from "../local/stores.ts";
+import type { Stores } from "./stores.ts";
 
 /** Of stores in a file: gives back the leases that dead processes left there under this name, or says `false` where another process has the file open. */
 export const leftBehind = new WeakMap<

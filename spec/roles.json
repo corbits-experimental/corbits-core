@@ -119,7 +119,7 @@
       "paths": [
         "packages/protocol/src/internal/node*.ts",
         "packages/protocol/src/internal/erase*.ts",
-        "packages/sdk/src/internal/local/**"
+        "packages/sdk/src/internal/app/runtime/**"
       ],
       "run": ["bun test packages/protocol tests/local"]
     },

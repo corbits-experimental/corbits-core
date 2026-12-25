@@ -2,7 +2,7 @@ import type { Labels } from "@corbits-experimental/core-protocol";
 import type { Agent } from "../agent/spec.ts";
 import type { Chat, ChatOptions } from "../chat/types.ts";
 import type { AnyDirector, BeforeOf, OutOf, Typed } from "../typed.ts";
-import type { Gate, Given, Run, StartOptions } from "./types.ts";
+import type { Gate, Given, Run, StartOptions } from "../run/types.ts";
 
 /** One face for a runtime in this process and for a hub. */
 export interface Runs<S = StartOptions> {

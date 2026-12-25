@@ -12,8 +12,8 @@ import {
   withIntegrity,
   withSpill,
 } from "@corbits-experimental/core-protocol";
-import { ms } from "../app/json.ts";
-import type { Node } from "../app/node/serve.ts";
+import { ms } from "../json.ts";
+import type { Node } from "../node/serve.ts";
 import { LocalNode } from "./node.ts";
 import { registry } from "./registry.ts";
 import { agreed, wirePorts, type Wired } from "./ports.ts";
@@ -33,10 +33,10 @@ export interface Assembled {
   // The executor's options, which also start runs under
   // its own id, with the node's spill threshold for what it writes itself.
   readonly executor: Omit<ExecutorOptions<LocalPorts>, "directors"> & {
+    readonly ids: () => string;
     readonly spill?: SpillOptions;
   };
   readonly add: (director: Director) => void;
-  readonly ids: () => string;
 }
 
 // The runtime's log store: behind `withSpill`, which spills and measures
@@ -103,7 +103,6 @@ export function assemble(options: Wired, serving: Node): Assembled {
     reader,
     states,
     executor,
-    ids,
     add: directors.add,
   };
 }
