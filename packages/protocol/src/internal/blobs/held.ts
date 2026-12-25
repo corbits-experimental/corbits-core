@@ -1,3 +1,4 @@
+import { valueKey } from "./erased.ts";
 import type { Event } from "../events/schema.ts";
 import type { LogReader } from "./filled-log.ts";
 import { moduleFold } from "../modules/fold.ts";
@@ -96,11 +97,13 @@ export function heldAbsent(
   const from = events[0]?.seq === 1 ? undefined : cached;
   const refs = absent.map((a) => ({ seq: a.seq ?? 0, path: a.path }));
   const held = new Set(
-    heldValues(events, refs, fold, from).map(
-      (r) => `${String(r.seq)} ${r.path}`,
+    heldValues(events, refs, fold, from).map((ref) =>
+      valueKey(ref.seq, ref.path),
     ),
   );
-  return absent.filter((a) => held.has(`${String(a.seq)} ${a.path}`));
+  return absent.filter(
+    ({ seq, path }) => seq !== undefined && held.has(valueKey(seq, path)),
+  );
 }
 
 // `reader`, keeping every event read through it in `events`, so what a fold

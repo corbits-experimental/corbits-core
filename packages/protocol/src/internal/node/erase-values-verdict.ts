@@ -1,10 +1,10 @@
-import { erasedBy, isErased } from "../blobs/spill.ts";
+import { erasedBy, isErased } from "../blobs/erased.ts";
 import { bytesOf, heldInUse, queuedInUse } from "./erase-in-use.ts";
-import type { RemoveFacts, Removed } from "./erase-verdicts.ts";
+import { unheld, type RemoveFacts, type Removed } from "./erase-verdicts.ts";
 import { blobsOf, erasureRecord, unnamedBytes } from "./erasure-record.ts";
 import type { NewInput } from "../events/schema.ts";
 import type { Verdict } from "./node-task.ts";
-import { noSuchRun, runBusy, runDeleted } from "./operate.ts";
+import { noSuchRun, runBusy } from "./operate.ts";
 import { runState } from "../projections/run-state.ts";
 import type { ValuePosition, ValueRef } from "../shapes/value-ref.ts";
 import { isTerminal } from "../projections/terminal.ts";
@@ -32,9 +32,9 @@ type Plan =
     };
 
 function plan(facts: ValuesFacts): Plan {
-  const { runId, lease, events, positions, named } = facts;
-  if ("busy" in lease) return { verdict: { answer: runBusy(runId) } };
-  if ("retired" in lease) return { verdict: { answer: runDeleted(runId) } };
+  const refused = unheld(facts);
+  if (refused !== undefined) return { verdict: refused };
+  const { runId, events, positions, named } = facts;
   if (events.length === 0) return { verdict: { answer: noSuchRun(runId) } };
   const ids = blobsOf(events, positions, facts.over);
   if (!Array.isArray(ids)) return { verdict: { answer: ids } };

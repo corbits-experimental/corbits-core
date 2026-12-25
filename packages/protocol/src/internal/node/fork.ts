@@ -1,6 +1,6 @@
+import { erasedBy, isErased } from "../blobs/erased.ts";
 import { valueEntries } from "../events/positions.ts";
 import { copyBlobs, renamed } from "../blobs/bytes.ts";
-import { erasedBy, isErased } from "../blobs/spill.ts";
 import { refuse, type Failure } from "../shapes/misc.ts";
 import { formatFailure } from "../events/envelope.ts";
 import type { Event, NewEvent } from "../events/schema.ts";

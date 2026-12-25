@@ -1,5 +1,8 @@
-import { deleteRun, eraseRun } from "../../internal/node/erase.ts";
-import { eraseUnnamed } from "../../internal/node/erase-unnamed.ts";
+import {
+  deleteRun,
+  eraseRun,
+  eraseUnnamed,
+} from "../../internal/node/erase.ts";
 import { eraseValues } from "../../internal/node/erase-values.ts";
 import type { ValueRef } from "../../internal/shapes/value-ref.ts";
 import type { NodeOp } from "./world.ts";

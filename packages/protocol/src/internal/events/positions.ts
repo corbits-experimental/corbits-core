@@ -160,6 +160,10 @@ export function storedForm(event: Carrier): string | undefined {
 export const valueEntries = (event: Carrier): BlobEntry[] =>
   (event.blobs ?? []).filter(({ mediaType }) => mediaType === undefined);
 
+// The entries of `event` that list bytes a payload names.
+export const bytesEntries = (event: Carrier): BlobEntry[] =>
+  (event.blobs ?? []).filter(({ mediaType }) => mediaType !== undefined);
+
 // A value whose blob a reader could not get: erased, or never there. `seq`
 // is absent for an input not yet in a log.
 export interface AbsentValue {

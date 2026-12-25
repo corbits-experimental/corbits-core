@@ -1,14 +1,16 @@
 import { SPILL_OVER_BYTES } from "../blobs/spill.ts";
+import { QUEUED_READ } from "./erase-in-use.ts";
 import {
   deleteRunVerdict,
   eraseRunVerdict,
-  type EraseRunFacts,
+  eraseUnnamedVerdict,
   type RemoveFacts,
   type Removed,
+  type UnnamedFacts,
 } from "./erase-verdicts.ts";
 import type { EraseOptions } from "./erasure-record.ts";
 import type { RunId } from "../shapes/ids.ts";
-import { runTask, type LeaseAnswer, type NodeTask } from "./node-task.ts";
+import { runTask, type Verdict, type LeaseAnswer } from "./node-task.ts";
 import { runIdOf } from "./operate.ts";
 import type { RunStates } from "./run-states.ts";
 import type { Failure } from "../shapes/misc.ts";
@@ -29,7 +31,10 @@ export type BlobNode = RemoveNode & {
 const failed = (error: Failure): Removed => ({ ok: false, error });
 
 // A removal as `removeRun` is given it: its reads and its verdict.
-export type RemoveTask<F> = Pick<NodeTask<F, Removed>, "read" | "verdict">;
+interface Removal<F> {
+  read(runId: RunId, lease: LeaseAnswer): Promise<F>;
+  verdict(facts: F): Verdict<Removed>;
+}
 
 // Long enough for the removal, short enough that a node that dies holding
 // it does not keep the run from anyone for long.
@@ -38,7 +43,7 @@ const REMOVE_LEASE_TTL_MS = 30_000;
 // What a removal reads, given the lease's answer: the run's log under a
 // held lease, the head of what is left under a retired one (`retiredHead`,
 // asked by `deleteRun` alone), nothing when the lease is busy.
-async function removeFacts(
+export async function removeFacts(
   node: StartNode,
   runId: RunId,
   lease: LeaseAnswer,
@@ -57,7 +62,7 @@ async function removeFacts(
   return { runId, lease, events: [], head };
 }
 
-// `task` run on run `value` through the driver, under a lease that keeps
+// A removal of run `value` through the driver, under a lease that keeps
 // every executor from writing to what is being removed,
 // made the log's by a fencing append before anything is read (`leased`).
 // The node forgets the state it kept of the run whatever the outcome: a
@@ -66,7 +71,7 @@ async function removeFacts(
 export async function removeRun<F>(
   node: RemoveNode,
   value: string,
-  task: (runId: RunId) => RemoveTask<F>,
+  { read, verdict }: Removal<F>,
   signal?: AbortSignal,
 ): Promise<Removed> {
   const id = runIdOf(value);
@@ -75,8 +80,12 @@ export async function removeRun<F>(
   try {
     const ttlMs = REMOVE_LEASE_TTL_MS;
     // Fenced first: a removal must not race a stale holder's append.
-    const run = { runId, ttlMs, fence: true, failed, ...task(runId) };
-    return await runTask(node, run, signal);
+    const run = { runId, ttlMs, fence: true, failed, verdict };
+    return await runTask(
+      node,
+      { ...run, read: (lease) => read(runId, lease) },
+      signal,
+    );
   } finally {
     node.states.forget(runId);
   }
@@ -95,15 +104,12 @@ export function eraseRun(
   const { signal, principal } = options;
   const over = node.spill?.over ?? SPILL_OVER_BYTES;
   const by = principal === undefined ? {} : { principal };
-  const task = (id: RunId): RemoveTask<EraseRunFacts> => ({
-    read: async (lease) => ({
-      ...(await removeFacts(node, id, lease, false, signal)),
-      over,
-      ...by,
-    }),
-    verdict: eraseRunVerdict,
+  const read = async (id: RunId, lease: LeaseAnswer) => ({
+    ...(await removeFacts(node, id, lease, false, signal)),
+    over,
+    ...by,
   });
-  return removeRun(node, runId, task, signal);
+  return removeRun(node, runId, { read, verdict: eraseRunVerdict }, signal);
 }
 
 // Removes an ended run: its lease
@@ -118,9 +124,44 @@ export function deleteRun(
   runId: string,
   signal?: AbortSignal,
 ): Promise<Removed> {
-  const task = (id: RunId): RemoveTask<RemoveFacts> => ({
-    read: (lease) => removeFacts(node, id, lease, true, signal),
-    verdict: deleteRunVerdict,
-  });
-  return removeRun(node, runId, task, signal);
+  const read = (id: RunId, lease: LeaseAnswer) =>
+    removeFacts(node, id, lease, true, signal);
+  return removeRun(node, runId, { read, verdict: deleteRunVerdict }, signal);
+}
+
+// What `eraseUnnamed` reads under a held lease, which the driver has
+// already made the log's by its fencing append (`leased`), so no holder
+// whose lease ran out appends a name between the read and the delete: the
+// head, and for a run with a log, the log and its queue.
+async function unnamedFacts(
+  node: BlobNode,
+  runId: RunId,
+  lease: LeaseAnswer,
+  signal?: AbortSignal,
+): Promise<UnnamedFacts> {
+  if (!("held" in lease)) return { runId, lease, head: 0 };
+  const { logStore, inbox } = node.ports;
+  const head = await logStore.head({ runId }, signal);
+  if (head === 0) return { runId, lease, head };
+  const events = await logStore.read({ runId }, signal);
+  const queued = await inbox.pull({ runId, max: QUEUED_READ }, signal);
+  return { runId, lease, head, events, queued };
+}
+
+// Deletes every blob of a run that neither its log nor an input queued for
+// it names: bytes put for a
+// start or an input that never came, which no erasure of values can name.
+// Through one `blobs.delete` with `except`, which a store that does not
+// know `except` refuses, deleting nothing, rather than deleting
+// everything. A put still streaming is no blob until its bytes end and is
+// untouched; one that ended and is not yet named goes: no clock tells it
+// from one abandoned.
+export function eraseUnnamed(
+  node: BlobNode,
+  runId: string,
+  signal?: AbortSignal,
+): Promise<Removed> {
+  const read = (id: RunId, lease: LeaseAnswer) =>
+    unnamedFacts(node, id, lease, signal);
+  return removeRun(node, runId, { read, verdict: eraseUnnamedVerdict }, signal);
 }

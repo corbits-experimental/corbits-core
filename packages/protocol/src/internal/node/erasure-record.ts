@@ -1,7 +1,9 @@
+import { erasesWhole } from "../blobs/erased.ts";
 import {
   isEmpty,
   payloadPaths,
   valueAt,
+  bytesEntries,
   valueEntries,
 } from "../events/positions.ts";
 import type { Event } from "../events/schema.ts";
@@ -60,13 +62,8 @@ export function inlineValues(events: readonly Event[]): ValuePosition[] {
 
 // Whether the last event already records the whole run erased: a retry
 // that finds it deletes what is left and appends nothing.
-export const recorded = (events: readonly Event[]): boolean => {
-  const last = events.at(-1);
-  return (
-    last?.kind === "values.erased" &&
-    (last.data as { values?: unknown }).values === undefined
-  );
-};
+export const recorded = (events: readonly Event[]): boolean =>
+  erasesWhole(events.at(-1));
 
 // The blob of each value, or why one cannot be erased: it is in its event,
 // which is never changed (`over` the node's spill threshold), or it is no
@@ -92,9 +89,7 @@ export function blobsOf(
         `${named(ref)} is not a value of run ${runId}`,
       );
     }
-    const listed = (event.blobs ?? []).find(
-      (e) => e.mediaType !== undefined && e.path === ref.path,
-    );
+    const listed = bytesEntries(event).find(({ path }) => path === ref.path);
     const bytes = listed
       ? `; the bytes it lists are erasable by their blob, { blob: "${listed.blob}" }`
       : "; bytes are erasable by their blob, { blob }, at any threshold";

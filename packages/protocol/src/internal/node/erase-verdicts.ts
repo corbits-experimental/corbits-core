@@ -8,7 +8,7 @@ import {
 } from "./erasure-record.ts";
 import type { Event, NewInput } from "../events/schema.ts";
 import type { RunId } from "../shapes/ids.ts";
-import type { LeaseAnswer, Reconcile, Verdict } from "./node-task.ts";
+import type { Reconcile, Verdict, LeaseAnswer } from "./node-task.ts";
 import { noSuchRun, runBusy, runDeleted } from "./operate.ts";
 import { runState } from "../projections/run-state.ts";
 import { refuse, type Failure } from "../shapes/misc.ts";
@@ -59,7 +59,9 @@ const CLOSE: readonly Reconcile[] = [
 
 // Refused before the log is looked at: someone else holds the lease, or
 // the run's delete has begun (its lease retired).
-function unheld(facts: RemoveFacts): Verdict<Removed> | undefined {
+export function unheld(
+  facts: Pick<RemoveFacts, "runId" | "lease">,
+): Verdict<Removed> | undefined {
   if ("busy" in facts.lease) return { answer: runBusy(facts.runId) };
   if ("retired" in facts.lease) return { answer: runDeleted(facts.runId) };
   return undefined;
@@ -130,9 +132,9 @@ export interface UnnamedFacts {
 // names (§3.7), through one `blobs.delete` with `except`; records nothing.
 // A queue past what was read could name blobs unseen: `run-busy`.
 export function eraseUnnamedVerdict(facts: UnnamedFacts): Verdict<Removed> {
-  const { runId, lease, head, events = [], queued = [] } = facts;
-  if ("busy" in lease) return { answer: runBusy(runId) };
-  if ("retired" in lease) return { answer: runDeleted(runId) };
+  const refused = unheld(facts);
+  if (refused !== undefined) return refused;
+  const { runId, head, events = [], queued = [] } = facts;
   if (head === 0) return { answer: noSuchRun(runId) };
   if (queued.length >= QUEUED_READ) return { answer: runBusy(runId) };
   const carriers = [...events, ...queued.map((input) => listingBytes(input))];

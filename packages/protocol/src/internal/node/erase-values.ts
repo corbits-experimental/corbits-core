@@ -1,11 +1,12 @@
 import { SPILL_OVER_BYTES } from "../blobs/spill.ts";
 import { QUEUED_READ } from "./erase-in-use.ts";
-import { removeRun, type BlobNode, type Removed } from "./erase.ts";
+import { removeFacts, removeRun, type BlobNode } from "./erase.ts";
 import {
   eraseValuesVerdict,
   queueNeeded,
   type ValuesFacts,
 } from "./erase-values-verdict.ts";
+import type { Removed } from "./erase-verdicts.ts";
 import type { EraseOptions } from "./erasure-record.ts";
 import type { RunId } from "../shapes/ids.ts";
 import type { LeaseAnswer } from "./node-task.ts";
@@ -33,18 +34,11 @@ export function eraseValues(
   const over = node.spill?.over ?? SPILL_OVER_BYTES;
   const by = principal === undefined ? {} : { principal };
   const read = async (id: RunId, lease: LeaseAnswer): Promise<ValuesFacts> => {
-    const held = "held" in lease;
-    const events = held
-      ? await node.ports.logStore.read({ runId: id }, signal)
-      : [];
-    const facts = { runId: id, lease, events, positions, named, over, ...by };
+    const found = await removeFacts(node, id, lease, false, signal);
+    const facts = { ...found, positions, named, over, ...by };
     if (!queueNeeded(facts)) return facts;
     const pull = { runId: id, max: QUEUED_READ };
     return { ...facts, queued: await node.ports.inbox.pull(pull, signal) };
   };
-  const task = (id: RunId) => ({
-    read: (lease: LeaseAnswer) => read(id, lease),
-    verdict: eraseValuesVerdict,
-  });
-  return removeRun(node, runId, task, signal);
+  return removeRun(node, runId, { read, verdict: eraseValuesVerdict }, signal);
 }

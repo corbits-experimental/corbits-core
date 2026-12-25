@@ -159,7 +159,12 @@ export {
   type LogVerdict,
   type VerifyLogOptions,
 } from "../internal/integrity/verify.ts";
-export { deleteRun, eraseRun, type Removed } from "../internal/node/erase.ts";
+export {
+  deleteRun,
+  eraseRun,
+  type Removed,
+  eraseUnnamed,
+} from "../internal/node/erase.ts";
 export {
   executorRefusal,
   reaches,
@@ -172,7 +177,6 @@ export {
   type ExecutorCredential,
 } from "../internal/node/door.ts";
 export { eraseValues } from "../internal/node/erase-values.ts";
-export { eraseUnnamed } from "../internal/node/erase-unnamed.ts";
 export { EraseRequest } from "../internal/shapes/value-ref.ts";
 export { forkRun, type ForkRequest } from "../internal/node/fork.ts";
 export {

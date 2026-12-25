@@ -1,5 +1,6 @@
 import { listingBytes } from "../blobs/bytes.ts";
 import { heldValues } from "../blobs/held.ts";
+import { bytesEntries } from "../events/positions.ts";
 import { named } from "./erasure-record.ts";
 import type { Event, NewInput } from "../events/schema.ts";
 import type { RunId } from "../shapes/ids.ts";
@@ -15,13 +16,13 @@ export function bytesOf(
   events: readonly Event[],
   values: readonly ValuePosition[],
 ): string[] {
-  const ids = values.flatMap((ref) =>
-    (events[ref.seq - 1]?.blobs ?? [])
-      .filter(
-        (entry) => entry.mediaType !== undefined && entry.path === ref.path,
-      )
-      .map((entry) => entry.blob),
-  );
+  const ids = values.flatMap((ref) => {
+    const event = events[ref.seq - 1];
+    const listed = event === undefined ? [] : bytesEntries(event);
+    return listed.flatMap(({ path, blob }) =>
+      path === ref.path ? [blob] : [],
+    );
+  });
   return [...new Set(ids)];
 }
 
@@ -32,17 +33,11 @@ function listing(
   blobs: readonly string[],
 ): ValuePosition[] {
   const wanted = new Set(blobs);
-  const seen = new Set<string>();
-  return events.flatMap((event) =>
-    (event.blobs ?? []).flatMap(({ path, blob, mediaType }) => {
-      const key = `${String(event.seq)} ${path}`;
-      if (mediaType === undefined || !wanted.has(blob) || seen.has(key)) {
-        return [];
-      }
-      seen.add(key);
-      return [{ seq: event.seq, path }];
-    }),
-  );
+  return events.flatMap((event) => {
+    const listed = bytesEntries(event).filter(({ blob }) => wanted.has(blob));
+    const paths = new Set(listed.map(({ path }) => path));
+    return [...paths].map((path) => ({ seq: event.seq, path }));
+  });
 }
 
 // How many of a run's queued inputs a node reads for the bytes they name:
@@ -58,8 +53,8 @@ function queuedNaming(
 ): string | undefined {
   const wanted = new Set(blobs);
   for (const input of queued) {
-    const entries = listingBytes(input).blobs ?? [];
-    const hit = entries.find((e) => e.mediaType && wanted.has(e.blob));
+    const listed = bytesEntries(listingBytes(input));
+    const hit = listed.find(({ blob }) => wanted.has(blob));
     if (hit !== undefined) return hit.blob;
   }
   return undefined;
