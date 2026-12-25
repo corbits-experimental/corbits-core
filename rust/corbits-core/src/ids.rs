@@ -1,4 +1,5 @@
-//! Ids made of an author's words, by the rules the TypeScript SDK makes them.
+//! Ids made of others: of an author's words, by the rules the TypeScript SDK
+//! makes them, and of a timer's id.
 
 use crate::event::Id;
 use crate::fnv::fnv1a64;
@@ -41,6 +42,14 @@ pub(crate) fn safe_name(raw: &str) -> String {
 pub(crate) fn child_run_id(run: &str, step: &str, nth: u64) -> Id {
     let step = step.replace('_', "__").replace('-', "_h");
     safe_id(&format!("{run}-{step}-{nth}"))
+}
+
+/// What opens the id of every `input.timer`, and of no other input.
+pub(crate) const TIMER_IDS: &str = "_timer-";
+
+/// The input id `input.timer` fires a timer under (§3.6).
+pub fn timer_input_id(timer_id: &str) -> String {
+    format!("{TIMER_IDS}{timer_id}")
 }
 
 #[cfg(test)]

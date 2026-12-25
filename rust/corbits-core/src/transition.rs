@@ -13,6 +13,8 @@ use crate::event::kind::{classify, signal_name_problem, KindOf};
 use crate::event::{
     Answer, Call, Class, Event, Failure, Input, Intent, Issued, ModuleInput, Outcome, Payload,
 };
+pub use crate::ids::timer_input_id;
+use crate::ids::TIMER_IDS;
 use crate::state::{RunState, SidecarStatus, StepPhase};
 
 /// Declares the transition rules as §6's table lists them: a `Rule` per row,
@@ -279,14 +281,6 @@ pub const UNSERVED_AFTER_START: &str = "unserved-after-start";
 
 /// The codes only the node fails a run with.
 pub const UNSERVED_CODES: [&str; 2] = [SCHEDULE_TO_START_EXCEEDED, UNSERVED_AFTER_START];
-
-/// What opens the id of every `input.timer`, and of no other input.
-const TIMER_IDS: &str = "_timer-";
-
-/// The input id `input.timer` fires a timer under (§3.6).
-pub fn timer_input_id(timer_id: &str) -> String {
-    format!("{TIMER_IDS}{timer_id}")
-}
 
 /// Whether `event` may be the next of the log `state` was folded from: what
 /// a store or an executor asks before it appends one. [`reduce`] judges
