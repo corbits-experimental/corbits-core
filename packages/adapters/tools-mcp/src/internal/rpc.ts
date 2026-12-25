@@ -87,24 +87,30 @@ export function client(name: string, open: () => Transport): Client {
       throw error;
     }
   };
-  const close = async (): Promise<void> => {
-    const transport = await ready?.catch(() => null);
-    ready = undefined;
-    await transport?.[Symbol.asyncDispose]();
-  };
   return {
     async request(method, params, signal) {
       ready ??= connect(signal).catch((error: unknown) => {
         ready = undefined;
         throw error;
       });
+      const used = ready;
+      const on = await used;
       try {
-        return await ask(name, await ready, message(method, params), signal);
+        return await ask(name, on, message(method, params), signal);
       } catch (error) {
-        if (error instanceof Lost) await close();
+        // The first to hear that it was lost closes it; the client may be
+        // on a new one by the time the others do.
+        if (error instanceof Lost && ready === used) {
+          ready = undefined;
+          await on[Symbol.asyncDispose]();
+        }
         throw error;
       }
     },
-    [Symbol.asyncDispose]: close,
+    async [Symbol.asyncDispose]() {
+      const transport = await ready?.catch(() => null);
+      ready = undefined;
+      await transport?.[Symbol.asyncDispose]();
+    },
   };
 }
