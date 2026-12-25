@@ -198,7 +198,7 @@ class ClientTransportWebSocket implements ClientTransport {
     this.open ??= dial(this.endpoint, this.held).then(
       (socket) => {
         socket.addEventListener("message", ({ data }) => {
-          this.answer(new Uint8Array(data as ArrayBuffer));
+          this.answer(socket, new Uint8Array(data as ArrayBuffer));
         });
         socket.addEventListener("close", ({ code }) => {
           this.closed(`code ${String(code)}`);
@@ -213,7 +213,7 @@ class ClientTransportWebSocket implements ClientTransport {
     return this.open;
   }
 
-  private answer(data: Uint8Array): void {
+  private answer(socket: WebSocket, data: Uint8Array): void {
     const frame = decodeFrame(data);
     if (frame.type === "data") {
       const streaming = this.incoming.get(frame.id);
@@ -231,19 +231,26 @@ class ClientTransportWebSocket implements ClientTransport {
     this.pending.delete(frame.id);
     const ok = frame.status >= 200 && frame.status < 300;
     const bytes =
-      waiting.bytesOut && ok
-        ? new ReadableStream<Uint8Array>({
-            start: (controller) => {
-              this.incoming.set(frame.id, controller);
-            },
-          })
-        : undefined;
+      waiting.bytesOut && ok ? this.arriving(socket, frame.id) : undefined;
     waiting.resolve({
       status: frame.status,
       ...(frame.body.length === 0
         ? {}
         : { mediaType: frame.mediaType, body: frame.body }),
       ...(bytes === undefined ? {} : { bytes }),
+    });
+  }
+
+  // An answer's bytes as their data frames arrive.
+  private arriving(socket: WebSocket, id: number): ReadableStream<Uint8Array> {
+    return new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        this.incoming.set(id, controller);
+      },
+      // Its reader let the rest go, so the node need not send it.
+      cancel: () => {
+        if (this.incoming.delete(id)) cancel(socket, id);
+      },
     });
   }
 

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { decodeFrame } from "../internal/transport/frames.ts";
+import { jsonCodec } from "../internal/codec/json.ts";
+import { decodeFrame, encodeFrame } from "../internal/transport/frames.ts";
 import { createRemotePorts } from "../internal/transport/remote.ts";
 import type { Answer } from "../internal/transport/transport.ts";
 import { createClientTransportWebSocket } from "../internal/transport/websocket.ts";
@@ -84,3 +85,34 @@ test.each(unread)(
     expect(cancelled).toBe(1);
   },
 );
+
+test("an answer's bytes that are let go over a WebSocket are cancelled at the node, and what still arrives of them is dropped", async () => {
+  const cancelled = Promise.withResolvers<number>();
+  await using node = Bun.serve({
+    port: 0,
+    fetch: (request, server) => void server.upgrade(request),
+    websocket: {
+      message: (socket, data) => {
+        const frame = decodeFrame(new Uint8Array(data as unknown as Buffer));
+        const { type, id } = frame;
+        const more = encodeFrame({ type: "data", id, bytes: text });
+        if (type === "cancel") cancelled.resolve(id);
+        if (type === "call") {
+          const said = { status: 200, mediaType: "application/json" };
+          const body = jsonCodec.encode({ size: 99 });
+          socket.send(encodeFrame({ type: "answer", id, ...said, body }));
+        }
+        socket.send(more);
+      },
+    },
+  });
+  const endpoint = `ws://127.0.0.1:${String(node.port)}`;
+  await using remote = createRemotePorts({ endpoint, token: TOKEN });
+  const blob = `sha256-${"0".repeat(64)}`;
+  const got = await remote.blobs.get({ runId: "r", blob });
+  await got?.bytes.cancel();
+  const late = Bun.sleep(500).then(() => "not cancelled");
+  expect(await Promise.race([cancelled.promise, late])).toBe(1);
+  // The connection still answers.
+  expect((await remote.blobs.get({ runId: "r", blob }))?.size).toBe(99);
+});
