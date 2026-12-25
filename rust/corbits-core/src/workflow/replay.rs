@@ -261,24 +261,7 @@ impl Replay<'_, '_> {
     /// Hands the function the step that settled next, by the log's own order.
     /// `false` where there is none.
     fn hand_over(&mut self) -> Result<bool, Changed> {
-        loop {
-            let old = self.settled.pop();
-            if !self.is_live && old.as_ref().is_none_or(|(seq, _)| *seq > self.seen) {
-                self.go_live()?;
-            }
-            let step = match old {
-                Some((_, step)) => step,
-                None => {
-                    let Some(step) = self.book.settled.get(self.heard).cloned() else {
-                        if self.book.settle_ready() {
-                            continue;
-                        }
-                        return Ok(false);
-                    };
-                    self.heard += 1;
-                    step
-                }
-            };
+        while let Some(step) = self.next_settled()? {
             match self.running.host.stand(&step) {
                 Stand::Unknown => return Err(Changed::new(Why::Gone, &step)),
                 // It has settled since.
@@ -294,6 +277,26 @@ impl Replay<'_, '_> {
                 }
             }
         }
+        Ok(false)
+    }
+
+    /// The step that settled next: of those that had when this decision ran
+    /// the function, and then of those that settled in it.
+    fn next_settled(&mut self) -> Result<Option<Id>, Changed> {
+        let old = self.settled.pop();
+        if !self.is_live && old.as_ref().is_none_or(|(seq, _)| *seq > self.seen) {
+            self.go_live()?;
+        }
+        if let Some((_, step)) = old {
+            return Ok(Some(step));
+        }
+        while self.heard == self.book.settled.len() {
+            if !self.book.settle_ready() {
+                return Ok(None);
+            }
+        }
+        self.heard += 1;
+        Ok(self.book.settled.get(self.heard - 1).cloned())
     }
 
     /// The function stands where it stood: from here on what it does is new.
