@@ -108,10 +108,10 @@ export {
   type TransportOptions,
 } from "../internal/transport/transport.ts";
 export {
-  createClientTransportWebSocket,
   sendBytes,
   type FrameSocket,
-} from "../internal/transport/websocket.ts";
+} from "../internal/transport/send-bytes.ts";
+export { createClientTransportWebSocket } from "../internal/transport/websocket.ts";
 export { type Clock } from "../internal/clock.ts";
 export {
   UNSERVED_CODES,

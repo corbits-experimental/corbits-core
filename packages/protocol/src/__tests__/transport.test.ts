@@ -6,7 +6,7 @@ import { createRemotePorts } from "../internal/transport/remote.ts";
 import {
   sendBytes,
   type FrameSocket,
-} from "../internal/transport/websocket.ts";
+} from "../internal/transport/send-bytes.ts";
 
 const CANARY = "canary-credential-7f3a";
 
