@@ -159,26 +159,36 @@ impl Executor {
             let message = format!("seq {seq}: format {v}, and this reader reads up to {FORMAT}");
             return Ok(Err(Failure::new("unsupported-format", message)));
         }
-        let mut absent = Vec::new();
-        if events.iter().any(|event| event.blobs.is_some()) {
-            let stored = events.iter().map(to_json).collect();
-            let values = filled(self.options.blobs.as_deref(), run_id, stored).await?;
-            absent = absent_values(&values);
-            let parse = |(event, value): (&Event, Value)| {
-                parse_event(value).map_err(|source| ExecutorError::UnreadableEvent {
-                    run_id: run_id.clone(),
-                    seq: event.seq,
-                    source,
-                })
-            };
-            let parsed: Result<_, _> = events.iter().zip(values).map(parse).collect();
-            events = parsed?;
-        }
+        let (events, absent) = self.with_values(run_id, events).await?;
         Ok(Ok(Log {
             from,
             events,
             absent,
         }))
+    }
+
+    /// These events with their spilled values back in place, and the values
+    /// that the run's blobs do not hold.
+    async fn with_values(
+        &self,
+        run_id: &Id,
+        events: Vec<Event>,
+    ) -> Result<(Vec<Event>, Vec<AbsentValue>), ExecutorError> {
+        if events.iter().all(|event| event.blobs.is_none()) {
+            return Ok((events, Vec::new()));
+        }
+        let stored = events.iter().map(to_json).collect();
+        let values = filled(self.options.blobs.as_deref(), run_id, stored).await?;
+        let absent = absent_values(&values);
+        let parse = |(event, value): (&Event, Value)| {
+            parse_event(value).map_err(|source| ExecutorError::UnreadableEvent {
+                run_id: run_id.clone(),
+                seq: event.seq,
+                source,
+            })
+        };
+        let parsed: Result<_, _> = events.iter().zip(values).map(parse).collect();
+        Ok((parsed?, absent))
     }
 
     /// The run's state at the log's head, read on from `from`, or why this
