@@ -404,7 +404,7 @@ impl LocalRuntime {
         let inner = Arc::downgrade(&self.inner);
         let learned = move || {
             if let Some(inner) = inner.upgrade() {
-                inner.retry_unresolved();
+                inner.retry_left();
             }
         };
         Serving::new(self.inner.held.directors.clone(), lets_go, learned)

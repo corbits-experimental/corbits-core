@@ -118,7 +118,7 @@ impl IntoFuture for Start {
             let inner = runtime.ready()?;
             if let Some(director) = &director {
                 if inner.held.directors.hold(director)? {
-                    inner.retry_unresolved();
+                    inner.retry_left();
                 }
             }
             // Known before the run is, which may be driven at once.
