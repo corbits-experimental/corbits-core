@@ -1,7 +1,7 @@
 //! What goes on in the background: each run with something to do has one
 //! task, which takes it as far as it goes and then ends.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
@@ -14,11 +14,12 @@ use tokio_util::sync::CancellationToken;
 use super::held::Held;
 use super::sent::Mailbox;
 use super::{Hear, RuntimeError};
-use crate::event::{Failure, Id, Name};
+use crate::event::{Failure, Id, InputId, Name};
 use crate::executor::{Executor, RunOutcome};
 use crate::heard::{Heard, OnEvent};
 use crate::locks::lock;
 use crate::node::drive::{Look, Served};
+use crate::node::duties::PushDuty;
 use crate::node::{Node, NodeError};
 use crate::ports::stores::Stores;
 use crate::ports::{Holder, WaitingRequest};
@@ -101,6 +102,9 @@ struct Trouble {
     parked: bool,
     /// When it was last looked whether a cancel came for it.
     looked: Option<Instant>,
+    /// The inputs it was gone on with for since. A node pushes what it owes
+    /// again until the log shows it taken, which is no news the second time.
+    given: HashSet<InputId>,
 }
 
 impl Trouble {
@@ -126,10 +130,10 @@ enum Step {
     Ended,
     /// Another executor holds it, and what becomes of an input is not known.
     Busy,
-    /// This runtime does not hold `director`. The node ends the run after
-    /// `due`, if it does.
-    Unresolved {
-        director: String,
+    /// It goes no further in this runtime, and why. The node ends the run
+    /// after `due`, if it does.
+    Kept {
+        why: RuntimeError,
         due: Option<Duration>,
     },
 }
@@ -193,6 +197,7 @@ impl Drop for Driving {
                     stands: true,
                     parked: true,
                     looked: None,
+                    given: HashSet::new(),
                 };
                 driven.troubles.insert(self.run_id.clone(), trouble);
             }
@@ -475,9 +480,7 @@ impl Inner {
                     self.rest(backoff.next()).await;
                     false
                 }
-                Ok(Step::Unresolved { director, due }) => {
-                    self.unresolved(run_id, director, due, learned).await
-                }
+                Ok(Step::Kept { why, due }) => self.kept(run_id, why, due, learned).await,
                 Err(RuntimeError::Stopped) => return false,
                 Err(why @ RuntimeError::Refused(_)) => {
                     self.trouble(run_id, why, true);
@@ -527,6 +530,11 @@ impl Inner {
         let look = self.node.settle(run_id, &self.stop).await?;
         self.serve_owed(run_id).await?;
         let ran = self.executor.run(run_id).await?;
+        let keeps = |why| {
+            let due = look.due_in_ms.map(|ms| u64::try_from(ms).unwrap_or(0));
+            let due = due.map(Duration::from_millis);
+            Ok(Step::Kept { why, due })
+        };
         match ran.status {
             // Not started, maybe by a node that is at it, or deleted: once
             // it starts, the watch hears of it.
@@ -550,12 +558,12 @@ impl Inner {
                 let why = format!("run {run_id} was lost to its lease or its log store");
                 Err(RuntimeError::Store(why))
             }
-            RunOutcome::Unresolved { director } => {
-                let due = look.due_in_ms.map(|ms| u64::try_from(ms).unwrap_or(0));
-                let due = due.map(Duration::from_millis);
-                Ok(Step::Unresolved { director, due })
-            }
-            RunOutcome::Refused(why) => Err(RuntimeError::Refused(why)),
+            RunOutcome::Unresolved { director } => keeps(RuntimeError::Unresolved {
+                run_id: run_id.clone(),
+                director,
+                waited: None,
+            }),
+            RunOutcome::Refused(why) => keeps(RuntimeError::Refused(why)),
         }
     }
 
@@ -626,11 +634,19 @@ impl Inner {
             self.retry(child);
         }
         for push in &served.duties.push {
-            if push.not_before.is_none() {
+            if push.not_before.is_none() && self.is_news(push) {
                 self.retry(&push.run_id);
             }
         }
         Ok(())
+    }
+
+    /// Whether a run is to be gone on with for an input it is owed: once, or
+    /// one that nobody here can take would be tried without end.
+    fn is_news(&self, push: &PushDuty) -> bool {
+        let mut driven = lock(&self.driven);
+        let trouble = driven.troubles.get_mut(&push.run_id);
+        trouble.is_none_or(|trouble| trouble.given.insert(push.input.input_id().clone()))
     }
 
     pub async fn has_input(&self, run_id: &Id) -> Result<bool, RuntimeError> {
@@ -745,23 +761,18 @@ impl Inner {
         false
     }
 
-    /// Leaves a run to a runtime that holds its director, and answers
-    /// whether it let go of it: not while the node is to end it after `due`.
-    async fn unresolved(
+    /// Leaves a run to a runtime that can go on with it, and answers whether
+    /// it let go of it: not while the node is to end it after `due`.
+    async fn kept(
         &self,
         run_id: &Id,
-        director: String,
+        why: RuntimeError,
         due: Option<Duration>,
         learned: u64,
     ) -> bool {
         // Maybe held since the step looked: whoever holds one looks for the
         // runs parked before that.
         let is_held = |_: &Active| self.held.directors.learned() != learned;
-        let why = RuntimeError::Unresolved {
-            run_id: run_id.clone(),
-            director,
-            waited: None,
-        };
         self.trouble(run_id, why, true);
         let Some(due) = due else {
             return self.parks(run_id, is_held);
@@ -791,13 +802,18 @@ impl Inner {
         if !known {
             self.tell(Some(run_id), &why);
         }
-        let trouble = Trouble {
-            why,
-            stands: true,
-            parked,
-            looked: None,
-        };
-        lock(&self.driven).troubles.insert(run_id.clone(), trouble);
+        {
+            let troubles = &mut lock(&self.driven).troubles;
+            let known = troubles.remove(run_id);
+            let trouble = Trouble {
+                why,
+                stands: true,
+                parked,
+                looked: None,
+                given: known.map(|known| known.given).unwrap_or_default(),
+            };
+            troubles.insert(run_id.clone(), trouble);
+        }
         self.moved(run_id);
     }
 
