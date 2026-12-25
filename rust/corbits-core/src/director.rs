@@ -21,11 +21,11 @@ use crate::event::{
 };
 use crate::in_words::debug_in_words;
 use crate::json::{object, to_json};
+use crate::misfit::Misfit;
 use crate::modules::Module;
 use crate::state::{reduce, RunState};
 use crate::tool::Tool;
 use crate::transition::UNSERVED_CODES;
-use crate::workflow::Misfit;
 
 /// Why `decide` is called, written as §5's `Cause`. The protocol fixes the
 /// set, so a `match` that names all three covers every cause.

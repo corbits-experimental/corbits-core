@@ -229,10 +229,10 @@ pub use registry::Registry;
 pub use crate::{call, later};
 
 use crate::director::{Cause, Command, Director, DirectorError};
+use crate::misfit::Misfit;
 use crate::modules::Module;
 use crate::state::RunState;
 use crate::tool::Tool;
-use crate::workflow::Misfit;
 use registry::{Bound, Child};
 
 /// The code a run fails with when a person says that it may not go on under a

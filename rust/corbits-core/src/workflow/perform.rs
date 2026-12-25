@@ -3,7 +3,7 @@
 use serde_json::json;
 
 use super::book::Book;
-use super::format::{call_id, changed_gate, child_id, id, Problem};
+use super::format::{call_id, changed_gate, child_id, id};
 use super::record::{Call, Child, Gate, Op, Prompt, Record, What};
 use crate::director::Command;
 use crate::event::decision::{ChildSpawned, GateOpened, GateType, Parked};
@@ -11,6 +11,7 @@ use crate::event::port::{InferenceIssued, ToolsRunInput};
 use crate::event::shapes::{InferenceOptions, ToolCall, Turn};
 use crate::event::text::NonEmpty;
 use crate::event::{Decision, Id, IsoTime, Issued, Name};
+use crate::misfit::Problem;
 use crate::refs::json_ref;
 
 impl Book<'_> {

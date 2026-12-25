@@ -26,12 +26,12 @@ use tokio::runtime::Handle;
 use super::book::{Book, Gave};
 use super::changed::{check, Changed};
 use super::end::own;
-use super::format::{Problem, Why};
 use super::host::{About, Host, Stand};
 use super::known::Records;
 use super::spot::{Spot, Watched};
 use crate::event::{Failure, Id};
 use crate::guard::caught;
+use crate::misfit::{Problem, Why};
 use crate::state::views::StepPhase;
 use crate::state::RunState;
 

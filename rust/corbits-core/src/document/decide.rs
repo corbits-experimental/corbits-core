@@ -39,12 +39,12 @@ use crate::event::{
 use crate::ids::{child_run_id, safe_id};
 use crate::json::write_number;
 use crate::json::{stringify, to_json};
+use crate::misfit::Misfit;
 use crate::parked::parked_gates;
 use crate::readers::spawn_order;
 use crate::refs::{json_ref, read_ref, ref_value};
 use crate::state::{ChildView, GateView, RunState, StepPhase, StepView};
 use crate::time::{instant_ms, iso_ms};
-use crate::workflow::Misfit;
 
 /// The longest a retry waits.
 const DAY_MS: f64 = 86_400_000.0;
