@@ -21,16 +21,13 @@ pub use run::{Follow, GateAt, Run, Start};
 use crate::blobs::spilling::SpillingLog;
 use crate::blobs::store::BlobStore;
 use crate::director::Director;
-use crate::event::port::{AccessDecision, AccessOutput, AccessRequest};
-use crate::event::shapes::GrantRef;
-use crate::event::{Event, Failure, Id, Name};
+use crate::event::{Event, Id, Name};
 use crate::executor::{Executor, ExecutorOptions};
 use crate::heard::OnEvent;
 use crate::in_words::shows;
 use crate::node::drive::random_id;
 use crate::node::erasure::WithErasure;
 use crate::node::Node;
-use crate::ports::driven::{Access, PortContext};
 use crate::ports::stores::Stores;
 use crate::ports::{ListRunsRequest, NodeLog};
 use crate::report::RunReport;
@@ -44,24 +41,6 @@ use held::Held;
 
 /// What is told of a run's problem.
 type Hear = Box<dyn Fn(Option<&Id>, &RuntimeError) + Send + Sync>;
-
-/// A policy that allows everything: a runtime in one process asks nobody
-/// unless it is given another.
-pub(crate) struct AllowAll;
-
-#[async_trait::async_trait]
-impl Access for AllowAll {
-    async fn decide(&self, _: AccessRequest, _: PortContext) -> Result<AccessOutput, Failure> {
-        // Named in the log, so a reader can tell that nobody was asked.
-        let grant = GrantRef {
-            grant_id: "allow-all".into(),
-        };
-        Ok(AccessOutput {
-            matched: Some(vec![grant]),
-            ..AccessOutput::new(AccessDecision::Allow)
-        })
-    }
-}
 
 /// What a [`LocalRuntime`] is made with.
 #[must_use]
@@ -285,10 +264,8 @@ impl LocalRuntime {
     ///
     /// Never.
     pub fn builder() -> LocalRuntimeBuilder {
-        let mut served = Served::default();
-        served.ports = served.ports.access(AllowAll);
         LocalRuntimeBuilder {
-            served,
+            served: Served::allowing_all(),
             stores: None,
             name: None,
             concurrency: None,

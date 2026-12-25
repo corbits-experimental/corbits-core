@@ -5,13 +5,11 @@ use std::time::Duration;
 
 use super::{Executor, ExecutorOptions, Ids};
 use crate::director::Resolver;
-#[cfg(feature = "http")]
-use crate::event::Id;
 use crate::event::Name;
-#[cfg(feature = "http")]
-use crate::heard::{OnEvent, ToldLog};
 use crate::in_words::shows;
 use crate::ports::stores::ExecutorStores;
+#[cfg(feature = "http")]
+use crate::ports::LogStore;
 use crate::served::{serves, BuildError, Served};
 use crate::time::Clock;
 
@@ -70,19 +68,14 @@ impl ExecutorBuilder {
         self
     }
 
-    /// Tells of what it writes, for a worker: each event, and each run that
-    /// fails or is parked for a person.
+    /// Writes by what `through` makes of its log store, for a worker, which
+    /// tells of what is written.
     #[cfg(feature = "http")]
-    pub(crate) fn tells(
+    pub(crate) fn logged_by(
         mut self,
-        on_event: Option<Arc<OnEvent>>,
-        on_problem: impl Fn(&Id, &(dyn std::error::Error + 'static)) + Send + Sync + 'static,
+        through: impl FnOnce(Arc<dyn LogStore>) -> Arc<dyn LogStore>,
     ) -> Self {
-        self.options.log_store = Arc::new(ToldLog {
-            log: self.options.log_store,
-            on_event,
-            on_problem,
-        });
+        self.options.log_store = through(self.options.log_store);
         self
     }
 
