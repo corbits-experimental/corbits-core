@@ -6,8 +6,9 @@ use std::sync::Arc;
 
 use serde_json::{json, Value};
 
-use super::book::{Book, Gave};
+use super::book::Book;
 use super::format::{id, is_doubtful, undo_id, undone_by, Stop, STOP};
+use super::gave::Gave;
 use super::known::is_erased;
 use super::record::{Record, Retry, What};
 use crate::event::decision::{

@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use serde::Serialize;
 
 use super::format::{attempt_of, call_id, doubted, undo_id, undone_by, Held, NAME};
-use super::hear::{answer_gave, child_gave};
+use super::gave::{answer_gave, child_gave};
 use super::known::{Known, Place};
 use super::record::Record;
 use crate::event::{Decision, Event, Failure, Id, Input, Payload};

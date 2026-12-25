@@ -12,7 +12,8 @@ use std::time::Duration;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use super::book::{millis, Gave};
+use super::book::millis;
+use super::gave::Gave;
 use super::host::Host;
 use super::record::{check_asked, check_undo, Record, Retry, UndoOf, What};
 use super::refused::{not_whole, refused};

@@ -10,6 +10,7 @@ use serde_json::{json, Value};
 
 use super::carried::Carried;
 use super::format::{id, Kept, Parked, NAME};
+use super::gave::Gave;
 use super::known::{Known, Left};
 use super::record::Record;
 use crate::director::{apply_decision, Cause, Command};
@@ -20,9 +21,6 @@ use crate::refs::ref_value;
 use crate::state::views::{ChildView, StepPhase, StepView};
 use crate::state::RunState;
 use crate::time::{instant_ms, iso_ms};
-
-/// What a step gave, or how it failed.
-pub(super) type Gave = Result<Value, Failure>;
 
 pub(super) struct Book<'a> {
     pub cause: &'a Cause,
