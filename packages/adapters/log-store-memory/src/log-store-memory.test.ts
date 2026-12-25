@@ -71,3 +71,30 @@ test("a `listRuns` cursor is the number of its last run's latest append that add
   const next = await store.listRuns({ cursor: "2" }, signal);
   expect(next).toEqual({ runIds: ["a"], cursor: "3" });
 });
+
+test("an append with a value that cannot be frozen throws and keeps none of its events, nor its lease", async () => {
+  const store = createLogStoreMemory();
+  const signal = new AbortController().signal;
+  const runId = "run";
+  const checkpoint = { kind: "checkpoint", data: { message: "a" } };
+  const append = (expectedSeq: number, lease: number, given: object[]) => {
+    const events = given.map((event, i) => ({
+      v: 1,
+      runId,
+      id: `ev-${String(expectedSeq + i)}`,
+      at: "2026-11-24T10:00:00.000Z",
+      actor: { executorId: "x", lease },
+      ...event,
+    })) as NewEvent[];
+    return store.append({ runId, expectedSeq, lease, events }, signal);
+  };
+  await append(0, 1, [checkpoint]);
+  const trigger = { type: "manual", payload: new Uint8Array([2]) };
+  const unfit = {
+    kind: "run.started",
+    data: { directorRef: "d", trigger, principal: "x" },
+  };
+  await expect(append(1, 2, [checkpoint, unfit])).rejects.toThrow(TypeError);
+  expect(await store.head({ runId }, signal)).toBe(1);
+  expect(await append(1, 1, [checkpoint])).toEqual({ ok: true, head: 2 });
+});

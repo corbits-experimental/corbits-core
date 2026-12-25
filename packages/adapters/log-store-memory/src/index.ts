@@ -16,7 +16,6 @@ import {
   type ListRunsRequest,
   type ListRunsResult,
   type LogStore,
-  type NewEvent,
   type ReadRequest,
   type RunId,
   withinBytes,
@@ -98,11 +97,12 @@ function placed(log: RunLog, req: AppendRequest): Map<string, number> {
   return found;
 }
 
-function write(log: RunLog, events: readonly NewEvent[]): void {
+// Writes `events`, which are frozen and hold their seqs.
+function write(log: RunLog, events: readonly Event[]): void {
   log.labels ??= startedLabels(events, log.events.length);
   log.ended ||= endsRun(events);
-  for (const event of sequenced(events, log.events.length)) {
-    log.events.push(frozen(event));
+  for (const event of events) {
+    log.events.push(event);
     log.seqs.set(event.id, event.seq);
   }
 }
@@ -138,9 +138,12 @@ export function createLogStoreMemory(): LogStore {
     };
     const verdict = appendVerdict(state, req);
     if (verdict !== "write") return verdict;
+    // Freezing throws for a value that cannot be frozen, such as a typed
+    // array, so all of it comes before the first change.
+    const kept = sequenced(events, log.events.length).map((e) => frozen(e));
     leases.set(runId, req.lease);
     if (events.length === 0) return { ok: true, head: log.events.length };
-    write(log, events);
+    write(log, kept);
     log.at = appends += 1;
     runs.delete(runId);
     runs.set(runId, log);
