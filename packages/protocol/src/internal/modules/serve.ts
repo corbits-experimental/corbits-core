@@ -1,4 +1,4 @@
-import type { Director, ModuleCommand } from "../director.ts";
+import type { Director, ModuleCommand } from "./director.ts";
 import type { InputData } from "../events/inputs.ts";
 import { PORT_OPS, type DrivenPortName } from "../events/port-ops.ts";
 import type { PortResult } from "../events/intents.ts";
@@ -6,7 +6,7 @@ import type { NewInput } from "../events/schema.ts";
 import { parseExact } from "../shapes/json-schema-check.ts";
 import type { RunState } from "../projections/run-state.ts";
 import type { Failure } from "../shapes/misc.ts";
-import { classifyKind } from "./kinds.ts";
+import { classifyKind } from "../events/kinds.ts";
 import type { Module, ModuleOp, OpDefinition } from "./module.ts";
 
 // What an executor and a node need to serve a director's modules

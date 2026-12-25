@@ -1,28 +1,35 @@
 // What runs a run: nodes, executors, inputs, readers and integrity.
 
+export {
+  absentValues,
+  type AbsentValue,
+} from "../internal/events/positions.ts";
 export { PROTOCOL_VERSION } from "../internal/version.ts";
-export { abortable, aborted, failed, failure } from "../internal/abort.ts";
+export {
+  abortable,
+  aborted,
+  failed,
+  failure,
+} from "../internal/ports/abort.ts";
 export {
   acceptInput,
   answerInput,
   cancelInput,
   type Accepted,
-} from "../internal/accept.ts";
-export { applyDecision } from "../internal/apply-decision.ts";
+} from "../internal/transition/accept.ts";
+export { applyDecision } from "../internal/modules/apply-decision.ts";
 export { imageBlock } from "../internal/shapes/content.ts";
 export { filledLog, type LogReader } from "../internal/blobs/filled-log.ts";
 export { heldAbsent, heldValues, notingReads } from "../internal/blobs/held.ts";
 export {
-  absentValues,
   fillEvents,
   MAX_EVENT_BYTES,
   spillEvents,
   SPILL_OVER_BYTES,
   tooLarge,
-  type AbsentValue,
   type SpillOptions,
 } from "../internal/blobs/spill.ts";
-export { jcs, jcsBytes, withinBytes } from "../internal/blobs/jcs.ts";
+export { jcs, jcsBytes, withinBytes } from "../internal/shapes/jcs.ts";
 export { BlobTooLargeError, capped } from "../internal/blobs/capped.ts";
 export {
   DeleteShapeError,
@@ -55,10 +62,9 @@ export {
   type ByteSource,
   type PutBytes,
 } from "../internal/blobs/bytes.ts";
-export { runClosed, RunClosedError } from "../internal/run-closed.ts";
+export { runClosed, RunClosedError } from "../internal/ports/run-closed.ts";
 export { withErasure } from "../internal/blobs/with-erasure.ts";
 export { withSpill } from "../internal/blobs/with-spill.ts";
-export { parentOf } from "../internal/child.ts";
 export {
   CodecError,
   type Codec,
@@ -107,8 +113,11 @@ export {
   type FrameSocket,
 } from "../internal/transport/websocket.ts";
 export { type Clock } from "../internal/clock.ts";
-export { UNSERVED_CODES, type FailureCode } from "../internal/failure-codes.ts";
-export { envelopeHash, fnv1a64 } from "../internal/hash.ts";
+export {
+  UNSERVED_CODES,
+  type FailureCode,
+} from "../internal/shapes/failure-codes.ts";
+export { envelopeHash, fnv1a64 } from "../internal/shapes/hash.ts";
 export {
   type Executor,
   type ExecutorFactory,
@@ -118,7 +127,7 @@ export {
   type ModulePorts,
   type RunOutcome,
   type RunResult,
-} from "../internal/executor.ts";
+} from "../internal/node/executor.ts";
 export {
   childrenToLookUp,
   nodeDuties,
@@ -127,14 +136,14 @@ export {
   type DutyNode,
   type GateRef,
   type OpenGate,
-} from "../internal/node.ts";
+} from "../internal/node/node.ts";
 export {
   type AckDuty,
   type NodeDuties,
   type PushDuty,
-} from "../internal/duty.ts";
-export { followEvents } from "../internal/follow.ts";
-export { Proof, Sigs } from "../internal/integrity/proof.ts";
+} from "../internal/node/duty.ts";
+export { followEvents } from "../internal/node/follow.ts";
+export { Proof, Sigs } from "../internal/shapes/proof.ts";
 export {
   chainContent,
   type ChainContent,
@@ -150,29 +159,33 @@ export {
   type LogVerdict,
   type VerifyLogOptions,
 } from "../internal/integrity/verify.ts";
-export { deleteRun, eraseRun, type Removed } from "../internal/erase.ts";
+export {
+  deleteRun,
+  eraseRun,
+  type Removed,
+  eraseUnnamed,
+} from "../internal/node/erase.ts";
+export { type DoorRefusal } from "../internal/node/door-refusal.ts";
 export {
   executorRefusal,
   reaches,
   reachesEvery,
   spawnsOf,
   type DoorFacts,
-  type DoorRefusal,
   type DoorRun,
   type ExecutorCall,
   type ExecutorCredential,
-} from "../internal/door.ts";
-export { eraseValues } from "../internal/erase-values.ts";
-export { eraseUnnamed } from "../internal/erase-unnamed.ts";
+} from "../internal/node/door.ts";
+export { eraseValues } from "../internal/node/erase-values.ts";
 export { EraseRequest } from "../internal/shapes/value-ref.ts";
-export { forkRun, type ForkRequest } from "../internal/fork.ts";
+export { forkRun, type ForkRequest } from "../internal/node/fork.ts";
 export {
   findRun,
   startRequested,
   type Found,
   type NewRun,
-} from "../internal/operate.ts";
-export { pushInput, type InputNode } from "../internal/push-input.ts";
+} from "../internal/node/operate.ts";
+export { pushInput, type InputNode } from "../internal/node/push-input.ts";
 export {
   CancelRequest,
   ClaimRequest,
@@ -193,7 +206,7 @@ export {
   type ServedState,
   type Started,
   type StartOptions,
-} from "../internal/operator.ts";
+} from "../internal/node/operator.ts";
 export {
   answers,
   lastReply,
@@ -205,21 +218,27 @@ export {
   treeUsage,
   type AnsweredGate,
   type ToolResultView,
-} from "../internal/readers.ts";
-export { readState } from "../internal/read-state.ts";
+  parentOf,
+} from "../internal/projections/readers.ts";
+export { readState } from "../internal/node/read-state.ts";
 export {
   isSettled,
   runReport,
   type RunReport,
   type WaitingOn,
-} from "../internal/report.ts";
+} from "../internal/node/report.ts";
 export {
   keptStates,
   runStates,
   type KeptStates,
   type RunStates,
-} from "../internal/run-states.ts";
-export { jsonRef, readRef, refValue, textRef } from "../internal/refs.ts";
+} from "../internal/node/run-states.ts";
+export {
+  jsonRef,
+  readRef,
+  refValue,
+  textRef,
+} from "../internal/shapes/refs.ts";
 export {
   directorOf,
   directorRegistry,
@@ -228,25 +247,32 @@ export {
   wentOnUnder,
   type DirectorAddress,
   type DirectorId,
-} from "../internal/registry.ts";
+} from "../internal/node/registry.ts";
 export {
   startRun,
   type StartDuty,
   type StartNode,
   type StartResult,
-} from "../internal/start.ts";
-export { isTerminal, TERMINAL_KINDS } from "../internal/terminal.ts";
+} from "../internal/node/start.ts";
+export {
+  isTerminal,
+  TERMINAL_KINDS,
+} from "../internal/projections/terminal.ts";
 export {
   checkCommands,
   decideSafely,
   thrownMessage,
-} from "../internal/commands.ts";
-export { isStaleFiring, isUnrecorded, timerInput } from "../internal/timer.ts";
+} from "../internal/modules/commands.ts";
+export {
+  isStaleFiring,
+  isUnrecorded,
+  timerInput,
+} from "../internal/transition/timer.ts";
 export {
   settleUnserved,
   type UnservedListed,
   type UnservedLook,
-} from "../internal/settle-unserved.ts";
+} from "../internal/node/settle-unserved.ts";
 export {
   CANCEL_SCHEDULE_TO_START_MS,
   unservedDueInMs,
@@ -254,4 +280,4 @@ export {
   type UnservedEvent,
   type UnservedSeen,
   type UnservedVerdict,
-} from "../internal/unserved.ts";
+} from "../internal/node/unserved.ts";

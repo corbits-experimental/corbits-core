@@ -1,4 +1,4 @@
-import { MAX_DEPTH } from "../events/schema.ts";
+import { MAX_DEPTH } from "../shapes/parse.ts";
 import { addEntry, CodecError, modelNumber, type Codec } from "./codec.ts";
 
 // `application/json`, which every node speaks. Decoding is

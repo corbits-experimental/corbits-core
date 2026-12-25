@@ -7,9 +7,9 @@ import {
   type NewEvent,
   type PushDuty,
 } from "../index.ts";
-import { childCancel, childEnded } from "../internal/child.ts";
+import { childCancel, childEnded } from "../internal/node/child.ts";
 import { instantMs } from "../internal/clock.ts";
-import { pushPlan } from "../internal/duty.ts";
+import { pushPlan } from "../internal/node/duty.ts";
 import type { ChildEnd } from "../internal/events/inputs.ts";
 import { stubIntegrity } from "./cases/integrity-stub.ts";
 import { door } from "./subjects-door.ts";

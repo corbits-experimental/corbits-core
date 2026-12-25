@@ -1,14 +1,13 @@
-import { childLink } from "../child.ts";
-import type { RunId } from "../ids.ts";
 import {
   BlobName,
   type BlobDescriptor,
   type BlobEntry,
-  type Blobs,
-  type ByteStream,
-} from "../ports/blobs.ts";
+} from "../shapes/blob.ts";
+import { childLink } from "../shapes/child-link.ts";
+import type { RunId } from "../shapes/ids.ts";
+import { type Blobs, type ByteStream } from "../ports/blobs.ts";
 import type { BytesReader } from "../ports/driven.ts";
-import { payloadPaths, valueAt, type Carrier } from "./positions.ts";
+import { payloadPaths, valueAt, type Carrier } from "../events/positions.ts";
 
 // What a writer has the bytes of: a buffer, or a `Blob` (a file, say), whose
 // size is known before its first byte is read, or a stream of bytes still

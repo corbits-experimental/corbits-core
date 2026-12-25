@@ -26,6 +26,34 @@ const LAYERS = {
   testing: ["run", "runtime"],
 };
 
+// The layers of the protocol's own code, the lowest first: each may import
+// itself and those before it.
+const PROTOCOL = "packages/protocol/src/internal";
+const PROTOCOL_LAYERS = [
+  // The plain values, their ids and how one is read.
+  "shapes",
+  // The event format, and where an event holds its values.
+  "events",
+  // A run's state, folded from its events.
+  "projections",
+  // What a run asks of the outside.
+  "ports",
+  // What a director is, and the modules it carries.
+  "modules",
+  // Large values kept out of the log.
+  "blobs",
+  // The chain over a log, and its signatures.
+  "integrity",
+  // Which event may follow a state.
+  "transition",
+  // What a node does for its runs.
+  "node",
+  // Values as bytes on the wire.
+  "codec",
+  // Calls from an executor to a node.
+  "transport",
+];
+
 // Where execution starts: a package's public entries, an app's program, an
 // example and its companion, a test, a script, and a file the code runs as a
 // process of its own rather than importing. Everything else must be
@@ -59,6 +87,21 @@ module.exports = {
       severity: "error",
       from: { path: "^packages/protocol/" },
       to: { path: WORKSPACE, pathNot: "^packages/protocol/" },
+    },
+    ...PROTOCOL_LAYERS.slice(0, -1).map((layer, i) => ({
+      name: `protocol-${layer}-imports-down`,
+      comment: `${PROTOCOL}/${layer} may import itself and the layers below it, never one above: move what both need down to the lowest layer that owns it, or pass it in.`,
+      severity: "error",
+      from: { path: `^${PROTOCOL}/${layer}/` },
+      to: { path: `^${PROTOCOL}/(${PROTOCOL_LAYERS.slice(i + 1).join("|")})/` },
+    })),
+    {
+      name: "protocol-top-imports-no-layer",
+      comment:
+        "The files beside the protocol's layers (the clock, randomness, the version) are what every layer may use: they may import only each other, and a new file belongs in a layer.",
+      severity: "error",
+      from: { path: `^${PROTOCOL}/[^/]+\\.ts$` },
+      to: { path: `^${PROTOCOL}/[^/]+/` },
     },
     {
       name: "only-protocol",

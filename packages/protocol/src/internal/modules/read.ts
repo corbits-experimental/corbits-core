@@ -1,12 +1,12 @@
-import { absentValues, type AbsentValue } from "../blobs/spill.ts";
+import { absentValues, type AbsentValue } from "../events/positions.ts";
 import { formatFailure } from "../events/envelope.ts";
 import type { Event } from "../events/schema.ts";
 import type { RunState } from "../projections/run-state.ts";
 import type { Failure } from "../shapes/misc.ts";
 import { moduleFold, readsVersion } from "./fold.ts";
-import { classifyKind } from "./kinds.ts";
+import { classifyKind } from "../events/kinds.ts";
 import type { Module } from "./module.ts";
-import type { ModuleRef } from "./names.ts";
+import type { ModuleRef } from "../shapes/module-names.ts";
 
 // A log read by someone who holds `modules`: the run's state, with the
 // state of each module held folded beside it, `unknown`, every

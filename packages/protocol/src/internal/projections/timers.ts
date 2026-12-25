@@ -1,4 +1,4 @@
-import type { TimerId } from "../ids.ts";
+import type { TimerId } from "../shapes/ids.ts";
 import { list, type Reducer } from "./projection.ts";
 
 export interface TimerView {

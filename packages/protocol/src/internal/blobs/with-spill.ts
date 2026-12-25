@@ -1,3 +1,4 @@
+import { erasesWhole } from "./erased.ts";
 import type { Blobs } from "../ports/blobs.ts";
 import type {
   AppendRequest,
@@ -86,8 +87,5 @@ async function erasedWhole(
     { runId, fromSeq: expectedSeq, limit: 1 },
     signal,
   );
-  return (
-    head?.kind === "values.erased" &&
-    (head.data as { values?: unknown }).values === undefined
-  );
+  return erasesWhole(head);
 }

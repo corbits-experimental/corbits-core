@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { RunId } from "../index.ts";
-import { nodeDuties } from "../internal/node.ts";
+import { nodeDuties } from "../internal/node/node.ts";
 import {
   childId,
   childRun,

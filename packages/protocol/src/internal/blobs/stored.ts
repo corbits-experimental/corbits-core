@@ -1,6 +1,6 @@
-import { abortable } from "../abort.ts";
+import { abortable } from "../ports/abort.ts";
 import { randomBytes } from "../ambient.ts";
-import type { RunId } from "../ids.ts";
+import type { RunId } from "../shapes/ids.ts";
 import type {
   BlobBody,
   Blobs,
@@ -10,9 +10,9 @@ import type {
   PutBlobRequest,
   PutBlobResult,
 } from "../ports/blobs.ts";
-import { RunClosedError } from "../run-closed.ts";
-import { Sha256 } from "../sha256.ts";
-import { deleting } from "./deleting.ts";
+import { RunClosedError } from "../ports/run-closed.ts";
+import { Sha256 } from "./sha256.ts";
+import { deleting, type Deleting } from "./deleting.ts";
 
 // A blob as a store holds it: 16 random bytes, then the
 // content. Its name hashes both, so a name says nothing of its content once
@@ -131,6 +131,17 @@ export function bodyOf(stored: Uint8Array, req: GetBlobRequest): BlobBody {
   return { size, bytes: byteStream(stored.slice(start, end)) };
 }
 
+function remove(
+  held: Map<string, unknown>,
+  asked: Exclude<Deleting, { all: true }>,
+): void {
+  const ids =
+    "only" in asked
+      ? asked.only
+      : [...held.keys()].filter((id) => !asked.except.has(id));
+  for (const id of ids) held.delete(id);
+}
+
 // Each run's blobs in a map of its own: what a node with no blob store
 // given keeps its runs' bytes in, so media works with no configuration
 //. Gone when the process stops. A put checks the closed runs as it begins
@@ -170,10 +181,7 @@ export function createBlobsMemory(): Blobs {
         const asked = deleting(req);
         const held = runs.get(req.runId);
         if ("all" in asked) runs.delete(req.runId);
-        else if ("only" in asked) for (const id of asked.only) held?.delete(id);
-        else
-          for (const id of held?.keys() ?? [])
-            if (!asked.except.has(id)) held?.delete(id);
+        else if (held !== undefined) remove(held, asked);
       }),
     close: ({ runId }, signal) =>
       abortable(signal, () => {

@@ -1,4 +1,4 @@
-import type { StepId, TimerId } from "../ids.ts";
+import type { StepId, TimerId } from "../shapes/ids.ts";
 import type { Failure } from "../shapes/misc.ts";
 import { keyed, type Cell, type Reducer, type Writable } from "./projection.ts";
 

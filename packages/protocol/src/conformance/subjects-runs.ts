@@ -8,10 +8,10 @@ import {
   type Event,
   type RunState,
 } from "../index.ts";
-import { payloadPaths } from "../internal/blobs/positions.ts";
+import { payloadPaths } from "../internal/events/positions.ts";
 import { formatFailure } from "../internal/events/envelope.ts";
-import { classifyKind } from "../internal/modules/kinds.ts";
-import { judgeTransition } from "../internal/transition.ts";
+import { classifyKind } from "../internal/events/kinds.ts";
+import { judgeTransition } from "../internal/transition/transition.ts";
 import {
   eventsOf,
   type DutiesGiven,

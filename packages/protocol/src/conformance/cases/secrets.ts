@@ -1,4 +1,4 @@
-import type { CredentialHandle } from "../../internal/ids.ts";
+import type { CredentialHandle } from "../../internal/shapes/ids.ts";
 import type { Secrets } from "../../internal/ports/driven.ts";
 import { rowCases } from "../stepped/cases.ts";
 import type { Case } from "./support.ts";

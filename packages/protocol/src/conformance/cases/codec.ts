@@ -1,6 +1,6 @@
-import { jcs } from "../../internal/blobs/jcs.ts";
+import { MAX_DEPTH } from "../../internal/shapes/parse.ts";
+import { jcs } from "../../internal/shapes/jcs.ts";
 import { CodecError, type Codec } from "../../internal/codec/codec.ts";
-import { MAX_DEPTH } from "../../internal/events/schema.ts";
 import { goldenLogs } from "../golden.ts";
 import { readVectors } from "../vectors.ts";
 import { check, equal } from "./assert.ts";

@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import type { Command } from "../internal/director.ts";
+import type { Command } from "../internal/modules/director.ts";
 import type { PortResult } from "../internal/events/intents.ts";
 import type { DrivenPortName } from "../internal/events/port-ops.ts";
 import type { NewInput } from "../internal/events/schema.ts";

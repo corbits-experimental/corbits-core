@@ -232,7 +232,8 @@ function readFile(
   });
 }
 
-const TRANSITIONS = "packages/protocol/src/internal/transition-rules.ts";
+const TRANSITIONS =
+  "packages/protocol/src/internal/transition/transition-rules.ts";
 
 const stringOf = (node: Expression | undefined): string =>
   node?.type === "StringLiteral" || node?.type === "Identifier"

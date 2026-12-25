@@ -1,12 +1,12 @@
-import { absentValues } from "../blobs/spill.ts";
+import { absentValues } from "../events/positions.ts";
 import type { PortResult } from "../events/intents.ts";
 import type { Event } from "../events/schema.ts";
 import type { Projection } from "../projections/projection.ts";
 import { AppendList } from "../projections/append-list.ts";
 import { runState, type RunState } from "../projections/run-state.ts";
-import { classifyKind } from "./kinds.ts";
+import { classifyKind } from "../events/kinds.ts";
 import type { Module, ModuleEventView } from "./module.ts";
-import type { ModuleRef } from "./names.ts";
+import type { ModuleRef } from "../shapes/module-names.ts";
 import {
   receivedInput,
   slotsOf,

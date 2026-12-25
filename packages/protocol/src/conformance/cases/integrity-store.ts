@@ -1,5 +1,5 @@
 import type { Event } from "../../internal/events/schema.ts";
-import type { RunId } from "../../internal/ids.ts";
+import type { RunId } from "../../internal/shapes/ids.ts";
 import {
   appendVerdict,
   parseAppendRequest,

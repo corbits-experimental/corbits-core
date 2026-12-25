@@ -1,8 +1,8 @@
 import { jsonCodec } from "../codec/json.ts";
-import type { ExecutorIdentity } from "../operator.ts";
+import type { ExecutorIdentity } from "../node/operator.ts";
 import type { BlobHead, PutBlobHead, PutBlobResult } from "../ports/blobs.ts";
 import type { ExecutorOperation } from "../ports/operations.ts";
-import { RunClosedError } from "../run-closed.ts";
+import { RunClosedError } from "../ports/run-closed.ts";
 import {
   bytesCaller,
   caller,
@@ -32,6 +32,16 @@ function transportFor(options: TransportOptions): ClientTransport {
   return createClientTransportWebSocket(socket);
 }
 
+// Whether a call failed because the node refused it so.
+const refusedWith = (
+  error: unknown,
+  status: number,
+  problem: string,
+): boolean =>
+  error instanceof RemoteError &&
+  error.status === status &&
+  error.problem?.error === problem;
+
 // A blob's bytes travel raw beside the call's head, never in a codec
 //: a put sends its head, the size if it knows it, then its
 // bytes and is answered the name and size; a get is answered the content's size then the bytes asked for.
@@ -48,11 +58,8 @@ function remoteBlobs(remote: RemoteBytes): RemotePorts["blobs"] {
         const { value } = await remote("blobs.put", head, bytes, signal);
         return value as PutBlobResult;
       } catch (error) {
-        const closed =
-          error instanceof RemoteError &&
-          error.status === 409 &&
-          error.problem?.error === RUN_CLOSED;
-        if (closed) throw new RunClosedError(runId);
+        if (refusedWith(error, 409, RUN_CLOSED))
+          throw new RunClosedError(runId);
         throw error;
       }
     },
@@ -67,11 +74,7 @@ function remoteBlobs(remote: RemoteBytes): RemotePorts["blobs"] {
         const { size } = value as BlobHead;
         return { size, bytes: bytes ?? new Blob([]).stream() };
       } catch (error) {
-        const absent =
-          error instanceof RemoteError &&
-          error.status === 404 &&
-          error.problem?.error === NO_SUCH_BLOB;
-        if (absent) return;
+        if (refusedWith(error, 404, NO_SUCH_BLOB)) return;
         throw error;
       }
     },

@@ -1,10 +1,10 @@
-import { acceptInput } from "../../internal/accept.ts";
-import { forkRun, type ForkRequest } from "../../internal/fork.ts";
-import type { RunId } from "../../internal/ids.ts";
-import { serveDuties, stateOf } from "../../internal/node.ts";
-import { pushInput } from "../../internal/push-input.ts";
-import { settleUnserved } from "../../internal/settle-unserved.ts";
-import { startRun, type StartDuty } from "../../internal/start.ts";
+import { acceptInput } from "../../internal/transition/accept.ts";
+import { forkRun, type ForkRequest } from "../../internal/node/fork.ts";
+import type { RunId } from "../../internal/shapes/ids.ts";
+import { serveDuties, stateOf } from "../../internal/node/node.ts";
+import { pushInput } from "../../internal/node/push-input.ts";
+import { settleUnserved } from "../../internal/node/settle-unserved.ts";
+import { startRun, type StartDuty } from "../../internal/node/start.ts";
 import { REMOVE_OPS } from "./remove-ops.ts";
 import type { NodeOp, NodeSettings } from "./world.ts";
 

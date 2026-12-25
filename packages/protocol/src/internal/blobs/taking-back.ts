@@ -1,4 +1,4 @@
-import type { RunId } from "../ids.ts";
+import type { RunId } from "../shapes/ids.ts";
 import type { Blobs } from "../ports/blobs.ts";
 
 // `blobs`, and a way to take back what was put through them: a refused

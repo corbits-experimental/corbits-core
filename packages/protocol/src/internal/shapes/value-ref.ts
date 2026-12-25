@@ -1,5 +1,5 @@
+import { BlobName } from "./blob.ts";
 import { type } from "arktype";
-import { BlobName } from "../ports/blobs.ts";
 import { safeInteger } from "./misc.ts";
 
 // One value position of a run's log: the event at

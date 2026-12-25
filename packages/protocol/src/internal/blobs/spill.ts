@@ -1,8 +1,9 @@
+import type { BlobEntry } from "../shapes/blob.ts";
 import { listingBytes, unheldBytes } from "./bytes.ts";
-import { jcs, jcsBytes } from "./jcs.ts";
-import type { RunId } from "../ids.ts";
-import type { BlobEntry, Blobs } from "../ports/blobs.ts";
-import { isPosition, type ValueRef } from "../shapes/value-ref.ts";
+import { jcs, jcsBytes } from "../shapes/jcs.ts";
+import type { RunId } from "../shapes/ids.ts";
+import type { Blobs } from "../ports/blobs.ts";
+import { erasedBy, isErased, type Erased } from "./erased.ts";
 import {
   emptyOf,
   isEmpty,
@@ -11,7 +12,10 @@ import {
   valueAt,
   withValue,
   type Carrier,
-} from "./positions.ts";
+  absentValues,
+  valueEntries,
+  type AbsentValue,
+} from "../events/positions.ts";
 import { blobName, byteStream, readAll, SALT_BYTES } from "./stored.ts";
 
 export { takingBack } from "./taking-back.ts";
@@ -32,11 +36,6 @@ export interface SpillOptions {
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-
-// The entries of `event` that name a JSON value moved out of the log, not a
-// bytes value, which stays where it is.
-export const valueEntries = (event: Carrier): BlobEntry[] =>
-  (event.blobs ?? []).filter(({ mediaType }) => mediaType === undefined);
 
 // The event as a store keeps it: every value its `blobs` names emptied.
 function emptied<E extends Carrier>(event: E): E {
@@ -168,38 +167,13 @@ export async function spillOne<E extends Carrier>(
   return spilled;
 }
 
-// A value whose blob a reader could not get: erased, or never there. `seq`
-// is absent for an input not yet in a log.
-export interface AbsentValue {
-  readonly seq?: number;
-  readonly kind: string;
-  readonly path: string;
-  readonly blob: string;
-}
-
-// Every value `events` name that holds the empty value of its type: what a
-// reader of stored events lacks, and after filling, what was not there.
-export function absentValues(
-  events: readonly (Carrier & { readonly seq?: number })[],
-): AbsentValue[] {
-  return events.flatMap((event) =>
-    valueEntries(event)
-      .filter(({ path }) => isEmpty(valueAt(event.data, path)))
-      .map(({ path, blob }): AbsentValue => {
-        const { seq, kind } = event;
-        return seq === undefined
-          ? { kind, path, blob }
-          : { seq, kind, path, blob };
-      }),
-  );
-}
-
-// Whether an event holds a value its `blobs` names: it has been filled, and
-// is no longer what its chain covers.
-export function isFilled(event: Carrier): boolean {
-  return valueEntries(event).some(
-    ({ path }) => !isEmpty(valueAt(event.data, path)),
-  );
+// The blobs `stored` names that `given` did not: the values its spilling
+// put, under names never given before.
+export function spilledBy(given: Carrier, stored: Carrier): string[] {
+  const had = new Set(valueEntries(given).map(({ blob }) => blob));
+  return valueEntries(stored)
+    .map(({ blob }) => blob)
+    .filter((blob) => !had.has(blob));
 }
 
 // The value a blob holds, read whole as stored and checked against its
@@ -219,46 +193,6 @@ async function valueOf(
   }
   const json = decoder.decode(stored.subarray(SALT_BYTES));
   return { value: JSON.parse(json) as unknown };
-}
-
-// What a run's `values.erased` records cover: every
-// value of an event at or before `through`, each value `named` lists as
-// `<seq> <path>`, and the bytes `blobs` names.
-export interface Erased {
-  readonly through: number;
-  readonly named: ReadonlySet<string>;
-  readonly blobs: ReadonlySet<string>;
-}
-
-const valueKey = (seq: number, path: string): string =>
-  `${String(seq)} ${path}`;
-
-// What the records among `events` cover.
-export function erasedBy(
-  events: readonly (Carrier & { readonly seq?: number })[],
-): Erased {
-  let through = 0;
-  const named = new Set<string>();
-  const blobs = new Set<string>();
-  for (const event of events) {
-    if (event.kind !== "values.erased" || event.seq === undefined) continue;
-    const { values } = event.data as { values?: ValueRef[] };
-    if (values === undefined) through = Math.max(through, event.seq);
-    for (const ref of values ?? []) {
-      if (isPosition(ref)) named.add(valueKey(ref.seq, ref.path));
-      else blobs.add(ref.blob);
-    }
-  }
-  return { through, named, blobs };
-}
-
-export function isErased(
-  erased: Erased,
-  seq: number | undefined,
-  path: string,
-): boolean {
-  if (seq === undefined) return false;
-  return seq <= erased.through || erased.named.has(valueKey(seq, path));
 }
 
 // `events` with each value their blobs hold put back, checked against its
