@@ -1,4 +1,4 @@
-import { erasedBy, isErased } from "../blobs/erased.ts";
+import { unrecorded } from "../blobs/erased.ts";
 import { valueEntries } from "../events/positions.ts";
 import { copyInto } from "../blobs/bytes.ts";
 import { refuse, type Failure } from "../shapes/misc.ts";
@@ -152,9 +152,10 @@ export function goneValue(
   sizes: readonly (number | undefined)[],
 ): string | undefined {
   const from = events[0]?.runId ?? "";
-  const erased = erasedBy(events);
-  const gone = valuesOf(prefix).find(
-    ({ seq, path }, i) => isErased(erased, seq, path) || sizes[i] === undefined,
+  const values = valuesOf(prefix);
+  const left = new Set(unrecorded(events, values));
+  const gone = values.find(
+    (value, i) => !left.has(value) || sizes[i] === undefined,
   );
   return gone === undefined
     ? undefined
