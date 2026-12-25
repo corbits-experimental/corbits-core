@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { createRemotePorts } from "../internal/transport/remote.ts";
 import { createClientTransportWebSocket } from "../internal/transport/websocket.ts";
 
 // A put over a WebSocket that ends before any of its bytes are sent.
@@ -61,6 +62,25 @@ test.each([
     const late = Bun.sleep(500).then(() => "still waits");
     await expect(Promise.race([put, late])).rejects.toMatchObject(error);
     await Bun.sleep(10);
+    expect(cancels).toBe(1);
+  },
+);
+
+test.each(["http", "ws"])(
+  "a put through the ports over %s, aborted beforehand, lets its source go",
+  async (scheme) => {
+    await using ports = createRemotePorts({
+      endpoint: `${scheme}://127.0.0.1:9`,
+      token: "token",
+    });
+    let cancels = 0;
+    const bytes = new ReadableStream<Uint8Array>({
+      cancel: () => {
+        cancels += 1;
+      },
+    });
+    const put = ports.blobs.put({ runId: "r", bytes }, AbortSignal.abort());
+    await expect(put).rejects.toMatchObject({ name: "AbortError" });
     expect(cancels).toBe(1);
   },
 );

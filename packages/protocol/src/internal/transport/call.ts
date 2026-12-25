@@ -110,8 +110,10 @@ export function bytesCaller(
   token: string,
   codec: Codec,
 ): RemoteBytes {
-  return (operation, req, bytes, signal) =>
-    abortable(signal, async () => {
+  return (operation, req, bytes, signal) => {
+    // A call given up beforehand asks no transport, which would let them go.
+    if (signal?.aborted) bytes?.cancel(signal.reason).catch(() => {});
+    return abortable(signal, async () => {
       const answer = await transport.call(
         {
           operation,
@@ -124,6 +126,7 @@ export function bytesCaller(
       );
       return read(operation, answer);
     });
+  };
 }
 
 // A call with no bytes either way.
