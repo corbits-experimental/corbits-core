@@ -1,4 +1,5 @@
-import { FUEL, FUEL_GLOBAL, meter, Reader, sectionsOf, START } from "./fuel.ts";
+import { FUEL, FUEL_GLOBAL, meter, START } from "./fuel.ts";
+import { Reader, sectionsOf } from "./instructions.ts";
 import { refusal } from "./refusal.ts";
 import { sha256Hex } from "./sha256.ts";
 
