@@ -27,7 +27,10 @@ function covers(folded: Folded, seq: number, path: string): boolean {
   return cut !== -1 && covers(folded, seq, path.slice(0, cut));
 }
 
-function fold(folded: Folded, events: readonly Event[]): void {
+// Reads that overlap ask for the same events: those another folded while
+// this one waited for its own are passed over.
+function fold(folded: Folded, read: readonly Event[]): void {
+  const events = read.filter(({ seq }) => seq > folded.head);
   for (const event of events) {
     for (const { path, blob } of valueEntries(event)) {
       folded.entries.push({ seq: event.seq, path, blob });
