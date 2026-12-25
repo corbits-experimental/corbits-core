@@ -149,7 +149,8 @@ export function spawnCall(
   answered(agent, d, toolResultTurn({ callId: call.id, content }, d.at));
 }
 
-// A child's end, reported by its node, answers the call still waiting on it.
+// A child's end, reported by its node, answers the call still waiting on it,
+// also under a version whose tool of that name is gone or starts no run.
 // For a call answered when it started it is what the model is shown of the
 // end (`show` may say otherwise). Undefined: the call was answered, and
 // nothing is shown.
@@ -161,14 +162,14 @@ export function onChildEnded(
   const { childRunId: id, end } = event.data;
   const child = d.state.children[id] as ChildView;
   const call = openCalls(d.state).find((c) => linkOf(c) === child.stepId);
-  const spawn = call && agent.spawns?.[call.name];
-  if (!call || !spawn) {
+  if (!call) {
     const by = startedBy(d.state, child);
     return { fallback: endText(child, end, by && agent.spawns?.[by.name]) };
   }
   if (end.status === "completed") {
+    const result = agent.spawns?.[call.name]?.result;
     const output = refValue(end.output);
-    const content = spawn.result ? spawn.result(output) : asText(output);
+    const content = result ? result(output) : asText(output);
     answered(agent, d, toolResultTurn({ callId: call.id, content }, d.at));
   } else {
     const why = end.error?.message ?? `run ${child.childRunId} ${end.status}`;
