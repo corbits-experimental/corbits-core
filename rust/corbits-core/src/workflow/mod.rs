@@ -161,15 +161,16 @@ use crate::event::Failure;
 use crate::hex;
 use crate::json::jcs;
 use crate::modules::Module;
-use crate::names::written;
 use crate::sha256::sha256;
 use crate::state::RunState;
 use crate::tool::Tool;
+use crate::values::written;
 
 pub use crate::misfit::{Asked, Misfit, Problem, Why};
-pub use crate::names::{DirectorName, SignalName, DENIED};
+pub use crate::names::{DirectorName, SignalName};
 #[doc(hidden)]
 pub use crate::parked::went_on_under;
+pub use crate::values::DENIED;
 pub(crate) use carried::{not_carried_undo, undo_tool, undo_tool_of_call};
 pub use carried::{INVALID_ARGUMENTS, NOT_CARRIED};
 pub(crate) use end::NOT_UNDONE;

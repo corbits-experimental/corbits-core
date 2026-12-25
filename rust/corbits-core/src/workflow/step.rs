@@ -21,8 +21,8 @@ use super::undo::{written, Given, Undoing};
 use super::Flow;
 use crate::event::shapes::{GateAnswer, InferenceSourceRef};
 use crate::event::{Failure, Id};
-use crate::names::{json_in, read, UNEXPECTED};
 use crate::shaped::Shaped;
+use crate::values::{json_in, read, UNEXPECTED};
 
 /// Marks a [`Step`] that does something: a call, an op or a child. It alone
 /// can be the [undo](Step::undo) of another.

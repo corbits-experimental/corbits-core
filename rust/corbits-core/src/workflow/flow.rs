@@ -21,7 +21,8 @@ use crate::event::decision::GateOpened;
 use crate::event::shapes::GateAnswer;
 use crate::event::{Failure, IsoTime};
 use crate::modules::{InputName, OpName};
-use crate::names::{written, DirectorName, NamesDirector, SignalName, ToolName, ValueError};
+use crate::names::{DirectorName, NamesDirector, SignalName, ToolName};
+use crate::values::{written, ValueError};
 
 /// What a workflow's function does things through. Cloning it is cheap, and
 /// gives the same one: hand it on to functions of your own.

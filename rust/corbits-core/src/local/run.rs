@@ -23,13 +23,13 @@ use crate::event::{Decision, Event, Failure, Id, InputId, Name, Payload};
 use crate::gates::{asks, listed, meant, was_opened};
 use crate::in_words::shows;
 use crate::modules::{reduce_with, InputName, Module, ModuleFailed};
-use crate::names::{read_text, written};
 use crate::node::drive::{random_id, Removal};
 use crate::node::start::StartRequest;
 use crate::readers::{children_to_look_up, spawn_order, OpenGate};
 use crate::report::{is_settled, run_report_in_words, RunReport, WaitingOn};
 use crate::standing::{Hands, Standing};
 use crate::state::{ChildView, GateView, RunState, RunStatus};
+use crate::values::{read_text, written};
 use crate::workflow::{Misfit, Stop, STOP};
 use crate::{parked, parked_words};
 

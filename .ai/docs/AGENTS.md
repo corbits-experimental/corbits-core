@@ -49,8 +49,8 @@ Within the Rust crate `corbits-core` a module imports from its own layer and
 those below: text and bytes, events, state, ports and stores, the node, an
 author's modules, tools, the director, workflows and documents, reports, the
 executor, and what an application starts. `rust/corbits-core/tests/layers.rs`
-places every module and lists the imports that do not yet hold to it; that
-list only gets shorter.
+places every module and names the one import that points up, and why it stays;
+none is added.
 
 ## Public and private API
 
