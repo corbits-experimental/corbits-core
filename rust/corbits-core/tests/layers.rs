@@ -74,11 +74,7 @@ const LAYERS: &[(&str, &[&str])] = &[
 
 /// The imports that still point up, each a file and the module it asks. One
 /// that is mended leaves the list: none is ever added.
-const NOT_YET: &[(&str, &str)] = &[
-    ("director.rs", "workflow"),
-    ("executor/rehearsal.rs", "testing"),
-    ("ports/driven.rs", "tool"),
-];
+const NOT_YET: &[(&str, &str)] = &[("director.rs", "workflow"), ("ports/driven.rs", "tool")];
 
 fn layer_of(module: &str) -> Option<usize> {
     LAYERS

@@ -26,7 +26,7 @@ use crate::event::shapes::{
     ContentBlock, GateAnswer, InboundMessage, Object, StopReason, TokenUsage, Turn,
 };
 use crate::event::{Call, Event, Failure, IsoTime, Issued, NewInput, PortResult};
-use crate::executor::rehearsal::Rehearsal;
+use crate::executor::rehearsal::{Rehearsal, RUN};
 use crate::gates::{meant, was_opened};
 use crate::hydrate::hydrate;
 use crate::ids::safe_name;
@@ -264,9 +264,6 @@ pub fn tokio_clock(start: &str) -> Clock {
 
 /// What an executor says of a call no tool answered.
 const EXECUTORS: [&str; 4] = ["interrupted", "aborted", "port-error", "invalid-output"];
-
-/// The id of every [`TestRun`], which is what its children's begin with.
-pub(crate) const RUN: &str = "test-run";
 
 /// When every [`TestRun`] starts.
 const START: i64 = 1_767_225_600_000;
