@@ -7,8 +7,8 @@ use serde::Serialize;
 use serde_json::{json, Map, Value};
 
 use super::function::{Function, FunctionLibrary, PureFn};
+use super::WorkflowDocument;
 use super::{hint, shapes, InvalidDocument, LoadedDocument, NamesPure, Need, NeedKind, Problem};
-use super::{Address, Step, StepKind, WorkflowDocument};
 use crate::director::Director;
 use crate::event::shapes::ToolDefinition;
 use crate::hex;
@@ -426,56 +426,31 @@ impl Bound {
     /// The hash of the document under these meanings, as every SDK makes it:
     /// each name replaced by what it stands for.
     pub(super) fn hash(&self, document: &WorkflowDocument) -> String {
-        let mut whole = document.filled();
-        if let Some(Value::Object(steps)) = whole.get_mut("steps") {
-            for (id, step) in &document.flow().steps {
-                self.spell(step, &mut steps[id]);
-            }
-        }
-        if let Some(Value::Array(tools)) = whole.get_mut("tools") {
-            for tool in tools {
-                let mut held = self.tools.iter();
-                if let Some(held) = held.find(|held| *tool == json!(held.definition.name)) {
-                    *tool = json!(held.definition);
+        let mut whole = Value::Object(document.filled());
+        for named in document.names() {
+            let name = named.name;
+            let meant = match named.kind {
+                NeedKind::Director => {
+                    let mut child = Map::from_iter([("ref".to_owned(), json!(name))]);
+                    if let Some(hash) = self.child(name).and_then(Child::hash) {
+                        child.insert("hash".into(), json!(hash));
+                    }
+                    Value::Object(child)
                 }
+                NeedKind::Op | NeedKind::Input => json!(self.part(name).map(|part| part.spelled())),
+                NeedKind::Function => json!(self.function(name).map(|one| &one.identity)),
+                // The list says what a tool is, and its steps go by the name.
+                NeedKind::Tool if named.step.is_none() => match self.tool(name) {
+                    Some(held) => json!(held),
+                    None => continue,
+                },
+                _ => continue,
+            };
+            if let Some(written) = whole.pointer_mut(&named.at) {
+                *written = meant;
             }
         }
-        let text = format!("workflow:{}", jcs(&Value::Object(whole)));
+        let text = format!("workflow:{}", jcs(&whole));
         format!("sha256-{}", hex::encode(&sha256(text.as_bytes())))
-    }
-
-    fn spell(&self, step: &Step, written: &mut Value) {
-        if let Some((Address::Name(name), _)) = step.child() {
-            let mut child = Map::from_iter([("ref".to_owned(), json!(name))]);
-            if let Some(hash) = self.child(name).and_then(Child::hash) {
-                child.insert("hash".into(), json!(hash));
-            }
-            written[step.kind.name()] = Value::Object(child);
-        }
-        let part = |name: &str| json!(self.part(name).map(|part| part.spelled()));
-        let function = |name: &str| json!(self.function(name).map(|one| &one.identity));
-        match &step.kind {
-            StepKind::Call(op) => written["call"] = part(op),
-            StepKind::Receive { input, accepts, .. } => {
-                written["receive"] = part(input);
-                if let Some(accepts) = accepts {
-                    written["where"] = function(accepts);
-                }
-            }
-            StepKind::Compute(name) => written["compute"] = function(name),
-            StepKind::Loop { again, carry, .. } => {
-                written["while"] = function(again);
-                if let Some(carry) = carry {
-                    written["carry"] = function(carry);
-                }
-            }
-            StepKind::Map { step, .. } => self.spell(step, &mut written["map"]),
-            StepKind::Race(racers) => {
-                for (name, racer) in racers {
-                    self.spell(racer, &mut written["race"][name]);
-                }
-            }
-            _ => {}
-        }
     }
 }
