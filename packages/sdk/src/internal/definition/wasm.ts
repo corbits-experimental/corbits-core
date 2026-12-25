@@ -89,7 +89,7 @@ function refuseImports(module: WebAssembly.Module): void {
   }
 }
 
-function read(memory: WebAssembly.Memory, packed: bigint): string {
+export function read(memory: WebAssembly.Memory, packed: bigint): string {
   const at = Number(packed >> 32n);
   const length = Number(packed & 0xffff_ffffn);
   return decoder.decode(new Uint8Array(memory.buffer, at, length));

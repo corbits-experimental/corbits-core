@@ -5,7 +5,7 @@ import {
 } from "@corbits-experimental/core-protocol";
 import { messageContent } from "../agent/show.ts";
 import { agentOf } from "./agent-description.ts";
-import { refusedOf, type Subject } from "./subjects-common.ts";
+import { answered, type Subject } from "./subjects-common.ts";
 
 // The agent's subjects (rows under agent/ in the protocol's corpus): an
 // agent built from its description (agent-description.ts) asked one
@@ -20,18 +20,20 @@ interface DecideGiven {
 
 // The commands for `cause` on the state of `log`, folded as an executor
 // folds it: with the modules the agent carries.
-function decide(given: DecideGiven): unknown {
-  const made = refusedOf(() => agentOf(given.agent));
-  if ("refused" in made) return made;
-  const director = made.value;
-  const state = moduleFold(director.modules ?? []).fold(given.log);
-  return director.decide(state, given.cause);
-}
+const decide = (given: DecideGiven): unknown =>
+  answered(
+    () => agentOf(given.agent),
+    (director) => {
+      const state = moduleFold(director.modules ?? []).fold(given.log);
+      return director.decide(state, given.cause);
+    },
+  );
 
-function define(given: { readonly agent: Readonly<Record<string, unknown>> }) {
-  const made = refusedOf(() => agentOf(given.agent));
-  return "refused" in made ? made : { defined: made.value.ref };
-}
+const define = (given: Pick<DecideGiven, "agent">): unknown =>
+  answered(
+    () => agentOf(given.agent),
+    ({ ref }) => ({ defined: ref }),
+  );
 
 export const AGENT_SUBJECTS: Readonly<Record<string, Subject>> = {
   "sdk.agent.decide": (given) => decide(given as DecideGiven),

@@ -2,18 +2,24 @@ import {
   moduleFold,
   runState,
   validateTransition,
-  type Command,
   type Director,
   type Event,
-  type IntentEvent,
   type ToolDefinition,
 } from "@corbits-experimental/core-protocol";
 import { MODULES } from "@corbits-experimental/core-protocol/conformance";
 import type { NamedChild } from "../workflow/address.ts";
 import { loadWorkflow } from "../workflow/load.ts";
-import { refusedOf, type Subject } from "./subjects-common.ts";
+import { answered, type Subject } from "./subjects-common.ts";
 import { answerOf, stubFunction, type FunctionStub } from "./workflow-stubs.ts";
-import { causeOf, envelope, filled, type CauseGiven } from "./workflow-log.ts";
+import {
+  causeOf,
+  envelope,
+  filled,
+  outcomeOf,
+  recorded,
+  type CauseGiven,
+  type OutcomeGiven,
+} from "./workflow-log.ts";
 
 // The SDK's workflow subjects (conformance/workflow/**/*.jsonl): a stored
 // workflow loaded from its registry written as data, then decided on a log
@@ -31,8 +37,6 @@ export interface Stored {
   readonly registry?: RegistryGiven;
   readonly takesOver?: readonly string[];
 }
-
-type Refused = { readonly refused: { readonly code: string } };
 
 // The workflow a row describes, or what `loadWorkflow` throws of it.
 export function described(given: Stored): Director {
@@ -59,17 +63,11 @@ export function described(given: Stored): Director {
   );
 }
 
-function loaded(given: Stored): Director | Refused {
-  const director = refusedOf(() => described(given));
-  return "value" in director ? director.value : director;
-}
-
-const isRefused = (value: object): value is Refused => "refused" in value;
-
-function load(given: Stored): object {
-  const director = loaded(given);
-  return isRefused(director) ? director : { ref: director.ref };
-}
+const load = (given: Stored): unknown =>
+  answered(
+    () => described(given),
+    ({ ref }) => ({ ref }),
+  );
 
 interface DecideGiven extends Stored {
   readonly clock: string;
@@ -77,48 +75,24 @@ interface DecideGiven extends Stored {
   readonly cause: CauseGiven;
 }
 
-function decide(given: DecideGiven): object {
-  const director = loaded(given);
-  if (isRefused(director)) return director;
-  const log = filled(given.clock, given.log);
-  const commands = director.decide(
-    moduleFold(director.modules ?? []).fold(log),
-    causeOf(log, given.cause),
+const decide = (given: DecideGiven): unknown =>
+  answered(
+    () => described(given),
+    (director) => {
+      const log = filled(given.clock, given.log);
+      const state = moduleFold(director.modules ?? []).fold(log);
+      return { commands: director.decide(state, causeOf(log, given.cause)) };
+    },
   );
-  return { commands };
-}
 
 type Fed =
   | { readonly input: { readonly kind: string; readonly data: unknown } }
-  | {
-      readonly outcome: { readonly intentId: string; readonly result: unknown };
-    };
+  | { readonly outcome: OutcomeGiven };
 
 interface RunGiven extends Stored {
   readonly clock: string;
   readonly payload: unknown;
   readonly feed: readonly Fed[];
-}
-
-// The event a command puts in the log, as an executor writes it.
-function recorded(command: Command): object | undefined {
-  switch (command.type) {
-    case "append":
-      return command.event;
-    case "issue": {
-      const { port, op, input, intentId } = command;
-      return { kind: `intent.${port}.${op}`, data: { intentId, input } };
-    }
-    case "complete":
-      return {
-        kind: "run.completed",
-        data: command.output ? { output: command.output } : {},
-      };
-    case "fail":
-      return { kind: "run.failed", data: { error: command.error } };
-    default:
-      return undefined;
-  }
 }
 
 // A run driven as an executor drives it: started, then each cause of the
@@ -146,8 +120,9 @@ class Run {
     const state = runState.fold(this.log);
     if (state.status.status !== "running") return;
     for (const command of this.director.decide(state, cause)) {
-      const event = recorded(command);
-      if (event) this.append({ ...event, causationId });
+      // This run is folded with no module, so what one records is left out.
+      if (command.type === "module") continue;
+      this.append({ ...recorded(command), causationId });
     }
   }
 
@@ -157,44 +132,40 @@ class Run {
       this.decide({ type: "input", event } as never, event.id);
       return;
     }
-    const { intentId, result } = fed.outcome;
-    const intent = this.log.find(
-      (e): e is IntentEvent =>
-        e.kind.startsWith("intent.") &&
-        (e as IntentEvent).data.intentId === intentId,
-    );
-    if (!intent) throw new Error(`no intent ${intentId}`);
-    const kind = intent.kind.replace("intent.", "outcome.");
-    const draft = { kind, data: { intentId, result }, causationId: intent.id };
+    const { intent, draft } = outcomeOf(this.log, fed.outcome);
     const event = this.append(draft);
     this.decide({ type: "outcome", event, intent } as never, event.id);
   }
 }
 
-function run(given: RunGiven): object {
-  const director = loaded(given);
-  if (isRefused(director)) return director;
-  const driven = new Run(director, given.clock);
+function driven(director: Director, given: RunGiven): object {
+  const run = new Run(director, given.clock);
   const directorRef = director.ref;
   const trigger = { type: "manual", payload: given.payload };
-  const begun = driven.append({
+  const begun = run.append({
     kind: "run.started",
     data: { directorRef, trigger },
   });
-  driven.append({
+  run.append({
     kind: "director.resolved",
     data: { directorRef, directorHash: "h" },
     causationId: begun.id,
   });
-  driven.decide({ type: "started", at: begun.at }, begun.id);
-  for (const fed of given.feed) driven.feed(fed);
-  const log = driven.log
+  run.decide({ type: "started", at: begun.at }, begun.id);
+  for (const fed of given.feed) run.feed(fed);
+  const log = run.log
     .slice(2)
     .map(({ kind, data, causationId }) =>
       causationId === undefined ? { kind, data } : { kind, data, causationId },
     );
   return { log };
 }
+
+const run = (given: RunGiven): unknown =>
+  answered(
+    () => described(given),
+    (director) => driven(director, given),
+  );
 
 function stub(given: { stub: FunctionStub; args: unknown[] }): object {
   return answerOf(given.stub, given.args);
