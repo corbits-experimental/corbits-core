@@ -34,6 +34,23 @@ function shapesOf(spec: AnySpec): [string, string, Type][] {
   return rows;
 }
 
+// Why a shape says something its JSON Schema cannot, or undefined.
+function shapeProblem(schema: Type): string | undefined {
+  try {
+    jsonSchemaOf(schema);
+  } catch (error) {
+    return `has no JSON Schema: ${thrownMessage(error)}`;
+  }
+  // A default fills a value in, which a reader with only the schema
+  // would not; a length counts UTF-16 units here and code points there.
+  if (schema.internal.includesTransform) {
+    return "has a default, which its JSON Schema cannot hold";
+  }
+  return countsLength(schema)
+    ? "bounds a string's length in UTF-16 units, which its JSON Schema counts in code points: bound it with codePoints(min, max)"
+    : undefined;
+}
+
 // Throws, naming the field, on what a module cannot be: a name outside the
 // grammar, a version that is not a positive integer, a version it reads that
 // is not an older one, two things of one name (their default state would
@@ -68,20 +85,7 @@ export function check(spec: AnySpec): void {
   }
   for (const [local, field, schema] of shapesOf(spec)) {
     if (!LOCAL_NAME.test(local)) fail(`${field}: ${local} is not a name`);
-    try {
-      jsonSchemaOf(schema);
-    } catch (error) {
-      fail(`${field} has no JSON Schema: ${thrownMessage(error)}`);
-    }
-    // A default fills a value in, which a reader with only the schema
-    // would not; a length counts UTF-16 units here and code points there.
-    if (schema.internal.includesTransform) {
-      fail(`${field} has a default, which its JSON Schema cannot hold`);
-    }
-    if (countsLength(schema)) {
-      fail(
-        `${field} bounds a string's length in UTF-16 units, which its JSON Schema counts in code points: bound it with codePoints(min, max)`,
-      );
-    }
+    const problem = shapeProblem(schema);
+    if (problem !== undefined) fail(`${field} ${problem}`);
   }
 }

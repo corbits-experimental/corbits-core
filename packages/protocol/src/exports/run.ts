@@ -165,13 +165,13 @@ export {
   type Removed,
   eraseUnnamed,
 } from "../internal/node/erase.ts";
+export { type DoorRefusal } from "../internal/node/door-refusal.ts";
 export {
   executorRefusal,
   reaches,
   reachesEvery,
   spawnsOf,
   type DoorFacts,
-  type DoorRefusal,
   type DoorRun,
   type ExecutorCall,
   type ExecutorCredential,

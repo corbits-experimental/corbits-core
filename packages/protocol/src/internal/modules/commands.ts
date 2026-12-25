@@ -1,6 +1,10 @@
 import type { Cause, Command, Director } from "./director.ts";
 import { PORT_OPS } from "../events/port-ops.ts";
-import { isDecisionEvent, type Event } from "../events/schema.ts";
+import {
+  isDecisionEvent,
+  type Event,
+  type DecisionDraft,
+} from "../events/schema.ts";
 import { UNSERVED_CODES } from "../shapes/failure-codes.ts";
 import { moduleCommandProblem } from "./serve.ts";
 import type { RunState } from "../projections/run-state.ts";
@@ -18,9 +22,49 @@ function isPortOp(port: string, op: string): boolean {
   return ops !== undefined && Object.hasOwn(ops, op);
 }
 
-// Why an executor refuses a director's command list, or
-// undefined. A module's command must name a module the director carries
-// and fit its shape.
+// Why a director may not append `event`, or undefined.
+function appendProblem(event: DecisionDraft): string | undefined {
+  const { kind } = event;
+  // The guard reads only `kind`, which a draft has.
+  if (!isDecisionEvent(event as unknown as Event)) {
+    return `append of ${kind}, which is not a decision`;
+  }
+  // A run ends through `complete` and `fail`, or a cancel; the director
+  // that ran is the executor's to name.
+  if (OWNED.has(kind)) return `append of ${kind}, which the executor appends`;
+  // An erasure is the node's record of an operator's order (§3.7).
+  if (kind === "values.erased")
+    return `append of ${kind}, which the node appends`;
+  return undefined;
+}
+
+// Why an executor refuses one command, or undefined. A module's command must
+// name a module the director carries and fit its shape.
+function commandProblem(
+  command: Command,
+  director: Director,
+): string | undefined {
+  switch (command.type) {
+    case "module":
+      return moduleCommandProblem(director, command);
+    case "append":
+      return appendProblem(command.event);
+    case "issue":
+      return isPortOp(command.port, command.op)
+        ? undefined
+        : `issue for ${command.port}.${command.op}, which is not in PORT_OPS`;
+    case "fail":
+      // A run no executor took in time is failed so by the node alone (§3.1).
+      return UNSERVED_CODES.has(command.error.code ?? "")
+        ? `fail with code ${String(command.error.code)}, which the node gives`
+        : undefined;
+    default:
+      return undefined;
+  }
+}
+
+// Why an executor refuses a director's command list, or undefined: the first
+// problem in the list's order.
 export function checkCommands(
   commands: readonly Command[],
   director: Director,
@@ -30,33 +74,8 @@ export function checkCommands(
   ).length;
   if (terminals > 1) return "more than one complete or fail";
   for (const command of commands) {
-    if (command.type === "module") {
-      const problem = moduleCommandProblem(director, command);
-      if (problem !== undefined) return problem;
-      continue;
-    }
-    // A run no executor took in time is failed so by the node alone (§3.1).
-    if (
-      command.type === "fail" &&
-      UNSERVED_CODES.has(command.error.code ?? "")
-    ) {
-      return `fail with code ${String(command.error.code)}, which the node gives`;
-    }
-    if (command.type === "issue" && !isPortOp(command.port, command.op)) {
-      return `issue for ${command.port}.${command.op}, which is not in PORT_OPS`;
-    }
-    // The guard reads only `kind`, which a draft has.
-    if (command.type !== "append") continue;
-    const { kind } = command.event;
-    if (!isDecisionEvent(command.event as unknown as Event)) {
-      return `append of ${kind}, which is not a decision`;
-    }
-    // A run ends through `complete` and `fail`, or a cancel; the director
-    // that ran is the executor's to name.
-    if (OWNED.has(kind)) return `append of ${kind}, which the executor appends`;
-    // An erasure is the node's record of an operator's order (§3.7).
-    if (kind === "values.erased")
-      return `append of ${kind}, which the node appends`;
+    const problem = commandProblem(command, director);
+    if (problem !== undefined) return problem;
   }
   return undefined;
 }
