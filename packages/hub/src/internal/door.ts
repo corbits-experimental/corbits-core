@@ -10,7 +10,6 @@ import {
   type DoorRefusal,
   type Event,
   type ExecutorCall,
-  type ExecutorCredential,
   type ExecutorOperation,
   type NewEvent,
   type NewInput,
@@ -20,7 +19,7 @@ import {
 import type { Authenticated } from "./auth.ts";
 import { addressOf } from "./claims.ts";
 import type { HubContext } from "./context.ts";
-import { type Again, type Call } from "./http.ts";
+import type { Call } from "./http.ts";
 import { Refusal, refusal } from "./refusal.ts";
 
 // The most inputs of one run the door reads to judge an append that writes
@@ -120,24 +119,22 @@ function illegal(
   return undefined;
 }
 
+// The operations whose port answers `LeaseLost` itself.
+const ANSWERS_LOST: ReadonlySet<ExecutorOperation> = new Set<ExecutorOperation>(
+  ["log-store.append", "lease.renew", "lease.release"],
+);
+
 // A refusal as the route answers it: an append and a renew whose lease the
 // door finds lost answer as their ports do, so an honest executor takes the
 // path it takes when a store fences it; a release by one that does not
 // hold the lease changes nothing, and answers `LeaseLost` as its port does.
 function answer(operation: ExecutorOperation, denied: DoorRefusal): unknown {
   const { status, error, detail } = denied;
-  const lost = error === "lease lost";
-  if (operation === "log-store.append" && lost) {
+  if (error === "lease lost" && ANSWERS_LOST.has(operation)) {
     return { ok: false, error: "LeaseLost" };
   }
-  if (operation === "log-store.append" && error === "sequence conflict") {
+  if (error === "sequence conflict" && operation === "log-store.append") {
     return { ok: false, error: "SequenceConflict" };
-  }
-  if (operation === "lease.renew" && lost) {
-    return { ok: false, error: "LeaseLost" };
-  }
-  if (operation === "lease.release" && lost) {
-    return { ok: false, error: "LeaseLost" };
   }
   return refusal(status, error, detail);
 }
@@ -166,51 +163,53 @@ const waits = (operation: ExecutorOperation, req: unknown): boolean =>
   operation === "inbox.pull" &&
   ((req as { readonly waitMs?: number }).waitMs ?? 0) > 0;
 
-// The door's refusal of the call, `{ refused }` with what the route
-// answers in its place (undefined: 204), or undefined to let it through.
+// Why the run's log cannot take an append its credential and lease allow, or
+// undefined. A run erased whole takes no event after its record, a late
+// outcome included.
+async function appendRefusal(
+  ctx: HubContext,
+  req: AppendRequest,
+  state: RunState,
+  filled: readonly NewEvent[] | undefined,
+  signal: AbortSignal,
+): Promise<Refusal | undefined> {
+  const { runId, events } = req;
+  const { erased } = state.status;
+  if (erased !== undefined && events.length > 0) {
+    return refusal(
+      409,
+      "run erased",
+      `run ${runId} was erased whole at ${erased}: its log takes no event after the record`,
+    );
+  }
+  const why = writesAt(req, state)
+    ? illegal(state, filled ?? events)
+    : undefined;
+  if (why !== undefined) return refusal(409, "invalid transition", why);
+  const unheld = await unheldBytes(ctx.ports.blobs, runId, events, signal);
+  return unheld === undefined
+    ? undefined
+    : refusal(409, "blob not held", unheld);
+}
+
+// The door's refusal of the call, as the route answers it, or undefined to
+// let it through.
 async function judged(
   ctx: HubContext,
   operation: ExecutorOperation,
   req: unknown,
   caller: Authenticated,
   signal: AbortSignal,
-): Promise<{ refused: unknown } | undefined> {
-  if (caller.role !== "executor") {
-    const untrusted = unprovable(ctx, operation, req);
-    return untrusted === undefined ? undefined : { refused: untrusted };
-  }
-  const credential: ExecutorCredential = caller;
+): Promise<unknown> {
+  if (caller.role !== "executor") return unprovable(ctx, operation, req);
   const asked = { operation, body: req } as ExecutorCall;
   const { facts, state, filled } = await factsOf(ctx, asked, signal);
-  const denied = executorRefusal(credential, asked, facts);
-  if (denied !== undefined) return { refused: answer(operation, denied) };
-  if (asked.operation === "log-store.append" && state !== undefined) {
-    const body = asked.body;
-    const { erased } = state.status;
-    if (erased !== undefined && body.events.length > 0) {
-      return {
-        refused: refusal(409, "run erased", erasedDetail(body, erased)),
-      };
-    }
-    const why = writesAt(body, state)
-      ? illegal(state, filled ?? body.events)
-      : undefined;
-    if (why !== undefined) {
-      return { refused: refusal(409, "invalid transition", why) };
-    }
-    const { blobs } = ctx.ports;
-    const unheld = await unheldBytes(blobs, body.runId, body.events, signal);
-    if (unheld !== undefined) {
-      return { refused: refusal(409, "blob not held", unheld) };
-    }
-  }
-  return undefined;
+  const denied = executorRefusal(caller, asked, facts);
+  if (denied !== undefined) return answer(operation, denied);
+  return asked.operation === "log-store.append" && state !== undefined
+    ? appendRefusal(ctx, asked.body, state, filled, signal)
+    : undefined;
 }
-
-// A run erased whole takes no event after its record, a late outcome
-// included.
-const erasedDetail = ({ runId }: AppendRequest, at: string): string =>
-  `run ${runId} was erased whole at ${at}: its log takes no event after the record`;
 
 // The door in front of a port operation: an operator passes but
 // for a raw append the node would prove, an executor makes the call only
@@ -223,23 +222,13 @@ export function door<Req>(
   call: Call<Req>,
 ): Call<Req> {
   return async (req, signal, caller, again) => {
-    const judgement = await judged(ctx, operation, req, caller, signal);
-    if (judgement !== undefined) return judgement.refused;
+    const refused = await judged(ctx, operation, req, caller, signal);
+    if (refused !== undefined) return refused;
     const result = await call(req, signal, caller, again);
     if (!waits(operation, req)) return result;
-    const now = await judgedAgain(ctx, operation, req, again, signal);
-    return now === undefined ? result : now.refused;
+    const now = await again();
+    if (now instanceof Refusal) return now;
+    const late = await judged(ctx, operation, req, now, signal);
+    return late === undefined ? result : late;
   };
-}
-
-async function judgedAgain(
-  ctx: HubContext,
-  operation: ExecutorOperation,
-  req: unknown,
-  again: Again,
-  signal: AbortSignal,
-): Promise<{ refused: unknown } | undefined> {
-  const now = await again();
-  if (now instanceof Refusal) return { refused: now };
-  return judged(ctx, operation, req, now, signal);
 }
