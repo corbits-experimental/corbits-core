@@ -16,7 +16,7 @@ use super::host::Host;
 use super::refused::{not_whole, refused};
 use super::step::{Acts, Step, StepHandle, Sure, Waits};
 use crate::arguments::Arguments;
-use crate::director::{Command, Gate};
+use crate::director::Gate;
 use crate::event::decision::GateOpened;
 use crate::event::shapes::GateAnswer;
 use crate::event::{Failure, IsoTime};
@@ -89,16 +89,12 @@ impl Flow {
     /// the module and the log does not hold the step, and as [`invalid-arguments`](super::INVALID_ARGUMENTS)
     /// where that does not take this input.
     pub fn call_op<I: Serialize, O>(&self, op: OpName<I, O>, input: &I) -> Step<O> {
-        let call = op.call(None, input).map_err(no_value);
-        let call = call.and_then(|command| match command {
-            Command::ModuleCall {
-                module, op, input, ..
-            } => Ok(What::Op(Op {
-                module,
-                op,
+        let call = op.input(input).map_err(no_value).map(|input| {
+            What::Op(Op {
+                module: op.module().into(),
+                op: op.as_str().into(),
                 with: Some(input),
-            })),
-            _ => Err(refused("an op is called")),
+            })
         });
         let is_repeatable = matches!(&call, Ok(What::Op(op)) if self.0.carried().is_idempotent(op));
         let step = self.step::<O, Acts>(op.as_str(), call);

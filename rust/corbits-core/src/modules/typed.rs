@@ -10,7 +10,6 @@ use serde::Serialize;
 use serde_json::{json, Value};
 
 use super::{InvalidModule, Module, ModuleError, ModuleEvent, ModuleOp, ModuleSpec};
-use crate::director::Command;
 use crate::event::{Call, Failure, Id, Intent, ModuleInput, PortResult};
 use crate::shaped::Shaped;
 use crate::state::RunState;
@@ -73,12 +72,10 @@ pub struct OpName<I, O> {
 module_name!(OpName<I, O>);
 
 impl<T: Serialize> EventName<T> {
-    pub(crate) fn append(self, data: &T) -> Result<Command, ValueError> {
-        Ok(Command::ModuleEvent {
-            module: self.module.into(),
-            name: self.name.into(),
-            data: written(&self.to_string(), data)?,
-        })
+    /// The event as a director records it: its module, its name and `data`.
+    pub(crate) fn recorded(self, data: &T) -> Result<(String, String, Value), ValueError> {
+        let data = written(&self.to_string(), data)?;
+        Ok((self.module.into(), self.name.into(), data))
     }
 }
 
@@ -169,17 +166,12 @@ impl<I, O> OpName<I, O> {
             if module.as_str() == self.module && *op == self.name)
     }
 
-    pub(crate) fn call(self, key: Option<String>, input: &I) -> Result<Command, ValueError>
+    /// `input` as a call of the op has it in the log.
+    pub(crate) fn input(self, input: &I) -> Result<Value, ValueError>
     where
         I: Serialize,
     {
-        Ok(Command::ModuleCall {
-            module: self.module.into(),
-            op: self.name.into(),
-            input: written(&self.to_string(), input)?,
-            key,
-            intent_id: None,
-        })
+        written(&self.to_string(), input)
     }
 
     fn answered(self, result: &PortResult<Value>) -> Result<O, Failure>
