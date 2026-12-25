@@ -57,6 +57,27 @@ fn find<'a>(value: &'a Value, found: &mut HashSet<&'a str>) {
     }
 }
 
+/// The event with a mark in the place of each of `values`.
+fn marked(event: &Event, values: &[&ValuePosition]) -> Event {
+    let mut marked = event.clone();
+    for value in values {
+        let mut json = to_json(&marked);
+        let stand = stand_in(
+            value_at(&json["data"], &value.path),
+            &value.path,
+            &mark(value),
+        );
+        // A position the event has no value at is held by nothing.
+        if !replace_at(&mut json["data"], &value.path, stand) {
+            continue;
+        }
+        if let Ok(event) = parse_event(json) {
+            marked = event;
+        }
+    }
+    marked
+}
+
 /// Which of `values` the state after `events` holds, in the order given. A
 /// module's state is its reducer's own, so its values count as held.
 pub fn held_values(events: &[Event], values: &[ValuePosition]) -> Vec<ValuePosition> {
@@ -75,27 +96,16 @@ pub fn held_from(
     }
     let mut modules = HashSet::new();
     for event in events {
-        let mut marked = event.clone();
-        for value in asked.get(&event.seq).into_iter().flatten() {
-            if matches!(classify(&event.payload.kind()), KindOf::Module { .. }) {
-                modules.insert(mark(value));
-                continue;
-            }
-            let mut json = to_json(&marked);
-            let stand = stand_in(
-                value_at(&json["data"], &value.path),
-                &value.path,
-                &mark(value),
-            );
-            // A position the event has no value at is held by nothing.
-            if !replace_at(&mut json["data"], &value.path, stand) {
-                continue;
-            }
-            if let Ok(event) = parse_event(json) {
-                marked = event;
-            }
+        let Some(values) = asked.get(&event.seq) else {
+            reduce(&mut state, event);
+            continue;
+        };
+        if matches!(classify(&event.payload.kind()), KindOf::Module { .. }) {
+            modules.extend(values.iter().map(|value| mark(value)));
+            reduce(&mut state, event);
+        } else {
+            reduce(&mut state, &marked(event, values));
         }
-        reduce(&mut state, &marked);
     }
     let state = to_json(&state);
     let mut found = HashSet::new();
