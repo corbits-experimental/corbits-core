@@ -4,11 +4,24 @@
 use std::error::Error;
 use std::fmt;
 
-use crate::event::Failure;
+/// The words of an error, and those of each that caused it, joined by `: `.
+pub(crate) fn words_of(error: &dyn Error) -> String {
+    let mut message = error.to_string();
+    let mut source = error.source();
+    while let Some(cause) = source {
+        let said = cause.to_string();
+        // Some errors repeat their source in their own words.
+        if !message.contains(&said) {
+            message = format!("{message}: {said}");
+        }
+        source = cause.source();
+    }
+    message
+}
 
-/// The words of an error, and of what caused it where they do not say so.
+/// The words of an error as its `Debug`.
 pub(crate) fn in_words(f: &mut fmt::Formatter<'_>, error: &dyn Error) -> fmt::Result {
-    f.write_str(&Failure::caused_by("", error).message)
+    f.write_str(&words_of(error))
 }
 
 /// Prints errors by `{:?}` in words. Not for one whose words leave out what a

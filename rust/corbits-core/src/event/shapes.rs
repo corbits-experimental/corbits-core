@@ -20,7 +20,7 @@ use super::issues::nested;
 use super::number::JsNumber;
 use super::text::{BlobName, Id, IsoTime, MediaType, MessageId, ModuleName, NonEmpty, Principal};
 use super::words::{blocks_text, result_text};
-use crate::in_words::debug_in_words;
+use crate::in_words::{debug_in_words, words_of};
 use crate::values::{read_text, DENIED, UNEXPECTED};
 
 /// A JSON object, the type of an open slot that must be one.
@@ -156,17 +156,7 @@ impl Failure {
     /// The failure of an error: its message, and that of each error that
     /// caused it, joined by `: `.
     pub fn caused_by(code: &str, error: &dyn std::error::Error) -> Self {
-        let mut message = error.to_string();
-        let mut source = error.source();
-        while let Some(cause) = source {
-            let said = cause.to_string();
-            // Some errors repeat their source in their own words.
-            if !message.contains(&said) {
-                message = format!("{message}: {said}");
-            }
-            source = cause.source();
-        }
-        Self::new(code, message)
+        Self::new(code, words_of(error))
     }
 
     /// The code, or `None` when whoever failed gave none.
