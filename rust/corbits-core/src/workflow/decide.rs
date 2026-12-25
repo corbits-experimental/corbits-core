@@ -71,7 +71,7 @@ impl Workflow {
         };
         let log = book.known.records();
         let running = Running::new(about, log, &book.state, |host, state| {
-            (self.parts.function)(Flow(host), state)
+            (self.function)(Flow(host), state)
         });
         from_the_start(book, running, seen)
     }

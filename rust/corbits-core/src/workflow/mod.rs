@@ -172,6 +172,7 @@ pub use crate::names::{DirectorName, SignalName};
 #[doc(hidden)]
 pub use crate::parked::went_on_under;
 pub use crate::values::DENIED;
+use carried::Parts;
 pub(crate) use carried::{not_carried_undo, undo_tool, undo_tool_of_call};
 pub use carried::{INVALID_ARGUMENTS, NOT_CARRIED};
 pub(crate) use end::NOT_UNDONE;
@@ -189,20 +190,9 @@ type Function = dyn Fn(Flow, &RunState) -> replay::Body + Send + Sync;
 #[derive(Clone)]
 pub struct Workflow {
     parts: Arc<Parts>,
+    function: Arc<Function>,
     /// Beside the parts, which every function kept in it holds.
     keeper: Arc<keeper::Keeper>,
-}
-
-#[derive(Clone)]
-struct Parts {
-    id: String,
-    version: String,
-    hash: String,
-    source: InferenceSourceRef,
-    tools: Vec<Tool>,
-    children: Vec<Arc<dyn Director>>,
-    modules: Vec<Arc<dyn Module>>,
-    function: Arc<Function>,
 }
 
 impl fmt::Debug for Workflow {
@@ -286,10 +276,10 @@ impl Workflow {
             tools: Vec::new(),
             children: Vec::new(),
             modules: vec![module()],
-            function: Arc::new(function),
         };
         let workflow = Self {
             parts: Arc::new(parts),
+            function: Arc::new(function),
             keeper: Arc::default(),
         };
         workflow.with(|_| ())
