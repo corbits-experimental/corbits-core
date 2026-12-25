@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { Fetch } from "@corbits-experimental/core-adapter-kit";
 import { httpTransport } from "../internal/http.ts";
-import { client, type Client } from "../internal/rpc.ts";
+import { client, type Client } from "../internal/client.ts";
 import { answer } from "./fake-mcp.ts";
 
 // A Streamable HTTP server whose every initialize opens a session of its
@@ -40,10 +40,53 @@ function server(
 }
 
 const never = (): AbortSignal => new AbortController().signal;
-const list = (mcp: Client): Promise<unknown> =>
-  mcp.request("tools/list", {}, never());
+const list = (mcp: Client, signal = never()): Promise<unknown> =>
+  mcp.request("tools/list", {}, signal);
 const echo = (mcp: Client, text: string): Promise<unknown> =>
   mcp.request("tools/call", { name: "echo", arguments: { text } }, never());
+
+// Rejects as a fetch does, once its signal aborts.
+const aborted = ({ signal }: RequestInit): Promise<never> =>
+  new Promise((_resolve, reject) => {
+    signal?.addEventListener("abort", () => {
+      reject(signal.reason as Error);
+    });
+  });
+
+const TOOLS = { tools: expect.any(Array) };
+
+test("a call aborted while it connects ends alone: another waiting for the same connection is answered", async () => {
+  const open = Promise.withResolvers<void>();
+  const { mcp } = server((_method, init) =>
+    Promise.race([open.promise, aborted(init)]),
+  );
+  const leaving = new AbortController();
+  const first = list(mcp, leaving.signal);
+  const second = list(mcp);
+  leaving.abort();
+  await expect(first).rejects.toThrow("aborted");
+  open.resolve();
+  expect(await second).toMatchObject(TOOLS);
+});
+
+test("connecting ends once every call that waits for it is aborted, and the next call connects anew", async () => {
+  let hung = 0;
+  let hangs = true;
+  const { mcp } = server((_method, init) => {
+    if (!hangs) return Promise.resolve();
+    hung += 1;
+    return aborted(init).finally(() => (hung -= 1));
+  });
+  const leaving = new AbortController();
+  const both = [list(mcp, leaving.signal), list(mcp, leaving.signal)];
+  expect(hung).toBe(1);
+  leaving.abort();
+  const settled = await Promise.allSettled(both);
+  expect(settled.map(({ status }) => status)).toEqual(["rejected", "rejected"]);
+  expect(hung).toBe(0);
+  hangs = false;
+  expect(await list(mcp)).toMatchObject(TOOLS);
+});
 
 test("a call that hears late that its session is lost leaves the new session open", async () => {
   const late = Promise.withResolvers<void>();

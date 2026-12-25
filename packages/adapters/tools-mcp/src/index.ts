@@ -4,9 +4,9 @@ import {
   type Tool,
 } from "@corbits-experimental/core-adapter-kit";
 import type { Tools } from "@corbits-experimental/core-protocol";
+import { client, type Client, type Request } from "./internal/client.ts";
 import { answerOf, type CallResult } from "./internal/content.ts";
 import { httpTransport, type HttpServer } from "./internal/http.ts";
-import { client, type Client, type Request } from "./internal/rpc.ts";
 import { stdioTransport, type StdioServer } from "./internal/stdio.ts";
 
 export type { HttpServer, StdioServer };
