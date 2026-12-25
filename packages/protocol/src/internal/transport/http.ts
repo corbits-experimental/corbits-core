@@ -28,7 +28,9 @@ interface Tls {
 // certificate names, since a check given to TLS replaces its own, and the
 // key must be the pinned one. Loaded at the first call, so a client with
 // no pin loads no TLS module.
-async function pinCheck(pin: string): Promise<Tls["checkServerIdentity"]> {
+export async function pinCheck(
+  pin: string,
+): Promise<Tls["checkServerIdentity"]> {
   const [{ checkServerIdentity }, { createHash, X509Certificate }] =
     await Promise.all([import("node:tls"), import("node:crypto")]);
   return (host, cert) => {
@@ -56,13 +58,12 @@ export function checkedEndpoint(options: TransportOptions): string {
   return options.endpoint.replace(/\/+$/u, "");
 }
 
-// The TLS options that hold a connection to `ca` and `pin`: none for
-// neither, which leaves TLS its own.
-export async function tlsOf({
-  ca,
-  pin,
-}: Pick<TransportOptions, "ca" | "pin">): Promise<{ readonly tls?: Tls }> {
-  const check = pin === undefined ? undefined : await pinCheck(pin);
+// The TLS options that hold a connection to `ca` and what `check` asks of the
+// server: none for neither, which leaves TLS its own.
+export function tlsWith(
+  ca: string | undefined,
+  check: Tls["checkServerIdentity"],
+): { readonly tls?: Tls } {
   if (ca === undefined && check === undefined) return {};
   return {
     tls: {
@@ -81,13 +82,14 @@ function sender(options: TransportOptions, direct: boolean): Fetch {
   const given: Fetch = options.fetch ?? ((url, init) => fetch(url, init));
   // Bun's fetch takes `proxy: false` as no proxy.
   const route = direct ? { proxy: false } : {};
-  let held: ReturnType<typeof tlsOf> | undefined;
+  const { ca, pin } = options;
+  let checked: Promise<Tls["checkServerIdentity"]> | undefined;
   return async (url, init) => {
-    held ??= tlsOf(options);
+    checked ??= pin === undefined ? undefined : pinCheck(pin);
     const sent: RequestInit & { tls?: Tls; proxy?: boolean } = {
       ...init,
       ...route,
-      ...(await held),
+      ...tlsWith(ca, await checked),
       redirect: "error",
     };
     return given(url, sent);
