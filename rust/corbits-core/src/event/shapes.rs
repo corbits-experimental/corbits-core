@@ -34,35 +34,59 @@ pub(crate) fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
     T::deserialize(deserializer).map(Some)
 }
 
-/// `new` for a shape with optional keys: from its required ones, every
-/// optional one absent.
+/// Shapes of the wire. Every one is cloned, compared, shown and goes both
+/// ways over the wire, its keys in camel case.
 ///
-/// `with_required! { StepBy(step_id: Id) { by } }` expands to
-/// `StepBy::new(step_id: Id) -> StepBy` with `by` as `None`.
-macro_rules! with_required {
-    ($($name:ident($($field:ident: $ty:ty),+) { $($optional:ident),+ })+) => {$(
+/// A key is `pub name: Type`, or `opt name: Type` for one that may be absent:
+/// a `pub name: Option<Type>` that is not written while it is `None`. After
+/// `=> new` the shape has a `new` from its required keys, in their order. A
+/// shape is closed, and refuses a key it does not declare, unless `open;`
+/// begins the list: a view of a state, whose optional keys may not be left
+/// out of an array either.
+macro_rules! shapes {
+    (open; $($shapes:tt)+) => {
+        shapes! { @each [] [serde(skip_serializing_if = "Option::is_none")] $($shapes)+ }
+    };
+    (@each $closed:tt $opt:tt $(
+        $(#[$meta:meta])* pub struct $name:ident $(=> $new:ident)? { $($keys:tt)* }
+    )+) => {$(
+        shapes! { @shape $closed $opt $(#[$meta])* $name { $($keys)* } }
+        shapes! { @new [$($new)?] $name { $($keys)* } }
+    )+};
+    (@shape [$($closed:tt)*] [$absent:meta] $(#[$meta:meta])* $name:ident {$(
+        $(#[$of_key:meta])*
+        $(pub $key:ident)? $(opt $opt:ident)?: $type:ty,
+    )*}) => {
+        #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+        #[serde($($closed)* rename_all = "camelCase")]
+        $(#[$meta])*
+        pub struct $name {$(
+            $(#[$of_key])*
+            $(pub $key: $type,)?
+            $(
+                #[$absent]
+                pub $opt: Option<$type>,
+            )?
+        )*}
+    };
+    (@new [] $($made:tt)+) => {};
+    (@new [new] $name:ident {$(
+        $(#[$of_key:meta])*
+        $(pub $key:ident)? $(opt $opt:ident)?: $type:ty,
+    )*}) => {
         impl $name {
             /// One of its required keys alone, every optional one absent.
-            pub fn new($($field: $ty),+) -> Self {
-                Self { $($field,)+ $($optional: None,)+ }
+            pub fn new($($($key: $type,)?)*) -> Self {
+                Self { $($($key,)? $($opt: None,)?)* }
             }
         }
-    )+};
+    };
+    ($($shapes:tt)+) => { shapes! {
+        @each [deny_unknown_fields,] [serde(default, skip_serializing_if = "Option::is_none")]
+        $($shapes)+
+    } };
 }
-
-pub(super) use with_required;
-
-with_required! {
-    BlobEntry(path: String, blob: BlobName, size: u64) { media_type }
-    Turn(role: Role, content: Vec<ContentBlock>, at: IsoTime) { model }
-    Citation(cited_text: String, source: CitationSource) { location, text_offset }
-    CodeExecutionResult(request_id: String, status: CodeStatus) { stdout, stderr, return_code, provider_outcome, abort_reason }
-    ToolResult(call_id: String, content: ResultContent) { detail, is_error, error, pending }
-    InferenceSourceRef(source_id: String) { model }
-    SourceUsage(source_id: String, usage: TokenUsage) { model }
-    Thinking(enabled: bool) { budget_tokens }
-    OutboundMessage(to: Recipients) { cc, reply_to, subject, content, payload, attachments, in_reply_to, references, correlation_id }
-}
+pub(crate) use shapes;
 
 /// The source of this id, with the model left to the adapter.
 impl From<&str> for InferenceSourceRef {
@@ -83,14 +107,15 @@ impl From<&String> for InferenceSourceRef {
     }
 }
 
-/// `{ ref }`: a value outside the event that carries it (§3.7).
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Ref {
-    /// `text:<string>` or `json:<JSON>`. [`read_ref`](crate::refs::read_ref)
-    /// reads it, and any other scheme is refused there and not here.
-    #[serde(rename = "ref")]
-    pub reference: String,
+shapes! {
+    /// `{ ref }`: a value outside the event that carries it (§3.7).
+    #[derive(Eq, Hash)]
+    pub struct Ref {
+        /// `text:<string>` or `json:<JSON>`. [`read_ref`](crate::refs::read_ref)
+        /// reads it, and any other scheme is refused there and not here.
+        #[serde(rename = "ref")]
+        pub reference: String,
+    }
 }
 
 impl Ref {
@@ -265,14 +290,15 @@ impl<E: Coded> From<E> for Failure {
     }
 }
 
-/// A signature, and the key it is checked with.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Proof {
-    /// The public key, named by its algorithm: `ed25519-<base64>`.
-    pub key: NonEmpty,
-    /// What the key's algorithm produced over the statement signed.
-    pub sig: NonEmpty,
+shapes! {
+    /// A signature, and the key it is checked with.
+    #[derive(Eq, Hash)]
+    pub struct Proof {
+        /// The public key, named by its algorithm: `ed25519-<base64>`.
+        pub key: NonEmpty,
+        /// What the key's algorithm produced over the statement signed.
+        pub sig: NonEmpty,
+    }
 }
 
 /// The most signatures an input carries.
@@ -335,22 +361,22 @@ impl<'de> Deserialize<'de> for Sigs {
     }
 }
 
-/// A value of an event that is in the run's blobs, and where in `data` it
-/// belongs.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[non_exhaustive]
-pub struct BlobEntry {
-    /// The value's JSON Pointer within the event's `data`.
-    pub path: String,
-    /// The blob that holds the value.
-    pub blob: BlobName,
-    /// The bytes of the value's canonical JSON, or of the bytes themselves.
-    pub size: u64,
-    /// Present for bytes a payload names by descriptor; absent for a
-    /// spilled value.
-    #[serde(default, rename = "mediaType", skip_serializing_if = "Option::is_none")]
-    pub media_type: Option<MediaType>,
+shapes! {
+    /// A value of an event that is in the run's blobs, and where in `data` it
+    /// belongs.
+    #[derive(Eq, Hash)]
+    #[non_exhaustive]
+    pub struct BlobEntry => new {
+        /// The value's JSON Pointer within the event's `data`.
+        pub path: String,
+        /// The blob that holds the value.
+        pub blob: BlobName,
+        /// The bytes of the value's canonical JSON, or of the bytes themselves.
+        pub size: u64,
+        /// Present for bytes a payload names by descriptor; absent for a
+        /// spilled value.
+        opt media_type: MediaType,
+    }
 }
 
 /// The `blobs` of an event: the values that left it, at least one, since an
@@ -406,26 +432,25 @@ impl<'de> Deserialize<'de> for Blobs {
     }
 }
 
-/// What started a run: a type its starter chose, and any payload.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Trigger {
-    /// Who or what asked, written `type`: `manual`, or `parent` for a child.
-    #[serde(rename = "type")]
-    pub kind: NonEmpty,
-    /// What the starter handed over, `null` when that was nothing.
-    pub payload: Value,
-}
+shapes! {
+    /// What started a run: a type its starter chose, and any payload.
+    pub struct Trigger {
+        /// Who or what asked, written `type`: `manual`, or `parent` for a child.
+        #[serde(rename = "type")]
+        pub kind: NonEmpty,
+        /// What the starter handed over, `null` when that was nothing.
+        pub payload: Value,
+    }
 
-/// A module by its name and the version of its kinds.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct ModuleRef {
-    /// What the module's kinds begin with, before their `:`.
-    pub name: ModuleName,
-    /// The version of those kinds, at least 1.
-    #[serde(deserialize_with = "version")]
-    pub version: u64,
+    /// A module by its name and the version of its kinds.
+    #[derive(Eq, Hash)]
+    pub struct ModuleRef {
+        /// What the module's kinds begin with, before their `:`.
+        pub name: ModuleName,
+        /// The version of those kinds, at least 1.
+        #[serde(deserialize_with = "version")]
+        pub version: u64,
+    }
 }
 
 /// Who a turn is of.
@@ -440,21 +465,20 @@ pub enum Role {
     System,
 }
 
-/// One turn of the conversation with a model.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[non_exhaustive]
-pub struct Turn {
-    /// Who speaks. A tool result is a `user` turn.
-    pub role: Role,
-    /// What the turn says, in order.
-    pub content: Vec<ContentBlock>,
-    /// The model that wrote an assistant's turn.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub model: Option<String>,
-    /// When the turn was written: by the inference adapter for a reply, by the
-    /// director otherwise.
-    pub at: IsoTime,
+shapes! {
+    /// One turn of the conversation with a model.
+    #[non_exhaustive]
+    pub struct Turn => new {
+        /// Who speaks. A tool result is a `user` turn.
+        pub role: Role,
+        /// What the turn says, in order.
+        pub content: Vec<ContentBlock>,
+        /// The model that wrote an assistant's turn.
+        opt model: String,
+        /// When the turn was written: by the inference adapter for a reply, by the
+        /// director otherwise.
+        pub at: IsoTime,
+    }
 }
 
 /// Where a block's media is: bytes in the run's blobs, a provider's own file,
@@ -661,66 +685,50 @@ pub enum ContentBlock {
     },
 }
 
-/// What a part of the model's text rests on.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct Citation {
-    /// The passage cited, in the source's words.
-    pub cited_text: String,
-    /// The document the passage is from.
-    #[serde(deserialize_with = "source")]
-    pub source: CitationSource,
-    /// Where in the document the passage is, when the provider says.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "location"
-    )]
-    pub location: Option<CitationLocation>,
-    /// Which part of the reply rests on it, when the provider says.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "text_offset"
-    )]
-    pub text_offset: Option<Span>,
-}
+shapes! {
+    /// What a part of the model's text rests on.
+    #[non_exhaustive]
+    pub struct Citation => new {
+        /// The passage cited, in the source's words.
+        pub cited_text: String,
+        /// The document the passage is from.
+        #[serde(deserialize_with = "source")]
+        pub source: CitationSource,
+        /// Where in the document the passage is, when the provider says.
+        #[serde(deserialize_with = "location")]
+        opt location: CitationLocation,
+        /// Which part of the reply rests on it, when the provider says.
+        #[serde(deserialize_with = "text_offset")]
+        opt text_offset: Span,
+    }
 
-/// The document cited.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct CitationSource {
-    /// The document's title, when the provider gives one.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub title: Option<String>,
-    /// Where the document is, for one found on the web.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub uri: Option<String>,
-    /// The document among those of the request, for one sent with it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub document_ref: Option<DocumentRef>,
-}
+    /// The document cited.
+    #[derive(Default)]
+    #[non_exhaustive]
+    pub struct CitationSource {
+        /// The document's title, when the provider gives one.
+        opt title: String,
+        /// Where the document is, for one found on the web.
+        opt uri: String,
+        /// The document among those of the request, for one sent with it.
+        opt document_ref: DocumentRef,
+    }
 
-/// A document of the request, by its place among them.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DocumentRef {
-    /// Its place, as the provider gave it.
-    pub index: JsNumber,
-}
+    /// A document of the request, by its place among them.
+    pub struct DocumentRef {
+        /// Its place, as the provider gave it.
+        pub index: JsNumber,
+    }
 
-/// The part of the source cited, counted in `kind`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CitationLocation {
-    /// What `start` and `end` count.
-    pub kind: CitationKind,
-    /// Where the part begins, as the provider gave it.
-    pub start: JsNumber,
-    /// Where the part ends, as the provider gave it.
-    pub end: JsNumber,
+    /// The part of the source cited, counted in `kind`.
+    pub struct CitationLocation {
+        /// What `start` and `end` count.
+        pub kind: CitationKind,
+        /// Where the part begins, as the provider gave it.
+        pub start: JsNumber,
+        /// Where the part ends, as the provider gave it.
+        pub end: JsNumber,
+    }
 }
 
 /// What a citation's location counts.
@@ -736,40 +744,33 @@ pub enum CitationKind {
     ContentBlock,
 }
 
-/// The part of the model's text a citation is for.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Span {
-    /// Where the part begins, as the provider gave it.
-    pub start: JsNumber,
-    /// Where the part ends, as the provider gave it.
-    pub end: JsNumber,
-}
+shapes! {
+    /// The part of the model's text a citation is for.
+    pub struct Span {
+        /// Where the part begins, as the provider gave it.
+        pub start: JsNumber,
+        /// Where the part ends, as the provider gave it.
+        pub end: JsNumber,
+    }
 
-/// What code the provider ran for the model gave.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct CodeExecutionResult {
-    /// The `id` of the `code_execution_request` it answers.
-    pub request_id: String,
-    /// How the run of the code ended.
-    pub status: CodeStatus,
-    /// What the code wrote to standard output.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub stdout: Option<String>,
-    /// What the code wrote to standard error.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub stderr: Option<String>,
-    /// The exit code, when the provider gives one.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub return_code: Option<JsNumber>,
-    /// The provider's own word for how it ended.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub provider_outcome: Option<String>,
-    /// Why the provider stopped the code, for one it did.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub abort_reason: Option<String>,
+    /// What code the provider ran for the model gave.
+    #[non_exhaustive]
+    pub struct CodeExecutionResult => new {
+        /// The `id` of the `code_execution_request` it answers.
+        pub request_id: String,
+        /// How the run of the code ended.
+        pub status: CodeStatus,
+        /// What the code wrote to standard output.
+        opt stdout: String,
+        /// What the code wrote to standard error.
+        opt stderr: String,
+        /// The exit code, when the provider gives one.
+        opt return_code: JsNumber,
+        /// The provider's own word for how it ended.
+        opt provider_outcome: String,
+        /// Why the provider stopped the code, for one it did.
+        opt abort_reason: String,
+    }
 }
 
 /// How the provider's run of the code ended.
@@ -969,78 +970,60 @@ fn result_blocks<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Resul
     blocks(".content", &Vec::deserialize(deserializer)?)
 }
 
-/// A call the model made, or a director makes, of a tool.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ToolCall {
-    /// What the call's result names it by.
-    pub id: String,
-    /// The tool called.
-    pub name: String,
-    /// What the tool is given, by its `input_schema`.
-    pub arguments: Object,
-}
+shapes! {
+    /// A call the model made, or a director makes, of a tool.
+    pub struct ToolCall {
+        /// What the call's result names it by.
+        pub id: String,
+        /// The tool called.
+        pub name: String,
+        /// What the tool is given, by its `input_schema`.
+        pub arguments: Object,
+    }
 
-/// A tool as the model is offered it.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct ToolDefinition {
-    /// What a call names the tool by.
-    pub name: String,
-    /// What the model reads to choose the tool.
-    pub description: String,
-    /// A JSON Schema of a call's `arguments`.
-    pub input_schema: Object,
-}
+    /// A tool as the model is offered it.
+    pub struct ToolDefinition {
+        /// What a call names the tool by.
+        pub name: String,
+        /// What the model reads to choose the tool.
+        pub description: String,
+        /// A JSON Schema of a call's `arguments`.
+        pub input_schema: Object,
+    }
 
-/// What a tool call gave.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct ToolResult {
-    /// The `id` of the call it is the result of.
-    pub call_id: String,
-    /// What the model reads.
-    pub content: ResultContent,
-    /// For the application, and never shown to the model.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "present"
-    )]
-    pub detail: Option<Value>,
-    /// Whether the tool failed; it did not when absent.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub is_error: Option<bool>,
-    /// Why a result with `is_error` failed.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub error: Option<ToolError>,
-    /// Present when the call waits for an answer from outside: that answer
-    /// becomes the result, and not this `content`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pending: Option<Pending>,
-}
+    /// What a tool call gave.
+    #[non_exhaustive]
+    pub struct ToolResult => new {
+        /// The `id` of the call it is the result of.
+        pub call_id: String,
+        /// What the model reads.
+        pub content: ResultContent,
+        /// For the application, and never shown to the model.
+        #[serde(deserialize_with = "present")]
+        opt detail: Value,
+        /// Whether the tool failed; it did not when absent.
+        opt is_error: bool,
+        /// Why a result with `is_error` failed.
+        opt error: ToolError,
+        /// Present when the call waits for an answer from outside: that answer
+        /// becomes the result, and not this `content`.
+        opt pending: Pending,
+    }
 
-/// Why a tool failed, in a form a director can branch on. It is made
-/// [from](From) a [`Failure`], and a [`Failure`] is made from it.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct ToolError {
-    /// What a director branches on.
-    pub code: String,
-    /// What a person reads.
-    pub message: String,
-    /// Whether the call may be made again; unsaid when absent.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub retryable: Option<bool>,
-    /// The wait asked for before the call is made again, from 0 to a day.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "retry_after"
-    )]
-    pub retry_after_ms: Option<JsNumber>,
+    /// Why a tool failed, in a form a director can branch on. It is made
+    /// [from](From) a [`Failure`], and a [`Failure`] is made from it.
+    #[non_exhaustive]
+    pub struct ToolError {
+        /// What a director branches on.
+        pub code: String,
+        /// What a person reads.
+        pub message: String,
+        /// Whether the call may be made again; unsaid when absent.
+        opt retryable: bool,
+        /// The wait asked for before the call is made again, from 0 to a day.
+        #[serde(deserialize_with = "retry_after")]
+        opt retry_after_ms: JsNumber,
+    }
 }
 
 /// One with no code is a `tool-error`, for a result's error has one. A `rule`
@@ -1066,44 +1049,38 @@ impl From<&ToolError> for Failure {
     }
 }
 
-/// The call waits for an answer from outside, which becomes its result.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[non_exhaustive]
-pub struct Pending {
-    /// What the person answering is shown.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "present"
-    )]
-    pub request: Option<Value>,
-}
+shapes! {
+    /// The call waits for an answer from outside, which becomes its result.
+    #[derive(Default)]
+    #[non_exhaustive]
+    pub struct Pending {
+        /// What the person answering is shown.
+        #[serde(deserialize_with = "present")]
+        opt request: Value,
+    }
 
-/// A grant a call is made under.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct GrantRef {
-    /// The id of the access rule that allowed the call.
-    #[serde(rename = "grantId")]
-    pub grant_id: String,
-}
+    /// A grant a call is made under.
+    #[derive(Eq, Hash)]
+    pub struct GrantRef {
+        /// The id of the access rule that allowed the call.
+        pub grant_id: String,
+    }
 
-/// The tokens a model spent.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct TokenUsage {
-    /// Input tokens not read from the provider's cache.
-    pub input: JsNumber,
-    /// Every token generated, those of thinking among them.
-    pub output: JsNumber,
-    /// Input tokens read from the provider's cache.
-    pub cache_read: JsNumber,
-    /// Input tokens written to the provider's cache.
-    pub cache_write: JsNumber,
-    /// The share of `output` spent on thinking, 0 when the provider does not
-    /// say.
-    pub thinking: JsNumber,
+    /// The tokens a model spent.
+    #[derive(Copy, Default)]
+    pub struct TokenUsage {
+        /// Input tokens not read from the provider's cache.
+        pub input: JsNumber,
+        /// Every token generated, those of thinking among them.
+        pub output: JsNumber,
+        /// Input tokens read from the provider's cache.
+        pub cache_read: JsNumber,
+        /// Input tokens written to the provider's cache.
+        pub cache_write: JsNumber,
+        /// The share of `output` spent on thinking, 0 when the provider does not
+        /// say.
+        pub thinking: JsNumber,
+    }
 }
 
 impl std::ops::AddAssign for TokenUsage {
@@ -1131,31 +1108,28 @@ impl std::ops::Add for TokenUsage {
     }
 }
 
-/// Which configured model source answers, by name: its credentials and its
-/// endpoint are the adapter's and never in the log.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct InferenceSourceRef {
-    /// The name the source was configured under.
-    pub source_id: String,
-    /// The model asked for; the source's own choice when absent.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub model: Option<String>,
-}
+shapes! {
+    /// Which configured model source answers, by name: its credentials and its
+    /// endpoint are the adapter's and never in the log.
+    #[derive(Eq, Hash)]
+    #[non_exhaustive]
+    pub struct InferenceSourceRef => new {
+        /// The name the source was configured under.
+        pub source_id: String,
+        /// The model asked for; the source's own choice when absent.
+        opt model: String,
+    }
 
-/// What one source and model spent.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct SourceUsage {
-    /// The name the source was configured under.
-    pub source_id: String,
-    /// The model, when the usage was recorded with one.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub model: Option<String>,
-    /// The sum over every inference of the source and model.
-    pub usage: TokenUsage,
+    /// What one source and model spent.
+    #[non_exhaustive]
+    pub struct SourceUsage => new {
+        /// The name the source was configured under.
+        pub source_id: String,
+        /// The model, when the usage was recorded with one.
+        opt model: String,
+        /// The sum over every inference of the source and model.
+        pub usage: TokenUsage,
+    }
 }
 
 /// Adds what was spent to the row of its source and model.
@@ -1183,43 +1157,33 @@ pub enum StopReason {
     ToolUse,
 }
 
-/// What an inference is asked beyond its turns and tools.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct InferenceOptions {
-    /// The most tokens the reply may hold, thinking included.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_tokens: Option<std::num::NonZeroU64>,
-    /// The sampling temperature, at least 0: `Some(0.2.try_into()?)`, which
-    /// refuses what is no finite number.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "super::number::non_negative"
-    )]
-    pub temperature: Option<JsNumber>,
-    /// Whether the model thinks first; the adapter's default when absent.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub thinking: Option<Thinking>,
-    /// How hard the model works, where the provider offers it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub effort: Option<Effort>,
-    /// The instructions the model reads before the turns.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub system_prompt: Option<String>,
-}
+shapes! {
+    /// What an inference is asked beyond its turns and tools.
+    #[derive(Default)]
+    #[non_exhaustive]
+    pub struct InferenceOptions {
+        /// The most tokens the reply may hold, thinking included.
+        opt max_tokens: std::num::NonZeroU64,
+        /// The sampling temperature, at least 0: `Some(0.2.try_into()?)`, which
+        /// refuses what is no finite number.
+        #[serde(deserialize_with = "super::number::non_negative")]
+        opt temperature: JsNumber,
+        /// Whether the model thinks first; the adapter's default when absent.
+        opt thinking: Thinking,
+        /// How hard the model works, where the provider offers it.
+        opt effort: Effort,
+        /// The instructions the model reads before the turns.
+        opt system_prompt: String,
+    }
 
-/// Whether the model thinks before it answers, and how much.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct Thinking {
-    /// Whether the model thinks first.
-    pub enabled: bool,
-    /// The most tokens it may think for.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub budget_tokens: Option<std::num::NonZeroU64>,
+    /// Whether the model thinks before it answers, and how much.
+    #[non_exhaustive]
+    pub struct Thinking => new {
+        /// Whether the model thinks first.
+        pub enabled: bool,
+        /// The most tokens it may think for.
+        opt budget_tokens: std::num::NonZeroU64,
+    }
 }
 
 /// How much the model is to work at an answer.
@@ -1247,27 +1211,23 @@ pub enum ApprovalDecision {
     Denied,
 }
 
-/// What answers a gate: `decision` an approval, `content` an answer gate.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[non_exhaustive]
-#[must_use = "a denial is an answer too: look at it, or say .approved()"]
-pub struct GateAnswer {
-    /// Whether the call may run, for an approval gate.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub decision: Option<ApprovalDecision>,
-    /// The call's or the step's result.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub content: Option<ResultContent>,
-    /// Why they answered so, in their words.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reason: Option<String>,
-    /// Who answered, as the node authenticated them.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub principal: Option<Principal>,
-    /// What they signed, a claim for a reader to check.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub sigs: Option<Sigs>,
+shapes! {
+    /// What answers a gate: `decision` an approval, `content` an answer gate.
+    #[derive(Default)]
+    #[non_exhaustive]
+    #[must_use = "a denial is an answer too: look at it, or say .approved()"]
+    pub struct GateAnswer {
+        /// Whether the call may run, for an approval gate.
+        opt decision: ApprovalDecision,
+        /// The call's or the step's result.
+        opt content: ResultContent,
+        /// Why they answered so, in their words.
+        opt reason: String,
+        /// Who answered, as the node authenticated them.
+        opt principal: Principal,
+        /// What they signed, a claim for a reader to check.
+        opt sigs: Sigs,
+    }
 }
 
 impl GateAnswer {
@@ -1331,19 +1291,19 @@ impl GateAnswer {
     }
 }
 
-/// A file in a message, by the descriptor of its bytes in the run's blobs.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Attachment {
-    /// The file's name, as a person sees it.
-    pub name: String,
-    /// The blob that holds the bytes.
-    pub blob: BlobName,
-    /// What the bytes are, `application/pdf`.
-    #[serde(rename = "mediaType")]
-    pub media_type: MediaType,
-    /// How many bytes there are.
-    pub size: u64,
+shapes! {
+    /// A file in a message, by the descriptor of its bytes in the run's blobs.
+    #[derive(Eq, Hash)]
+    pub struct Attachment {
+        /// The file's name, as a person sees it.
+        pub name: String,
+        /// The blob that holds the bytes.
+        pub blob: BlobName,
+        /// What the bytes are, `application/pdf`.
+        pub media_type: MediaType,
+        /// How many bytes there are.
+        pub size: u64,
+    }
 }
 
 impl Attachment {
@@ -1374,62 +1334,49 @@ impl Attachment {
     }
 }
 
-/// A message to a run. A text is one `.into()` it, an empty one too; what else
-/// it says is set on it:
-///
-/// ```
-/// # use corbits_core::event::shapes::InboundMessage;
-/// let mut message = InboundMessage::from("Book the room.");
-/// message.from = Some("ada".into());
-/// ```
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct InboundMessage {
-    /// The messaging adapter's id for it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub message_id: Option<MessageId>,
-    /// The sender, as the adapter names them: a claim, where an input's
-    /// `principal` is who the node authenticated.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub from: Option<String>,
-    /// The run that sent the message, set by the node alone.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub from_run_id: Option<Id>,
-    /// Its recipients, where the adapter has them.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub to: Option<Vec<String>>,
-    /// Copied recipients.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cc: Option<Vec<String>>,
-    /// Where replies go when not to the sender.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reply_to: Option<String>,
-    /// The subject line, for a medium that has one.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub subject: Option<String>,
-    /// The date the sender gave it, as the adapter carried it: any text, and
-    /// not an [`IsoTime`].
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub date: Option<String>,
-    /// Its text.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub content: Option<String>,
-    /// Structured content, beside the text or in its place.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub payload: Option<Object>,
-    /// Attached files.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attachments: Option<Vec<Attachment>>,
-    /// The message it answers.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub in_reply_to: Option<MessageId>,
-    /// The thread it belongs to, oldest first.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub references: Option<Vec<MessageId>>,
-    /// An id the sender set to tie it to a conversation.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub correlation_id: Option<String>,
+shapes! {
+    /// A message to a run. A text is one `.into()` it, an empty one too; what else
+    /// it says is set on it:
+    ///
+    /// ```
+    /// # use corbits_core::event::shapes::InboundMessage;
+    /// let mut message = InboundMessage::from("Book the room.");
+    /// message.from = Some("ada".into());
+    /// ```
+    #[derive(Default)]
+    #[non_exhaustive]
+    pub struct InboundMessage {
+        /// The messaging adapter's id for it.
+        opt message_id: MessageId,
+        /// The sender, as the adapter names them: a claim, where an input's
+        /// `principal` is who the node authenticated.
+        opt from: String,
+        /// The run that sent the message, set by the node alone.
+        opt from_run_id: Id,
+        /// Its recipients, where the adapter has them.
+        opt to: Vec<String>,
+        /// Copied recipients.
+        opt cc: Vec<String>,
+        /// Where replies go when not to the sender.
+        opt reply_to: String,
+        /// The subject line, for a medium that has one.
+        opt subject: String,
+        /// The date the sender gave it, as the adapter carried it: any text, and
+        /// not an [`IsoTime`].
+        opt date: String,
+        /// Its text.
+        opt content: String,
+        /// Structured content, beside the text or in its place.
+        opt payload: Object,
+        /// Attached files.
+        opt attachments: Vec<Attachment>,
+        /// The message it answers.
+        opt in_reply_to: MessageId,
+        /// The thread it belongs to, oldest first.
+        opt references: Vec<MessageId>,
+        /// An id the sender set to tie it to a conversation.
+        opt correlation_id: String,
+    }
 }
 
 /// A message of this text and nothing beside it.
@@ -1471,50 +1418,40 @@ pub enum Recipients {
     Many(Vec<String>),
 }
 
-/// A message a run sends.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct OutboundMessage {
-    /// Its recipients, as the messaging adapter addresses them.
-    pub to: Recipients,
-    /// Copied recipients.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cc: Option<Recipients>,
-    /// Where replies go when not to the sender.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reply_to: Option<String>,
-    /// The subject line, for a medium that has one.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub subject: Option<String>,
-    /// Its text.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub content: Option<String>,
-    /// Structured content, beside the text or in its place.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub payload: Option<Object>,
-    /// Attached files.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attachments: Option<Vec<Attachment>>,
-    /// The message it answers.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub in_reply_to: Option<MessageId>,
-    /// The thread it belongs to.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub references: Option<Vec<MessageId>>,
-    /// An id a reply will carry back.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub correlation_id: Option<String>,
-}
+shapes! {
+    /// A message a run sends.
+    #[non_exhaustive]
+    pub struct OutboundMessage => new {
+        /// Its recipients, as the messaging adapter addresses them.
+        pub to: Recipients,
+        /// Copied recipients.
+        opt cc: Recipients,
+        /// Where replies go when not to the sender.
+        opt reply_to: String,
+        /// The subject line, for a medium that has one.
+        opt subject: String,
+        /// Its text.
+        opt content: String,
+        /// Structured content, beside the text or in its place.
+        opt payload: Object,
+        /// Attached files.
+        opt attachments: Vec<Attachment>,
+        /// The message it answers.
+        opt in_reply_to: MessageId,
+        /// The thread it belongs to.
+        opt references: Vec<MessageId>,
+        /// An id a reply will carry back.
+        opt correlation_id: String,
+    }
 
-/// What a message's sending gave.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct SendReceipt {
-    /// The id a reply names it by.
-    pub message_id: MessageId,
-    /// How far the message got.
-    pub status: SendStatus,
+    /// What a message's sending gave.
+    #[derive(Eq, Hash)]
+    pub struct SendReceipt {
+        /// The id a reply names it by.
+        pub message_id: MessageId,
+        /// How far the message got.
+        pub status: SendStatus,
+    }
 }
 
 /// Whether a message arrived or waits to be sent.
@@ -1527,21 +1464,19 @@ pub enum SendStatus {
     Queued,
 }
 
-/// The process or image a sidecar is.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[non_exhaustive]
-pub struct SidecarSpec {
-    /// The program and its arguments, for an adapter that starts a process.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub command: Option<Vec<String>>,
-    /// The image, for an adapter that starts a container.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub image: Option<String>,
-    /// The environment it starts with. The log keeps it, so a credential is
-    /// sealed and delivered instead.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub env: Option<std::collections::BTreeMap<String, String>>,
+shapes! {
+    /// The process or image a sidecar is.
+    #[derive(Default, Eq, Hash)]
+    #[non_exhaustive]
+    pub struct SidecarSpec {
+        /// The program and its arguments, for an adapter that starts a process.
+        opt command: Vec<String>,
+        /// The image, for an adapter that starts a container.
+        opt image: String,
+        /// The environment it starts with. The log keeps it, so a credential is
+        /// sealed and delivered instead.
+        opt env: std::collections::BTreeMap<String, String>,
+    }
 }
 
 #[cfg(test)]
