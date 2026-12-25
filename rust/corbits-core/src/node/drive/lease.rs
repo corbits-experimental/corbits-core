@@ -7,7 +7,7 @@ use std::sync::Arc;
 use tokio::runtime::Handle;
 use tokio_util::sync::CancellationToken;
 
-use super::{tidied, Node, NodeError};
+use super::{tidied, unless_stopped, Node, NodeError};
 use crate::event::Id;
 use crate::node::LeaseAnswer;
 use crate::ports::{AcquireRequest, AcquireResult, NodeLease, NodeLog, PortCall, ReleaseRequest};
@@ -64,12 +64,8 @@ impl Held {
     }
 
     fn request(&self) -> ReleaseRequest {
-        ReleaseRequest {
-            run_id: self.run_id.clone(),
-            lease: self.number,
-            unfinished: self.left != Left::Finished,
-            retire: false,
-        }
+        ReleaseRequest::new(self.run_id.clone(), self.number)
+            .unfinished(self.left != Left::Finished)
     }
 }
 
@@ -119,19 +115,10 @@ impl Node {
         if stop.is_cancelled() {
             return Err(NodeError::Aborted);
         }
-        let request = AcquireRequest {
-            run_id: run_id.clone(),
-            executor_id: self.executor_id.clone(),
-            ttl_ms: NonZeroU64::new(ttl_ms).unwrap_or(NonZeroU64::MIN),
-        };
+        let ttl_ms = NonZeroU64::new(ttl_ms).unwrap_or(NonZeroU64::MIN);
+        let request = AcquireRequest::new(run_id.clone(), self.executor_id.clone(), ttl_ms);
         let asking = acquired(self.lease.clone(), self.log_store.clone(), request);
-        let asking = tokio::spawn(asking);
-        let answer = tokio::select! {
-            biased;
-            () = stop.cancelled() => return Err(NodeError::Aborted),
-            answer = asking => answer,
-        };
-        match answer {
+        match unless_stopped(stop, tokio::spawn(asking)).await? {
             Ok(answer) => Ok(answer?),
             Err(error) if error.is_panic() => resume_unwind(error.into_panic()),
             // The runtime is shutting down.

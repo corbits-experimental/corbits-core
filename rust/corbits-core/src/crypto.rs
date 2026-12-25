@@ -37,7 +37,7 @@ use zeroize::Zeroizing;
 
 use crate::event::shapes::Proof;
 use crate::event::text::NonEmpty;
-use crate::in_words::debug_in_words;
+use crate::in_words::{debug_in_words, shows};
 
 const KEY_BYTES: usize = 32;
 /// What a proof names an Ed25519 key by, before its base64.
@@ -224,13 +224,7 @@ impl SigningKey {
     }
 }
 
-impl fmt::Debug for SigningKey {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("SigningKey")
-            .field("public", &self.public)
-            .finish_non_exhaustive()
-    }
-}
+shows!(SigningKey { public });
 
 impl VerifyingKey {
     /// Whether `signature` is this key's of `content`. One that is
@@ -363,13 +357,7 @@ impl OpeningKey {
     }
 }
 
-impl fmt::Debug for OpeningKey {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("OpeningKey")
-            .field("public", &self.public)
-            .finish_non_exhaustive()
-    }
-}
+shows!(OpeningKey { public });
 
 /// The AES-256-GCM key two X25519 keys agree on, salted with the ephemeral
 /// public one.

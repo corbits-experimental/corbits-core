@@ -14,6 +14,7 @@ use super::{Executor, ExecutorError, RunOutcome, RunResult};
 use crate::blobs::held::held_from;
 use crate::blobs::spill::{absent_values, fill, stored_values, AbsentValue};
 use crate::blobs::store::BlobStore;
+use crate::cancelled::unless_cancelled;
 use crate::director::Director;
 use crate::event::decision::ValuePosition;
 use crate::event::{parse_event, Event, Failure, Id, NewInput, FORMAT};
@@ -158,26 +159,36 @@ impl Executor {
             let message = format!("seq {seq}: format {v}, and this reader reads up to {FORMAT}");
             return Ok(Err(Failure::new("unsupported-format", message)));
         }
-        let mut absent = Vec::new();
-        if events.iter().any(|event| event.blobs.is_some()) {
-            let stored = events.iter().map(to_json).collect();
-            let values = filled(self.options.blobs.as_deref(), run_id, stored).await?;
-            absent = absent_values(&values);
-            let parse = |(event, value): (&Event, Value)| {
-                parse_event(value).map_err(|source| ExecutorError::UnreadableEvent {
-                    run_id: run_id.clone(),
-                    seq: event.seq,
-                    source,
-                })
-            };
-            let parsed: Result<_, _> = events.iter().zip(values).map(parse).collect();
-            events = parsed?;
-        }
+        let (events, absent) = self.with_values(run_id, events).await?;
         Ok(Ok(Log {
             from,
             events,
             absent,
         }))
+    }
+
+    /// These events with their spilled values back in place, and the values
+    /// that the run's blobs do not hold.
+    async fn with_values(
+        &self,
+        run_id: &Id,
+        events: Vec<Event>,
+    ) -> Result<(Vec<Event>, Vec<AbsentValue>), ExecutorError> {
+        if events.iter().all(|event| event.blobs.is_none()) {
+            return Ok((events, Vec::new()));
+        }
+        let stored = events.iter().map(to_json).collect();
+        let values = filled(self.options.blobs.as_deref(), run_id, stored).await?;
+        let absent = absent_values(&values);
+        let parse = |(event, value): (&Event, Value)| {
+            parse_event(value).map_err(|source| ExecutorError::UnreadableEvent {
+                run_id: run_id.clone(),
+                seq: event.seq,
+                source,
+            })
+        };
+        let parsed: Result<_, _> = events.iter().zip(values).map(parse).collect();
+        Ok((parsed?, absent))
     }
 
     /// The run's state at the log's head, read on from `from`, or why this
@@ -294,12 +305,10 @@ impl Executor {
     }
 
     pub(super) async fn take(&self, run_id: &Id) -> Result<RunResult, ExecutorError> {
-        let resolved = tokio::select! {
-            biased;
-            () = self.halt.cancelled() => return Err(ExecutorError::Stopped),
-            resolved = self.resolve(run_id) => resolved?,
+        let Some(resolved) = unless_cancelled(&self.halt, self.resolve(run_id)).await else {
+            return Err(ExecutorError::Stopped);
         };
-        let resolved = match resolved {
+        let resolved = match resolved? {
             Ok(resolved) => resolved,
             Err(answer) => return Ok(answer),
         };
@@ -343,12 +352,11 @@ impl Executor {
             } else {
                 seen
             };
-            let read = tokio::select! {
-                biased;
-                () = lease.halt.cancelled() => return Ok(result(RunOutcome::Lost, seen_head)),
-                read = self.read(run_id, from, &modules) => read?,
+            let read = self.read(run_id, from, &modules);
+            let Some(read) = unless_cancelled(&lease.halt, read).await else {
+                return Ok(result(RunOutcome::Lost, seen_head));
             };
-            match read {
+            match read? {
                 Ok(state) => state,
                 Err(refusal) => return Ok(refused(refusal, seen_head)),
             }
@@ -372,18 +380,12 @@ impl Executor {
     /// after it, and nothing older lands once it did. Answers the log's
     /// head, or `None` when the lease is lost.
     async fn fence(&self, run_id: &Id, lease: &HeldLease) -> Result<Option<u64>, ExecutorError> {
-        let fence = AppendRequest {
-            run_id: run_id.clone(),
-            expected_seq: Some(0),
-            lease: lease.lease,
-            events: Vec::new(),
+        let fence = AppendRequest::new(run_id.clone(), lease.lease, 0, Vec::new());
+        let fenced = self.options.log_store.append(fence);
+        let Some(fenced) = unless_cancelled(&lease.halt, fenced).await else {
+            return Ok(None);
         };
-        let fenced = tokio::select! {
-            biased;
-            () = lease.halt.cancelled() => return Ok(None),
-            fenced = self.options.log_store.append(fence) => fenced?,
-        };
-        let AppendResult::Ok { head, .. } = fenced else {
+        let AppendResult::Ok { head, .. } = fenced? else {
             lease.refused();
             return Ok(None);
         };

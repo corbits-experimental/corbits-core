@@ -34,14 +34,17 @@ pub mod worker;
 pub mod workflow;
 
 mod arguments;
+mod cancelled;
 mod director_fn;
 mod draft;
 mod gates;
 mod heard;
 mod ids;
 mod in_words;
+mod locks;
 mod names;
 mod parked;
+mod recent;
 mod runs;
 mod sealed;
 mod served;

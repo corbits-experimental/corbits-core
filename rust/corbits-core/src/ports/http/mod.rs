@@ -36,7 +36,7 @@ use crate::event::number::read_integers;
 use crate::event::text::BlobName;
 use crate::event::{parse_event, Event, Id, Name, NewInput, ParseError, FORMAT};
 use crate::frames::{head_off, HEAD_LENGTH};
-use crate::in_words::debug_in_words;
+use crate::in_words::{debug_in_words, shows};
 use crate::problems::Problem;
 use crate::transport::{
     check_endpoint, is_bearer_token, loopback, EndpointOptions, EndpointRefusal,
@@ -155,12 +155,8 @@ pub struct HttpPortsBuilder {
     max_answer_bytes: usize,
 }
 
-impl fmt::Debug for HttpPortsBuilder {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // The endpoint is not judged yet, and may carry a password.
-        f.debug_struct("HttpPortsBuilder").finish_non_exhaustive()
-    }
-}
+// The endpoint is not judged yet, and may carry a password.
+shows!(HttpPortsBuilder {});
 
 impl HttpPortsBuilder {
     /// Lets the token travel over plain `http` to a host that is not

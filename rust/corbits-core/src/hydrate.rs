@@ -11,6 +11,7 @@ use crate::event::shapes::{
     ContentBlock, InferenceOptions, InferenceSourceRef, Role, ToolDefinition, Turn,
 };
 use crate::event::{Failure, Issued, Op};
+use crate::in_words::shows;
 use crate::json::to_json;
 use crate::ports::driven::DeliverInput;
 use crate::state::RunState;
@@ -100,13 +101,9 @@ pub struct SealedEnvelope {
     pub envelope: String,
 }
 
-/// The envelope is left out: what is printed may be kept.
-impl std::fmt::Debug for SealedEnvelope {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SealedEnvelope")
-            .field("hash", &self.hash)
-            .finish_non_exhaustive()
-    }
+shows! {
+    /// The envelope is left out: what is printed may be kept.
+    SealedEnvelope { hash }
 }
 
 /// An op's output as the log records it, and what of it the log must not

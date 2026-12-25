@@ -32,10 +32,11 @@ use super::kept::Kept;
 use crate::blobs::spill::{WrongBytes, SPILL_OVER_BYTES};
 use crate::blobs::spilling::TakingBack;
 use crate::blobs::store::{random_bytes, BlobStore, PutError, RunClosed};
+use crate::cancelled::unless_cancelled;
 use crate::event::{parse_new_event, Failure, Id, Name, NewEvent, NewInput, ParseError, FORMAT};
 use crate::executor::Ids;
 use crate::hex;
-use crate::in_words::in_words;
+use crate::in_words::{in_words, shows};
 use crate::json::object;
 use crate::ports::{
     AppendRequest, AppendResult, NodeInbox, NodeLease, NodeLog, PortCall, PortError, PullRequest,
@@ -154,16 +155,11 @@ pub struct Node {
     states: Arc<Kept<Folded>>,
 }
 
-impl fmt::Debug for Node {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Node")
-            .field("executor_id", &self.executor_id)
-            .field("blobs", &self.blobs.is_some())
-            .field("lease_ttl_ms", &self.lease_ttl_ms)
-            .field("spill_over", &self.spill_over)
-            .finish_non_exhaustive()
-    }
-}
+shows!(Node {
+    executor_id,
+    lease_ttl_ms,
+    spill_over
+});
 
 /// An id no one else mints: a random UUID.
 ///
@@ -190,11 +186,7 @@ async fn unless_stopped<T>(
     stop: &CancellationToken,
     call: impl Future<Output = T>,
 ) -> Result<T, NodeError> {
-    tokio::select! {
-        biased;
-        () = stop.cancelled() => Err(NodeError::Aborted),
-        answer = call => Ok(answer),
-    }
+    (unless_cancelled(stop, call).await).ok_or(NodeError::Aborted)
 }
 
 /// What a call that tidies up answers: it is made even when the caller gave
@@ -209,16 +201,23 @@ async fn tidied<T>(stop: &CancellationToken, call: impl Future<Output = T>) -> O
     tokio::time::timeout(STOP_GRACE, call).await.ok()
 }
 
-/// Deletes the blobs put for what was not written.
-async fn unput(
-    taking: TakingBack<'_>,
+/// What came of an append or a push, once the blobs put for it are deleted
+/// again, unless they are `named` by what a store holds or may hold. Its own
+/// error is told before one of the deleting.
+async fn settled<T>(
+    came: Result<T, NodeError>,
+    taking: Option<TakingBack<'_>>,
+    named: bool,
     run_id: &Id,
     stop: &CancellationToken,
-) -> Result<(), NodeError> {
-    match tidied(stop, taking.unput(run_id)).await {
-        Some(taken) => Ok(taken?),
-        None => Err(NodeError::Aborted),
-    }
+) -> Result<T, NodeError> {
+    let Some(taking) = taking.filter(|_| !named) else {
+        return came;
+    };
+    let taken = tidied(stop, taking.unput(run_id)).await;
+    let came = came?;
+    taken.ok_or(NodeError::Aborted)??;
+    Ok(came)
 }
 
 /// A port's answer, unless the caller gives up first.

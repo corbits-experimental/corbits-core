@@ -62,12 +62,7 @@ impl<L: LogStore> SealingLog<L> {
     /// after a head they do not follow. The store still says first whether
     /// the lease is lost, of an append that only fences.
     async fn behind(&self, run_id: Id, lease: u64) -> PortCall<AppendResult> {
-        let fence = AppendRequest {
-            run_id,
-            expected_seq: None,
-            lease,
-            events: Vec::new(),
-        };
+        let fence = AppendRequest::fence(run_id, lease);
         Ok(match self.log.append(fence).await? {
             AppendResult::Ok { .. } => AppendResult::Err(AppendError::SequenceConflict),
             refused @ AppendResult::Err(_) => refused,

@@ -2,7 +2,7 @@
 //! state and the envelopes the executor holds, and the answer as its
 //! outcome records it.
 
-use std::sync::{Arc, PoisonError};
+use std::sync::Arc;
 
 use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
@@ -11,8 +11,10 @@ use super::batch::{Draft, Rejection};
 use super::guard::{brief, caught_async};
 use super::kept::{Envelopes, Sealed};
 use super::ExecutorOptions;
+use crate::cancelled::unless_cancelled;
 use crate::event::{Call, Event, Failure, Id, Intent, Issued, Op, Payload, PortResult};
 use crate::hydrate::{hydrate, redact, Redacted, SealedEnvelope};
+use crate::locks::lock;
 use crate::modules::{Module, Shape};
 use crate::ports::driven::{Bytes, DrivenPort, ModuleAdapter, PortContext};
 use crate::state::RunState;
@@ -118,7 +120,7 @@ impl Callers<'_> {
 
     /// The envelope sealed under `hash`, when it is held here.
     fn envelope(&self, hash: &str) -> Option<String> {
-        let mut envelopes = (self.envelopes.lock()).unwrap_or_else(PoisonError::into_inner);
+        let mut envelopes = lock(self.envelopes);
         let held = envelopes.get(&hash.to_string());
         held.map(|sealed| sealed.envelope.clone())
     }
@@ -210,10 +212,9 @@ pub(super) async fn call(
         }
     };
     let result = match answered {
-        Ok(output) => tokio::select! {
-            biased;
-            () = halt.cancelled() => return aborted(&intent),
-            put = bytes.put_handed(output) => put,
+        Ok(output) => match unless_cancelled(&halt, bytes.put_handed(output)).await {
+            Some(put) => put,
+            None => return aborted(&intent),
         },
         failed => failed,
     };
@@ -235,7 +236,7 @@ pub(super) async fn call(
 /// log and never in it, until it is delivered.
 fn keep(run_id: &Id, op: Op, output: Value, envelopes: &Envelopes) -> Value {
     let Redacted { output, sealed } = redact(op, output);
-    let mut envelopes = envelopes.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut envelopes = lock(envelopes);
     if let Some(SealedEnvelope { hash, envelope }) = sealed {
         let run_id = run_id.clone();
         envelopes.insert(hash, Sealed { run_id, envelope });

@@ -5,7 +5,7 @@ use std::num::NonZeroU64;
 use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
 
-use super::{asked, unless_stopped, unput, Node, NodeError};
+use super::{asked, settled, unless_stopped, Node, NodeError};
 use crate::blobs::spill::{spill_one, SpillRefusal};
 use crate::blobs::spilling::TakingBack;
 use crate::blobs::store::{BlobStore, PutError};
@@ -74,13 +74,7 @@ impl Node {
             Ok(Queued::Before(_)) => false,
             Err(_) => sent,
         };
-        if let Some(taking) = taking.filter(|_| !kept) {
-            let taken = unput(taking, run_id, stop).await;
-            if pushed.is_ok() {
-                taken?;
-            }
-        }
-        match pushed? {
+        match settled(pushed, taking, kept, run_id, stop).await? {
             Queued::Now(input) | Queued::Before(input) => Ok(input),
         }
     }

@@ -1,9 +1,8 @@
 //! Who holds each run, and which runs were left unfinished.
 
 use std::collections::HashMap;
-use std::fmt;
 use std::num::NonZeroU64;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use async_trait::async_trait;
 use tokio::sync::Notify;
@@ -11,6 +10,8 @@ use tokio::time::Instant;
 
 use super::{index, instant_in, now_ms, until};
 use crate::event::{Id, Name};
+use crate::in_words::shows;
+use crate::locks::lock;
 use crate::ports::{
     Abandoned, AcquireRequest, AcquireResult, Holder, Lease, Listening, NodeLease, PortCall,
     ReleaseRequest, ReleaseResult, RenewRequest, RenewResult, WaitingRequest,
@@ -71,11 +72,7 @@ impl Default for MemoryLease {
     }
 }
 
-impl fmt::Debug for MemoryLease {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("MemoryLease").finish_non_exhaustive()
-    }
-}
+shows!(MemoryLease {});
 
 fn expiry(now: i64, ttl_ms: NonZeroU64) -> i64 {
     now.saturating_add_unsigned(ttl_ms.get()).min(LAST_MS)
@@ -93,7 +90,7 @@ impl MemoryLease {
     }
 
     fn rows(&self) -> MutexGuard<'_, HashMap<Id, Row>> {
-        self.rows.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.rows)
     }
 
     /// When the first lease to run out after `since` does. It may have by
