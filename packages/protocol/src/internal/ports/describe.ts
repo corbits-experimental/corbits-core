@@ -1,8 +1,8 @@
 import { CLOCKED } from "./describe-clocked.ts";
-import type { Described, Refusal } from "./describe-types.ts";
+import { NONE, type Described } from "./describe-types.ts";
 import { OPERATIONS, type OperationName } from "./operations.ts";
 
-export type { Answer, Described, Refusal } from "./describe-types.ts";
+export { BASIC, type Answer, type Described } from "./describe-types.ts";
 
 // Every operation of the storage ports and of crypto as data: its request and answer as defs of
 // protocol.schema.json, the codes it may refuse with, and the rules that
@@ -11,13 +11,11 @@ export type { Answer, Described, Refusal } from "./describe-types.ts";
 // a member without a row, or a row without a member, fails to compile.
 // Who calls an operation and how it is carried stay `OPERATIONS`'.
 
-const BASIC: readonly Refusal[] = ["invalid-request", "aborted"];
 const SAFE_INT = {
   type: "integer",
   minimum: 0,
   maximum: 9_007_199_254_740_991,
 };
-const NONE = { json: { type: "null" } } as const;
 
 export const DESCRIBED = {
   "log-store.append": {
@@ -25,8 +23,6 @@ export const DESCRIBED = {
     request: "AppendRequest",
     answer: { def: "AppendResult" },
     store: "AppendResult.store",
-    idempotent: true,
-    refusals: BASIC,
     rules: [
       "log.append.answers",
       "log.append.fencing",
@@ -42,8 +38,6 @@ export const DESCRIBED = {
     method: "read",
     request: "ReadRequest",
     answer: { def: "Event", list: true },
-    idempotent: true,
-    refusals: BASIC,
     rules: [
       "log.read.ordered",
       "port.log.read.max-bytes",
@@ -54,17 +48,13 @@ export const DESCRIBED = {
     method: "head",
     request: "HeadRequest",
     answer: { json: SAFE_INT },
-    idempotent: true,
-    refusals: BASIC,
     rules: ["log.read.head"],
   },
   "log-store.list-runs": {
     method: "listRuns",
     request: "ListRunsRequest",
     answer: { def: "ListRunsResult" },
-    idempotent: true,
     pages: { cursor: "/cursor", items: "/runIds", limit: "/limit" },
-    refusals: BASIC,
     rules: [
       "port.log.list.with-events",
       "port.log.list.order",
@@ -80,8 +70,6 @@ export const DESCRIBED = {
     method: "delete",
     request: "DeleteRunRequest",
     answer: NONE,
-    idempotent: true,
-    refusals: BASIC,
     rules: [
       "port.log.delete.all",
       "port.log.delete.no-other",
@@ -118,9 +106,7 @@ export const DESCRIBED = {
     method: "get",
     request: "GetBlobRequest",
     answer: { def: "BlobHead", orNull: true },
-    idempotent: true,
     bytes: { direction: "out", sizeAt: "/size" },
-    refusals: BASIC,
     rules: [
       "port.blobs.get.absent",
       "port.blobs.get.size-first",
@@ -135,16 +121,12 @@ export const DESCRIBED = {
     answer: {
       json: { type: "array", items: { oneOf: [SAFE_INT, { type: "null" }] } },
     },
-    idempotent: true,
-    refusals: BASIC,
     rules: ["port.blobs.stat", "port.blobs.get.absent"],
   },
   "blobs.delete": {
     method: "delete",
     request: "DeleteBlobsRequest",
     answer: NONE,
-    idempotent: true,
-    refusals: BASIC,
     rules: [
       "port.blobs.delete.ids",
       "port.blobs.delete.except",
@@ -157,8 +139,6 @@ export const DESCRIBED = {
     method: "close",
     request: "DeleteRunRequest",
     answer: NONE,
-    idempotent: true,
-    refusals: BASIC,
     rules: [
       "port.blobs.close",
       "port.blobs.close.put",

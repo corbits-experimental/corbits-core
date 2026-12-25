@@ -10,6 +10,11 @@ export type Answer =
 export type Refusal =
   "invalid-request" | "aborted" | "blob-size" | "too-large" | "run-closed";
 
+// What nearly every operation refuses with, and the answer of one that
+// answers nothing.
+export const BASIC: readonly Refusal[] = ["invalid-request", "aborted"];
+export const NONE = { json: { type: "null" } } as const;
+
 export interface Described {
   readonly method: string;
   // Absent for an operation that takes no request (`listen`).
@@ -18,7 +23,8 @@ export interface Described {
   // What a store itself answers, where the port's type is wider because a
   // node's decorators answer more.
   readonly store?: string;
-  readonly idempotent: boolean;
+  // Absent, it is idempotent.
+  readonly idempotent?: false;
   readonly readsClock?: true;
   // Where a put's or a get's byte count sits, as a JSON Pointer.
   readonly bytes?: {
@@ -30,6 +36,7 @@ export interface Described {
     readonly items: string;
     readonly limit: string;
   };
-  readonly refusals: readonly Refusal[];
+  // Absent, `BASIC`.
+  readonly refusals?: readonly Refusal[];
   readonly rules: readonly string[];
 }
