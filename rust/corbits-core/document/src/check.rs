@@ -45,198 +45,224 @@ pub(crate) fn at_step(id: &str) -> String {
     format!("/steps/{}", part(id))
 }
 
-/// Looks through a whole flow, one kind of question after another: a later
-/// one is asked only of a flow the earlier found nothing wrong with.
-struct Checker<'a> {
-    flow: &'a mut Flow,
-    problems: Vec<Problem>,
+/// Asks one kind of question of a whole flow after another: a later one is
+/// asked only of a flow the earlier found nothing wrong with.
+pub(crate) fn check(flow: &mut Flow) -> Vec<Problem> {
+    let rounds: [fn(&mut Flow) -> Vec<Problem>; 5] = [names, order_steps, inputs, fields, presence];
+    for round in rounds {
+        let problems = round(flow);
+        if !problems.is_empty() {
+            return problems;
+        }
+    }
+    Vec::new()
 }
 
-pub(crate) fn check(flow: &mut Flow) -> Vec<Problem> {
-    let mut checker = Checker {
-        flow,
-        problems: Vec::new(),
-    };
-    let rounds: [fn(&mut Checker<'_>); 5] = [
-        |c| c.names(),
-        |c| c.order(),
-        |c| c.inputs(),
-        |c| c.fields(),
-        |c| c.presence(),
-    ];
-    for round in rounds {
-        round(&mut checker);
-        if !checker.problems.is_empty() {
-            break;
+/// Every name a step or a path says is a step's.
+fn names(flow: &mut Flow) -> Vec<Problem> {
+    let mut checker = Checker::new(flow);
+    if let Some(why) = name_problem(&flow.id) {
+        checker.no("id", "/id", format!("its id {why}"));
+    }
+    if flow.steps.is_empty() {
+        checker.no("not-a-workflow", "/steps", "has no steps");
+    }
+    for (id, step) in &flow.steps {
+        let (of, at) = (format!("step {id}"), at_step(id));
+        if !is_id(id) {
+            let why = format!("{of}: its id is not a protocol id: {AN_ID}");
+            checker.no("id", &at, why);
         }
+        if step.on_failure.is_some() && step.compensate.is_some() {
+            let why = format!("{of}: takes onFailure or compensate, not both: with onFailure the named step stands in and the run goes on; with compensate it runs and the run still fails");
+            checker.no("handlers", format!("{at}/compensate"), why);
+        }
+        checker.others(id, &at, step);
+        for (at, selector) in step.selectors_at(&at) {
+            checker.paths(Some(id), &of, &at, selector);
+        }
+    }
+    if let Some(output) = &flow.output {
+        checker.paths(None, "its output", "/output", output);
     }
     checker.problems
 }
 
-impl Checker<'_> {
+/// Puts each step after what it reads, and finds no step waiting on itself.
+fn order_steps(flow: &mut Flow) -> Vec<Problem> {
+    let ids: Vec<String> = flow.ids().into_iter().map(ToOwned::to_owned).collect();
+    for (_, step) in &mut flow.steps {
+        let named = [std::mem::take(&mut step.after), step.reads()].concat();
+        let after = ids.iter().filter(|id| named.contains(id));
+        step.after = after.cloned().collect();
+    }
+    let Err(cycle) = order(flow, &ById::new(flow)) else {
+        return Vec::new();
+    };
+    let why = format!("steps {} wait on each other in a cycle", cycle.join(" -> "));
+    vec![Problem::new("cycle", at_step(cycle[0]), why)]
+}
+
+/// A step after no other reads the run's input, a step after one reads that
+/// step's output, and any other says what it reads.
+fn inputs(flow: &mut Flow) -> Vec<Problem> {
+    let mut problems = Vec::new();
+    for (id, step) in &mut flow.steps {
+        if step.input.is_some()
+            || matches!(step.kind, StepKind::Send { .. } | StepKind::Receive { .. })
+        {
+            continue;
+        }
+        let path = match &step.after[..] {
+            [] => "input".to_owned(),
+            [one] => format!("steps.{one}.output"),
+            more => {
+                let after = more.join(", ");
+                let why = format!("step {id}: comes after {after} and has no input; give it an input saying what it reads");
+                problems.push(Problem::new("input", at_step(id), why));
+                continue;
+            }
+        };
+        step.input = Some(Selector::From(path));
+    }
+    problems
+}
+
+/// What each kind of step says of itself, and what is read that no run has.
+fn fields(flow: &mut Flow) -> Vec<Problem> {
+    let mut checker = Checker::new(flow);
+    for (id, step) in &flow.steps {
+        let (of, at) = (format!("step {id}"), at_step(id));
+        for (at, selector) in step.selectors_at(&at) {
+            checker.errors(&of, &at, selector);
+            checker.winners(&of, &at, selector);
+        }
+        checker.calls(&of, &at, step);
+        checker.map(id, &at, step);
+        checker.race(id, &at, step);
+    }
+    if let Some(output) = &flow.output {
+        checker.winners("its output", "/output", output);
+    }
+    checker.problems
+}
+
+/// Every step can run, and what the output reads is sure to have a value once
+/// a run completes.
+fn presence(flow: &mut Flow) -> Vec<Problem> {
+    let presence = Presence::new(flow);
+    let never = |(id, why)| {
+        let why = format!("step {id}: can never run: {why}");
+        Problem::new("never-runs", at_step(id), why)
+    };
+    let mut problems: Vec<Problem> = presence.cannot_run().into_iter().map(never).collect();
+    if let (Some(output), true) = (&flow.output, problems.is_empty()) {
+        problems.extend(output_absent(output, &presence));
+    }
+    problems
+}
+
+/// The first way for a run to complete that leaves the output without a value.
+fn output_absent(output: &Selector, presence: &Presence<'_>) -> Option<Problem> {
+    let ways = presence.output_ways().into_iter();
+    let (how, gone) = ways
+        .map(|(how, done)| (how, absent(output, &|id| done.contains(id))))
+        .find(|(_, gone)| !gone.is_empty())?;
+    let plain = output.required();
+    let why = match gone.iter().find(|path| plain.contains(path)) {
+        Some(path) => {
+            let step = step_field(path).map(|(id, _)| id);
+            let why = step.and_then(|id| presence.unsure(&id));
+            let why = why.map(|why| format!(" ({why})")).unwrap_or_default();
+            format!(
+                "{path} is not sure to have a value{why}; read it inside firstOf, with what to read instead"
+            )
+        }
+        None => format!(
+            "firstOf (none of {}) has no value; give it an operand that has one",
+            gone.join(", ")
+        ),
+    };
+    let why = format!("its output: when {how}, {why}");
+    Some(Problem::new("output-absent", "/output", why))
+}
+
+/// What a round finds wrong with a flow it only reads.
+struct Checker<'a> {
+    flow: &'a Flow,
+    problems: Vec<Problem>,
+}
+
+impl<'a> Checker<'a> {
+    fn new(flow: &'a Flow) -> Self {
+        let problems = Vec::new();
+        Self { flow, problems }
+    }
+
     fn no(&mut self, code: &'static str, at: impl Into<String>, why: impl Into<String>) {
         self.problems.push(Problem::new(code, at, why));
     }
 
-    fn ids(&self) -> Vec<String> {
-        self.flow.steps.iter().map(|(id, _)| id.clone()).collect()
+    fn ids(&self) -> impl Iterator<Item = &'a str> {
+        self.flow.steps.iter().map(|(id, _)| id.as_str())
     }
 
-    /// Every name a step or a path says is a step's.
-    fn names(&mut self) {
-        if let Some(why) = name_problem(&self.flow.id) {
-            self.no("id", "/id", format!("its id {why}"));
-        }
-        if self.flow.steps.is_empty() {
-            self.no("not-a-workflow", "/steps", "has no steps");
-        }
-        let ids = self.ids();
-        let steps = self.flow.steps.clone();
-        for (id, step) in &steps {
-            let (of, at) = (format!("step {id}"), at_step(id));
-            if !is_id(id) {
-                self.no(
-                    "id",
-                    &at,
-                    format!("{of}: its id is not a protocol id: {AN_ID}"),
-                );
+    /// The steps that one comes after or routes to are others there are.
+    fn others(&mut self, id: &str, at: &str, step: &Step) {
+        let after = step.after.iter().enumerate();
+        let after = after.map(|(n, dep)| ("after", format!("{at}/after/{n}"), dep));
+        let routes = [
+            ("onFailure", &step.on_failure),
+            ("compensate", &step.compensate),
+        ];
+        let routes = routes
+            .into_iter()
+            .filter_map(|(field, to)| Some((field, format!("{at}/{field}"), to.as_ref()?)));
+        for (field, at, other) in after.chain(routes) {
+            if other == id {
+                let why = format!("step {id}: {field} names the step itself");
+                self.no("names", at, why);
+            } else if self.flow.step(other).is_none() {
+                let hint = hint(other, self.ids());
+                let why = format!("step {id}: {field} names {other}, which is not a step{hint}");
+                self.no("names", at, why);
             }
-            if step.on_failure.is_some() && step.compensate.is_some() {
-                let why = format!("{of}: takes onFailure or compensate, not both: with onFailure the named step stands in and the run goes on; with compensate it runs and the run still fails");
-                self.no("handlers", format!("{at}/compensate"), why);
-            }
-            let after = step.after.iter().enumerate();
-            let after = after.map(|(n, dep)| ("after", format!("{at}/after/{n}"), dep));
-            let route = |field, to: &'static str, at: &str| (field, format!("{at}/{to}"));
-            let routes = [
-                (
-                    route("onFailure", "onFailure", &at),
-                    step.on_failure.as_ref(),
-                ),
-                (
-                    route("compensate", "compensate", &at),
-                    step.compensate.as_ref(),
-                ),
-            ];
-            let routes = routes
-                .into_iter()
-                .filter_map(|((field, at), to)| Some((field, at, to?)));
-            for (field, at, other) in after.chain(routes) {
-                if other == id {
-                    self.no("names", at, format!("{of}: {field} names the step itself"));
-                } else if !ids.contains(other) {
-                    let hint = hint(other, ids.iter().map(String::as_str));
-                    let why = format!("{of}: {field} names {other}, which is not a step{hint}");
-                    self.no("names", at, why);
-                }
-            }
-            for (at, selector) in step.selectors_at(&at) {
-                self.paths(Some(id), &of, &at, selector, &ids);
-            }
-        }
-        if let Some(output) = self.flow.output.clone() {
-            self.paths(None, "its output", "/output", &output, &ids);
         }
     }
 
-    /// A path reads the run's input or a step's input, output or error.
-    fn paths(
-        &mut self,
-        own: Option<&str>,
-        of: &str,
-        at: &str,
-        selector: &Selector,
-        ids: &[String],
-    ) {
+    fn paths(&mut self, own: Option<&str>, of: &str, at: &str, selector: &Selector) {
         for read in selector.paths_at(at) {
-            let path = read.path;
-            let segments = split_path(path).unwrap_or_default();
-            let key = |at: usize| match segments.get(at) {
-                Some(Segment::Key(key)) => key.as_str(),
-                _ => "",
-            };
-            if key(0) == "input" {
-                continue;
+            if let Some(why) = self.misread(own, read.path) {
+                self.no("path", read.at, format!("{of}: path {} {why}", read.path));
             }
-            let fields = ["input", "output", "error"];
-            let why = if key(0) != "steps" || key(1).is_empty() || !fields.contains(&key(2)) {
-                let meant = if ids.iter().any(|id| id == key(0)) {
-                    format!("; did you mean steps.{}.output?", key(0))
-                } else {
-                    String::new()
-                };
-                format!("path {path} reads nothing; a path is input or steps.<id>.input, .output or .error, then keys with dots and indices as [0]{meant}")
-            } else if !ids.iter().any(|id| id == key(1)) {
-                let hint = hint(key(1), ids.iter().map(String::as_str));
-                format!("path {path} names {}, which is not a step{hint}", key(1))
-            } else if own == Some(key(1)) {
-                format!("path {path} reads the step itself")
+        }
+    }
+
+    /// Why a path reads neither the run's input nor another step's input,
+    /// output or error.
+    fn misread(&self, own: Option<&str>, path: &str) -> Option<String> {
+        let segments = split_path(path).unwrap_or_default();
+        let key = |at: usize| match segments.get(at) {
+            Some(Segment::Key(key)) => key.as_str(),
+            _ => "",
+        };
+        let (from, step, field) = (key(0), key(1), key(2));
+        if from == "input" {
+            return None;
+        }
+        if from != "steps" || step.is_empty() || !["input", "output", "error"].contains(&field) {
+            let meant = if self.flow.step(from).is_some() {
+                format!("; did you mean steps.{from}.output?")
             } else {
-                continue;
+                String::new()
             };
-            self.no("path", read.at, format!("{of}: {why}"));
+            return Some(format!("reads nothing; a path is input or steps.<id>.input, .output or .error, then keys with dots and indices as [0]{meant}"));
         }
-    }
-
-    /// Puts each step after what it reads, and finds no step waiting on
-    /// itself.
-    fn order(&mut self) {
-        let ids: Vec<String> = self.flow.ids().into_iter().map(ToOwned::to_owned).collect();
-        for (_, step) in &mut self.flow.steps {
-            let named = [std::mem::take(&mut step.after), step.reads()].concat();
-            step.after = ids
-                .iter()
-                .filter(|id| named.contains(id))
-                .cloned()
-                .collect();
+        if self.flow.step(step).is_none() {
+            let hint = hint(step, self.ids());
+            return Some(format!("names {step}, which is not a step{hint}"));
         }
-        if let Err(cycle) = order(self.flow, &ById::new(self.flow)) {
-            let at = at_step(cycle[0]);
-            let why = format!("steps {} wait on each other in a cycle", cycle.join(" -> "));
-            self.no("cycle", at, why);
-        }
-    }
-
-    /// A step after no other reads the run's input, a step after one reads
-    /// that step's output, and any other says what it reads.
-    fn inputs(&mut self) {
-        let mut unsaid = Vec::new();
-        for (id, step) in &mut self.flow.steps {
-            if step.input.is_some()
-                || matches!(step.kind, StepKind::Send { .. } | StepKind::Receive { .. })
-            {
-                continue;
-            }
-            step.input = Some(Selector::From(match &step.after[..] {
-                [] => "input".to_owned(),
-                [one] => format!("steps.{one}.output"),
-                more => {
-                    unsaid.push((id.clone(), more.join(", ")));
-                    continue;
-                }
-            }));
-        }
-        for (id, after) in unsaid {
-            let why = format!("step {id}: comes after {after} and has no input; give it an input saying what it reads");
-            self.no("input", at_step(&id), why);
-        }
-    }
-
-    fn fields(&mut self) {
-        let steps = self.flow.steps.clone();
-        for (id, step) in &steps {
-            let (of, at) = (format!("step {id}"), at_step(id));
-            for (at, selector) in step.selectors_at(&at) {
-                self.errors(&of, &at, selector);
-                self.winners(&of, &at, selector);
-            }
-            self.calls(&of, &at, step);
-            self.map(id, &at, step);
-            self.race(id, &at, step);
-        }
-        if let Some(output) = self.flow.output.clone() {
-            self.winners("its output", "/output", &output);
-        }
+        (own == Some(step)).then(|| "reads the step itself".into())
     }
 
     /// A step's error is read once it failed and routed.
@@ -332,10 +358,10 @@ impl Checker<'_> {
             let why = format!("{of}: a map's step takes no {field}");
             self.no("placement", format!("{at}/{field}"), why);
         }
-        let taken = |other: &String| item_of(other).is_some_and(|(map, _)| map == id);
-        if let Some(taken) = self.ids().into_iter().find(taken) {
+        let taken = |other: &&str| item_of(other).is_some_and(|(map, _)| map == id);
+        if let Some(taken) = self.ids().find(taken) {
             let why = format!("{of}: step {taken} has the id of one of its items; rename it");
-            self.no("id", at_step(&taken), why);
+            self.no("id", at_step(taken), why);
         }
         self.calls(&format!("{of}: its step"), &at, inner);
     }
@@ -392,47 +418,5 @@ impl Checker<'_> {
         let (map, _) = item_of(own)?;
         let is_map = matches!(self.flow.step(map)?.kind, StepKind::Map { .. });
         is_map.then(|| format!("it is an item of map {map}; rename it"))
-    }
-
-    /// Every step can run, and what the output reads is sure to have a value
-    /// once a run completes.
-    fn presence(&mut self) {
-        let mut found = Vec::new();
-        let presence = Presence::new(self.flow);
-        for (id, why) in presence.cannot_run() {
-            let why = format!("step {id}: can never run: {why}");
-            found.push(Problem::new("never-runs", at_step(id), why));
-        }
-        let output = self.flow.output.as_ref().filter(|_| found.is_empty());
-        for (output, (how, done)) in output.iter().flat_map(|one| {
-            presence
-                .output_ways()
-                .into_iter()
-                .map(move |way| (one, way))
-        }) {
-            let gone = absent(output, &|id| done.contains(id));
-            if gone.is_empty() {
-                continue;
-            }
-            let plain = output.required();
-            let why = match gone.iter().find(|path| plain.contains(path)) {
-                Some(path) => {
-                    let step = step_field(path).map(|(id, _)| id);
-                    let why = step.and_then(|id| presence.unsure(&id));
-                    let why = why.map(|why| format!(" ({why})")).unwrap_or_default();
-                    format!(
-                        "{path} is not sure to have a value{why}; read it inside firstOf, with what to read instead"
-                    )
-                }
-                None => format!(
-                    "firstOf (none of {}) has no value; give it an operand that has one",
-                    gone.join(", ")
-                ),
-            };
-            let why = format!("its output: when {how}, {why}");
-            found.push(Problem::new("output-absent", "/output", why));
-            break;
-        }
-        self.problems = found;
     }
 }
