@@ -1,11 +1,11 @@
 //! What a node keeps of the runs it looks at, up to a number of runs, so
 //! the next look reads only what was appended since.
 
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::event::Id;
 use crate::locks::lock;
+use crate::recent::Recent;
 
 /// How many runs are kept. Past it the one longest unread is dropped, and
 /// its log read whole again when next looked at.
@@ -14,9 +14,7 @@ const KEPT_RUNS: usize = 1_000;
 pub(super) struct Kept<T>(Mutex<Runs<T>>);
 
 struct Runs<T> {
-    held: HashMap<Id, (u64, Arc<T>)>,
-    /// Counts the looks, so the least recent is known.
-    looks: u64,
+    held: Recent<Id, Arc<T>>,
     /// Counts the times a run was forgotten, so what was read before one is
     /// not kept after it.
     forgets: u64,
@@ -25,8 +23,7 @@ struct Runs<T> {
 impl<T> Default for Kept<T> {
     fn default() -> Self {
         Self(Mutex::new(Runs {
-            held: HashMap::new(),
-            looks: 0,
+            held: Recent::new(KEPT_RUNS),
             forgets: 0,
         }))
     }
@@ -38,12 +35,7 @@ impl<T> Kept<T> {
     }
 
     pub fn get(&self, run_id: &Id) -> Option<Arc<T>> {
-        let mut runs = self.runs();
-        runs.looks += 1;
-        let looks = runs.looks;
-        let (seen, kept) = runs.held.get_mut(run_id)?;
-        *seen = looks;
-        Some(kept.clone())
+        self.runs().held.get(run_id).cloned()
     }
 
     /// Where a read begins, for [`put`](Self::put) to be told of.
@@ -55,17 +47,8 @@ impl<T> Kept<T> {
     /// forgotten since: it may hold content that was taken away.
     pub fn put(&self, run_id: &Id, kept: Arc<T>, begun: u64) {
         let mut runs = self.runs();
-        if runs.forgets != begun {
-            return;
-        }
-        runs.looks += 1;
-        let looks = runs.looks;
-        runs.held.insert(run_id.clone(), (looks, kept));
-        if runs.held.len() > KEPT_RUNS {
-            let oldest = runs.held.iter().min_by_key(|(_, (seen, _))| *seen);
-            if let Some(oldest) = oldest.map(|(run_id, _)| run_id.clone()) {
-                runs.held.remove(&oldest);
-            }
+        if runs.forgets == begun {
+            runs.held.insert(run_id.clone(), kept);
         }
     }
 

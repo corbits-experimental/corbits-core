@@ -43,6 +43,7 @@ mod in_words;
 mod locks;
 mod names;
 mod parked;
+mod recent;
 mod runs;
 mod sealed;
 mod served;

@@ -36,6 +36,7 @@ use crate::in_words::{debug_in_words, shows};
 use crate::locks::lock;
 use crate::ports::driven::{DrivenPorts, ModuleAdapter};
 use crate::ports::{Inbox, Lease, LogStore, PortError};
+use crate::recent::Recent;
 use crate::state::RunStatus;
 use crate::time::{system_clock, Clock};
 
@@ -321,7 +322,7 @@ impl Executor {
             options,
             halt: CancellationToken::new(),
             running: RwLock::new(()),
-            envelopes: Arc::new(Mutex::new(kept::Recent::new(MOST_ENVELOPES))),
+            envelopes: Arc::new(Mutex::new(Recent::new(MOST_ENVELOPES))),
             leases: lease::Kept::default(),
         }
     }
