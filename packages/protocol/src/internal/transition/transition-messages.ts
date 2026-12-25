@@ -1,6 +1,6 @@
-import { parentOf } from "../projections/readers.ts";
-import type { Event } from "../events/schema.ts";
+import type { DecisionEvent } from "../events/decisions.ts";
 import { NODE_IDS } from "../shapes/ids.ts";
+import { parentOf } from "../projections/readers.ts";
 import { TO_PARENT } from "../projections/children.ts";
 import type { RunState } from "../projections/run-state.ts";
 import { OK, reject, type Verdict } from "./transition-result.ts";
@@ -15,8 +15,10 @@ function receives(state: RunState, to: string): boolean {
 // an id the receiver takes as an input's: one the node mints or a module
 // owns would be refused there, and one used before would be dropped as a
 // repeat of the first message.
-export function checkMessages(state: RunState, event: Event): Verdict {
-  if (event.kind !== "message.sent") return OK;
+export function checkMessage(
+  state: RunState,
+  event: DecisionEvent<"message.sent">,
+): Verdict {
   const { messageId, to } = event.data;
   if (!receives(state, to)) {
     return reject(

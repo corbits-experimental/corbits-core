@@ -4,14 +4,7 @@ import type { RunState } from "../projections/run-state.ts";
 import { NODE_IDS } from "../shapes/ids.ts";
 import { isTerminal } from "../projections/terminal.ts";
 import { timerInput } from "./timer.ts";
-import {
-  checkChildrenAndTurns,
-  checkErased,
-  checkSignalsAndGates,
-  checkSteps,
-  checkTimers,
-  stopsLive,
-} from "./transition-domain.ts";
+import { checksOf, requireRunning } from "./transition-kinds.ts";
 import {
   OK,
   reject,
@@ -19,7 +12,6 @@ import {
   type TransitionResult,
   type Verdict,
 } from "./transition-result.ts";
-import { checkMessages } from "./transition-messages.ts";
 import { checkUnserved, endsUnserved } from "./transition-unserved.ts";
 
 // The legal-transition rules. The executor runs this before every append;
@@ -121,11 +113,16 @@ const isAnswer = ({ inFlight }: RunState, { kind, data }: Event): boolean =>
 
 function checkPorts(state: RunState, event: Event): Verdict {
   const cls = classOf(event.kind);
-  if (cls === "intent" && "intentId" in event.data) {
-    const { intentId } = event.data;
-    return state.intentIds.has(intentId)
-      ? reject("intent-id-unused", `intent ${intentId} is already in the log`)
-      : OK;
+  if (cls === "intent") {
+    const { intentId } = event.data as { intentId: string };
+    if (state.intentIds.has(intentId)) {
+      return reject(
+        "intent-id-unused",
+        `intent ${intentId} is already in the log`,
+      );
+    }
+    // After the end only the executor's stops are intents (checkEnvelope).
+    return isTerminal(state) ? OK : requireRunning(state, event);
   }
   if (cls === "outcome" && "intentId" in event.data) {
     const { intentId } = event.data;
@@ -224,68 +221,20 @@ function checkInput(state: RunState, event: Event): Verdict {
   return OK;
 }
 
-// Cancellation wins: once asked for, the run may only end cancelled, and
-// nothing new is started or asked of a port.
-function requireRunning(state: RunState, event: Event): Verdict {
-  if (state.status.cancelRequested) {
-    return reject(
-      "cancel-stops-new-work",
-      `${event.kind} after cancellation was requested`,
-    );
-  }
-  return OK;
+function stopsLive(state: RunState, event: Event): boolean {
+  if (event.kind !== "intent.isolation.stop") return false;
+  const { sidecarId } = event.data.input;
+  return state.isolation.some(
+    (s) => s.sidecarId === sidecarId && s.status === "live",
+  );
 }
-
-function requireCancelRequested(state: RunState, event: Event): Verdict {
-  return state.status.cancelRequested
-    ? OK
-    : reject(
-        "cancel-requested",
-        `${event.kind} without a cancellation request`,
-      );
-}
-
-function checkRun(state: RunState, event: Event): Verdict {
-  // After the end only the executor's stops are intents (checkEnvelope).
-  if (classOf(event.kind) === "intent") {
-    return isTerminal(state) ? OK : requireRunning(state, event);
-  }
-  switch (event.kind) {
-    case "run.completed":
-    case "run.failed":
-    case "step.started":
-    case "step.skipped":
-    case "child.spawned":
-      return requireRunning(state, event);
-    case "cancel.propagated":
-      // A racer stopped `by` the one that won goes while the run runs.
-      if (event.data.by !== undefined) return requireRunning(state, event);
-      return requireCancelRequested(state, event);
-    case "run.cancelled":
-      return requireCancelRequested(state, event);
-    default:
-      return OK;
-  }
-}
-
-const CHECKS = [
-  checkModule,
-  checkErased,
-  checkPorts,
-  checkRun,
-  checkSteps,
-  checkTimers,
-  checkSignalsAndGates,
-  checkChildrenAndTurns,
-  checkMessages,
-];
 
 // The rule `event` breaks after `state`, by id (transition-rules.ts), or
 // OK: what `validateTransition` answers, and what the fixtures name.
 export function judgeTransition(state: RunState, event: Event): Verdict {
-  const envelope = checkEnvelope(state, event);
-  if (envelope) return envelope;
-  for (const check of CHECKS) {
+  const known = checkEnvelope(state, event) ?? checkModule(state, event);
+  if (!known.ok || state.head === 0) return known;
+  for (const check of [checkPorts, ...checksOf(event)]) {
     const result = check(state, event);
     if (!result.ok) return result;
   }

@@ -1,16 +1,11 @@
 import type { DecisionEvent } from "../events/decisions.ts";
-import type { Event } from "../events/schema.ts";
 import type { RunState } from "../projections/run-state.ts";
-import { findAwait } from "../projections/signals.ts";
 import { isSettledPhase } from "../projections/steps.ts";
-import { isPosition } from "../shapes/value-ref.ts";
-import { timerInput } from "./timer.ts";
 import { OK, reject, type Verdict } from "./transition-result.ts";
 
-// The rules on what a run's decisions may do to its steps, timers, signals,
-// gates, children and conversation.
+// The rules on what a run's decisions may do to its steps.
 
-function checkStart(
+export function checkStart(
   state: RunState,
   event: DecisionEvent<"step.started">,
 ): Verdict {
@@ -38,7 +33,7 @@ function checkStart(
       );
 }
 
-function checkSettle(
+export function checkSettle(
   state: RunState,
   event: DecisionEvent<"step.completed" | "step.failed">,
 ): Verdict {
@@ -79,7 +74,7 @@ function checkTaken(state: RunState, stepId: string, inputId: string): Verdict {
       );
 }
 
-function checkRetry(
+export function checkRetry(
   state: RunState,
   event: DecisionEvent<"step.attemptScheduled">,
 ): Verdict {
@@ -118,7 +113,7 @@ const SKIPPED_BY: ReadonlySet<string> = new Set([
 
 // Only a step the log holds nothing of is skipped, and a skip that names
 // the step it follows (`by`) follows that step's settling.
-function checkSkip(
+export function checkSkip(
   state: RunState,
   event: DecisionEvent<"step.skipped">,
 ): Verdict {
@@ -142,7 +137,7 @@ function checkSkip(
 // A step stopped is one the log holds that has not settled; one stopped
 // `by` another lost to it, so the other has settled, either way: it won the
 // race both were in.
-function checkStopped(
+export function checkStopped(
   state: RunState,
   event: DecisionEvent<"cancel.propagated">,
 ): Verdict {
@@ -162,139 +157,5 @@ function checkStopped(
     : reject(
         "stop-by-settled",
         `step ${stepId} is stopped by ${by}, which is ${phase ?? "not in the log"}`,
-      );
-}
-
-export function checkTimers(state: RunState, event: Event): Verdict {
-  switch (event.kind) {
-    case "timer.set": {
-      // A timer's input id is fixed by its id, so a fired id cannot fire
-      // again and is spent.
-      const { timerId } = event.data;
-      return state.inputIds.has(timerInput(timerId).data.inputId)
-        ? reject("timer-set-unspent", `timer ${timerId} has already fired`)
-        : OK;
-    }
-    case "timer.cleared":
-      return state.timers.some((t) => t.timerId === event.data.timerId)
-        ? OK
-        : reject("timer-clear-set", `timer ${event.data.timerId} is not set`);
-    default:
-      return OK;
-  }
-}
-
-export function checkSteps(state: RunState, event: Event): Verdict {
-  switch (event.kind) {
-    case "step.started":
-      return checkStart(state, event);
-    case "step.completed":
-    case "step.failed":
-      return checkSettle(state, event);
-    case "step.attemptScheduled":
-      return checkRetry(state, event);
-    case "step.skipped":
-      return checkSkip(state, event);
-    case "cancel.propagated":
-      return checkStopped(state, event);
-    default:
-      return OK;
-  }
-}
-
-export function checkSignalsAndGates(state: RunState, event: Event): Verdict {
-  switch (event.kind) {
-    case "signal.awaited":
-    case "signal.abandoned": {
-      const { stepId } = event.data;
-      if (stepId !== undefined && !state.steps[stepId]) {
-        return reject("signal-step-known", `unknown step ${stepId}`);
-      }
-      if (event.kind === "signal.awaited") return OK;
-      // A delivery may have won the race, so no await is fine; an await on
-      // the same step under another name or id is a mis-target.
-      const mismatch =
-        findAwait(state.signals, event.data) === -1 &&
-        stepId !== undefined &&
-        state.signals.awaited.some((a) => a.stepId === stepId);
-      return mismatch
-        ? reject(
-            "abandon-matches-await",
-            `signal.abandoned does not match step ${stepId}'s await`,
-          )
-        : OK;
-    }
-    case "gate.opened":
-      return state.gates.some((g) => g.gateId === event.data.gateId)
-        ? reject(
-            "gate-opened-once",
-            `gate ${event.data.gateId} is already open`,
-          )
-        : OK;
-    // An answer is taken only while its gate is open, so a late or early
-    // one never reaches a director.
-    case "gate.cleared":
-    case "input.answer":
-      return state.gates.some((g) => g.gateId === event.data.gateId)
-        ? OK
-        : reject("gate-open", `gate ${event.data.gateId} is not open`);
-    default:
-      return OK;
-  }
-}
-
-export function checkChildrenAndTurns(state: RunState, event: Event): Verdict {
-  switch (event.kind) {
-    case "child.spawned":
-      return state.children[event.data.childRunId]
-        ? reject("child-new", `child ${event.data.childRunId} already spawned`)
-        : OK;
-    case "child.cancelRequested":
-      return state.children[event.data.childRunId]
-        ? OK
-        : reject("child-known", `unknown child ${event.data.childRunId}`);
-    case "input.childEnded": {
-      const child = state.children[event.data.childRunId];
-      if (!child) {
-        return reject("child-known", `unknown child ${event.data.childRunId}`);
-      }
-      return child.status === undefined
-        ? OK
-        : reject("child-ends-once", `child ${child.childRunId} has ended`);
-    }
-    case "turn.compacted": {
-      const { fromSeq, toSeq } = event.data;
-      return fromSeq <= toSeq && toSeq < event.seq
-        ? OK
-        : reject(
-            "compaction-behind",
-            `range [${String(fromSeq)}, ${String(toSeq)}] is not behind seq ${String(event.seq)}`,
-          );
-    }
-    default:
-      return OK;
-  }
-}
-
-export function stopsLive(state: RunState, event: Event): boolean {
-  if (event.kind !== "intent.isolation.stop") return false;
-  const { sidecarId } = event.data.input;
-  return state.isolation.some(
-    (s) => s.sidecarId === sidecarId && s.status === "live",
-  );
-}
-
-// An erasure names values already in the log; whether each is a value
-// position of its event, or a blob an event lists as bytes, is the node's
-// to judge, which reads those events.
-export function checkErased(state: RunState, event: Event): Verdict {
-  if (event.kind !== "values.erased") return OK;
-  const positions = (event.data.values ?? []).filter((ref) => isPosition(ref));
-  const ahead = positions.find((ref) => ref.seq > state.head);
-  return ahead === undefined
-    ? OK
-    : reject(
-        "erased-before",
-        `values.erased names seq ${String(ahead.seq)}, past head ${String(state.head)}`,
       );
 }
