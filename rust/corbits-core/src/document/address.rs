@@ -11,6 +11,8 @@ pub(super) struct Address {
     pub reference: String,
     pub hash: Option<String>,
     pub pool: Option<String>,
+    /// How long the child may wait to be started, in milliseconds.
+    pub within: Option<u64>,
 }
 
 /// The access word of a spawn: `director:<ref>`, and `@<pool>` in one.
@@ -71,6 +73,7 @@ pub(super) fn resolve(
         hash: child.and_then(Child::hash).map(ToOwned::to_owned),
         reference,
         pool: pool.map(|(pool, _)| pool),
+        within: placed.schedule_to_start_ms,
     };
     Ok((to, fixed && pool_fixed))
 }
