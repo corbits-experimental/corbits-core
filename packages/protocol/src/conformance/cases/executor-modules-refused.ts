@@ -14,7 +14,7 @@ import {
   scriptedDirector,
   type ExecutorFixture,
 } from "./executor-support.ts";
-import { fresh, type Case } from "./support.ts";
+import { fresh, type Case } from "../case.ts";
 
 // What an executor refuses of a director's module: an adapter that lacks
 // one of its ops, and a command that does not fit its shapes.

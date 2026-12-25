@@ -4,7 +4,7 @@ import { CodecError, type Codec } from "../../internal/codec/codec.ts";
 import { goldenLogs } from "../golden.ts";
 import { readVectors } from "../vectors.ts";
 import { check, equal } from "./assert.ts";
-import type { Case } from "./support.ts";
+import type { Case } from "../case.ts";
 
 // What every codec promises: a value of the model comes
 // back as it went, as JCS reads it, and nothing outside the model decodes.

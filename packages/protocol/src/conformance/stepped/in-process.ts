@@ -2,16 +2,10 @@ import type { Clock } from "../../internal/clock.ts";
 import { PORT_OP_SCHEMAS } from "../../internal/events/port-ops.ts";
 import { CRYPTO_DESCRIBED } from "../../internal/ports/describe-crypto.ts";
 import { DESCRIBED } from "../../internal/ports/describe.ts";
-import { context, sleep, type Harness } from "../cases/support.ts";
-import { chunksOf, decode, isBytes } from "./bytes.ts";
-import { canonical, refusalOf } from "./canonical.ts";
-import {
-  TesteeBroke,
-  type Json,
-  type Outcome,
-  type Started,
-  type Testee,
-} from "./row.ts";
+import { context, sleep, type Harness } from "../case.ts";
+import { chunksOf, native, streamOf } from "./bytes.ts";
+import { outcomeOf } from "./canonical.ts";
+import { TesteeBroke, type Json, type Started, type Testee } from "./row.ts";
 
 // The in-process testee: a TypeScript port object behind
 // the testee interface, so the reference runner plays a conversation on
@@ -27,6 +21,15 @@ export interface Target {
   readonly fixture?: Json;
   // Capabilities beside the testee's own (a fixture's `reader`, say).
   readonly offers?: readonly string[];
+}
+
+// The rows' injected clock, given to the port the case was handed: one that
+// reads the time from the clock it is made with.
+export function atClock(at: (clock: Clock) => unknown): Target {
+  return {
+    make: (clock) => Promise.resolve({ port: at(clock ?? (() => new Date())) }),
+    clocked: true,
+  };
 }
 
 type Kind = "store" | "listen" | "crypto" | "driven";
@@ -49,26 +52,6 @@ function methods(): Map<string, { method: string; kind: Kind }> {
 }
 
 const METHODS = methods();
-
-function native(value: Json): unknown {
-  if (isBytes(value) && "base64" in value) return decode(value);
-  if (Array.isArray(value)) return value.map((item) => native(item));
-  if (typeof value !== "object" || value === null) return value;
-  return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, native(item)]),
-  );
-}
-
-function streamOf(bytes: Json): ReadableStream<Uint8Array> {
-  const { chunks, end } = chunksOf(bytes);
-  return new ReadableStream<Uint8Array>({
-    start: (controller) => {
-      for (const chunk of chunks) controller.enqueue(chunk);
-      if (end === "close") controller.close();
-      else controller.error(new Error("the bytes ended in an error"));
-    },
-  });
-}
 
 // A stream the runner feeds: no high-water mark, so `reading` settles
 // only once the port asks for its first bytes.
@@ -103,14 +86,6 @@ function invoke(
   if (kind === "driven") return bound(request, context(), signal);
   if (kind === "crypto" && request === undefined) return bound(signal);
   return bound(request, signal);
-}
-
-async function outcomeOf(running: () => Promise<unknown>): Promise<Outcome> {
-  try {
-    return { answer: await canonical(await running()) };
-  } catch (error) {
-    return { refused: refusalOf(error) };
-  }
 }
 
 const OWN = [

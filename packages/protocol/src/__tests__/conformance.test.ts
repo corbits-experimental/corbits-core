@@ -30,7 +30,7 @@ import {
   userTurn,
 } from "./stubs.ts";
 import { createBlobsMemory } from "../index.ts";
-import { stubIntegrity } from "../conformance/cases/integrity-stub.ts";
+import { stubIntegrity } from "../conformance/integrity-stub.ts";
 import { webCrypto } from "./webcrypto.ts";
 
 function fresh<P>(make: () => P): () => Promise<{ port: P }> {

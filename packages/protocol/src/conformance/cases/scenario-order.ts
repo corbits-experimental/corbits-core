@@ -56,7 +56,7 @@ const batchOf = (first: number, last: number): string =>
   first === last ? String(first) : `${String(first)}-${String(last)}`;
 
 // `port` with the methods `by` names in place of its own.
-function override<T extends object>(port: T, by: Partial<T>): T {
+export function override<T extends object>(port: T, by: Partial<T>): T {
   return new Proxy(port, {
     get: (object, key): unknown => {
       if (Object.hasOwn(by, key)) return by[key as keyof T];

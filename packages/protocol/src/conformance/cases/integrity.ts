@@ -4,7 +4,7 @@ import type { IntegrityScheme } from "../../internal/integrity/scheme.ts";
 import { verifyLog } from "../../internal/integrity/verify.ts";
 import { check, equal } from "./assert.ts";
 import { batch } from "./log-store-events.ts";
-import { fresh, live, type Case } from "./support.ts";
+import { fresh, live, type Case } from "../case.ts";
 
 // What every integrity scheme must do,
 // whether or not it signs.

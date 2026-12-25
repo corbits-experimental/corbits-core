@@ -1,10 +1,10 @@
-import type { NewEvent } from "../../internal/events/schema.ts";
-import { fnv1a64 } from "../../internal/shapes/hash.ts";
+import type { NewEvent } from "../internal/events/schema.ts";
+import { fnv1a64 } from "../internal/shapes/hash.ts";
 import {
   chainContent,
   type IntegrityReport,
   type IntegrityScheme,
-} from "../../internal/integrity/scheme.ts";
+} from "../internal/integrity/scheme.ts";
 
 // The smallest scheme the integrity cases accept: an unsigned FNV-1a chain
 // over sorted-key JSON. It proves the cases ask no more than the integrity

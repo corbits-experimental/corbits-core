@@ -16,6 +16,7 @@ import type { Scenario, ScenarioEvent } from "../scenarios.ts";
 import { MODULES, type Held } from "../subjects-modules.ts";
 import type { Ledger } from "./scenario-ledger.ts";
 import { withPending } from "./scenario-blobs.ts";
+import { override } from "./scenario-order.ts";
 import { json, matches, type World } from "./scenario-world.ts";
 
 // How a scenario's entries become events and back, its director, and how
@@ -70,7 +71,7 @@ export function ledgered<S extends LogStore>(store: S, ledger: Ledger): S {
     if (result.ok) ledger.appended(req, result.head);
     return result;
   };
-  return wrapped(store, "append", append);
+  return override(store, { append } as Partial<S>);
 }
 
 export function ackChecked<I extends Inbox>(inbox: I, ledger: Ledger): I {
@@ -78,17 +79,7 @@ export function ackChecked<I extends Inbox>(inbox: I, ledger: Ledger): I {
     ledger.acking(req.inputIds);
     return inbox.ack(req, signal);
   };
-  return wrapped(inbox, "ack", ack);
-}
-
-function wrapped<T extends object>(target: T, name: string, fn: unknown): T {
-  return new Proxy(target, {
-    get: (object, key): unknown => {
-      const value: unknown = Reflect.get(object, key, object);
-      if (key === name) return fn;
-      return typeof value === "function" ? value.bind(object) : value;
-    },
-  });
+  return override(inbox, { ack } as Partial<I>);
 }
 
 // The starting log must be one a node or an executor could have written.

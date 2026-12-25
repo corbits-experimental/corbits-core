@@ -1,8 +1,8 @@
 import type { Clock } from "../../internal/clock.ts";
 import type { Lease } from "../../internal/ports/lease.ts";
-import type { Target } from "../stepped/in-process.ts";
+import { atClock } from "../stepped/in-process.ts";
 import { rowCases } from "../stepped/cases.ts";
-import type { Case } from "./support.ts";
+import type { Case } from "../case.ts";
 
 // The lease as conversation rows
 // (conformance/conversations/lease-*.jsonl), played on the port given.
@@ -28,14 +28,6 @@ export const leaseSharedCases: readonly Case<Lease>[] = rowCases([
 
 // A lease that reads the time from the clock it is given.
 export type LeaseAt = (clock: Clock) => Lease;
-
-// The rows' injected clock, given to the lease the case was handed.
-function atClock(at: LeaseAt): Target {
-  return {
-    make: (clock) => Promise.resolve({ port: at(clock ?? (() => new Date())) }),
-    clocked: true,
-  };
-}
 
 // Expiry by the lease's clock, exact to the millisecond.
 export const leaseClockCases: readonly Case<LeaseAt>[] = rowCases(

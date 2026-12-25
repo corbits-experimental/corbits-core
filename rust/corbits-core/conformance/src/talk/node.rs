@@ -11,8 +11,8 @@ use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
 
 use super::faults::{is_fault, Faults, Faulty};
+use super::outcome::Outcome;
 use super::stores::Stores;
-use super::Outcome;
 use crate::json::to_json;
 use corbits_core::blobs::store::BlobStore;
 use corbits_core::event::text::Principal;

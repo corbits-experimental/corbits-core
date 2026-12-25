@@ -3,7 +3,7 @@ import { BlobSizeError, readAll } from "../../internal/blobs/stored.ts";
 import { RunClosedError } from "../../internal/ports/run-closed.ts";
 import { RUN_CLOSED } from "../../internal/transport/call.ts";
 import { encode } from "./bytes.ts";
-import type { Json } from "./row.ts";
+import type { Json, Outcome } from "./row.ts";
 
 // How an in-process port's answers and refusals are written as a
 // conversation reads them: the idioms the description leaves
@@ -47,15 +47,30 @@ export function refusalOf(error: unknown): string[] {
     return [error.failure.code ?? "invalid-request"];
   }
   if (error.name === "RemoteError" && "status" in error) {
-    const status = Number(error.status);
-    if (status === 400) return ["invalid-request", "blob-size"];
-    if (status === 413) return ["too-large"];
-    if (status === 499) return ["aborted"];
     const { problem } = error as { problem?: { error?: string } };
-    if (status === 409 && problem?.error === RUN_CLOSED) {
-      return ["run-closed"];
-    }
-    return [`status-${String(status)}`];
+    return codesOfStatus(Number(error.status), problem?.error);
   }
   return ["invalid-request"];
+}
+
+// The codes the HTTP status of a refusal may stand for, given the problem its
+// body names.
+function codesOfStatus(status: number, problem: string | undefined): string[] {
+  if (status === 400) return ["invalid-request", "blob-size"];
+  if (status === 413) return ["too-large"];
+  if (status === 499) return ["aborted"];
+  if (status === 409 && problem === RUN_CLOSED) return ["run-closed"];
+  return [`status-${String(status)}`];
+}
+
+// What a call came to: its answer, or the codes its refusal may stand for.
+export async function outcomeOf(
+  running: () => Promise<unknown>,
+  codesOf: (error: unknown) => string[] = refusalOf,
+): Promise<Outcome> {
+  try {
+    return { answer: await canonical(await running()) };
+  } catch (error) {
+    return { refused: codesOf(error) };
+  }
 }

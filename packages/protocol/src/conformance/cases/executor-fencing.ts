@@ -12,7 +12,7 @@ import {
   type ExecutorFixture,
 } from "./executor-support.ts";
 import { integrityExecutorCases } from "./executor-integrity.ts";
-import { fresh, live, type Case } from "./support.ts";
+import { fresh, live, type Case } from "../case.ts";
 
 // Single writer: only the lease holder appends, and the
 // store fences out a holder whose lease was handed over. The scenario

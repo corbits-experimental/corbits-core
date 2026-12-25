@@ -1,7 +1,7 @@
 // A WebCrypto Crypto adapter, enough to prove the crypto suite: raw public
 // keys, PKCS#8 private keys, envelopes as the crypto port specifies.
 
-import { specCrypto } from "../conformance/cases/envelope.ts";
+import { specCrypto } from "../conformance/stepped/envelope.ts";
 import type { Crypto } from "../index.ts";
 import { guarded } from "./guarded.ts";
 

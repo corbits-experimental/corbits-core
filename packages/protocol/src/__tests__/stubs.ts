@@ -2,7 +2,7 @@
 // fixtures in conformance.test.ts, so a suite that asks for more than the
 // protocol requires fails here before it fails an adapter.
 
-import { open, seal, sealingPair } from "../conformance/cases/envelope.ts";
+import { open, seal, sealingPair } from "../conformance/stepped/envelope.ts";
 import {
   aborted,
   envelopeHash,

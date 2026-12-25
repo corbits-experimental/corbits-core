@@ -6,9 +6,8 @@ use std::panic::AssertUnwindSafe;
 
 use serde_json::{json, Value};
 
-use super::{
-    durable, log, node, parse, protocol, runs, values, workflow, Shown, Subject, IMPLEMENTATION,
-};
+use crate::subject::{Shown, Subject, IMPLEMENTATION};
+use crate::{durable, log, node, parse, protocol, runs, values, workflow};
 use corbits_core::event::FORMAT;
 
 fn subjects() -> impl Iterator<Item = &'static (&'static str, Subject)> {

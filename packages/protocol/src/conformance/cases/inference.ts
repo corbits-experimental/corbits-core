@@ -1,7 +1,7 @@
 import type { PortInput } from "../../internal/events/port-ops.ts";
 import type { Inference } from "../../internal/ports/driven.ts";
 import { rowCases } from "../stepped/cases.ts";
-import type { Case } from "./support.ts";
+import type { Case } from "../case.ts";
 
 type Request = PortInput<"inference", "complete">;
 

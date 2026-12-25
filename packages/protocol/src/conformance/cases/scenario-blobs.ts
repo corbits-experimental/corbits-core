@@ -1,14 +1,7 @@
-import {
-  bytes,
-  joinBytes,
-  writeBlob,
-  type Blobs,
-  type Event,
-  type LogStore,
-} from "../../index.ts";
-import { bodyOf, SALT_BYTES } from "../../internal/blobs/stored.ts";
+import { bytes, type Blobs, type Event, type LogStore } from "../../index.ts";
 import type { ScenarioEvent } from "../scenarios.ts";
 import { isRecord } from "./assert.ts";
+import { mapBlobs } from "./map-blobs.ts";
 
 // What a scenario's world holds of the run's bytes, and how its JSON writes
 // what JSON has no form for: bytes a port's output hands over, and a log
@@ -16,36 +9,15 @@ import { isRecord } from "./assert.ts";
 
 // A store of the run's blobs, `held` each blob's stored form as hex by its
 // name; a put is kept under the name its bytes and a new salt give it.
-export function scenarioBlobs(held: Readonly<Record<string, string>>): Blobs {
-  const kept = new Map<string, Uint8Array>(
-    Object.entries(held).map(([name, hex]) => [name, Uint8Array.fromHex(hex)]),
+export const scenarioBlobs = (held: Readonly<Record<string, string>>): Blobs =>
+  mapBlobs(
+    new Map(
+      Object.entries(held).map(([name, hex]) => [
+        name,
+        Uint8Array.fromHex(hex),
+      ]),
+    ),
   );
-  const forget = (): Promise<void> => {
-    kept.clear();
-    return Promise.resolve();
-  };
-  return {
-    put: async (req) => {
-      const chunks: Uint8Array[] = [];
-      const put = await writeBlob(req, (chunk) => void chunks.push(chunk));
-      kept.set(put.blob, joinBytes(chunks));
-      return put;
-    },
-    get: (req) => {
-      const stored = kept.get(req.blob);
-      return Promise.resolve(stored && bodyOf(stored, req));
-    },
-    stat: ({ ids }) =>
-      Promise.resolve(
-        ids.map((id) => {
-          const stored = kept.get(id);
-          return stored && stored.length - SALT_BYTES;
-        }),
-      ),
-    delete: forget,
-    close: forget,
-  };
-}
 
 // `value` with each `{ "$bytes": <hex>, "mediaType" }`, beside whatever else
 // its object holds, in place of the bytes an adapter hands over, and each

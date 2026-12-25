@@ -7,7 +7,7 @@ import type { LogStore } from "../../internal/ports/log-store.ts";
 import { equal, rejects } from "./assert.ts";
 import { memoryStore } from "./integrity-store.ts";
 import { batch } from "./log-store-events.ts";
-import { fresh, live, type Case } from "./support.ts";
+import { fresh, live, type Case } from "../case.ts";
 
 // The node's door in front of a store, `withIntegrity`,
 // under every scheme: it seals what writers send bare and refuses a batch

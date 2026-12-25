@@ -11,7 +11,7 @@ import { childCancel, childEnded } from "../internal/node/child.ts";
 import { instantMs } from "../internal/clock.ts";
 import { pushPlan } from "../internal/node/duty.ts";
 import type { ChildEnd } from "../internal/events/inputs.ts";
-import { stubIntegrity } from "./cases/integrity-stub.ts";
+import { stubIntegrity } from "./integrity-stub.ts";
 import { door } from "./subjects-door.ts";
 
 // The reference's answer to each pure subject over the log and the node's

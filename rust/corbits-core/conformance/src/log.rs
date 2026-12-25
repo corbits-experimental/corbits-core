@@ -10,8 +10,8 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::fixtures::{scheme, StubScheme};
-use super::{read, text, Shown, Subject};
 use crate::json::{object, to_json};
+use crate::subject::{read, text, Shown, Subject};
 use corbits_core::crypto::{SigningKey, VerifyingKey};
 use corbits_core::event::{Event, NewEvent};
 use corbits_core::integrity::{verify_log, LogVerdict, Report, Scheme, SealingLog};

@@ -1,6 +1,6 @@
 import { BytesAbsent, bytesReader } from "../internal/blobs/bytes.ts";
 import type { PortContext } from "../internal/ports/driven.ts";
-import { replayFetch } from "./cases/replay.ts";
+import { replayFetch } from "./replay.ts";
 import { match } from "./match.ts";
 
 // A provider transcript: one

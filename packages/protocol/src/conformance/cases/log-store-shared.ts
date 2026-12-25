@@ -1,6 +1,6 @@
 import type { LogStore } from "../../internal/ports/log-store.ts";
 import { rowCases } from "../stepped/cases.ts";
-import type { Case } from "./support.ts";
+import type { Case } from "../case.ts";
 
 // The log store cases for two handles on one backing, as two processes
 // open it: what one appends, the other reads and is fenced

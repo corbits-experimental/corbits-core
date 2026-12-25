@@ -16,7 +16,8 @@ use corbits_core::{RunState, Workflow};
 use serde_json::{json, Value};
 
 use super::workflow::Log;
-use super::{fixtures, text, Shown, Subject};
+use crate::fixtures;
+use crate::subject::{text, Shown, Subject};
 use program::Program;
 
 pub(super) const SUBJECTS: &[(&str, Subject)] = &[
@@ -128,7 +129,17 @@ struct Run<'a> {
     children: &'a BTreeSet<String>,
 }
 
-impl Run<'_> {
+impl<'a> Run<'a> {
+    fn of(given: &'a Value, children: &'a BTreeSet<String>) -> Result<Self, String> {
+        let director = workflow(&given["program"], Brings::by(given, children)?)?;
+        Ok(Self {
+            log: Log::new(Arc::new(director), given)?,
+            hash: "h1".into(),
+            given,
+            children,
+        })
+    }
+
     /// Records the version that decides, where it is another.
     fn resolve(&mut self, by: &Value) -> Result<(), String> {
         if self.log.state.status.director_hash.as_deref() == Some(&*self.hash) {
@@ -158,19 +169,24 @@ impl Run<'_> {
         Ok(())
     }
 
+    /// Goes on under the code a deployment brings.
+    fn deploy(&mut self, deployed: &Value) -> Result<(), String> {
+        self.hash = text(deployed, "hash")?.into();
+        // What it does not say of its own is as the row gave it.
+        let mut code = deployed.clone();
+        for own in ["modules", "directors"] {
+            if let (None, Some(first)) = (code.get(own), self.given.get(own)) {
+                code[own] = first.clone();
+            }
+        }
+        let brings = Brings::by(&code, self.children)?;
+        self.log.director = Arc::new(workflow(&deployed["program"], brings)?);
+        Ok(())
+    }
+
     fn feed(&mut self, fed: &Value) -> Result<(), String> {
         if let Some(deployed) = fed.get("deploy") {
-            self.hash = text(deployed, "hash")?.into();
-            // What it does not say of its own is as the row gave it.
-            let mut code = deployed.clone();
-            for own in ["modules", "directors"] {
-                if let (None, Some(first)) = (code.get(own), self.given.get(own)) {
-                    code[own] = first.clone();
-                }
-            }
-            let brings = Brings::by(&code, self.children)?;
-            self.log.director = Arc::new(workflow(&deployed["program"], brings)?);
-            return Ok(());
+            return self.deploy(deployed);
         }
         let Some(input) = fed.get("input") else {
             let (event, cause) = self.log.answer(&fed["outcome"])?;
@@ -231,15 +247,7 @@ fn reading(log: &[Event]) -> Value {
 fn run(given: &Value) -> Shown {
     let mut children = BTreeSet::new();
     named(given, &mut children);
-    let mut run = Run {
-        log: Log::new(
-            Arc::new(workflow(&given["program"], Brings::by(given, &children)?)?),
-            given,
-        )?,
-        hash: "h1".into(),
-        given,
-        children: &children,
-    };
+    let mut run = Run::of(given, &children)?;
     let log = given["log"].as_array();
     if let Some(log) = log {
         for event in log {
@@ -273,15 +281,8 @@ fn run(given: &Value) -> Shown {
 fn feed(given: &Value) -> Shown {
     let mut children = BTreeSet::new();
     named(given, &mut children);
-    let mut run = Run {
-        log: Log::new(
-            Arc::new(workflow(&given["program"], Brings::by(given, &children)?)?),
-            given,
-        )?,
-        hash: text(given, "hash")?.into(),
-        given,
-        children: &children,
-    };
+    let mut run = Run::of(given, &children)?;
+    run.hash = text(given, "hash")?.into();
     for event in given["log"].as_array().into_iter().flatten() {
         run.log.append(&held(event), false)?;
     }

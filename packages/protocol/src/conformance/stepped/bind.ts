@@ -1,7 +1,7 @@
 import { jcsBytes } from "../../internal/shapes/jcs.ts";
 import { blobName } from "../../internal/blobs/stored.ts";
-import { open, sealingPair, seal } from "../cases/envelope.ts";
-import { canonicalChunks, decode, encode, isBytes } from "./bytes.ts";
+import { open, sealingPair, seal } from "./envelope.ts";
+import { canonicalChunks, decode, encode, isBytes, isObject } from "./bytes.ts";
 import type { Given, Json, JsonObject } from "./row.ts";
 
 // What a row's names are bound to as it runs: the values minted for its
@@ -21,9 +21,6 @@ function mint(name: string): string {
   const suffix = Math.random().toString(36).slice(2, 8);
   return `${name}-${minted.toString(36)}${suffix}`;
 }
-
-export const isObject = (value: unknown): value is JsonObject =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 // The operator of `value`, if it is one: its name and operand.
 export function operatorOf(value: Json): [string, Json] | undefined {

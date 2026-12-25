@@ -2,7 +2,7 @@ import type { RunId } from "../../internal/shapes/ids.ts";
 import type { LogStore } from "../../internal/ports/log-store.ts";
 import { check, equal } from "./assert.ts";
 import { append, batch, follow } from "./log-store-events.ts";
-import { fresh, type Case } from "./support.ts";
+import { fresh, type Case } from "../case.ts";
 
 // A new run with one event.
 async function touch(store: LogStore, runId: RunId): Promise<void> {

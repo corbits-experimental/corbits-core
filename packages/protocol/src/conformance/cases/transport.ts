@@ -10,7 +10,7 @@ import { signal } from "./log-store-events.ts";
 import { inboxCases } from "./inbox.ts";
 import { leaseCases } from "./lease.ts";
 import { logStoreCases } from "./log-store.ts";
-import { fresh, live, sleep, type Case } from "./support.ts";
+import { fresh, live, sleep, type Case } from "../case.ts";
 
 // A node reached over the transport under test, made
 // fresh for each case. `another` is a second node on the same backing,

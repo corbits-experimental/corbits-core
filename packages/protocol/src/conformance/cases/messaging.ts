@@ -1,7 +1,7 @@
 import type { Messaging } from "../../internal/ports/driven.ts";
 import type { OutboundMessage } from "../../internal/shapes/messages.ts";
 import { rowCases } from "../stepped/cases.ts";
-import type { Case } from "./support.ts";
+import type { Case } from "../case.ts";
 
 export interface MessagingFixture {
   // A message the adapter can send.

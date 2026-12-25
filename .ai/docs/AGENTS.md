@@ -12,6 +12,11 @@ pre-commit hook runs it.
 - `packages/protocol` (`@corbits-experimental/core-protocol`) imports no workspace package.
   Its `src/internal` folders are layers, named in order in
   `.dependency-cruiser.cjs`; each imports only itself and those below it.
+  Its `src/conformance` has layers of its own, each importing only those before
+  it: the files at its root (the corpus, the matcher, the pure subjects), then
+  `stepped/` (conversations played on a testee), then `cases/` (the suites) and
+  `node/` (the node testee) side by side, and over them the entries `index.ts`
+  and `bun.ts`.
 - `packages/executor`, `packages/hub` and
   `packages/client` (`@corbits-experimental/core-client`, the hub's typed client) import
   `@corbits-experimental/core-protocol` and nothing else from the workspace.

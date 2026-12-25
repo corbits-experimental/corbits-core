@@ -5,8 +5,9 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::{failed, read, refused, state_of, text, RunGiven, Shown, Subject};
+use crate::corpus::{state_of, RunGiven};
 use crate::json::object;
+use crate::subject::{failed, read, refused, text, Shown, Subject};
 use corbits_core::blobs::spill::SPILL_OVER_BYTES;
 use corbits_core::blobs::store::Deleting;
 use corbits_core::child::{child_cancel, child_end_input_id, timer_input};

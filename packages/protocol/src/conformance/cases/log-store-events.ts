@@ -5,7 +5,7 @@ import type {
   ListRunsRequest,
   LogStore,
 } from "../../internal/ports/log-store.ts";
-import { fresh, live } from "./support.ts";
+import { fresh, live } from "../case.ts";
 
 function actor(lease: number): NewEvent["actor"] {
   return { executorId: "conformance", lease };
