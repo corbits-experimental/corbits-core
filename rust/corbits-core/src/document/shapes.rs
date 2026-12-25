@@ -5,7 +5,7 @@
 use serde_json::{json, Value};
 
 use super::WorkflowDocument;
-use super::{split_path, Bound, Flow, Problem, Segment, Selector, Step, StepKind};
+use super::{part, split_path, Bound, Flow, Problem, Segment, Selector, Step, StepKind};
 use crate::modules::ModuleOp;
 
 /// Why no value of the shape has the path, or why one may not.
@@ -289,7 +289,7 @@ fn fields_handed(
         }
     }
     for (key, inner) in fields {
-        let at = format!("{at}/object/{}", key.replace('~', "~0").replace('/', "~1"));
+        let at = format!("{at}/object/{}", part(key));
         if let Some(schema) = known.get(key) {
             handed(schema, inner, &at, to, notes);
         } else if !schema["additionalProperties"].is_object() {

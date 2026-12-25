@@ -1,9 +1,8 @@
 //! What a document that is a workflow may still not mean.
 
-use crate::check::at_step;
 use crate::flow::Flow;
 use crate::presence::{absent, Presence};
-use crate::problem::Problem;
+use crate::problem::{at_step, Problem};
 use crate::selector::{step_field, Selector};
 use crate::step::Step;
 

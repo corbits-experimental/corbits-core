@@ -209,7 +209,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use corbits_core_document::engine::{
-    hint, item_of, racer_ids, split_path, step_field, Flow, Segment,
+    hint, item_of, part, racer_ids, split_path, step_field, Flow, Segment,
 };
 pub use corbits_core_document::{
     Address, Change, ChangeKind, Due, InvalidDocument, Need, NeedKind, Placement, Problem, Retry,

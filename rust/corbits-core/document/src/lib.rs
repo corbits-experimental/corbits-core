@@ -33,7 +33,7 @@ pub use step::{Address, Due, Placement, Retry, Step, StepKind};
 #[doc(hidden)]
 pub mod engine {
     pub use crate::flow::{item_of, racer_ids, Flow};
-    pub use crate::problem::hint;
+    pub use crate::problem::{at_step, hint, part};
     pub use crate::selector::{split_path, step_field, Read, Segment};
 }
 
@@ -202,7 +202,7 @@ impl WorkflowDocument {
         }
         let mut all = Vec::new();
         for (id, one) in self.steps() {
-            step(&mut all, id, &format!("/steps/{}", problem::part(id)), one);
+            step(&mut all, id, &problem::at_step(id), one);
         }
         for (n, name) in self.tools().unwrap_or_default().iter().enumerate() {
             all.push(Named {

@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use corbits_core_document::engine::hint;
+use corbits_core_document::engine::{at_step, hint};
 use corbits_core_document::{InvalidDocument, Problem, WorkflowDocument};
 use serde_json::{json, Map, Value};
 
@@ -310,11 +310,6 @@ impl DocumentBuilder {
         let (had, has) = (short(gives), short(gives_now));
         Some(("field", format!("reads what {step} gave before it was replaced, a {had}, and it gives a {has} now; read what `replace` gave")))
     }
-}
-
-/// Where a step is, as a JSON Pointer.
-fn at_step(id: &str) -> String {
-    format!("/steps/{}", id.replace('~', "~0").replace('/', "~1"))
 }
 
 /// Every path to the step that failed, as one to `id`.

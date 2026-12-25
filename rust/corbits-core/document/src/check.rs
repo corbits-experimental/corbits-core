@@ -4,7 +4,7 @@
 use crate::flow::{item_of, racer_ids, Flow};
 use crate::order::{order, ById};
 use crate::presence::{absent, Presence};
-use crate::problem::{hint, part, Problem};
+use crate::problem::{at_step, hint, Problem};
 use crate::selector::{split_path, step_field, Segment, Selector};
 use crate::step::{inner_at, Address, Placement, Step, StepKind};
 
@@ -39,10 +39,6 @@ fn name_problem(text: &str) -> Option<String> {
     (!is).then(|| {
         format!("{text:?} is no name; use lowercase letters, digits and - with single / between")
     })
-}
-
-pub(crate) fn at_step(id: &str) -> String {
-    format!("/steps/{}", part(id))
 }
 
 /// Asks one kind of question of a whole flow after another: a later one is

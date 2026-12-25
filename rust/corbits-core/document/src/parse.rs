@@ -3,7 +3,7 @@
 use serde_json::{Map, Value};
 
 use crate::flow::Flow;
-use crate::problem::{hint, part, Problem};
+use crate::problem::{at_step, hint, part, Problem};
 use crate::selector::Selector;
 use crate::step::{inner_at, Address, Due, Placement, Retry, Step, StepKind};
 
@@ -114,7 +114,7 @@ impl Reader {
             .get("output")
             .and_then(|output| self.selector("its output", "/output", output));
         let steps = steps.iter().filter_map(|(id, step)| {
-            let at = format!("/steps/{}", part(id));
+            let at = at_step(id);
             Some((id.clone(), self.step(&format!("step {id}"), &at, step)?))
         });
         Some(Flow {
