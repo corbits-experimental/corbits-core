@@ -6,7 +6,7 @@ import type {
   ToolDefinition,
   Turn,
 } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
+import type { Draft } from "../decision/draft.ts";
 import { contextOf, type OfContext } from "./context.ts";
 import type { Agent } from "./spec.ts";
 

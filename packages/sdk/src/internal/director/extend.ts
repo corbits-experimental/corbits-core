@@ -7,10 +7,10 @@ import {
   type RunState,
   type ToolDefinition,
 } from "@corbits-experimental/core-protocol";
-import { definitionOf, moduleRef } from "./common.ts";
-import { definitionHash, definitionJson } from "./hash.ts";
-import { checkName } from "./ids.ts";
-import { modulesOf } from "./modules.ts";
+import { definitionHash, definitionJson } from "../definition/hash.ts";
+import { checkName } from "../definition/ids.ts";
+import { modulesOf } from "../definition/modules.ts";
+import { definitionOf, moduleRef } from "../definition/written.ts";
 
 // What `extend` is given: a layer around a director.
 export interface Layer {

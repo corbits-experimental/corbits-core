@@ -6,9 +6,9 @@ import {
   type IntentEvent,
   type RunState,
 } from "@corbits-experimental/core-protocol";
-import { Draft } from "../draft.ts";
-import { isModuleOutcome, type Outcome } from "../modules.ts";
-import { parkedGates } from "../parked.ts";
+import { Draft } from "../decision/draft.ts";
+import { isModuleOutcome, type Outcome } from "../decision/outcome.ts";
+import { parkedGates } from "../decision/parked.ts";
 import { endConversation, opening } from "./conversation.ts";
 import { infer, onInference, onList, onTimer } from "./inference.ts";
 import { shown } from "./show.ts";

@@ -15,3 +15,9 @@ export function refusedOf<T>(
     return { refused: { code } };
   }
 }
+
+// What `use` answers of what `make` makes, or the refusal it throws.
+export function answered<T>(make: () => T, use: (made: T) => unknown): unknown {
+  const made = refusedOf(make);
+  return "refused" in made ? made : use(made.value);
+}

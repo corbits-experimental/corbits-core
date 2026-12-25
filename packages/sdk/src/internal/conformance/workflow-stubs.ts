@@ -1,4 +1,4 @@
-import { definitionJson } from "../hash.ts";
+import { definitionJson } from "../definition/hash.ts";
 
 // The functions a stored workflow's rows name (compute, where, while,
 // carry), written as data so every language runs the same ones

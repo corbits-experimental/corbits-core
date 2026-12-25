@@ -10,13 +10,6 @@ pre-commit hook runs it.
 ## Layering
 
 - `packages/protocol` (`@corbits-experimental/core-protocol`) imports no workspace package.
-  Its `src/internal` folders are layers, named in order in
-  `.dependency-cruiser.cjs`; each imports only itself and those below it.
-  Its `src/conformance` has layers of its own, each importing only those before
-  it: the files at its root (the corpus, the matcher, the pure subjects), then
-  `stepped/` (conversations played on a testee), then `cases/` (the suites) and
-  `node/` (the node testee) side by side, and over them the entries `index.ts`
-  and `bun.ts`.
 - `packages/executor`, `packages/hub` and
   `packages/client` (`@corbits-experimental/core-client`, the hub's typed client) import
   `@corbits-experimental/core-protocol` and nothing else from the workspace.
@@ -29,12 +22,13 @@ pre-commit hook runs it.
   halves. `src/internal/app` is the composition
   layer: it imports `@corbits-experimental/core-protocol`, `@corbits-experimental/core-executor`,
   `@corbits-experimental/core-adapter-kit` and adapters, and never the hub, its client or the
-  service. Its folders import one way: the files flat in `app/` are the words
-  all share; `agent`, `flow`, `node` and `run` stand on those alone, `plan`
-  and `chat` on them, `runs` on `chat`, `runtime` on `runs`, and `testing` on
-  `runtime`. Everything else under `src/internal` is the engine, which turns
+  service. Everything else under `src/internal` is the engine, which turns
   definitions into directors: it imports `@corbits-experimental/core-protocol` and itself, and
   nothing of the other half.
+- The folders inside `packages/protocol` and `packages/sdk` are layers too, each
+  importing only itself and those below it. `.dependency-layers.cjs` lists them
+  and says what each is for. `lower.ts` and `durable.ts` are the engine's doors:
+  `app/` imports no other file of it but `decision/parked.ts`.
 - `packages/service` (`@corbits-experimental/core-service`) is a hub, a worker and a client for a
   program that runs in several processes. It stands over all the others and may
   import any of them. Of the packages, only this one imports

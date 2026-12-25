@@ -5,9 +5,9 @@ import {
   type RunState,
   type ToolDefinition,
 } from "@corbits-experimental/core-protocol";
-import { definitionOf } from "./common.ts";
-import { definitionHash } from "./hash.ts";
-import { checkName } from "./ids.ts";
+import { definitionHash } from "../definition/hash.ts";
+import { definitionOf } from "../definition/written.ts";
+import { checkName } from "../definition/ids.ts";
 
 // A director whose `decide` is a function the application holds, such as a wasm
 // export: the application gives its id and the tools it offers, which a decide in

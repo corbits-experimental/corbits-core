@@ -3,8 +3,12 @@ import {
   type Cause,
   type RunState,
 } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
-import { WORKFLOW_GATE, parkedGates, type ParkedGate } from "../parked.ts";
+import type { Draft } from "../decision/draft.ts";
+import {
+  WORKFLOW_GATE,
+  parkedGates,
+  type ParkedGate,
+} from "../decision/parked.ts";
 import type { Flow } from "./definition.ts";
 import { CHANGED } from "./record.ts";
 import { idOrder, kindOf } from "./steps.ts";

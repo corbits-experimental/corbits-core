@@ -5,6 +5,7 @@ import {
   type Event,
   type RunState,
 } from "@corbits-experimental/core-protocol";
+import { isOpen } from "../decision/views.ts";
 import { ofChild, ofOutcome } from "./answers.ts";
 import { errorOf, isWhole, problemOf } from "./noted.ts";
 import { durable, parkedAt, type Problem } from "./format.ts";
@@ -12,7 +13,6 @@ import {
   callId,
   doubted,
   inOrder,
-  isOpen,
   owed,
   recordOf,
   unanswered,

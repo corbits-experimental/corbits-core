@@ -1,4 +1,5 @@
-import { FUEL, FUEL_GLOBAL, meter, Reader, sectionsOf, START } from "./fuel.ts";
+import { FUEL, FUEL_GLOBAL, meter, START } from "./fuel.ts";
+import { Reader, sectionsOf } from "./instructions.ts";
 import { refusal } from "./refusal.ts";
 import { sha256Hex } from "./sha256.ts";
 
@@ -89,7 +90,7 @@ function refuseImports(module: WebAssembly.Module): void {
   }
 }
 
-function read(memory: WebAssembly.Memory, packed: bigint): string {
+export function read(memory: WebAssembly.Memory, packed: bigint): string {
   const at = Number(packed >> 32n);
   const length = Number(packed & 0xffff_ffffn);
   return decoder.decode(new Uint8Array(memory.buffer, at, length));
