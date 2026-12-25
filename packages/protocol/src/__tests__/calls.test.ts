@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import { decodeFrame } from "../internal/transport/frames.ts";
+import { createRemotePorts } from "../internal/transport/remote.ts";
+import type { Answer } from "../internal/transport/transport.ts";
 import { createClientTransportWebSocket } from "../internal/transport/websocket.ts";
 
 // What a client leaves behind of a call that fails on its own side.
@@ -46,3 +48,39 @@ test("a call aborted while its WebSocket is dialed rejects at once and is never 
   staying.abort();
   await expect(stayed).rejects.toMatchObject({ name: "AbortError" });
 });
+
+const text = new TextEncoder().encode("not json");
+const unread: readonly [string, Answer][] = [
+  [
+    "in no codec of the client",
+    { status: 200, mediaType: "text/x", body: text },
+  ],
+  [
+    "whose head does not decode",
+    { status: 200, mediaType: "application/json", body: text },
+  ],
+  ["of a call the node saw go away", { status: 499 }],
+];
+
+test.each(unread)(
+  "an answer %s rejects, and its bytes are cancelled",
+  async (_name, answer) => {
+    let cancelled = 0;
+    const bytes = new ReadableStream<Uint8Array>({
+      cancel: () => {
+        cancelled += 1;
+      },
+    });
+    await using remote = createRemotePorts({
+      endpoint: "http://127.0.0.1:9",
+      token: TOKEN,
+      transport: {
+        call: () => Promise.resolve({ ...answer, bytes }),
+        [Symbol.asyncDispose]: () => Promise.resolve(),
+      },
+    });
+    const blob = `sha256-${"0".repeat(64)}`;
+    await expect(remote.blobs.get({ runId: "r", blob })).rejects.toThrow();
+    expect(cancelled).toBe(1);
+  },
+);

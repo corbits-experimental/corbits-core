@@ -66,15 +66,14 @@ type Answered = Awaited<ReturnType<RemoteBytes>>;
 // What a node's answer says, decoded with the codec it names. A refusal
 // rejects with a RemoteError, and a call the node saw go away as an abort
 // here does.
-async function answered(
+function answered(
   operation: ExecutorOperation,
   { status, mediaType, body, bytes }: Answer,
-): Promise<Answered> {
+): Answered {
   if (status === CLIENT_CLOSED) {
     throw new DOMException("the call was aborted", "AbortError");
   }
   if (status < 200 || status >= 300) {
-    await bytes?.cancel();
     throw new RemoteError(operation, status, problemOf(mediaType, body));
   }
   const out = bytes === undefined ? {} : { bytes };
@@ -86,6 +85,20 @@ async function answered(
     );
   }
   return { value: decoding.decode(body), ...out };
+}
+
+// The answer as `answered` reads it. One it rejects has nobody to read its
+// bytes, so they are let go.
+async function read(
+  operation: ExecutorOperation,
+  answer: Answer,
+): Promise<Answered> {
+  try {
+    return answered(operation, answer);
+  } catch (error) {
+    await answer.bytes?.cancel().catch(() => {});
+    throw error;
+  }
 }
 
 // One call: the request encoded, the answer decoded with the codec it
@@ -109,7 +122,7 @@ export function bytesCaller(
         token,
         signal,
       );
-      return answered(operation, answer);
+      return read(operation, answer);
     });
 }
 
