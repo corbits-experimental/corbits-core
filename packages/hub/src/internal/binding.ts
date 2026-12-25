@@ -112,6 +112,20 @@ export function bindingHandle(
   };
 }
 
+// The handle a transport other than HTTP serves: one that throws, as an
+// `authenticate` does, is answered here in the call's codec. Over HTTP the
+// app's `onError` answers it.
+export function answering(ctx: HubContext, handle: Handle): Handle {
+  return async (call, presented, signal) => {
+    try {
+      return await handle(call, presented, signal);
+    } catch (error) {
+      const codec = CODECS.get(call.mediaType) ?? jsonCodec;
+      return answerOf(codec, refusalFor(ctx, error));
+    }
+  };
+}
+
 // The binding's paths on HTTP: `/ports/<port>/<op>` and `/work/<op>`, but
 // `/work/directors`, an operator's.
 const BINDING_PATH = /^\/(?:ports\/[^/]+|work)\/[^/]+$/u;

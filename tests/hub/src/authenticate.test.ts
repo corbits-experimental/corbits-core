@@ -91,3 +91,36 @@ test("an executor `authenticate` answers that breaks the rules of a configured c
     ),
   ]);
 });
+
+test("an `authenticate` that throws is a 500 over HTTP and over WebSocket, without the cause, which `onError` is told", async () => {
+  const cause = new Error("the directory is down");
+  const told: unknown[] = [];
+  const websocket = createServerTransportWebSocket();
+  const hub = createHub({
+    ports: memoryPorts(),
+    authenticate: () => Promise.reject(cause),
+    transports: [websocket],
+    onError: (error) => {
+      told.push(error);
+    },
+  });
+  await using _ = hub;
+  const answered = await call(
+    hub,
+    "POST",
+    "/ports/log-store/head",
+    head,
+    GUEST,
+  );
+  expect(answered).toEqual({ status: 500, body: { error: "internal error" } });
+  const { endpoint } = websocket;
+  await using remote = createRemotePorts({ endpoint, token: GUEST });
+  const late = Bun.sleep(1_000).then(() => "no answer");
+  await expect(
+    Promise.race([remote.logStore.head(head), late]),
+  ).rejects.toMatchObject({
+    status: 500,
+    problem: { error: "internal error" },
+  });
+  expect(told).toEqual([cause, cause]);
+});
