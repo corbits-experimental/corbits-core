@@ -63,7 +63,7 @@ mod tests {
 
     #[test]
     fn ids_are_those_of_the_reference() {
-        // What `childRunId` of `packages/sdk/src/internal/ids.ts` gives.
+        // What `childRunId` of `packages/sdk/src/internal/definition/ids.ts` gives.
         assert_eq!(&*child_run_id("r", "a-b_c", 1), "r-a_hb__c-1");
         assert_ne!(child_run_id("r-a", "b", 1), child_run_id("r", "a-b", 1));
         let long = child_run_id(&"r".repeat(126), "kid", 1);
