@@ -13,7 +13,7 @@
 //   bun ts/documents.ts <testee> [how many] [seed]
 
 import { readFileSync } from "node:fs";
-import { fnv1a64, readRun } from "../../../../packages/protocol/src/index.ts";
+import { readRun } from "../../../../packages/protocol/src/index.ts";
 import {
   corpusValidator,
   MODULES,
@@ -25,13 +25,8 @@ import {
 import { stubFunction } from "../../../../packages/sdk/src/internal/conformance/workflow-stubs.ts";
 import { wasm } from "../../../../packages/sdk/src/internal/wasm.ts";
 import { loadWorkflow } from "../../../../packages/sdk/src/internal/workflow/load.ts";
-import {
-  type Json,
-  type R,
-  VALS,
-  documentsOf,
-  rng,
-} from "./random-documents.ts";
+import { Played, type Version } from "./played.ts";
+import { type Json, type R, documentsOf, rng } from "./random-documents.ts";
 
 const [testee, many = "1500", from = "1"] = process.argv.slice(2);
 if (testee === undefined) {
@@ -181,66 +176,7 @@ function sorted(value: Json): Json {
   return Object.fromEntries(keys.map((key) => [key, sorted(value[key])]));
 }
 
-const isChange = (gateId: unknown) =>
-  String(gateId).startsWith("workflow-changed-");
-
 const CLOCK = "2026-11-24T10:00:00.000Z";
-const PAYLOADS: Json[] = [
-  ...VALS,
-  { a: 1, list: [1, 2] },
-  { a: 2, b: "x", list: ["q"] },
-  { list: [{ a: 1 }], a: 1 },
-];
-const toolOutput = (g: R) => {
-  const v = g.pick(VALS);
-  switch (g.int(8)) {
-    case 0:
-      return {
-        callId: "c",
-        content: "",
-        pending: { request: g.pick(["?", { q: 1 }]) },
-      };
-    case 1:
-      return { callId: "c", content: "nope", isError: true };
-    case 2:
-      return { callId: "c", content: [{ type: "text", text: "hi" }] };
-    case 3:
-      return {
-        callId: "c",
-        content: [
-          { type: "text", text: "a" },
-          { type: "text", text: '{"x":1}' },
-        ],
-      };
-    case 4:
-      return { callId: "c", content: "plain" };
-    case 5:
-      return { callId: "c", content: "s" };
-    case 6:
-      return { callId: "c", content: '{"b":2,"a":1}' };
-    default:
-      return { callId: "c", content: JSON.stringify(v) };
-  }
-};
-const failure = (g: R) =>
-  g.pick([
-    { message: "busy" },
-    { message: "no", code: "declined" },
-    { message: "slow", retryAfterMs: 7000 },
-    { message: "gone", code: "interrupted" },
-    { message: "x", code: "invalid-request" },
-    { message: "p", code: "port-error" },
-  ]);
-
-// What a run may be decided by: a document, its hash, and the hashes it takes
-// over. The hashes are made up, since the log alone tells of them.
-interface Version {
-  readonly document: Json;
-  readonly hash: string;
-  readonly takesOver: string[];
-  readonly director: Json;
-}
-
 function versionOf(g: R, document: Json, n: number): Version | undefined {
   const others = ["h0", "h1", "h2"].filter((one) => one !== `h${n}`);
   const takesOver = others.filter(() => g.p(0.25));
@@ -263,244 +199,60 @@ function revised(g: R, document: Json, calm: boolean): Json {
   return made;
 }
 
+// The versions a run may be decided by, or none when the document does not
+// load. Where the run changes, up to two others that do.
+function versionsOf(g: R, document: Json, calm: boolean, changes: boolean) {
+  const first = versionOf(g, document, 0);
+  if (first === undefined) return undefined;
+  const versions = [first];
+  for (let n = 1; n < 3 && changes; n++) {
+    for (let tries = 0; tries < 8 && versions.length === n; tries++) {
+      const other = versionOf(g, revised(g, document, calm), n);
+      if (other) versions.push(other);
+    }
+  }
+  return versions;
+}
+
 async function decisions(): Promise<void> {
   const calls: { subject: string; given: Json }[] = [];
   const expected: Json[] = [];
-  let [done, changed, parked, wentOn, denied] = [0, 0, 0, 0, 0];
+  // What TypeScript decides, kept to be asked of Rust.
+  const decide = (by: Version, played: Json[], cause: Json): Json[] => {
+    const log = structuredClone(played);
+    const events = filled(CLOCK, log);
+    const read = readRun(events, { modules: [MODULES["payments"]!] });
+    if (!read.ok)
+      throw new Error(`a log of its own is refused: ${JSON.stringify(read)}`);
+    const commands: Json = by.director.decide(
+      read.value ?? (read as Json).state,
+      causeOf(events, cause),
+    );
+    const { document: workflow, takesOver } = by;
+    calls.push({
+      subject: "sdk.workflow.decide",
+      given: {
+        workflow,
+        takesOver,
+        registry: REGISTRY,
+        clock: CLOCK,
+        log,
+        cause,
+      },
+    });
+    expected.push(JSON.parse(JSON.stringify({ commands })));
+    return commands;
+  };
+  const tally = { changed: 0, parked: 0, wentOn: 0, denied: 0 };
+  let done = 0;
   for (let i = 0; i < COUNT; i++) {
     const g = rng(SEED * 7919 + i);
     const changes = i % 2 === 0;
     const calm = changes && i % 4 !== 0;
-    const d = gen(g, calm);
-    let now = versionOf(g, d, 0);
-    if (now === undefined) continue;
-    const versions = [now];
-    for (let n = 1; n < 3 && changes; n++) {
-      for (let tries = 0; tries < 8 && versions.length === n; tries++) {
-        const other = versionOf(g, revised(g, d, calm), n);
-        if (other) versions.push(other);
-      }
-    }
+    const versions = versionsOf(g, gen(g, calm), calm, changes);
+    if (versions === undefined) continue;
     done += 1;
-    const payload = g.pick(PAYLOADS);
-    const log: any[] = [];
-    const add = (e: any) => {
-      log.push({ ...e });
-      return log.length;
-    };
-    add({
-      kind: "run.started",
-      data: { directorRef: d.id, trigger: { type: "manual", payload } },
-    });
-    const resolve = (by: string) =>
-      add({
-        kind: "director.resolved",
-        data: {
-          directorRef: d.id,
-          directorHash: now!.hash,
-          modules: [{ name: "payments", version: 1 }],
-        },
-        causationId: by,
-      });
-    resolve("e1");
-    const intents: any[] = [],
-      timers = new Map<string, any>(),
-      gates = new Set<string>(),
-      kids: string[] = [];
-    let over = false;
-    let nIn = 0;
-    const step = (cause: Json, by: string) => {
-      const at = structuredClone(log);
-      const events = filled(CLOCK, at);
-      const read = readRun(events, { modules: [MODULES["payments"]!] });
-      if (!read.ok)
-        throw new Error(`a log of its own is refused: ${JSON.stringify(read)}`);
-      const { director, document, takesOver } = now!;
-      const commands: Json = director.decide(
-        read.value ?? (read as Json).state,
-        causeOf(events, cause),
-      );
-      const given = {
-        workflow: document,
-        takesOver,
-        registry: REGISTRY,
-        clock: CLOCK,
-        log: at,
-        cause,
-      };
-      calls.push({ subject: "sdk.workflow.decide", given });
-      expected.push(JSON.parse(JSON.stringify({ commands })));
-      for (const c of commands) {
-        if (over) break;
-        switch (c.type) {
-          case "append": {
-            add({ ...c.event, causationId: by });
-            const e = c.event;
-            if (e.kind === "timer.set") timers.set(e.data.timerId, e.data.at);
-            if (e.kind === "timer.cleared") timers.delete(e.data.timerId);
-            if (e.kind === "gate.opened") gates.add(e.data.gateId);
-            if (isChange(e.data.gateId) && e.kind === "gate.opened") parked++;
-            if (e.kind === "gate.cleared") gates.delete(e.data.gateId);
-            if (isChange(e.data.gateId) && e.kind === "gate.cleared") wentOn++;
-            if (e.kind === "child.spawned") kids.push(e.data.childRunId);
-            break;
-          }
-          case "issue":
-            add({
-              kind: `intent.${c.port}.${c.op}`,
-              data: { intentId: c.intentId, input: c.input },
-            });
-            intents.push({
-              id: c.intentId,
-              port: c.port,
-              op: c.op,
-              seq: log.length,
-            });
-            break;
-          case "module":
-            add({
-              kind: c.kind,
-              data: { intentId: c.intentId, input: c.data },
-            });
-            intents.push({
-              id: c.intentId,
-              port: "payments",
-              op: "charge",
-              mod: true,
-              seq: log.length,
-            });
-            break;
-          case "fail":
-            if (c.error.code === "workflow-changed") denied++;
-            over = true;
-            break;
-          case "complete":
-            over = true;
-        }
-      }
-    };
-    step({ type: "started", at: "2026-11-24T10:00:01.000Z" }, "e1");
-    // An executor names the director that decides, when it is another, before
-    // it decides on what came.
-    const come = (type: string, s: number) => {
-      const other = g.pick(versions);
-      if (other !== now && g.p(0.4)) {
-        now = other;
-        changed++;
-        resolve("e" + s);
-      }
-      step({ type, seq: s }, "e" + s);
-    };
-    for (let t = 0; t < 18 && !over; t++) {
-      const opts: (() => void)[] = [];
-      for (const it of intents)
-        opts.push(() => {
-          intents.splice(intents.indexOf(it), 1);
-          const ok = g.p(0.75);
-          const out =
-            it.port === "access"
-              ? {
-                  decision: g.p(0.7) ? "allow" : g.pick(["deny", "ask"]),
-                  ...(g.p(0.3) ? { reason: "r" } : {}),
-                }
-              : it.port === "tools"
-                ? { result: toolOutput(g) }
-                : it.mod
-                  ? { chargeId: "ch" }
-                  : { receipt: { messageId: "m1", status: "queued" } };
-          const s = add({
-            kind: `outcome.${it.mod ? "payments:charge" : it.port + "." + it.op}`,
-            data: {
-              intentId: it.id,
-              result: ok
-                ? { ok: true, output: out }
-                : { ok: false, error: failure(g) },
-            },
-            causationId: "e" + it.seq,
-          });
-          come("outcome", s);
-        });
-      for (const id of timers.keys())
-        opts.push(() => {
-          timers.delete(id);
-          const s = add({
-            kind: "input.timer",
-            data: { inputId: "_timer-" + id, timerId: id },
-          });
-          come("input", s);
-        });
-      for (const id of gates)
-        opts.push(() => {
-          const s = add({
-            kind: "input.answer",
-            data: {
-              inputId: "a" + ++nIn,
-              gateId: id,
-              answer: /^(approval|workflow-changed)-/.test(id)
-                ? {
-                    decision: g.p(0.7) ? "approved" : "denied",
-                    ...(g.p(0.3) ? { reason: " no " } : {}),
-                  }
-                : g.pick([
-                    { content: "Ship." },
-                    { content: [{ type: "text", text: "t" }] },
-                    { decision: "denied" },
-                    { content: '{"a":1}' },
-                    { decision: "approved" },
-                  ]),
-            },
-          });
-          come("input", s);
-        });
-      for (const k of kids)
-        opts.push(() => {
-          kids.splice(kids.indexOf(k), 1);
-          const v = g.pick(VALS);
-          const end = g.p(0.75)
-            ? {
-                status: "completed",
-                ...(g.p(0.9)
-                  ? {
-                      output: {
-                        ref:
-                          typeof v === "string" && g.p(0.8)
-                            ? "text:" + v
-                            : "json:" + JSON.stringify(v),
-                      },
-                    }
-                  : {}),
-              }
-            : g.p(0.7)
-              ? { status: "failed", error: failure(g) }
-              : { status: g.pick(["cancelled", "failed"]) };
-          const s = add({
-            kind: "input.childEnded",
-            data: { inputId: "_child-" + fnv1a64(k), childRunId: k, end },
-          });
-          come("input", s);
-        });
-      if (g.p(0.3))
-        opts.push(() => {
-          const s = add({
-            kind: "input.payments:receipt",
-            data: {
-              inputId: "i" + ++nIn,
-              data: { chargeId: g.pick(["ch", "zz"]) },
-            },
-          });
-          come("input", s);
-        });
-      if (g.p(0.03))
-        opts.push(() => {
-          const s = add({
-            kind: "input.cancel",
-            data: { inputId: "c" + ++nIn, reason: "stop", origin: "operator" },
-          });
-          come("input", s);
-        });
-      if (!opts.length) break;
-      g.pick(opts)();
-    }
+    new Played(g, versions, tally, decide).play();
   }
 
   const answers = await ask(calls);
@@ -516,7 +268,7 @@ async function decisions(): Promise<void> {
     });
   });
   console.log(
-    `runs: ${done}, decisions ${calls.length}, changes of version ${changed}, parked ${parked}, of them left the gate ${wentOn}, failed with workflow-changed ${denied}`,
+    `runs: ${done}, decisions ${calls.length}, changes of version ${tally.changed}, parked ${tally.parked}, of them left the gate ${tally.wentOn}, failed with workflow-changed ${tally.denied}`,
   );
 }
 
