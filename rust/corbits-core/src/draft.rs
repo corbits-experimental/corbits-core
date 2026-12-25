@@ -1,27 +1,28 @@
 //! What a director writes its decisions into.
 
+mod gate;
+mod on;
+
 use std::fmt;
 use std::sync::Arc;
 use std::time::Duration;
 
 use serde::de::DeserializeOwned;
 use serde::Serialize;
-use serde_json::Value;
 
 use crate::arguments::Arguments;
 use crate::director::{apply_decision, Cause, Command, Director, DirectorError};
 use crate::event::classed::Received;
 use crate::event::decision::{
-    ChildCancelRequested, ChildSpawned, GateOpened, GateRef, GateType, SignalWait, TimerRef,
-    TimerSet, TurnAppended, UsageRecorded,
+    ChildCancelRequested, ChildSpawned, GateRef, SignalWait, TimerRef, TimerSet, TurnAppended,
+    UsageRecorded,
 };
-use crate::event::input::MessageInput;
-use crate::event::port::{InferenceIssued, InferenceOutput, ToolsRunInput};
-use crate::event::shapes::{GateAnswer, Ref, ToolCall, Turn};
+use crate::event::port::{InferenceIssued, ToolsRunInput};
+use crate::event::shapes::{Ref, ToolCall, Turn};
 use crate::event::text::NonEmpty;
 use crate::event::{
-    Answer, Call, Decision, Failure, Id, Input, Intent, IsoTime, Issued, ModuleInput, Name,
-    Outcome, PortResult, Recorded,
+    Answer, Call, Decision, Failure, Id, Input, Intent, IsoTime, Issued, Name, Outcome, PortResult,
+    Recorded,
 };
 use crate::ids::child_run_id;
 use crate::modules::{record_in, EventName, InputName, Module, OpName, OpReply, StateName};
@@ -32,6 +33,9 @@ use crate::time::{instant_ms, iso_ms};
 use crate::transition::timer_input_id;
 use crate::values::{as_ref, read, ValueError};
 
+pub use gate::Gate;
+pub use on::On;
+
 /// The timer that closes a gate is named for it.
 pub(crate) const EXPIRE: &str = "expire-";
 
@@ -41,184 +45,6 @@ fn timer_name(id: &str) -> &str {
     match id.rsplit_once("__") {
         Some((name, nth)) if !name.is_empty() && nth.parse::<u32>().is_ok() => name,
         _ => id,
-    }
-}
-
-/// What a director is asked about, read from its cause: see [`Draft::on`].
-///
-/// The name in an arm is a pattern, so one spelled otherwise than where it
-/// was given is no error: the arm is never taken, and the run waits for good.
-/// Write a constant in both places. `#[tool]` makes one, `charge::NAME`, and
-/// for the rest it is a line:
-///
-/// ```
-/// use corbits_core::testing::TestRun;
-/// use corbits_core::{Agent, DirectorError, DirectorFn, Draft, On};
-///
-/// const WRITER: &str = "writer";
-///
-/// fn decide(run: &mut Draft<'_>) -> Result<(), DirectorError> {
-///     match run.on() {
-///         On::Started => run.start_child(WRITER, &Agent::new("writer"), "Write."),
-///         On::ChildReply(WRITER, reply) => run.complete(reply.read::<String>()?),
-///         _ => {}
-///     }
-///     Ok(())
-/// }
-///
-/// let book = DirectorFn::new("demo/book", "1", decide).child(Agent::new("writer"));
-/// let mut run = TestRun::start(book, ());
-/// run.child_replies(WRITER, "Once upon a time.");
-/// assert!(!run.is_stuck());
-/// ```
-///
-/// A [`TestRun`](crate::testing::TestRun) of a director that lacks an arm
-/// says which one, once the test asks for what does not come.
-#[derive(Debug)]
-#[non_exhaustive]
-pub enum On<'a> {
-    /// The run began. Its input is [`RunState::input`].
-    Started,
-    /// A message came.
-    Message(&'a MessageInput),
-    /// The signal of this name came: `signal.read(PAID)`. It is told
-    /// whether or not the run waits for it. One it does not wait for is also
-    /// kept in the state's `signals.unmatched`, until an
-    /// [`await_signal`](Draft::await_signal) takes it or the run ends: that
-    /// it was told of here does not take it.
-    Signal(&'a str, SignalReply<'a>),
-    /// A person answered the gate of this name, which stays open until
-    /// [`Draft::close_gate`].
-    Answer(&'a str, &'a GateAnswer),
-    /// Nobody answered the gate of this name in the time
-    /// [`Gate::expires_after`] gave.
-    Expired(&'a str),
-    /// A timer the director set is due.
-    Timer(&'a str),
-    /// A model replied, or the call of it failed: `reply?.turn.text()`, or
-    /// `reply?.read::<Plan>()?` for the JSON in it.
-    ///
-    /// A process that died during the call leaves the failure `interrupted`:
-    /// nobody knows whether it had its effect. Ask again if a second one does
-    /// no harm: `Err(why) if why.is_interrupted() => run.infer(..)`.
-    ModelReply(Result<&'a InferenceOutput, Failure>),
-    /// The tool of this name returned, or the call of it failed:
-    /// `reply.read(SHIP)?`. Read it even when the tool gives nothing back,
-    /// for nothing else says that it failed.
-    ///
-    /// A process that died during the call leaves the failure `interrupted`:
-    /// nobody knows whether it had its effect. Ask again if a second one does
-    /// no harm: `Err(why) if why.is_interrupted() => run.call(..)`.
-    ToolReply(&'a str, ToolReply<'a>),
-    /// The child run started under this name ended, well or not:
-    /// `reply.read::<Quote>()?`.
-    ChildReply(&'a str, ChildReply<'a>),
-    /// An input of a module came, whether or not the run
-    /// [waits](Draft::await_input) for it: `input.read(REQUESTED)`.
-    ModuleInput(&'a ModuleInput),
-    /// A module's op answered: `reply.read(RESERVE)`.
-    OpReply(OpReply<'a>),
-    /// Another port answered.
-    Outcome(&'a Intent, &'a Outcome),
-    /// The run is being cancelled, whatever is decided: what the draft
-    /// appends is kept, such as a turn, and nothing else can be drafted.
-    Cancelled,
-}
-
-impl On<'_> {
-    /// The arm that takes it, and why a call of it failed, for a test that
-    /// prints what its director did not heed.
-    pub(crate) fn arm(&self) -> String {
-        let failed = |why: &Failure| format!(", which failed: {why}");
-        let of = |name: &str, arm: &str, why: Option<&Failure>| {
-            let why = why.map(failed).unwrap_or_default();
-            format!("On::{arm}({name:?}, reply){why}")
-        };
-        match self {
-            On::Started => "On::Started".into(),
-            On::Message(_) => "On::Message(message)".into(),
-            On::Signal(name, _) => format!("On::Signal({name:?}, signal)"),
-            On::Answer(gate, _) => format!("On::Answer({gate:?}, answer)"),
-            On::Expired(gate) => format!("On::Expired({gate:?})"),
-            On::Timer(name) => format!("On::Timer({name:?})"),
-            On::ModelReply(Ok(_)) => "On::ModelReply(Ok(reply))".into(),
-            On::ModelReply(Err(why)) => format!("On::ModelReply(Err(why)): {why}"),
-            On::ToolReply(name, reply) => of(name, "ToolReply", reply.answer().err().as_ref()),
-            On::ChildReply(name, reply) => {
-                of(name, "ChildReply", reply.read::<Value>().err().as_ref())
-            }
-            On::ModuleInput(input) => {
-                format!("On::ModuleInput(input) of {}:{}", input.module, input.name)
-            }
-            On::OpReply(reply) => {
-                let why = reply.raw().err().map(failed).unwrap_or_default();
-                format!("On::OpReply(reply) of {}{why}", reply.intent.call.name())
-            }
-            On::Outcome(intent, _) => {
-                format!("On::Outcome(intent, outcome) of {}", intent.call.name())
-            }
-            On::Cancelled => "On::Cancelled".into(),
-        }
-    }
-}
-
-/// A question for a person: see [`Draft::open_gate`].
-#[derive(Clone, Debug)]
-#[must_use = "a gate asks nobody until it is opened: run.open_gate(..)"]
-pub struct Gate {
-    pub(crate) opened: Result<GateOpened, String>,
-    pub(crate) expires_after: Option<Duration>,
-}
-
-impl Gate {
-    fn new(name: &str, gate_type: GateType) -> Self {
-        let id = Id::new(name).map_err(|why| format!("gate {name:?}: {why}"));
-        Self {
-            opened: id.map(|id| GateOpened::new(id, gate_type)),
-            expires_after: None,
-        }
-    }
-
-    /// A gate that is answered yes or no.
-    pub fn approval(name: &str) -> Self {
-        Self::new(name, GateType::Approval)
-    }
-
-    /// A gate that is answered with content.
-    pub fn answer(name: &str) -> Self {
-        Self::new(name, GateType::Answer)
-    }
-
-    fn with(mut self, set: impl FnOnce(&mut GateOpened)) -> Self {
-        if let Ok(opened) = &mut self.opened {
-            set(opened);
-        }
-        self
-    }
-
-    /// What the person is shown.
-    pub fn request(self, request: impl Into<Value>) -> Self {
-        let request = request.into();
-        self.with(|gate| gate.request = Some(request))
-    }
-
-    /// Why they are asked.
-    pub fn reason(self, reason: impl Into<String>) -> Self {
-        let reason = reason.into();
-        self.with(|gate| gate.reason = Some(reason))
-    }
-
-    /// The tool call it holds back.
-    pub fn call(self, call: ToolCall) -> Self {
-        self.with(|gate| gate.call = Some(call))
-    }
-
-    /// How long it waits for an answer before [`On::Expired`].
-    pub fn expires_after(self, wait: Duration) -> Self {
-        Self {
-            expires_after: Some(wait),
-            ..self
-        }
     }
 }
 
