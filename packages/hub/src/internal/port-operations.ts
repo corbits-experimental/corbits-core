@@ -22,6 +22,7 @@ import {
   type ByteStream,
   type PutBlobResult,
   type ReleaseResult,
+  type RunId,
 } from "@corbits-experimental/core-protocol";
 import type { HubContext } from "./context.ts";
 import { afterAppend } from "./duties.ts";
@@ -112,7 +113,10 @@ export function portOperations(ctx: HubContext, served: Operations): void {
   on("blobs.get", checker(GetBlobRequest), async (r, s) => {
     const held = await blobs.get(r, s);
     if (held !== undefined)
-      return new BytesAnswer({ size: held.size }, held.bytes);
+      return new BytesAnswer(
+        { size: held.size },
+        toldBytes(ctx, r.runId, held.bytes, s),
+      );
     throw refusal(404, NO_SUCH_BLOB, `run ${r.runId} holds no blob ${r.blob}`);
   });
   on("blobs.stat", checker(StatBlobsRequest), async (r, s) =>
@@ -137,6 +141,31 @@ export class BytesAnswer {
     readonly head: unknown,
     readonly bytes: ByteStream,
   ) {}
+}
+
+// A run's bytes as the store reads them out. An answer whose bytes fail
+// midway does not say why, so `onError` is told, unless the caller left.
+export function toldBytes(
+  ctx: HubContext,
+  runId: RunId,
+  bytes: ByteStream,
+  signal: AbortSignal,
+): ByteStream {
+  const reader = bytes.getReader();
+  return new ReadableStream<Uint8Array>(
+    {
+      pull: async (controller) => {
+        const { done, value } = await reader.read().catch((error: unknown) => {
+          if (!signal.aborted) ctx.onError(error, runId);
+          throw error;
+        });
+        if (done) controller.close();
+        else controller.enqueue(value);
+      },
+      cancel: (reason) => reader.cancel(reason),
+    },
+    { highWaterMark: 0 },
+  );
 }
 
 // What a put is handed: its head, checked, and the bytes after it.

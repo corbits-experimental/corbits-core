@@ -74,20 +74,20 @@ export async function framed<T>(
 
 // The result of `work`, or `aborted` as soon as the signal aborts. The work
 // keeps running after an abort (a sidecar still acks, a mail relay still
-// delivers); only the caller stops waiting for it.
+// delivers); only the caller stops waiting for it. Work that rejects before
+// an abort rejects here too.
 export function raceAbort<T>(
   signal: AbortSignal,
   work: Promise<PortResult<T>>,
 ): Promise<PortResult<T>> {
-  if (signal.aborted) return Promise.resolve(aborted());
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const onAbort = (): void => {
       resolve(aborted());
     };
+    if (signal.aborted) onAbort();
     signal.addEventListener("abort", onAbort, { once: true });
-    void work.then((result) => {
+    void work.then(resolve, reject).finally(() => {
       signal.removeEventListener("abort", onAbort);
-      resolve(result);
     });
   });
 }

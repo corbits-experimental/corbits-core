@@ -57,7 +57,7 @@ const LAST_RETRY_MS = 4_000;
 const final = (error: unknown): boolean =>
   error instanceof HubError && error.status < 500;
 
-// Resolves after `ms`, or as soon as `signal` aborts.
+// Resolves after `ms`, or as soon as `signal` aborts, at once if it has.
 export function pause(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     const done = (): void => {
@@ -67,6 +67,7 @@ export function pause(ms: number, signal?: AbortSignal): Promise<void> {
     };
     const timer = setTimeout(done, ms);
     signal?.addEventListener("abort", done, { once: true });
+    if (signal?.aborted) done();
   });
 }
 

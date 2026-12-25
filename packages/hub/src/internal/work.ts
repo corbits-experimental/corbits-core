@@ -159,8 +159,12 @@ async function lookUntil(
     looked.abort();
     return offered;
   }
+  // No claim is held past MAX_WAIT_MS, and a timer takes no delay past
+  // 2^31-1 ms.
   const due =
-    dueInMs === undefined ? [] : [pause(Math.max(dueInMs, 0), waiting)];
+    dueInMs === undefined
+      ? []
+      : [pause(Math.min(Math.max(dueInMs, 0), MAX_WAIT_MS), waiting)];
   await Promise.race([woken, ctx.offers.ends(waiting), ...due]);
   looked.abort();
   if (until.aborted) return [];

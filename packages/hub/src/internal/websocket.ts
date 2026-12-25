@@ -163,6 +163,7 @@ function called(
     incoming.delete(id);
     if (abort.signal.aborted) {
       calls.delete(id);
+      await answered.bytes?.cancel().catch(() => {});
       return;
     }
     socket.send(
