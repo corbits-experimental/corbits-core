@@ -249,8 +249,25 @@ function checkSpawn(id: string, name: string, spawn: Spawn): void {
   );
 }
 
+// The tools as the model sees them, and what some of them are made of.
+function toolParts({ id, tools }: AgentSpec<unknown>): Partial<Agent> {
+  if (!tools) return {};
+  for (const tool of tools) {
+    if (isSpawnTool(tool)) checkSpawn(id, tool.name, tool.spawn);
+  }
+  const ops = byTool(tools, (tool) => (isOpTool(tool) ? tool.op : undefined));
+  const spawns = byTool(tools, (tool) =>
+    isSpawnTool(tool) ? tool.spawn : undefined,
+  );
+  return {
+    tools: tools.map((tool) => definitionOf(tool)),
+    ...(ops ? { ops } : {}),
+    ...(spawns ? { spawns } : {}),
+  };
+}
+
 export function resolveAgent(spec: AgentSpec<unknown>): Agent {
-  const { id, tools } = spec;
+  const { id, tools, compactAtTokens } = spec;
   checkName("defineAgent: id", id);
   const names = (tools ?? []).map((tool) => tool.name);
   const twice = names.find((name, i) => names.indexOf(name) !== i);
@@ -262,29 +279,18 @@ export function resolveAgent(spec: AgentSpec<unknown>): Agent {
   positive(id, "retry.attempts", retry.attempts, "retry-attempts");
   const backoff = "retry.backoffMs must be 0 or more";
   check(id, retry.backoffMs >= 0, backoff, "retry-backoff");
-  if (spec.compactAtTokens !== undefined) {
-    positive(id, "compactAtTokens", spec.compactAtTokens, "compact-at-tokens");
+  if (compactAtTokens !== undefined) {
+    positive(id, "compactAtTokens", compactAtTokens, "compact-at-tokens");
   }
-  for (const tool of tools ?? []) {
-    if (isSpawnTool(tool)) checkSpawn(id, tool.name, tool.spawn);
-  }
-  const ops = byTool(tools, (tool) => (isOpTool(tool) ? tool.op : undefined));
-  const spawns = byTool(tools, (tool) =>
-    isSpawnTool(tool) ? tool.spawn : undefined,
-  );
   return {
     id,
     systemPrompt: spec.systemPrompt,
-    ...(tools ? { tools: tools.map((tool) => definitionOf(tool)) } : {}),
-    ...(ops ? { ops } : {}),
-    ...(spawns ? { spawns } : {}),
+    ...toolParts(spec),
     source: spec.source ?? { sourceId: "default" },
     inference: spec.inference ?? {},
     maxTurns,
     open: spec.conversation === "open",
-    ...(spec.compactAtTokens === undefined
-      ? {}
-      : { compactAtTokens: spec.compactAtTokens }),
+    ...(compactAtTokens === undefined ? {} : { compactAtTokens }),
     retry,
     ...(spec.isolation
       ? { isolation: resolveIsolation(spec, spec.isolation) }

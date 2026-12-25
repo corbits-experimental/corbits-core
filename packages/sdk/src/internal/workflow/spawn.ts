@@ -155,26 +155,17 @@ export function onSpawnAccess(
   const { result } = event.data;
   if (!result.ok) return failStep(d, step, view, result.error);
   const { decision, reason, request } = result.output;
-  const starts = step !== undefined && isSpawning(step);
-  if (decision !== "deny" && starts) {
-    const now = addressOf(d, step, view);
-    if (!now.ok || now.fixed) return mayStart(d, step, view);
-    if (!isLeaveFor(intent, now.address)) {
-      return failOfAnotherAddress(d, step, view);
-    }
-  }
-  if (decision === "allow" || (decision === "ask" && !starts)) {
-    return mayStart(d, step, view);
-  }
   if (decision === "deny") {
-    return refused(
-      d,
-      step,
-      view,
-      `access denies ${wordOf(d, step, view)}`,
-      reason,
-    );
+    const what = `access denies ${wordOf(d, step, view)}`;
+    return refused(d, step, view, what, reason);
   }
+  if (step === undefined || !isSpawning(step)) return mayStart(d, step, view);
+  const now = addressOf(d, step, view);
+  if (!now.ok || now.fixed) return mayStart(d, step, view);
+  if (!isLeaveFor(intent, now.address)) {
+    return failOfAnotherAddress(d, step, view);
+  }
+  if (decision === "allow") return mayStart(d, step, view);
   const { stepId, attempt } = view;
   const why = reason === undefined ? {} : { reason };
   d.gate(

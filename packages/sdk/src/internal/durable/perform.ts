@@ -1,5 +1,5 @@
 import { jsonRef } from "@corbits-experimental/core-protocol";
-import { addressOf, spawned } from "../decision/children.ts";
+import { toAddress, spawned } from "../decision/children.ts";
 import type { Book } from "./book.ts";
 import { awaitInput, early } from "./early.ts";
 import { type Asked } from "./format.ts";
@@ -53,7 +53,7 @@ function send(
   } else if ("child" in asked) {
     const { director, hash, with: input } = asked.child;
     const child = book.childId(step, attempt);
-    const address = addressOf(director, hash);
+    const address = toAddress(director, hash);
     const data = spawned(step, child, address, jsonRef(input));
     book.append("child.spawned", data);
   } else if ("prompt" in asked) {

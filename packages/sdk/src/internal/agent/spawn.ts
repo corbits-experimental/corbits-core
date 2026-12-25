@@ -10,7 +10,7 @@ import {
   type ToolCall,
 } from "@corbits-experimental/core-protocol";
 import {
-  addressOf,
+  toAddress,
   isHeld,
   spawned,
   spawnWord,
@@ -53,7 +53,7 @@ function spawnAddress(
       : nameOf("ref", child.ref, call.arguments);
     const where =
       pool === undefined ? undefined : nameOf("pool", pool, call.arguments);
-    return { ok: true, address: addressOf(ref, child.hash, where) };
+    return { ok: true, address: toAddress(ref, child.hash, where) };
   } catch (error) {
     return { ok: false, why: `${call.name}: ${thrownMessage(error)}` };
   }

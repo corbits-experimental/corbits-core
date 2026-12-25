@@ -17,7 +17,7 @@ export interface Address {
 }
 
 // The address of a ref, without a half it has none of.
-export function addressOf(
+export function toAddress(
   ref: string,
   hash: string | undefined,
   pool?: string,
@@ -42,7 +42,7 @@ export function spawnWord(address: Address): string {
 
 // The address a child was started at, as its `child.spawned` recorded it.
 export const addressOfChild = (child: ChildView): Address =>
-  addressOf(child.directorRef, child.directorHash, child.pool);
+  toAddress(child.directorRef, child.directorHash, child.pool);
 
 // What the `child.spawned` of a child started at `address` holds.
 // `scheduleToStartMs`: how long it may wait for an executor.

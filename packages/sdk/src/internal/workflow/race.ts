@@ -9,7 +9,7 @@ import { completeStep, dropDeadline, failStep, waitTimer } from "./record.ts";
 import { letGo } from "./settle.ts";
 import { startStep } from "./start.ts";
 import { racerIds } from "./racers.ts";
-import type { WorkflowStep } from "./steps.ts";
+import type { RaceStep, WorkflowStep } from "./steps.ts";
 import { underWay } from "./under-way.ts";
 import { isOpen, primitive, view } from "./views.ts";
 
@@ -52,6 +52,23 @@ function startOrder(flow: Flow, ids: readonly string[]): string[] {
   return [...waits, ...ids.filter((id) => !waits.includes(id))];
 }
 
+// The race ends as its winner did.
+function endRace(
+  d: Draft,
+  race: RaceStep,
+  step: StepView,
+  won: StepView,
+): void {
+  const name = won.stepId.slice(step.stepId.length + 1);
+  if (won.phase === "completed") {
+    const output = refValue(won.output) ?? null;
+    return completeStep(d, step, jsonRef({ winner: name, output }));
+  }
+  const why = won.error?.message ?? "it failed";
+  const message = `step ${step.stepId}: racer ${name} failed: ${why}`;
+  failStep(d, race, step, { ...won.error, message }, true);
+}
+
 // A running race starts its racers until one of them settles as it starts,
 // so nothing is asked of a port for a race already decided. The first racer
 // to complete or fail for good, in log order, decides it, in the decision
@@ -73,12 +90,5 @@ export function fillRace(d: Draft, flow: Flow, raceId: string): void {
   const won = decider(d, raceId, race);
   if (!won) return;
   for (const id of ids) if (id !== won.stepId) stop(d, id, won.stepId);
-  const name = won.stepId.slice(raceId.length + 1);
-  if (won.phase === "completed") {
-    const output = refValue(won.output) ?? null;
-    return completeStep(d, step, jsonRef({ winner: name, output }));
-  }
-  const why = won.error?.message ?? "it failed";
-  const message = `step ${raceId}: racer ${name} failed: ${why}`;
-  failStep(d, race, step, { ...won.error, message }, true);
+  endRace(d, race, step, won);
 }
