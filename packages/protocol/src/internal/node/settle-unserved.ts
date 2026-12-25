@@ -3,10 +3,10 @@ import { FORMAT } from "../events/envelope.ts";
 import type { NewEvent } from "../events/schema.ts";
 import type { RunId } from "../shapes/ids.ts";
 import { stateOf, type DutyNode } from "./node.ts";
+import { leased, START_LEASE_TTL_MS } from "./leased.ts";
 import type { Waiting } from "../ports/inbox.ts";
 import type { Abandoned } from "../ports/lease.ts";
 import type { RunState } from "../projections/run-state.ts";
-import { START_LEASE_TTL_MS } from "./start.ts";
 import {
   pendingInputs,
   refusedSpills,
@@ -111,7 +111,7 @@ function stamped(
 
 // The run held under the node's lease `lease`, and the abandonment the
 // stores listed before the node took it.
-interface Leased {
+interface Held {
   readonly runId: RunId;
   readonly lease: number;
   readonly abandoned: Abandoned | undefined;
@@ -123,7 +123,7 @@ interface Leased {
 // abandoned one: anyone else's acquire since then took the work up.
 async function proven(
   node: DutyNode,
-  { runId, lease, abandoned }: Leased,
+  { runId, lease, abandoned }: Held,
   signal?: AbortSignal,
 ): Promise<{ state: RunState; seen: UnservedSeen }> {
   const { inbox } = node.ports;
@@ -176,17 +176,17 @@ async function unputRefused(
 // leaves work behind.
 async function underLease(
   node: DutyNode,
-  leased: Leased,
+  held: Held,
   ended: Ended,
   signal?: AbortSignal,
 ): Promise<{ look: UnservedLook; unfinished: boolean }> {
-  const { state, seen } = await proven(node, leased, signal);
+  const { state, seen } = await proven(node, held, signal);
   const verdict = unservedVerdict(state, seen);
   if (verdict.append.length === 0) {
     const look = lookOf(unservedDueInMs(state, seen));
     return { look, unfinished: working(state, seen) };
   }
-  const { runId, lease } = leased;
+  const { runId, lease } = held;
   const events = stamped(node, state, lease, verdict.append);
   const appended = await node.ports.logStore.append(
     { runId, expectedSeq: state.head, lease, events },
@@ -224,23 +224,19 @@ export async function settleUnserved(
   if (seen === undefined) return NOTHING;
   const due = unservedDueInMs(state, seen);
   if (due === undefined || due > 0) return lookOf(due);
-  const { lease } = node.ports;
-  const { executorId } = node;
+  const { abandoned } = seen;
   const ttlMs = node.leaseTtlMs ?? START_LEASE_TTL_MS;
-  const held = await lease.acquire({ runId, executorId, ttlMs }, signal);
-  if (!held.ok) return NOTHING;
-  const leased = { runId, lease: held.lease, abandoned: seen.abandoned };
-  let unfinished = true;
-  try {
-    const settled = await underLease(node, leased, ended, signal);
-    ({ unfinished } = settled);
-    return settled.look;
-  } finally {
-    try {
-      // Not under `signal`: a caller that gave up still frees the lease.
-      await lease.release({ runId, lease: held.lease, unfinished });
-    } catch {
-      // Releasing is a courtesy; the short lease expires on its own.
-    }
-  }
+  return leased(
+    node,
+    { runId, ttlMs },
+    async (answer, release) => {
+      if (!("held" in answer)) return NOTHING;
+      release.unfinished = true;
+      const held = { runId, lease: answer.held, abandoned };
+      const settled = await underLease(node, held, ended, signal);
+      release.unfinished = settled.unfinished;
+      return settled.look;
+    },
+    signal,
+  );
 }

@@ -1,13 +1,12 @@
 import { handOffStart } from "../blobs/bytes.ts";
 import { spillOne, takingBack, type SpillOptions } from "../blobs/spill.ts";
 import { randomId, systemClock } from "../ambient.ts";
-import type { Clock } from "../clock.ts";
 import type { DecisionData } from "../events/decisions.ts";
 import { FORMAT } from "../events/envelope.ts";
 import type { NewEvent } from "../events/schema.ts";
-import type { ExecutorId, RunId } from "../shapes/ids.ts";
+import type { RunId } from "../shapes/ids.ts";
 import { runTask, type LeaseAnswer, type Verdict } from "./node-task.ts";
-import type { Ports } from "../ports/ports.ts";
+import { START_LEASE_TTL_MS, type TaskNode } from "./leased.ts";
 
 // What a node starts runs with: its stores, its own id (the actor on
 // `run.started`, under the lease it takes for it), how it stamps the time
@@ -16,12 +15,7 @@ import type { Ports } from "../ports/ports.ts";
 // does so in its log store (`withIntegrity`, §2.4), so `run.started` is
 // sealed as every other event is. Shaped like `ExecutorOptions`, so an
 // executor's options start runs as they stand.
-export interface StartNode {
-  readonly ports: Pick<Ports, "logStore" | "lease" | "inbox"> &
-    Partial<Pick<Ports, "blobs">>;
-  readonly executorId: ExecutorId;
-  readonly clock?: Clock;
-  readonly ids?: () => string;
+export interface StartNode extends TaskNode {
   readonly leaseTtlMs?: number;
   readonly spill?: SpillOptions;
 }
@@ -46,10 +40,6 @@ export type FirstEvents = (
   lease: number,
   fresh: boolean,
 ) => Promise<NewEvent[] | "too-large" | "blob-not-held">;
-
-// Long enough for one append, short enough that a node that dies holding it
-// does not keep the run's next executor waiting.
-export const START_LEASE_TTL_MS = 5_000;
 
 // What a run's first append decides on: the lease's answer, whether the run
 // had a log when the node looked (`fresh`: none), and the events made for
