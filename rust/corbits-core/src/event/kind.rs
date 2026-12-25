@@ -1,7 +1,10 @@
 //! The kind grammar (§3, §3.8): what class a kind is, and whether it is the
 //! kernel's or a module's.
 
+use super::module_names::{is_module_input_kind, module_and_name};
 use super::{Decision, Input, Op};
+
+pub use super::module_names::is_module_name;
 
 /// Declares the kernel kinds of one class: an enum with a variant per kind
 /// holding its `data`, the kinds' names, and reading and writing a kind's
@@ -121,36 +124,20 @@ pub fn classify(kind: &str) -> KindOf<'_> {
     .into_iter()
     .find_map(|(prefix, class)| Some((class, kind.strip_prefix(prefix)?)))
     .unwrap_or((Class::Decision, kind));
-    if let Some((module, name)) = rest.split_once(':') {
-        return if is_module_name(module) && is_local_name(name) {
-            KindOf::Module {
+    if rest.contains(':') {
+        return match module_and_name(rest) {
+            Some((module, name)) => KindOf::Module {
                 class,
                 module,
                 name,
-            }
-        } else {
-            KindOf::Unknown
+            },
+            None => KindOf::Unknown,
         };
     }
     match class {
         Class::Intent | Class::Outcome if Op::parse(rest).is_some() => KindOf::Kernel(class),
         _ => KindOf::Unknown,
     }
-}
-
-/// A module's name: lowercase letters, digits and `-`, a letter first, and
-/// none of the class names.
-pub fn is_module_name(name: &str) -> bool {
-    let mut bytes = name.bytes();
-    bytes.next().is_some_and(|b| b.is_ascii_lowercase())
-        && bytes.all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-        && !matches!(name, "intent" | "outcome" | "input")
-}
-
-pub(super) fn is_local_name(name: &str) -> bool {
-    let mut bytes = name.bytes();
-    bytes.next().is_some_and(|b| b.is_ascii_lowercase())
-        && bytes.all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
 /// The name a run awaits a signal under while it waits for a message, as it
@@ -172,13 +159,7 @@ pub(crate) fn signal_name_problem(signal_name: &str) -> Option<String> {
 
 /// `awaitsInput`: whether a wait's signal name is a module input's kind.
 pub fn awaits_input(signal_name: &str) -> bool {
-    matches!(
-        classify(signal_name),
-        KindOf::Module {
-            class: Class::Input,
-            ..
-        }
-    )
+    is_module_input_kind(signal_name)
 }
 
 #[cfg(test)]
