@@ -3,12 +3,13 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use corbits_core_document::engine::hint;
+use corbits_core_document::{InvalidDocument, Problem, WorkflowDocument};
 use serde_json::{json, Map, Value};
 
 use super::later::{Decides, Given, Later, Read, Seen, StepRef, Unknown};
 use super::step::kind::AnyStep;
 use super::step::{Handler, NamesStep, NewStep};
-use crate::document::{hint, InvalidDocument, Problem, WorkflowDocument};
 
 /// Makes a [`WorkflowDocument`], or changes one: steps are added one by one,
 /// and each gives what stands for it.

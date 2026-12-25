@@ -198,7 +198,6 @@
 
 mod address;
 mod decide;
-mod finite;
 mod function;
 #[doc(hidden)]
 pub mod make;

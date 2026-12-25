@@ -594,7 +594,7 @@ mod tests {
     use serde_json::Value;
 
     use super::kind::TAKES;
-    use crate::WorkflowDocument;
+    use corbits_core_document::WorkflowDocument;
 
     /// The compiler's table and the format's schema say the same.
     #[test]
