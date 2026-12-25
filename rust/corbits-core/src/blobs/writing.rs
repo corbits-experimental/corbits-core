@@ -3,13 +3,20 @@
 
 use serde_json::Value;
 
-use super::bytes::{copy_blobs, hand_off, renamed};
+use super::bytes::{copy_blobs, hand_off, listing_bytes, renamed};
 use super::entries;
 use super::spill::{spill_one, SpillRefusal};
 use super::spilling::TakingBack;
 use super::store::{BlobStore, PutError};
+use crate::event::shapes::BlobEntry;
 use crate::event::Id;
 use crate::ports::PortCall;
+
+/// The entries a carrier has once it is appended: those of its `blobs`, and
+/// the bytes its payloads name.
+pub(crate) fn entries_to_be(carrier: &Value) -> Vec<BlobEntry> {
+    entries(&listing_bytes(carrier.clone()))
+}
 
 /// What is put into the blobs of a run for an event on its way there. Whoever
 /// writes the event calls [`take_back`](Self::take_back) once it is refused,

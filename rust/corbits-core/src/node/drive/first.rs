@@ -7,7 +7,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::lease::{Held, Left};
 use super::{asked, events_of, settled, unless_stopped, Node, NodeError};
-use crate::blobs::spill::{signed_over, SpillRefusal, MAX_EVENT_BYTES, SIGS_FIX};
+use crate::blobs::spill::{sigs_fix, SpillRefusal, MAX_EVENT_BYTES};
 use crate::blobs::writing::Writing;
 use crate::child::PARENT_TRIGGER;
 use crate::event::decision::RunStarted;
@@ -109,13 +109,10 @@ impl Node {
             .map_err(|error| invalid(format!("run.started: {error}")))?;
         let duty = StartDuty { run_id, started };
         let result = self.start_duty(&duty, stop).await?;
-        let fix = if signed_over(&draft, 0) {
-            SIGS_FIX
-        } else if self.blobs.is_some() {
-            SPILLED_FIX
-        } else {
-            NO_BLOBS_FIX
-        };
+        let fix = sigs_fix(&draft, 0).unwrap_or(match self.blobs {
+            Some(_) => SPILLED_FIX,
+            None => NO_BLOBS_FIX,
+        });
         Ok(new_run(result, duty.run_id, fix)?)
     }
 

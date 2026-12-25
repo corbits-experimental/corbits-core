@@ -9,10 +9,8 @@ use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
 
 use super::{asked, settled, unless_stopped, Node, NodeError};
-use crate::blobs::bytes::listing_bytes;
-use crate::blobs::entries;
 use crate::blobs::store::PutError;
-use crate::blobs::writing::Writing;
+use crate::blobs::writing::{entries_to_be, Writing};
 use crate::event::{Id, InputId, IsoTime, NewInput};
 use crate::node::duties::{node_duties, push_plan, NodeDuties, PushDuty, StartDuty};
 use crate::node::start::StartResult;
@@ -149,8 +147,8 @@ impl Node {
     async fn push(&self, duty: PushDuty, stop: &CancellationToken) -> Result<(), NodeError> {
         // The bytes an input names are copied into the run that takes it, so
         // a duty done before is seen first, not copied for again.
-        let listed = listing_bytes(duty.input.as_value().clone());
-        let copies = entries(&listed).iter().any(|e| e.media_type.is_some());
+        let entries = entries_to_be(duty.input.as_value());
+        let copies = entries.iter().any(|entry| entry.media_type.is_some());
         if copies && !duty.replaces {
             let queued = self.queued(&duty.run_id, QUEUED_READ, stop).await?;
             let id = duty.input.input_id();

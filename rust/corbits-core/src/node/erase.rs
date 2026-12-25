@@ -7,12 +7,13 @@ use std::num::NonZeroU64;
 use serde_json::{json, Value};
 
 use super::LeaseAnswer;
-use crate::blobs::bytes::listing_bytes;
 use crate::blobs::held::held_values;
 use crate::blobs::spill::Erased;
 use crate::blobs::store::Deleting;
+use crate::blobs::writing::entries_to_be;
 use crate::blobs::{entries, is_empty, payload_paths, value_entries};
 use crate::event::decision::{BytesRef, ValuePosition, ValueRef};
+use crate::event::shapes::BlobEntry;
 use crate::event::text::{BlobName, Principal};
 use crate::event::{Event, Failure, Id, NewInput};
 use crate::json::{object, to_json, value_at};
@@ -254,10 +255,11 @@ pub fn erase_unnamed(facts: &Facts, queued: &[NewInput]) -> Verdict {
     if queued.len() as u64 >= QUEUED_READ.get() {
         return run_busy(facts.run_id).into();
     }
-    let carriers = facts.log().into_iter().chain(queued.iter().map(listed));
+    let log = facts.log();
+    let logged = log.iter().flat_map(entries);
     let mut seen: HashSet<BlobName> = HashSet::new();
     let mut except = Vec::new();
-    for entry in carriers.flat_map(|carrier| entries(&carrier)) {
+    for entry in logged.chain(queued.iter().flat_map(entries_queued)) {
         if !seen.contains(&entry.blob) {
             except.push(entry.blob.to_string());
             seen.insert(entry.blob);
@@ -269,9 +271,9 @@ pub fn erase_unnamed(facts: &Facts, queued: &[NewInput]) -> Verdict {
     }
 }
 
-/// A queued input with the bytes it names listed.
-fn listed(input: &NewInput) -> Value {
-    listing_bytes(input.as_value().clone())
+/// The entries a queued input has once a run takes it.
+fn entries_queued(input: &NewInput) -> Vec<BlobEntry> {
+    entries_to_be(input.as_value())
 }
 
 /// What erasing some values of a run takes: values by position, and bytes
@@ -481,7 +483,7 @@ impl ErasePlan {
 
     /// Refuses bytes an input queued for the run names.
     fn queued_bytes(&self, queued: &[NewInput]) -> Option<Failure> {
-        let mut named = queued.iter().flat_map(|input| entries(&listed(input)));
+        let mut named = queued.iter().flat_map(entries_queued);
         let hit =
             named.find(|entry| entry.media_type.is_some() && self.bytes.contains(&entry.blob))?;
         Some(Failure::new("value-in-use", format!(
@@ -493,12 +495,11 @@ impl ErasePlan {
     /// What the log does not say is gone already.
     fn unrecorded(&self) -> Vec<ValueRef> {
         let erased = Erased::by(&self.log);
-        let values = (self.positions.iter())
-            .filter(|value| !erased.has(Some(value.seq.get()), &value.path))
-            .map(|value| ValueRef::Position(value.clone()));
-        let bytes = (self.bytes.iter())
-            .filter(|blob| erased.through == 0 && !erased.blobs.contains(blob.as_str()))
-            .map(|blob| ValueRef::Bytes(BytesRef { blob: blob.clone() }));
-        values.chain(bytes).collect()
+        let values = self.positions.iter().cloned().map(ValueRef::Position);
+        let bytes = self.bytes.iter().cloned();
+        let bytes = bytes.map(|blob| ValueRef::Bytes(BytesRef { blob }));
+        let mut asked: Vec<ValueRef> = values.chain(bytes).collect();
+        asked.retain(|value| !erased.covers(value));
+        asked
     }
 }
