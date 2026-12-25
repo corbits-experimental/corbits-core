@@ -50,6 +50,19 @@ const STOP: Readonly<Record<string, StopReason>> = {
   content_filter: "refusal",
 };
 
+// One chunk of the stream; throws the provider's error when it holds one.
+function chunkOf(data: string): Json {
+  let chunk: Json;
+  try {
+    chunk = asObject(JSON.parse(data));
+  } catch {
+    throw malformed("openai", "malformed JSON in a chunk");
+  }
+  if (chunk["error"] === undefined) return chunk;
+  const error = asObject(chunk["error"]);
+  throw new Fault(providerFailure("openai", undefined, error));
+}
+
 export class ChunkStream implements ProviderStream {
   private finished = false;
   private finishReason: StopReason = "end";
@@ -70,16 +83,7 @@ export class ChunkStream implements ProviderStream {
   // the stream whole with or without [DONE].
   push(data: string): boolean {
     if (data === "[DONE]") return false;
-    let chunk: Json;
-    try {
-      chunk = asObject(JSON.parse(data));
-    } catch {
-      throw malformed("openai", "malformed JSON in a chunk");
-    }
-    if (chunk["error"] !== undefined) {
-      const error = asObject(chunk["error"]);
-      throw new Fault(providerFailure("openai", undefined, error));
-    }
+    const chunk = chunkOf(data);
     this.model = asString(chunk["model"]) || this.model;
     // Every chunk but the last carries `usage: null`.
     if (asObject(chunk["usage"]) === chunk["usage"]) {
@@ -87,7 +91,17 @@ export class ChunkStream implements ProviderStream {
     }
     const choices = Array.isArray(chunk["choices"]) ? chunk["choices"] : [];
     const choice = asObject(choices[0]);
-    const delta = asObject(choice["delta"]);
+    this.delta(asObject(choice["delta"]));
+    const finish = choice["finish_reason"];
+    if (typeof finish === "string") {
+      this.openRemaining();
+      this.finished = true;
+      this.finishReason = STOP[finish] ?? "end";
+    }
+    return true;
+  }
+
+  private delta(delta: Json): void {
     // Relays name the reasoning field differently; the first present wins.
     const thinking = asString(delta["reasoning_content"] ?? delta["reasoning"]);
     if (thinking !== "") {
@@ -107,13 +121,6 @@ export class ChunkStream implements ProviderStream {
     if (Array.isArray(delta["tool_calls"])) {
       for (const call of delta["tool_calls"]) this.toolCall(asObject(call));
     }
-    const finish = choice["finish_reason"];
-    if (typeof finish === "string") {
-      this.openRemaining();
-      this.finished = true;
-      this.finishReason = STOP[finish] ?? "end";
-    }
-    return true;
   }
 
   output(): PortOutput<"inference", "complete"> | undefined {
