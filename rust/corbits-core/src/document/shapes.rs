@@ -302,6 +302,15 @@ fn fields_handed(
     }
 }
 
+/// Whether the step sends `{ input }`, as a tool is sent what is no object.
+fn is_wrapped(step: &Step, input: &Selector) -> bool {
+    let may_be_object = matches!(
+        input,
+        Selector::Object(_) | Selector::From(_) | Selector::Merge(_)
+    );
+    matches!(step.kind, StepKind::Tool(_)) && !may_be_object
+}
+
 /// What the types of this program's own tools and functions say of a
 /// document that every SDK takes.
 pub(super) fn notes(document: &WorkflowDocument, bound: &Bound) -> Vec<Problem> {
@@ -309,22 +318,10 @@ pub(super) fn notes(document: &WorkflowDocument, bound: &Bound) -> Vec<Problem> 
     let mut notes = Vec::new();
     for (id, step) in &flow.steps {
         let at = format!("/steps/{id}");
-        if let (Some((schema, of)), Some(input)) = (wants(step, bound), &step.input) {
-            // A tool is sent what is no object as `{ input }`.
-            let plain = !matches!(
-                input,
-                Selector::Object(_) | Selector::From(_) | Selector::Merge(_)
-            );
-            let wrapped = matches!(step.kind, StepKind::Tool(_)) && plain;
-            if !wrapped {
-                handed(
-                    &schema,
-                    input,
-                    &format!("{at}/input"),
-                    &format!("step {id}: {of}"),
-                    &mut notes,
-                );
-            }
+        let input = step.input.as_ref().filter(|input| !is_wrapped(step, input));
+        if let (Some((schema, of)), Some(input)) = (wants(step, bound), input) {
+            let (at, to) = (format!("{at}/input"), format!("step {id}: {of}"));
+            handed(&schema, input, &at, &to, &mut notes);
         }
         for (at, selector) in step.selectors_at(&at) {
             notes.extend(unread(selector, &at, &format!("step {id}"), flow, bound));

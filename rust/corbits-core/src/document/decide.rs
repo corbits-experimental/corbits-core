@@ -853,28 +853,7 @@ impl Decide<'_> {
     fn dispatch(&mut self, def: &Step, step: &StepView, value: Option<Value>) {
         let id = &step.step_id;
         match &def.kind {
-            StepKind::Call(called) => {
-                let input = value.unwrap_or_default();
-                let Some(op) = self.bound.part(called) else {
-                    return;
-                };
-                let shape = op.module.spec().ops().get(op.name);
-                let issues = shape.map_or_else(Vec::new, |op| op.input.issues(&input));
-                if !issues.is_empty() {
-                    let issues = issues.join("; ");
-                    let why = format!("its input does not fit {}: {issues}", op.spelled());
-                    return self.fail(def, step, invalid_input(id, &why), true);
-                }
-                // One key on every attempt: one effect per step and run.
-                let key = format!("{}/call-{id}", self.run_id());
-                self.d.push(Command::ModuleCall {
-                    module: op.module.spec().name().into(),
-                    op: op.name.into(),
-                    input,
-                    key: Some(key),
-                    intent_id: Some(intent_id(def, id, step.attempt)),
-                });
-            }
+            StepKind::Call(op) => self.call_op(def, step, op, value.unwrap_or_default()),
             StepKind::Receive { .. } => self.receive(def, step, &value.unwrap_or_default()),
             // Pure, so it settles in the decision that starts it, and trying
             // again would answer the same.
@@ -891,14 +870,11 @@ impl Decide<'_> {
             },
             StepKind::Run { .. } | StepKind::Loop { .. } => self.start_child(def, step),
             StepKind::Tool(tool) => {
-                let arguments = match value {
-                    Some(Value::Object(fields)) => fields,
-                    other => Map::from_iter(other.map(|other| ("input".to_owned(), other))),
-                };
+                let arguments = value.map(|value| fields_of(value, "input"));
                 let call = ToolCall {
                     id: format!("{id}-{}", step.attempt),
                     name: tool.clone(),
-                    arguments,
+                    arguments: arguments.unwrap_or_default(),
                 };
                 let grants = Vec::new();
                 self.issue(def, step, Issued::ToolsRun(ToolsRunInput { call, grants }));
@@ -906,16 +882,36 @@ impl Decide<'_> {
             StepKind::Send { to, subject, .. } => {
                 let mut message = OutboundMessage::new(Recipients::One(to.clone()));
                 message.subject.clone_from(subject);
-                message.payload = value.map(|value| match value {
-                    Value::Object(fields) => fields,
-                    other => Map::from_iter([("data".to_owned(), other)]),
-                });
+                message.payload = value.map(|value| fields_of(value, "data"));
                 self.issue(def, step, Issued::MessagingSend(SendInput { message }));
             }
             // A map's items and a race's racers start as the workflow
             // schedules them; a wait ends on its timer.
             _ => {}
         }
+    }
+
+    fn call_op(&mut self, def: &Step, step: &StepView, called: &str, input: Value) {
+        let id = &step.step_id;
+        let Some(op) = self.bound.part(called) else {
+            return;
+        };
+        let shape = op.module.spec().ops().get(op.name);
+        let issues = shape.map_or_else(Vec::new, |op| op.input.issues(&input));
+        if !issues.is_empty() {
+            let issues = issues.join("; ");
+            let why = format!("its input does not fit {}: {issues}", op.spelled());
+            return self.fail(def, step, invalid_input(id, &why), true);
+        }
+        // One key on every attempt: one effect per step and run.
+        let key = format!("{}/call-{id}", self.run_id());
+        self.d.push(Command::ModuleCall {
+            module: op.module.spec().name().into(),
+            op: op.name.into(),
+            input,
+            key: Some(key),
+            intent_id: Some(intent_id(def, id, step.attempt)),
+        });
     }
 
     /// Takes an input that came before it, or awaits one.
@@ -1089,6 +1085,15 @@ enum Leave {
     NotNeeded,
     Counts,
     ForAnother,
+}
+
+/// What is sent where only an object can be: a value of another kind goes
+/// under `key`.
+fn fields_of(value: Value, key: &str) -> Map<String, Value> {
+    match value {
+        Value::Object(fields) => fields,
+        other => Map::from_iter([(key.to_owned(), other)]),
+    }
 }
 
 /// Whether JavaScript's `if` takes the value, as a loop's `while` is read.

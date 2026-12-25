@@ -3,6 +3,7 @@
 use std::fmt;
 use std::sync::Arc;
 
+use corbits_core_document::Named;
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 
@@ -428,29 +429,31 @@ impl Bound {
     pub(super) fn hash(&self, document: &WorkflowDocument) -> String {
         let mut whole = Value::Object(document.filled());
         for named in document.names() {
-            let name = named.name;
-            let meant = match named.kind {
-                NeedKind::Director => {
-                    let mut child = Map::from_iter([("ref".to_owned(), json!(name))]);
-                    if let Some(hash) = self.child(name).and_then(Child::hash) {
-                        child.insert("hash".into(), json!(hash));
-                    }
-                    Value::Object(child)
-                }
-                NeedKind::Op | NeedKind::Input => json!(self.part(name).map(|part| part.spelled())),
-                NeedKind::Function => json!(self.function(name).map(|one| &one.identity)),
-                // The list says what a tool is, and its steps go by the name.
-                NeedKind::Tool if named.step.is_none() => match self.tool(name) {
-                    Some(held) => json!(held),
-                    None => continue,
-                },
-                _ => continue,
-            };
-            if let Some(written) = whole.pointer_mut(&named.at) {
+            let written = whole.pointer_mut(&named.at);
+            if let (Some(written), Some(meant)) = (written, self.meant(&named)) {
                 *written = meant;
             }
         }
         let text = format!("workflow:{}", jcs(&whole));
         format!("sha256-{}", hex::encode(&sha256(text.as_bytes())))
+    }
+
+    /// What a name stands for in the hash, where that is not the name itself.
+    fn meant(&self, named: &Named<'_>) -> Option<Value> {
+        let name = named.name;
+        Some(match named.kind {
+            NeedKind::Director => {
+                let mut child = Map::from_iter([("ref".to_owned(), json!(name))]);
+                if let Some(hash) = self.child(name).and_then(Child::hash) {
+                    child.insert("hash".into(), json!(hash));
+                }
+                Value::Object(child)
+            }
+            NeedKind::Op | NeedKind::Input => json!(self.part(name).map(|part| part.spelled())),
+            NeedKind::Function => json!(self.function(name).map(|one| &one.identity)),
+            // The list says what a tool is, and its steps go by the name.
+            NeedKind::Tool if named.step.is_none() => json!(self.tool(name)?),
+            _ => return None,
+        })
     }
 }
