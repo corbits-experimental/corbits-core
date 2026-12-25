@@ -177,6 +177,18 @@ function resolveIsolation(
   };
 }
 
+// What `held` finds in the tools, by tool name; none when no tool holds any.
+function byTool<T>(
+  tools: readonly ToolDefinition[] | undefined,
+  held: (tool: ToolDefinition) => T | undefined,
+): Record<string, T> | undefined {
+  const found = (tools ?? []).flatMap((tool) => {
+    const one = held(tool);
+    return one ? [[tool.name, one] as const] : [];
+  });
+  return found.length > 0 ? Object.fromEntries(found) : undefined;
+}
+
 // The seams a spec sets, each only when given, so an agent that uses none
 // hashes as one written before they existed.
 function seams(spec: AgentSpec<unknown>): Partial<Agent> {
@@ -191,12 +203,12 @@ function seams(spec: AgentSpec<unknown>): Partial<Agent> {
     `compactor.keep must be 0 or a positive integer, got ${String(keep)}`,
     "compactor-keep",
   );
-  const results = (spec.tools ?? []).flatMap((tool) =>
-    isOpTool(tool) && tool.result ? [[tool.name, tool.result] as const] : [],
+  const results = byTool(spec.tools, (tool) =>
+    isOpTool(tool) ? tool.result : undefined,
   );
   const until = typeof conversation === "object" ? conversation : undefined;
   return {
-    ...(results.length > 0 ? { results: Object.fromEntries(results) } : {}),
+    ...(results ? { results } : {}),
     ...(until ? { open: true, conversation: until } : {}),
     ...(compactor ? { compactor } : {}),
     ...(gateTimeoutMs === undefined ? {} : { gateTimeoutMs }),
@@ -253,19 +265,19 @@ export function resolveAgent(spec: AgentSpec<unknown>): Agent {
   if (spec.compactAtTokens !== undefined) {
     positive(id, "compactAtTokens", spec.compactAtTokens, "compact-at-tokens");
   }
-  const ops = (tools ?? []).flatMap((tool) =>
-    isOpTool(tool) ? [[tool.name, tool.op] as const] : [],
+  for (const tool of tools ?? []) {
+    if (isSpawnTool(tool)) checkSpawn(id, tool.name, tool.spawn);
+  }
+  const ops = byTool(tools, (tool) => (isOpTool(tool) ? tool.op : undefined));
+  const spawns = byTool(tools, (tool) =>
+    isSpawnTool(tool) ? tool.spawn : undefined,
   );
-  const spawns = (tools ?? []).flatMap((tool) =>
-    isSpawnTool(tool) ? [[tool.name, tool.spawn] as const] : [],
-  );
-  for (const [name, spawn] of spawns) checkSpawn(id, name, spawn);
   return {
     id,
     systemPrompt: spec.systemPrompt,
     ...(tools ? { tools: tools.map((tool) => definitionOf(tool)) } : {}),
-    ...(ops.length > 0 ? { ops: Object.fromEntries(ops) } : {}),
-    ...(spawns.length > 0 ? { spawns: Object.fromEntries(spawns) } : {}),
+    ...(ops ? { ops } : {}),
+    ...(spawns ? { spawns } : {}),
     source: spec.source ?? { sourceId: "default" },
     inference: spec.inference ?? {},
     maxTurns,

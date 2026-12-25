@@ -10,6 +10,7 @@ import {
   type ToolCall,
   type ToolResult,
 } from "@corbits-experimental/core-protocol";
+import { safeId } from "../definition/ids.ts";
 import { isRecord } from "../definition/json.ts";
 import type { Draft } from "../decision/draft.ts";
 import { contextOf, type Shown } from "./context.ts";
@@ -98,6 +99,17 @@ export function toolCalls(turn: Turn): ToolCall[] {
   );
 }
 
+// The ids of the calls a turn holds results for.
+export function answeredIn(turn: Turn): string[] {
+  return turn.content.flatMap((block) =>
+    block.type === "tool_result" ? [block.callId] : [],
+  );
+}
+
+// What links a child to the call that started it: the call's id, as a
+// step id, which the child's `child.spawned` carries.
+export const linkOf = (call: ToolCall): string => safeId(`call-${call.id}`);
+
 function lastAssistant(state: RunState): number {
   return state.conversation.findLastIndex(
     (entry) => entry.turn.role === "assistant",
@@ -110,10 +122,7 @@ export function openCalls(state: RunState): ToolCall[] {
   const assistant = state.conversation[at];
   if (!assistant) return [];
   const answered = new Set(
-    state.conversation
-      .slice(at + 1)
-      .flatMap((entry) => entry.turn.content)
-      .flatMap((block) => (block.type === "tool_result" ? [block.callId] : [])),
+    state.conversation.slice(at + 1).flatMap((entry) => answeredIn(entry.turn)),
   );
   return toolCalls(assistant.turn).filter((call) => !answered.has(call.id));
 }

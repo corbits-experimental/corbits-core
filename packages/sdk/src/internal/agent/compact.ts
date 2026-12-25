@@ -8,7 +8,7 @@ import {
   type Turn,
 } from "@corbits-experimental/core-protocol";
 import type { Draft } from "../decision/draft.ts";
-import { shownTurn, unpaired } from "./conversation.ts";
+import { answeredIn, shownTurn, toolCalls, unpaired } from "./conversation.ts";
 import { request, usageOf } from "./request.ts";
 import type { Agent } from "./spec.ts";
 
@@ -48,16 +48,6 @@ export function summaryOf(intentId: string): RegExpExecArray | null {
   return SUMMARY.exec(intentId);
 }
 
-const answered = (entry: ConversationEntry): string[] =>
-  entry.turn.content.flatMap((block) =>
-    block.type === "tool_result" ? [block.callId] : [],
-  );
-
-const calls = (entry: ConversationEntry): string[] =>
-  entry.turn.content.flatMap((block) =>
-    block.type === "tool_call" ? [block.id] : [],
-  );
-
 // The turns a compaction replaces, a prefix of the conversation. The latest
 // plain user message stays out so the model still answers it after
 // compaction, as do the last `keep` turns, and a tool result is never
@@ -71,16 +61,19 @@ function compactable(
   keep: number,
 ): ConversationEntry[] {
   const last = entries.at(-1);
-  const keepLast = last?.turn.role === "user" && answered(last).length === 0;
+  const keepLast =
+    last?.turn.role === "user" && answeredIn(last.turn).length === 0;
   let cut = groupStart(
     entries,
     Math.max(0, entries.length - Math.max(keep, keepLast ? 1 : 0)),
   );
   for (;;) {
-    const kept = new Set(entries.slice(cut).flatMap((e) => answered(e)));
+    const kept = new Set(entries.slice(cut).flatMap((e) => answeredIn(e.turn)));
     const owner = entries
       .slice(0, cut)
-      .findIndex((entry) => calls(entry).some((id) => kept.has(id)));
+      .findIndex((entry) =>
+        toolCalls(entry.turn).some(({ id }) => kept.has(id)),
+      );
     if (owner === -1) return entries.slice(0, cut);
     cut = groupStart(entries, owner);
   }
