@@ -47,8 +47,10 @@ async function take(req: LeaseRequest): Promise<number | undefined> {
 }
 
 // How often a held lease is renewed: at half its TTL, so one renewal may
-// fail or be slow and the next still lands before the lease runs out.
-export const renewEveryMs = (ttlMs: number): number => ttlMs / 2;
+// fail or be slow and the next still lands before the lease runs out. A timer
+// fires at once for a delay past 2^31-1 ms, so a longer one is capped there.
+export const renewEveryMs = (ttlMs: number): number =>
+  Math.min(ttlMs / 2, 2 ** 31 - 1);
 
 // Renews `held` each time it is called. A lease runs out `ttlMs` after the
 // request that last took or renewed it was sent (`start` for the first):
