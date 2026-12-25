@@ -203,7 +203,7 @@ describe("dependency-cruiser: the adapter kit", () => {
 });
 
 describe("dependency-cruiser: the SDK", () => {
-  const engineFile = "packages/sdk/src/internal/ids.ts";
+  const engineFile = "packages/sdk/src/internal/lower.ts";
 
   test("the SDK's engine imports `@corbits-experimental/core-protocol` and nothing else from the workspace: its importing the adapter kit fails [sdk.package.imports]", () => {
     const dir = copyWorkspace({
@@ -217,6 +217,17 @@ describe("dependency-cruiser: the SDK", () => {
       [engineFile]: `import { ms } from "./app/json.ts";\nexport const wait = ms;\n`,
     });
     expect(violations(dir)).toContain("engine-only-protocol");
+  });
+
+  test.each([
+    ["definition/ids", "../decision/draft", "engine-definition-below"],
+    ["decision/times", "../agent/define", "engine-decision-over-definition"],
+    ["workflow/address", "../agent/define", "engine-directors-apart"],
+    ["app/json", "../decision/draft", "engine-by-its-doors"],
+  ])("inside the SDK, %s importing %s fails", (from, to, rule) => {
+    const file = `packages/sdk/src/internal/${from}.ts`;
+    const dir = copyWorkspace({ [file]: `export * from "${to}.ts";\n` });
+    expect(violations(dir)).toContain(rule);
   });
 });
 

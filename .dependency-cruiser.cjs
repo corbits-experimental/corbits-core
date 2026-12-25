@@ -8,6 +8,7 @@
 const PACKAGE =
   "(packages/adapters/[^/]+|packages/[^/]+|apps/[^/]+|examples|demos/[^/]+|tests/[^/]+)";
 const WORKSPACE = "^(packages|apps|examples|demos|tests)/";
+const SDK = "^packages/sdk/src/";
 const ENGINE = "^packages/sdk/src/internal/(?!app/|local/)";
 
 // Where execution starts: a package's public entries, an app's program, an
@@ -62,6 +63,38 @@ module.exports = {
       severity: "error",
       from: { path: ENGINE },
       to: { path: WORKSPACE, pathNot: ["^packages/protocol/", ENGINE] },
+    },
+    {
+      name: "engine-definition-below",
+      comment:
+        "definition/ is what any definition is written, named and hashed with, and the lowest layer of the engine: it may import nothing else of the package.",
+      severity: "error",
+      from: { path: `${SDK}internal/definition/` },
+      to: { path: SDK, pathNot: `${SDK}internal/definition/` },
+    },
+    {
+      name: "engine-decision-over-definition",
+      comment:
+        "decision/ is what any decide is written with: of the package it may import definition/ and nothing else.",
+      severity: "error",
+      from: { path: `${SDK}internal/decision/` },
+      to: { path: SDK, pathNot: `${SDK}internal/(definition|decision)/` },
+    },
+    {
+      name: "engine-directors-apart",
+      comment:
+        "agent/, workflow/, durable/ and director/ each make directors in their own way: each may import definition/, decision/ and itself, and never another of them.",
+      severity: "error",
+      from: { path: `${SDK}internal/(agent|workflow|durable|director)/` },
+      to: { path: SDK, pathNot: `${SDK}internal/(definition|decision|$1)/` },
+    },
+    {
+      name: "engine-by-its-doors",
+      comment:
+        "The rest of @corbits-experimental/core imports the engine by lower.ts and durable.ts, never a file behind them.",
+      severity: "error",
+      from: { path: SDK, pathNot: [ENGINE, "/__tests__/"] },
+      to: { path: ENGINE, pathNot: `${SDK}internal/(lower|durable)\\.ts$` },
     },
     {
       name: "composition-over-executor-and-adapters",

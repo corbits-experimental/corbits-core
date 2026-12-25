@@ -3,7 +3,7 @@ import type {
   Director,
   GateView,
 } from "@corbits-experimental/core-protocol";
-import { WORKFLOW_GATE } from "../decision/parked.ts";
+import { WORKFLOW_GATE } from "../lower.ts";
 import type { Serving } from "./serving.ts";
 
 /** Whether a run waits here for who wrote its workflow: what it did is not what its function does now. */

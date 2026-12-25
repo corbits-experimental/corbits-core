@@ -25,6 +25,13 @@ pre-commit hook runs it.
   service. Everything else under `src/internal` is the engine, which turns
   definitions into directors: it imports `@corbits-experimental/core-protocol` and itself, and
   nothing of the other half.
+- The engine has layers too. `definition/` is what any definition is written,
+  named and hashed with, and imports none of the others. `decision/` is what
+  any `decide` is written with, over `definition/`. `agent/`, `workflow/`,
+  `durable/` and `director/` stand over both, each a way to make a director,
+  and never import one another. `lower.ts` and `durable.ts` are the engine's
+  doors: the other half imports these two files and no other of it.
+  `conformance/` runs the shared rows on all of them.
 - `packages/service` (`@corbits-experimental/core-service`) is a hub, a worker and a client for a
   program that runs in several processes. It stands over all the others and may
   import any of them. Of the packages, only this one imports
