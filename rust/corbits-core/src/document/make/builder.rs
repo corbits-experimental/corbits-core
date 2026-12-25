@@ -9,7 +9,7 @@ use serde_json::{json, Map, Value};
 
 use super::later::{Decides, Given, Later, Read, Seen, StepRef, Unknown};
 use super::step::kind::AnyStep;
-use super::step::{Handler, NamesStep, NewStep};
+use super::step::{Handler, NamesStep, NewStep, Said};
 
 /// Makes a [`WorkflowDocument`], or changes one: steps are added one by one,
 /// and each gives what stands for it.
@@ -54,11 +54,8 @@ pub struct DocumentBuilder {
     added: HashMap<String, (u64, &'static str)>,
     /// Every number this builder gave out.
     numbers: HashSet<u64>,
-    /// The handles each step was made of; the output's are under none.
-    seen: HashMap<Option<String>, Vec<(String, Seen)>>,
-    /// What is wrong with each step and with the output, and in which field:
-    /// forgotten once that is said again.
-    faults: HashMap<Option<String>, Vec<(String, String)>>,
+    said: HashMap<String, Said>,
+    said_of_output: Said,
     whens: Vec<Read>,
     problems: Vec<Problem>,
 }
@@ -87,8 +84,8 @@ impl DocumentBuilder {
             steps,
             added: HashMap::new(),
             numbers: HashSet::new(),
-            seen: HashMap::new(),
-            faults: HashMap::new(),
+            said: HashMap::new(),
+            said_of_output: Said::default(),
             whens: Vec::new(),
             problems: Vec::new(),
         }
@@ -145,7 +142,7 @@ impl DocumentBuilder {
         let Some(mut step) = self.copy(id) else {
             return self.unknown("change", id);
         };
-        step.seen = self.seen.get(&Some(id.into())).cloned().unwrap_or_default();
+        step.said = self.said.get(id).cloned().unwrap_or_default();
         let had = self.added.get(id).copied();
         self.put(id, change(step));
         match had {
@@ -159,8 +156,8 @@ impl DocumentBuilder {
         let (id, _) = id.step();
         let mut step = NewStep::from_json(self.steps.get(id)?.clone());
         // What was wrong with it is no better in a copy.
-        let faults = self.faults.get(&Some(id.to_owned()));
-        step.faults = faults.cloned().unwrap_or_default();
+        let faults = self.said.get(id).map(|said| said.faults.clone());
+        step.said.faults = faults.unwrap_or_default();
         Some(step)
     }
 
@@ -171,9 +168,7 @@ impl DocumentBuilder {
             return self.unknown("remove", id);
         }
         self.added.remove(id);
-        let id = Some(id.to_owned());
-        self.seen.remove(&id);
-        self.faults.remove(&id);
+        self.said.remove(id);
     }
 
     /// The step of this id, which was loaded or is named before it is added,
@@ -205,14 +200,8 @@ impl DocumentBuilder {
     /// What a run completes with: `&receipt`, `later!(Done { receipt })`.
     /// Unsaid, it is what every step gave, by the steps' ids.
     pub fn output(&mut self, output: impl Given) {
-        let read = output.given();
-        let faults = read.faults.into_iter();
-        let faults = faults.map(|why| (String::new(), why)).collect();
-        self.faults.insert(None, faults);
-        let seen = read.seen.into_iter();
-        let seen = seen.map(|seen| (String::new(), seen)).collect();
-        self.seen.insert(None, seen);
-        self.written.insert("output".into(), read.selector);
+        let output = self.said_of_output.take("", output.given());
+        self.written.insert("output".into(), output);
     }
 
     /// The document, checked as one that is read is.
@@ -248,8 +237,7 @@ impl DocumentBuilder {
 
     fn write<O, I, K>(&mut self, id: &str, mut step: NewStep<O, I, K>) {
         step.settle_race();
-        self.faults.insert(Some(id.into()), step.faults);
-        self.seen.insert(Some(id.into()), step.seen);
+        self.said.insert(id.into(), step.said);
         self.steps.insert(id.into(), Value::Object(step.fields));
         if let Some(handler) = step.handler {
             let Handler {
@@ -276,33 +264,31 @@ impl DocumentBuilder {
     /// what it gave then.
     fn look_through(&mut self) {
         let mut found = Vec::new();
-        for reader in self.steps.keys().map(|id| Some(id.clone())).chain([None]) {
-            let (of, place) = match &reader {
-                Some(id) => (format!("step {id}"), at_step(id)),
-                None => ("its output".into(), "/output".into()),
-            };
-            let mut tell = |code, field: &str, why: &str| {
-                let slash = if field.is_empty() { "" } else { "/" };
-                let at = format!("{place}{slash}{field}");
-                found.push(Problem::new(code, at, format!("{of}: {why}")));
-            };
-            for (field, why) in self.faults.get(&reader).into_iter().flatten() {
-                tell("field", field, why);
-            }
-            for (field, seen) in self.seen.get(&reader).into_iter().flatten() {
-                if let Some((code, why)) = self.wrong(seen) {
-                    tell(code, field, &why);
-                }
-            }
-            let written = match &reader {
-                Some(id) => self.steps.get(id),
-                None => self.written.get("output"),
-            };
-            if written.is_some_and(|it| it.to_string().contains("\"steps.\\u0000")) {
-                tell("path", "", "reads why another step failed, which only the step written in its `compensate_with` or `on_failure_with` is told; elsewhere it is `.error()` of what `add` gave");
-            }
+        for (id, step) in &self.steps {
+            let nothing = Said::default();
+            let said = self.said.get(id).unwrap_or(&nothing);
+            found.extend(self.look_at(&format!("step {id}"), &at_step(id), said, Some(step)));
         }
+        let output = self.written.get("output");
+        found.extend(self.look_at("its output", "/output", &self.said_of_output, output));
         self.problems.extend(found);
+    }
+
+    fn look_at(&self, of: &str, at: &str, said: &Said, written: Option<&Value>) -> Vec<Problem> {
+        let faults = said.faults.iter();
+        let faults = faults.map(|(field, why)| ("field", &**field, why.clone()));
+        let handles = said.seen.iter().filter_map(|(field, seen)| {
+            let (code, why) = self.wrong(seen)?;
+            Some((code, &**field, why))
+        });
+        let is_elsewhere = written.is_some_and(|it| it.to_string().contains("\"steps.\\u0000"));
+        let elsewhere = is_elsewhere.then(|| ("path", "", "reads why another step failed, which only the step written in its `compensate_with` or `on_failure_with` is told; elsewhere it is `.error()` of what `add` gave".to_owned()));
+        let wrong = faults.chain(handles).chain(elsewhere);
+        let problem = wrong.map(|(code, field, why)| {
+            let slash = if field.is_empty() { "" } else { "/" };
+            Problem::new(code, format!("{at}{slash}{field}"), format!("{of}: {why}"))
+        });
+        problem.collect()
     }
 
     fn wrong(&self, seen: &Seen) -> Option<(&'static str, String)> {
