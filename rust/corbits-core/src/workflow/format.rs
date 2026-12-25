@@ -5,10 +5,11 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt;
+use std::iter::once;
 use std::sync::{Arc, LazyLock};
 
-use serde::ser::SerializeMap;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::de::value::{MapAccessDeserializer, MapDeserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 
 use super::refused::{check_asked, check_undo};
@@ -115,8 +116,9 @@ impl Retry {
     }
 }
 
-/// What a step asks for.
-#[derive(Clone, Debug, PartialEq)]
+/// What a step asks for, under the key a record has it by.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub(super) enum What {
     Call(Call),
     Op(Op),
@@ -124,15 +126,15 @@ pub(super) enum What {
     Prompt(Prompt),
     Gate(Gate),
     Signal(Signal),
-    Message,
+    Message {},
     Input(Input),
     Sleep(Sleep),
     Until(Until),
-    Now,
+    Now {},
     /// The undo of a step the function no longer waits for.
     Undo(UndoOf),
     /// No function asks for this one: a stop is taken as it.
-    Stop,
+    Stop {},
 }
 
 impl What {
@@ -151,22 +153,8 @@ impl What {
         if !asked.is_object() {
             return None;
         }
-        match kind {
-            "call" => Call::deserialize(asked).map(Self::Call),
-            "op" => Op::deserialize(asked).map(Self::Op),
-            "child" => Child::deserialize(asked).map(Self::Child),
-            "prompt" => Prompt::deserialize(asked).map(Self::Prompt),
-            "gate" => Gate::deserialize(asked).map(Self::Gate),
-            "signal" => Signal::deserialize(asked).map(Self::Signal),
-            "message" => Ok(Self::Message),
-            "input" => Input::deserialize(asked).map(Self::Input),
-            "sleep" => Sleep::deserialize(asked).map(Self::Sleep),
-            "until" => Until::deserialize(asked).map(Self::Until),
-            "now" => Ok(Self::Now),
-            "undo" => UndoOf::deserialize(asked).map(Self::Undo),
-            _ => Ok(Self::Stop),
-        }
-        .ok()
+        let asked = MapDeserializer::new(once((kind, asked)));
+        Self::deserialize(MapAccessDeserializer::new(asked)).ok()
     }
 
     /// The step whose undo it awaits.
@@ -283,21 +271,30 @@ pub(super) struct Until {
 }
 
 /// A step's record: every choice that decides what becomes of it.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(super) struct Record {
     /// Its place among the steps the function began, from 1. No undo has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub n: Option<u64>,
+    #[serde(flatten)]
     pub what: What,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub retry: Option<Retry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub timeout_ms: Option<u64>,
     /// A repeat does no harm, so what is in doubt may be done again.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub idempotent: bool,
     /// The record of the step that takes its effect back.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub undo: Option<Box<Record>>,
     /// Of an undo alone: the argument that is given its step's output.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub output_as: Option<String>,
     /// Of an undo a log holds: all of it, with what this release does not
     /// know. It is made as it was asked for, whichever release does it.
+    #[serde(skip)]
     logged: Option<Box<Value>>,
 }
 
@@ -414,46 +411,6 @@ const KINDS: [&str; 12] = [
     "call", "op", "child", "prompt", "gate", "signal", "message", "input", "sleep", "until", "now",
     "stop",
 ];
-
-impl Serialize for Record {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut record = serializer.serialize_map(None)?;
-        if let Some(n) = self.n {
-            record.serialize_entry("n", &n)?;
-        }
-        match &self.what {
-            What::Call(call) => record.serialize_entry("call", call),
-            What::Op(op) => record.serialize_entry("op", op),
-            What::Child(child) => record.serialize_entry("child", child),
-            What::Prompt(prompt) => record.serialize_entry("prompt", prompt),
-            What::Gate(gate) => record.serialize_entry("gate", gate),
-            What::Signal(signal) => record.serialize_entry("signal", signal),
-            What::Message => record.serialize_entry("message", &json!({})),
-            What::Input(input) => record.serialize_entry("input", input),
-            What::Sleep(sleep) => record.serialize_entry("sleep", sleep),
-            What::Until(until) => record.serialize_entry("until", until),
-            What::Now => record.serialize_entry("now", &json!({})),
-            What::Undo(undo) => record.serialize_entry("undo", undo),
-            What::Stop => record.serialize_entry("stop", &json!({})),
-        }?;
-        if let Some(retry) = &self.retry {
-            record.serialize_entry("retry", retry)?;
-        }
-        if let Some(ms) = self.timeout_ms {
-            record.serialize_entry("timeoutMs", &ms)?;
-        }
-        if self.idempotent {
-            record.serialize_entry("idempotent", &true)?;
-        }
-        if let Some(undo) = &self.undo {
-            record.serialize_entry("undo", undo)?;
-        }
-        if let Some(key) = &self.output_as {
-            record.serialize_entry("outputAs", key)?;
-        }
-        record.end()
-    }
-}
 
 /// Why a parked run's function does not fit its log.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

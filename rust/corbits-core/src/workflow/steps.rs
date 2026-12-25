@@ -283,7 +283,7 @@ impl Book<'_> {
         let Some(record) = record.filter(|_| is_running) else {
             return true;
         };
-        if record.what == What::Now {
+        if matches!(record.what, What::Now {}) {
             self.settle(&step, Ok(json!(self.now())), None);
             return true;
         }

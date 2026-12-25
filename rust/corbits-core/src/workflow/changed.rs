@@ -160,8 +160,6 @@ impl Error for Misfit {}
 /// of it.
 fn must_stay(what: &What) -> Value {
     match what {
-        What::Call(call) => json!({ "call": call }),
-        What::Op(op) => json!({ "op": op }),
         What::Child(child) => {
             let mut child = child.clone();
             child.hash = None;
@@ -169,13 +167,8 @@ fn must_stay(what: &What) -> Value {
         }
         What::Prompt(prompt) => json!({ "prompt": { "about": prompt.about } }),
         What::Gate(gate) => json!({ "gate": { "type": gate.gate_type } }),
-        What::Signal(signal) => json!({ "signal": signal }),
-        What::Message => json!({ "message": {} }),
-        What::Input(input) => json!({ "input": input }),
         What::Sleep(_) | What::Until(_) => json!({ "sleep": {} }),
-        What::Now => json!({ "now": {} }),
-        What::Undo(undo) => json!({ "undo": undo }),
-        What::Stop => json!({ "stop": {} }),
+        same => json!(same),
     }
 }
 
