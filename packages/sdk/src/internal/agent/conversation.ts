@@ -1,8 +1,6 @@
 import {
   lastReply,
-  parentOf,
   parse,
-  refValue,
   ResultContent,
   textRef,
   Turn,
@@ -13,6 +11,7 @@ import {
 import { safeId } from "../definition/ids.ts";
 import { isRecord } from "../definition/json.ts";
 import type { Draft } from "../decision/draft.ts";
+import { inputOf } from "../decision/views.ts";
 import { contextOf, type Shown } from "./context.ts";
 import type { Agent } from "./spec.ts";
 
@@ -167,8 +166,7 @@ const SHAPED = new Set(["content", "conversation"]);
 // text or blocks as one user turn, a message-like
 // `{ content?, conversation? }`, or anything else as JSON.
 export function opening(state: RunState, at: string): Turn[] | string {
-  const parent = parentOf(state);
-  const value = parent ? refValue(parent.input) : state.status.trigger?.payload;
+  const value = inputOf(state);
   const asTurns = (said: Shown): Turn[] => {
     const turn = shownTurn(said, at);
     return turn ? [turn] : [];

@@ -11,7 +11,7 @@ import { startStep } from "./start.ts";
 import { racerIds } from "./racers.ts";
 import type { WorkflowStep } from "./steps.ts";
 import { underWay } from "./under-way.ts";
-import { LIVE, primitive, view } from "./views.ts";
+import { isOpen, primitive, view } from "./views.ts";
 
 // The racer that decided a race: the first to settle for good, which is the
 // first in the log when several did while the run was parked.
@@ -34,7 +34,7 @@ function stop(d: Draft, id: string, by: string): void {
   if (!racer) {
     return d.append({ kind: "step.skipped", data: { stepId: id, by } });
   }
-  if (!LIVE.has(racer.phase)) return;
+  if (!isOpen(racer)) return;
   letGo(d, id);
   dropDeadline(d, racer);
   d.clearTimer(waitTimer(id));
@@ -42,13 +42,22 @@ function stop(d: Draft, id: string, by: string): void {
   d.append({ kind: "cancel.propagated", data: { stepId: id, by } });
 }
 
-// A running race starts its racers that wait (a receive, a wait) in the
-// order of their names, then, if none of those settled as it started, those
-// that act (a run, a tool, a loop), so nothing is asked of a port for a
-// race already decided. The first racer to complete or fail for good, in
-// log order, decides it, in the decision that settled it: every other
-// racer is stopped, and the race completes with `{ winner, output }` or
-// fails with the racer's failure, through its own `onFailure`.
+// The racers in the order they start: those that wait (a receive, a wait) in
+// the order of their names, then those that act (a run, a tool, a loop).
+function startOrder(flow: Flow, ids: readonly string[]): string[] {
+  const waits = ids.filter((id) => {
+    const racer = primitive(flow, id) ?? {};
+    return "receive" in racer || "wait" in racer;
+  });
+  return [...waits, ...ids.filter((id) => !waits.includes(id))];
+}
+
+// A running race starts its racers until one of them settles as it starts,
+// so nothing is asked of a port for a race already decided. The first racer
+// to complete or fail for good, in log order, decides it, in the decision
+// that settled it: every other racer is stopped, and the race completes with
+// `{ winner, output }` or fails with the racer's failure, through its own
+// `onFailure`.
 export function fillRace(d: Draft, flow: Flow, raceId: string): void {
   const race = flow.steps[raceId];
   const step = view(d.state, raceId);
@@ -56,15 +65,7 @@ export function fillRace(d: Draft, flow: Flow, raceId: string): void {
   // Begun as another kind: what it issued settles it.
   if (underWay(d, step)) return;
   const ids = racerIds(raceId, race);
-  const waits = (id: string): boolean => {
-    const racer = primitive(flow, id) ?? {};
-    return "receive" in racer || "wait" in racer;
-  };
-  const order = [
-    ...ids.filter((id) => waits(id)),
-    ...ids.filter((id) => !waits(id)),
-  ];
-  for (const id of order) {
+  for (const id of startOrder(flow, ids)) {
     if (decider(d, raceId, race)) break;
     const racer = view(d.state, id);
     if (!racer || racer.phase === "pending") startStep(d, flow, id);
