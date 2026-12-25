@@ -46,6 +46,7 @@ mod locks;
 mod misfit;
 mod names;
 mod parked;
+mod parked_words;
 mod recent;
 mod runs;
 mod sealed;

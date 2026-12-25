@@ -4,7 +4,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use crate::event::{Decision, Event, Failure, NewEvent, Payload};
 use crate::guard::words;
-use crate::parked::parked;
+use crate::parked_words::parked;
 use crate::ports::AppendRequest;
 
 /// Told each event this process writes.

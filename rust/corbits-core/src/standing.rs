@@ -8,7 +8,8 @@ use std::time::Duration;
 use crate::event::{
     Answer, Call, Decision, Event, Failure, Id, Input, IsoTime, Issued, Outcome, Payload,
 };
-use crate::parked::{gate_now, is_parking, misfit_at};
+use crate::parked::gate_now;
+use crate::parked_words::{is_parking, misfit_at};
 use crate::ports::Holder;
 use crate::report::{run_report, WaitingOn};
 use crate::state::{fold, RunState, RunStatus, StepPhase, StepView};

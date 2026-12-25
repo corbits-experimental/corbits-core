@@ -26,12 +26,12 @@ use crate::modules::{reduce_with, InputName, Module, ModuleFailed};
 use crate::names::{read_text, written};
 use crate::node::drive::{random_id, Removal};
 use crate::node::start::StartRequest;
-use crate::parked;
 use crate::readers::{children_to_look_up, spawn_order, OpenGate};
 use crate::report::{is_settled, run_report_in_words, RunReport, WaitingOn};
 use crate::standing::{Hands, Standing};
 use crate::state::{ChildView, GateView, RunState, RunStatus};
 use crate::workflow::{Misfit, Stop, STOP};
+use crate::{parked, parked_words};
 
 /// A run about to start: `.await` it.
 #[must_use = "a run starts when it is awaited"]
@@ -589,7 +589,7 @@ impl Run {
             }
             // It is parked as a whole, whatever it left under way.
             let own = gates.iter().filter(|gate| gate.run_id == self.run_id);
-            if let Some(why) = own.filter(is_new).find_map(|gate| parked::why(gate)) {
+            if let Some(why) = own.filter(is_new).find_map(|gate| parked_words::why(gate)) {
                 return Err(RuntimeError::Failed(why));
             }
             let inner = self.runtime.ready()?;
@@ -1251,7 +1251,7 @@ fn is_untaken(state: &RunState) -> bool {
 /// Why a run at rest does not open this gate: what it waits for in its place.
 fn refuses(report: &RunReport, states: &[RunState], name: &str) -> RuntimeError {
     // One parked below it holds it up.
-    if let Some(why) = report.gates.iter().find_map(|gate| parked::why(gate)) {
+    if let Some(why) = report.gates.iter().find_map(|gate| parked_words::why(gate)) {
         return RuntimeError::Failed(why);
     }
     let asked = listed(report.gates.iter().map(|gate| &**gate));

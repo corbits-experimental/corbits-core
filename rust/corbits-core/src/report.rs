@@ -8,7 +8,7 @@ use serde_json::Value;
 use crate::event::kind::{awaits_input, MESSAGE_AWAITED};
 use crate::event::shapes::present;
 use crate::event::{Failure, Id, Name};
-use crate::parked;
+use crate::parked_words;
 use crate::readers::{children_to_look_up, last_reply, open_gates, OpenGate};
 use crate::refs::ref_value;
 use crate::standing::say_why_not_undone;
@@ -143,7 +143,7 @@ pub(crate) fn run_report_in_words(state: &RunState, tree: &[&RunState], queued: 
     for open in &mut report.gates {
         let gate = &mut open.gate.gate;
         if gate.reason.is_none() {
-            gate.reason = parked::why(gate).map(|why| why.message);
+            gate.reason = parked_words::why(gate).map(|why| why.message);
         }
     }
     if let Some(error) = &mut report.error {

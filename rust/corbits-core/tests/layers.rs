@@ -55,13 +55,23 @@ const LAYERS: &[(&str, &[&str])] = &[
     ("functions a model may call", &["tool", "arguments"]),
     (
         "what decides a run, and what it may say",
-        &["director", "director_fn", "draft", "commands", "misfit"],
+        &[
+            "director",
+            "director_fn",
+            "draft",
+            "commands",
+            "misfit",
+            "parked",
+        ],
     ),
     (
         "the ways to write a director",
-        &["workflow", "document", "agent", "parked"],
+        &["workflow", "document", "agent"],
     ),
-    ("a run told to a person", &["report", "standing", "gates"]),
+    (
+        "a run told to a person",
+        &["report", "standing", "gates", "parked_words"],
+    ),
     (
         "driving runs with directors and ports",
         &["executor", "heard", "served", "serving"],
