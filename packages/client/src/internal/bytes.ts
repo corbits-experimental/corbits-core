@@ -17,11 +17,28 @@ export interface ByteRoutes {
   readonly reader: (runId: string) => BytesReader;
 }
 
+type Sent = Omit<RequestInit, "headers"> & {
+  readonly headers?: Record<string, string>;
+};
+
 export function byteRoutes(
   options: TransportOptions & { readonly token: string },
 ): ByteRoutes {
   const { base, fetch: send } = createClientTransportHttp(options);
   const authorization = `Bearer ${checkedToken(options.token)}`;
+  const answered = async (
+    path: string,
+    { headers, ...init }: Sent,
+    signal?: AbortSignal,
+  ): Promise<Response> => {
+    const response = await send(`${base}${path}`, {
+      ...init,
+      headers: { authorization, ...headers },
+      ...(signal ? { signal } : {}),
+    });
+    if (!response.ok) throw await refusal(response);
+    return response;
+  };
   return {
     put: (runId) => async (source, mediaType, signal) => {
       const size = sizeOf(source);
@@ -30,27 +47,20 @@ export function byteRoutes(
       // counts it.
       const length =
         size === undefined ? {} : { "content-length": String(size) };
-      const init = {
+      const put: Sent = {
         method: "PUT",
-        headers: { authorization, "content-type": mediaType, ...length },
+        headers: { "content-type": mediaType, ...length },
         body: source,
         duplex: "half",
-        ...(signal ? { signal } : {}),
       };
-      const url = `${base}${run(runId)}/blobs`;
-      const response = await send(url, init as RequestInit);
-      if (!response.ok) throw await refusal(response);
+      const response = await answered(`${run(runId)}/blobs`, put, signal);
       return (await response.json()) as BlobDescriptor;
     },
     reader: (runId) => ({
       open: async ({ blob }, range, signal) => {
         const { offset, length } = range ?? {};
         const path = `${run(runId)}/blobs/${encodeURIComponent(blob)}${search({ offset, length })}`;
-        const response = await send(`${base}${path}`, {
-          headers: { authorization },
-          ...(signal ? { signal } : {}),
-        });
-        if (!response.ok) throw await refusal(response);
+        const response = await answered(path, {}, signal);
         return response.body ?? new Blob([]).stream();
       },
     }),
