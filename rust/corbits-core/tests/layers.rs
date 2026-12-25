@@ -9,8 +9,17 @@ use std::path::{Path, PathBuf};
 /// Every top module of the crate, the lowest layer first.
 const LAYERS: &[(&str, &[&str])] = &[
     (
-        "text, bytes and panics, of which nothing knows of a run",
-        &["sealed", "fnv", "hex", "sha256", "json"],
+        "text, bytes, panics, locks and waiting, of which nothing knows of a run",
+        &[
+            "sealed",
+            "fnv",
+            "hex",
+            "sha256",
+            "json",
+            "locks",
+            "recent",
+            "cancelled",
+        ],
     ),
     (
         "what a log may hold, and how it is written and read",
@@ -67,7 +76,6 @@ const LAYERS: &[(&str, &[&str])] = &[
 const NOT_YET: &[(&str, &str)] = &[
     ("director.rs", "workflow"),
     ("executor/rehearsal.rs", "testing"),
-    ("heard.rs", "worker"),
     ("modules.rs", "executor"),
     ("node/drive/mod.rs", "executor"),
     ("ports/driven.rs", "tool"),
