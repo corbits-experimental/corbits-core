@@ -5,7 +5,7 @@ import {
 } from "@corbits-experimental/core-protocol";
 import type { Draft } from "../decision/draft.ts";
 import type { Flow } from "./definition.ts";
-import type { WorkflowStep } from "./steps.ts";
+import { isSpawning, type WorkflowStep } from "./steps.ts";
 import { primitive as primitiveOf, selectorContext, view } from "./views.ts";
 import { evaluate, refOf, type Resolved } from "./selectors.ts";
 import {
@@ -15,7 +15,7 @@ import {
   startSend,
   startTool,
 } from "./effects.ts";
-import { isSpawning, startSpawn } from "./spawn.ts";
+import { startSpawn } from "./spawn.ts";
 import { waitUntil } from "./wait.ts";
 import { deadlineTimer, failStep, waitTimer } from "./record.ts";
 

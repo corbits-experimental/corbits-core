@@ -6,7 +6,7 @@ import { failOfAnotherKind } from "./record.ts";
 import { spawnOn } from "./settle.ts";
 import { startReceive } from "./effects.ts";
 import { begunAs, hadLeave, underWay } from "./under-way.ts";
-import { kindOf, type WorkflowStep } from "./steps.ts";
+import { isSpawning, kindOf, type WorkflowStep } from "./steps.ts";
 import { primitive, stepIds, view } from "./views.ts";
 
 // A run goes on under another version: what was booked and not begun is begun,
@@ -21,7 +21,7 @@ function goOn(
   isBack: boolean,
 ): void {
   // A gate that asks for leave of old is no wait: nobody is to answer it now.
-  const spawns = "run" in def || "loop" in def;
+  const spawns = isSpawning(def);
   const isVoid = spawns && !isBack && hadLeave(d, step);
   if (!isVoid && underWay(d, step)) return;
   const input = refValue(step.input);

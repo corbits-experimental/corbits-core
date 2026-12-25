@@ -14,9 +14,7 @@ import { childRunId, safeId } from "../definition/ids.ts";
 import {
   routeOf,
   type Kind,
-  type LoopStep,
   type ReceiveStep,
-  type RunStep,
   type Shape,
   type WorkflowStep,
 } from "./steps.ts";
@@ -24,8 +22,6 @@ import {
 // What a step records as it settles: the events every kind of step writes.
 // One whose step the workflow no longer has (`primitive` undefined) is
 // settled from the log alone: nothing tries it again or takes its failure.
-
-export type Spawning = RunStep | LoopStep;
 
 // The code of what fails because its workflow changed.
 export const CHANGED = "workflow-changed";

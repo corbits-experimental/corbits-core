@@ -13,7 +13,7 @@ import {
 } from "./selectors.ts";
 import { checkShapes } from "./shapes.ts";
 import {
-  checkCounts,
+  checkFields,
   checkMap,
   checkStepId,
   checkWorkflowId,
@@ -210,7 +210,7 @@ function checked(spec: WorkflowSpec): Flow {
       const why = checkShapes(selector, spec);
       refuse(where, why === undefined, String(why), "shape");
     }
-    checkCounts(where, primitive, spec.tools);
+    checkFields(where, primitive, spec.tools);
     if ("map" in primitive) checkMap(id, primitive, spec.steps, spec.tools);
     if ("race" in primitive) checkRace(id, primitive, read, spec.tools);
   }

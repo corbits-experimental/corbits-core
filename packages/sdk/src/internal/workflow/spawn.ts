@@ -15,15 +15,15 @@ import {
   failStep,
   intentOf,
   spawnChild,
-  type Spawning,
 } from "./record.ts";
-import { kindOf, type WorkflowStep } from "./steps.ts";
+import {
+  isSpawning,
+  kindOf,
+  type Spawning,
+  type WorkflowStep,
+} from "./steps.ts";
 import { runningEffect } from "./under-way.ts";
 import { selectorContext } from "./views.ts";
-
-export function isSpawning(step: WorkflowStep): step is Spawning {
-  return "run" in step || "loop" in step;
-}
 
 // The address the step spawns to, read as it started: its selectors read
 // only steps that have settled and the run's input, so reading it again

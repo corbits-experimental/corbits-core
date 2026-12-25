@@ -2,7 +2,7 @@ import { isId, type ToolDefinition } from "@corbits-experimental/core-protocol";
 import { notAnId } from "../definition/ids.ts";
 import { refuse } from "./refusal.ts";
 import { comparison, nested, type Selector } from "./selectors.ts";
-import { checkCounts } from "./step-checks.ts";
+import { checkFields } from "./step-checks.ts";
 import {
   idOrder,
   isItemId,
@@ -99,7 +99,7 @@ export function checkRace(
       );
     }
     checkRacerId(at, `${id}-${name}`, steps);
-    checkCounts(at, racer, tools);
+    checkFields(at, racer, tools);
   }
 }
 

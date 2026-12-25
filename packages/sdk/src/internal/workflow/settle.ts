@@ -10,7 +10,12 @@ import {
 } from "@corbits-experimental/core-protocol";
 import { answerContent, type Draft } from "../decision/draft.ts";
 import type { Flow } from "./definition.ts";
-import { kindOf, type LoopContext, type LoopStep } from "./steps.ts";
+import {
+  kindOf,
+  type LoopContext,
+  type LoopStep,
+  type Spawning,
+} from "./steps.ts";
 import { childOf, runningEffect, runningTimer } from "./under-way.ts";
 import { primitive, view } from "./views.ts";
 import {
@@ -20,7 +25,6 @@ import {
   failStep,
   intentOf,
   spawnChild,
-  type Spawning,
   waitTimer,
 } from "./record.ts";
 import { addressOfChild } from "../decision/children.ts";

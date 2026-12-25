@@ -211,6 +211,13 @@ export type WorkflowStep =
   | WaitStep
   | RaceStep;
 
+// A step that starts a child.
+export type Spawning = RunStep | LoopStep;
+
+export function isSpawning(step: WorkflowStep): step is Spawning {
+  return "run" in step || "loop" in step;
+}
+
 // What a step calls, the one kind it has; one with none or several is not
 // a step, refused as `where`'s when given.
 export function kindOf(step: object, where?: string): Kind {
