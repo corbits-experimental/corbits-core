@@ -172,7 +172,7 @@ shapes! {
         /// The subject line, for a medium that has one.
         opt subject: String,
         /// The date the sender gave it, as the adapter carried it: any text, and
-        /// not an [`IsoTime`].
+        /// not an [`IsoTime`](crate::event::IsoTime).
         opt date: String,
         /// Its text.
         opt content: String,

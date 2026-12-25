@@ -9,7 +9,7 @@ use crate::event::{Failure, Intent, ModuleInput, Outcome};
 use crate::modules::OpReply;
 use crate::names::{ChildReply, SignalReply, ToolReply};
 
-/// What a director is asked about, read from its cause: see [`Draft::on`].
+/// What a director is asked about, read from its cause: see [`Draft::on`](super::Draft::on).
 ///
 /// The name in an arm is a pattern, so one spelled otherwise than where it
 /// was given is no error: the arm is never taken, and the run waits for good.
@@ -42,21 +42,21 @@ use crate::names::{ChildReply, SignalReply, ToolReply};
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum On<'a> {
-    /// The run began. Its input is [`RunState::input`].
+    /// The run began. Its input is [`RunState::input`](crate::state::RunState::input).
     Started,
     /// A message came.
     Message(&'a MessageInput),
     /// The signal of this name came: `signal.read(PAID)`. It is told
     /// whether or not the run waits for it. One it does not wait for is also
     /// kept in the state's `signals.unmatched`, until an
-    /// [`await_signal`](Draft::await_signal) takes it or the run ends: that
+    /// [`await_signal`](super::Draft::await_signal) takes it or the run ends: that
     /// it was told of here does not take it.
     Signal(&'a str, SignalReply<'a>),
     /// A person answered the gate of this name, which stays open until
-    /// [`Draft::close_gate`].
+    /// [`Draft::close_gate`](super::Draft::close_gate).
     Answer(&'a str, &'a GateAnswer),
     /// Nobody answered the gate of this name in the time
-    /// [`Gate::expires_after`] gave.
+    /// [`Gate::expires_after`](super::Gate::expires_after) gave.
     Expired(&'a str),
     /// A timer the director set is due.
     Timer(&'a str),
@@ -79,7 +79,7 @@ pub enum On<'a> {
     /// `reply.read::<Quote>()?`.
     ChildReply(&'a str, ChildReply<'a>),
     /// An input of a module came, whether or not the run
-    /// [waits](Draft::await_input) for it: `input.read(REQUESTED)`.
+    /// [waits](super::Draft::await_input) for it: `input.read(REQUESTED)`.
     ModuleInput(&'a ModuleInput),
     /// A module's op answered: `reply.read(RESERVE)`.
     OpReply(OpReply<'a>),

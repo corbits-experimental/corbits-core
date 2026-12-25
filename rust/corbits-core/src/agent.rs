@@ -48,7 +48,7 @@ const LOOP: &str = "agent-1";
 ///
 /// - text, or a list of text and media blocks, as it is;
 /// - `{ "content": .., "conversation": [..] }`, either or both and nothing
-///   beside them: earlier [`Turn`]s, say another run's, and then `content`.
+///   beside them: earlier [`Turn`](crate::event::shapes::Turn)s, say another run's, and then `content`.
 ///   Any other form of it fails the run as `invalid-trigger`;
 /// - any other value, as its JSON.
 ///

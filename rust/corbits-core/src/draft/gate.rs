@@ -8,7 +8,7 @@ use crate::event::decision::{GateOpened, GateType};
 use crate::event::shapes::ToolCall;
 use crate::event::Id;
 
-/// A question for a person: see [`Draft::open_gate`].
+/// A question for a person: see [`Draft::open_gate`](super::Draft::open_gate).
 #[derive(Clone, Debug)]
 #[must_use = "a gate asks nobody until it is opened: run.open_gate(..)"]
 pub struct Gate {
@@ -59,7 +59,7 @@ impl Gate {
         self.with(|gate| gate.call = Some(call))
     }
 
-    /// How long it waits for an answer before [`On::Expired`].
+    /// How long it waits for an answer before [`On::Expired`](super::On::Expired).
     pub fn expires_after(self, wait: Duration) -> Self {
         Self {
             expires_after: Some(wait),
