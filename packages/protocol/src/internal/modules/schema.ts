@@ -16,11 +16,12 @@ export interface ModuleSchema {
   readonly inputs: Schemas;
 }
 
-const each = <T, R>(
+// `record` with each value made another by `fn`, under the same names.
+export const each = <T, R>(
   record: Readonly<Record<string, T>>,
-  fn: (value: T) => R,
+  fn: (value: T, name: string) => R,
 ): Record<string, R> =>
-  Object.fromEntries(Object.entries(record).map(([k, v]) => [k, fn(v)]));
+  Object.fromEntries(Object.entries(record).map(([k, v]) => [k, fn(v, k)]));
 
 export function moduleSchema(module: Module): ModuleSchema {
   return {

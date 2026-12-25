@@ -5,6 +5,7 @@ import type { NewInput } from "../events/schema.ts";
 import type { Sigs } from "../shapes/proof.ts";
 import { AppendList } from "../projections/append-list.ts";
 import { moduleKind } from "../events/kinds.ts";
+import { each } from "./schema.ts";
 import type { Module, ModuleEventView, ModuleReducer } from "./module.ts";
 import { receivedInput, type Received } from "./slots.ts";
 
@@ -33,15 +34,10 @@ export function eventHandles(
   module: Module,
   shapes: Readonly<Record<string, Type>>,
 ): Handles {
-  return Object.fromEntries(
-    Object.entries(shapes).map(([name, schema]) => {
-      const kind = moduleKind("decision", module.name, name);
-      return [
-        name,
-        { schema, kind, append: (data: unknown) => command(kind, data) },
-      ];
-    }),
-  );
+  return each(shapes, (schema, name) => {
+    const kind = moduleKind("decision", module.name, name);
+    return { schema, kind, append: (data: unknown) => command(kind, data) };
+  });
 }
 
 // The op's result when `cause` is its outcome. The executor recorded only an
@@ -82,28 +78,23 @@ export function opHandles(
     Record<string, { input: Type; output: Type; idempotent?: boolean }>
   >,
 ): Handles {
-  return Object.fromEntries(
-    Object.entries(ops).map(([name, op]) => {
-      const kind = moduleKind("intent", module.name, name);
-      const answered = moduleKind("outcome", module.name, name);
-      return [
-        name,
-        {
-          input: op.input,
-          output: op.output,
-          idempotent: op.idempotent ?? false,
-          module,
-          name,
-          kind,
-          ref: refOf(module, name),
-          issue: (input: unknown, intentId?: string) =>
-            command(kind, input, intentId),
-          outcome: (cause: Cause) => outcomeOf(answered, cause),
-          issued: (cause: Cause) => issuedOf(answered, cause),
-        },
-      ];
-    }),
-  );
+  return each(ops, (op, name) => {
+    const kind = moduleKind("intent", module.name, name);
+    const answered = moduleKind("outcome", module.name, name);
+    return {
+      input: op.input,
+      output: op.output,
+      idempotent: op.idempotent ?? false,
+      module,
+      name,
+      kind,
+      ref: refOf(module, name),
+      issue: (input: unknown, intentId?: string) =>
+        command(kind, input, intentId),
+      outcome: (cause: Cause) => outcomeOf(answered, cause),
+      issued: (cause: Cause) => issuedOf(answered, cause),
+    };
+  });
 }
 
 // `id` is the input's identity at its source, such as a provider's event
@@ -120,49 +111,44 @@ export function inputHandles(
   module: Module,
   shapes: Readonly<Record<string, Type>>,
 ): Handles {
-  return Object.fromEntries(
-    Object.entries(shapes).map(([name, schema]) => {
-      const kind = moduleKind("input", module.name, name);
-      const build = (
-        data: unknown,
-        options?: Partial<InputOptions>,
-      ): NewInput => {
-        const { id, principal, sigs } = options ?? {};
-        if (typeof id !== "string" || id === "") {
-          throw new Error(
-            `${kind}: give the input's id, the same each time it is pushed`,
-          );
-        }
-        const inputId = `${module.name}:${id}`;
-        return {
-          kind: kind as NewInput["kind"],
-          data: {
-            inputId,
-            ...(principal === undefined ? {} : { principal }),
-            ...(sigs === undefined ? {} : { sigs }),
-            data,
-          },
-        } as NewInput;
-      };
-      const read = (cause: Cause) => receivedFrom(kind, name, cause);
-      const fields = {
-        module,
-        name,
-        schema,
-        kind,
-        ref: refOf(module, name),
-        read,
-      };
-      // A function's own `name` is read-only but configurable.
-      const handle = Object.defineProperties(
-        build,
-        Object.fromEntries(
-          Object.entries(fields).map(([key, value]) => [key, { value }]),
-        ),
-      );
-      return [name, handle];
-    }),
-  );
+  return each(shapes, (schema, name) => {
+    const kind = moduleKind("input", module.name, name);
+    const build = (
+      data: unknown,
+      options?: Partial<InputOptions>,
+    ): NewInput => {
+      const { id, principal, sigs } = options ?? {};
+      if (typeof id !== "string" || id === "") {
+        throw new Error(
+          `${kind}: give the input's id, the same each time it is pushed`,
+        );
+      }
+      const inputId = `${module.name}:${id}`;
+      return {
+        kind: kind as NewInput["kind"],
+        data: {
+          inputId,
+          ...(principal === undefined ? {} : { principal }),
+          ...(sigs === undefined ? {} : { sigs }),
+          data,
+        },
+      } as NewInput;
+    };
+    const read = (cause: Cause) => receivedFrom(kind, name, cause);
+    const fields = {
+      module,
+      name,
+      schema,
+      kind,
+      ref: refOf(module, name),
+      read,
+    };
+    // A function's own `name` is read-only but configurable.
+    return Object.defineProperties(
+      build,
+      each(fields, (value: unknown) => ({ value })),
+    );
+  });
 }
 
 // What a module's state is when it gives no reducer: each event, input and
