@@ -5,6 +5,7 @@ import {
   type Access,
   type Clock,
   type PortContext,
+  type PortInput,
   type PortOutput,
 } from "@corbits-experimental/core-protocol";
 import { compileConditions, type Condition } from "./internal/conditions.ts";
@@ -100,6 +101,23 @@ const outranks = (a: Compiled, b: Compiled): boolean =>
     ? PRIORITY[a.decision] > PRIORITY[b.decision]
     : a.specificity > b.specificity;
 
+// Whether the grant is live and covers the request, its conditions last.
+function covers(
+  grant: Compiled,
+  { agent, action, resource, context = {} }: PortInput<"access", "decide">,
+  portContext: PortContext,
+  now: Date,
+): boolean {
+  if (grant.expiresAt <= now.getTime()) return false;
+  return (
+    principalMatches(grant.principal, portContext) &&
+    matchWord(grant.agent, agent) &&
+    matchWord(grant.action, action) &&
+    matchWord(grant.resource, resource) &&
+    grant.holds(now, context)
+  );
+}
+
 // Throws on a malformed grant: configuration errors surface at startup.
 // Its rules are there to be read, so that a runtime can say which of them names
 // a tool that nobody carries.
@@ -110,30 +128,17 @@ export function createAccessGrants(
   const clock = options.clock ?? ((): Date => new Date());
   return {
     rules: options.rules,
-    decide({ agent, action, resource, context = {} }, portContext, signal) {
+    decide(request, portContext, signal) {
       if (signal.aborted) return Promise.resolve(aborted());
       const now = clock();
       let winner: Compiled | undefined;
-      for (const g of grants) {
-        if (g.expiresAt <= now.getTime()) continue;
-        if (!principalMatches(g.principal, portContext)) continue;
-        if (!matchWord(g.agent, agent)) continue;
-        if (!matchWord(g.action, action)) continue;
-        if (!matchWord(g.resource, resource)) continue;
-        if (!g.holds(now, context)) continue;
-        if (winner === undefined || outranks(g, winner)) winner = g;
+      for (const grant of grants) {
+        if (!covers(grant, request, portContext, now)) continue;
+        if (winner === undefined || outranks(grant, winner)) winner = grant;
       }
-      if (winner === undefined) {
-        return Promise.resolve({
-          ok: true,
-          output: { decision: "deny", matched: [] },
-        });
-      }
-      const matched = winner.id === undefined ? [] : [{ grantId: winner.id }];
-      return Promise.resolve({
-        ok: true,
-        output: { decision: winner.decision, matched },
-      });
+      const decision = winner?.decision ?? "deny";
+      const matched = winner?.id === undefined ? [] : [{ grantId: winner.id }];
+      return Promise.resolve({ ok: true, output: { decision, matched } });
     },
   };
 }
