@@ -50,11 +50,14 @@ export function quiet(write: Write): {
 }
 
 // A `text/event-stream` answer whose body `produce` writes until it resolves,
-// the client goes away, or the hub is disposed.
+// the client goes away, or the hub is disposed. The body does not say that
+// `produce` failed, so `onError` is told why, with the run's id where the
+// stream is one run's.
 export function sse(
   ctx: HubContext,
   signal: AbortSignal,
   produce: (write: Write, stop: AbortSignal) => Promise<void>,
+  runId?: RunId,
 ): Response {
   const cancelled = new AbortController();
   const stop = AbortSignal.any([signal, cancelled.signal, ctx.closing]);
@@ -69,7 +72,11 @@ export function sse(
       const close = (): void => {
         if (!signal.aborted && !cancelled.signal.aborted) controller.close();
       };
-      void produce(write, stop).then(close, close);
+      void produce(write, stop).then(close, (error: unknown) => {
+        const left = stop.aborted;
+        close();
+        if (!left) ctx.onError(error, runId);
+      });
     },
     cancel: () => {
       cancelled.abort();
@@ -123,11 +130,12 @@ export function eventStream(
   run: { runId: RunId; state: RunState; from: number },
   signal: AbortSignal,
 ): Response {
-  const { state, from } = run;
+  const { runId, state, from } = run;
   const over = isTerminal(state) && from > state.head;
-  return sse(ctx, signal, (write, stop) => {
+  const produce = (write: Write, stop: AbortSignal): Promise<void> => {
     if (!over) return pump(ctx, run, write, stop);
     write(frame(String(state.head), "head", state.head));
     return Promise.resolve();
-  });
+  };
+  return sse(ctx, signal, produce, runId);
 }

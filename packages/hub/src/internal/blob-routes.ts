@@ -6,7 +6,7 @@ import {
 import type { HubContext } from "./context.ts";
 import { json, type App, type Ctx } from "./http.ts";
 import { queryCount } from "./parse.ts";
-import { boundedPut } from "./port-operations.ts";
+import { boundedPut, toldBytes } from "./port-operations.ts";
 import { badRequest, refusal } from "./refusal.ts";
 import { runOrUnstarted, visibleRun } from "./scope.ts";
 
@@ -69,11 +69,12 @@ function getRoute(ctx: HubContext) {
             },
           };
     const req = { runId, blob, ...range };
-    const held = await ctx.ports.blobs.get(req, c.req.raw.signal);
+    const { signal } = c.req.raw;
+    const held = await ctx.ports.blobs.get(req, signal);
     if (held === undefined) {
       throw refusal(404, "no such blob", `run ${runId} holds no blob ${blob}`);
     }
-    return new Response(held.bytes, {
+    return new Response(toldBytes(ctx, runId, held.bytes, signal), {
       headers: {
         "content-type": "application/octet-stream",
         "corbits-blob-size": String(held.size),
