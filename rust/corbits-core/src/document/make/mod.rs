@@ -8,6 +8,7 @@
 )]
 
 mod builder;
+mod finite;
 mod later;
 mod names;
 mod step;

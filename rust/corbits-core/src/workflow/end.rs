@@ -7,9 +7,10 @@ use std::num::NonZeroU64;
 use serde_json::{json, Value};
 
 use super::book::Book;
-use super::format::{id, undo_id, undone_by, Record, CHANGED, STOP_STEP};
+use super::format::{id, undo_id, undone_by, CHANGED, STOP_STEP};
 use super::known::is_erased;
 use super::reading::is_owed;
+use super::record::Record;
 use super::refused::{nests_deeper, DEEPEST};
 use crate::director::{Cause, Command};
 use crate::event::classed::Received;

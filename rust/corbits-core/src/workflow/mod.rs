@@ -139,6 +139,7 @@ mod keeper;
 mod known;
 mod perform;
 mod reading;
+mod record;
 mod refused;
 mod replay;
 mod spot;

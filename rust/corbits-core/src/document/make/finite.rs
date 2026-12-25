@@ -30,9 +30,16 @@ impl ser::Error for NotFinite {
 
 type Done = Result<(), NotFinite>;
 
+/// A value that can be no such number.
 macro_rules! well {
     ($($name:ident($($ty:ty),*)),+) => {$(
         fn $name(self, $(_: $ty),*) -> Done { Ok(()) }
+    )+};
+}
+/// A value whose parts are looked at one by one.
+macro_rules! within {
+    ($($name:ident($($ty:ty),*)),+) => {$(
+        fn $name(self, $(_: $ty),*) -> Result<Self, NotFinite> { Ok(self) }
     )+};
 }
 macro_rules! parts {
@@ -86,29 +93,30 @@ impl Serializer for Finite {
         serialize_bool(bool),
         serialize_i8(i8),
         serialize_i16(i16),
-        serialize_i32(i32)
-    );
-    well!(
+        serialize_i32(i32),
         serialize_i64(i64),
         serialize_i128(i128),
         serialize_u8(u8),
-        serialize_u16(u16)
-    );
-    well!(
+        serialize_u16(u16),
         serialize_u32(u32),
         serialize_u64(u64),
         serialize_u128(u128),
-        serialize_char(char)
-    );
-    well!(
+        serialize_char(char),
         serialize_str(&str),
         serialize_bytes(&[u8]),
         serialize_none(),
-        serialize_unit()
-    );
-    well!(
+        serialize_unit(),
         serialize_unit_struct(Name),
         serialize_unit_variant(Name, u32, Name)
+    );
+    within!(
+        serialize_seq(Option<usize>),
+        serialize_tuple(usize),
+        serialize_tuple_struct(Name, usize),
+        serialize_tuple_variant(Name, u32, Name, usize),
+        serialize_map(Option<usize>),
+        serialize_struct(Name, usize),
+        serialize_struct_variant(Name, u32, Name, usize)
     );
 
     fn serialize_f32(self, v: f32) -> Done {
@@ -136,38 +144,5 @@ impl Serializer for Finite {
         value: &T,
     ) -> Done {
         value.serialize(self)
-    }
-    fn serialize_seq(self, _: Option<usize>) -> Result<Self, NotFinite> {
-        Ok(self)
-    }
-    fn serialize_tuple(self, _: usize) -> Result<Self, NotFinite> {
-        Ok(self)
-    }
-    fn serialize_tuple_struct(self, _: Name, _: usize) -> Result<Self, NotFinite> {
-        Ok(self)
-    }
-    fn serialize_tuple_variant(
-        self,
-        _: Name,
-        _: u32,
-        _: Name,
-        _: usize,
-    ) -> Result<Self, NotFinite> {
-        Ok(self)
-    }
-    fn serialize_map(self, _: Option<usize>) -> Result<Self, NotFinite> {
-        Ok(self)
-    }
-    fn serialize_struct(self, _: Name, _: usize) -> Result<Self, NotFinite> {
-        Ok(self)
-    }
-    fn serialize_struct_variant(
-        self,
-        _: Name,
-        _: u32,
-        _: Name,
-        _: usize,
-    ) -> Result<Self, NotFinite> {
-        Ok(self)
     }
 }

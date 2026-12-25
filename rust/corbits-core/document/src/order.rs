@@ -6,8 +6,8 @@
 
 use std::collections::HashMap;
 
+use crate::flow::Flow;
 use crate::step::Step;
-use crate::Flow;
 
 /// A flow's steps by their ids, for questions that are asked of every step.
 pub(crate) struct ById<'a> {

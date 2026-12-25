@@ -8,7 +8,6 @@
 //! is held instead: what comes is settled, and nothing starts, until someone
 //! says to go on.
 
-use std::borrow::Cow;
 use std::collections::HashSet;
 use std::num::NonZeroU64;
 use std::sync::Arc;
@@ -19,7 +18,7 @@ use serde_json::{json, Map, Value};
 use super::address::{resolve, spawn_word, Address};
 use super::select::{Context, Resolved};
 use super::{item_of, racer_ids, step_field, Bound, Flow, LoadedDocument, CHANGED, GATE};
-use super::{Due, Placement, Selector, Step, StepKind};
+use super::{Due, Selector, Step, StepKind};
 use crate::child::parent_of;
 use crate::director::{Cause, Command, DirectorError, Draft, On};
 use crate::event::classed::Received;
@@ -29,7 +28,7 @@ use crate::event::decision::{
 };
 use crate::event::input::{ChildEnd, ChildStatus};
 use crate::event::kind::awaits_input;
-use crate::event::port::{AccessDecision, AccessRequest, SendInput, ToolsRunInput};
+use crate::event::port::{AccessDecision, AccessOutput, AccessRequest, SendInput, ToolsRunInput};
 use crate::event::shapes::{ApprovalDecision, GateAnswer, OutboundMessage, Recipients, Ref};
 use crate::event::shapes::{ToolCall, ToolResult};
 use crate::event::text::InputId;
@@ -62,6 +61,11 @@ fn attempt_of(step: &StepView) -> NonZeroU64 {
 
 fn is_live(phase: StepPhase) -> bool {
     !phase.is_settled()
+}
+
+/// Whether the child is one that step `id` still waits for.
+fn is_live_child_of(child: &ChildView, id: &str) -> bool {
+    child.step_id.as_deref() == Some(id) && child.status.is_none() && !child.cancel_requested
 }
 
 fn invalid_input(step: &str, why: &str) -> Failure {
@@ -100,6 +104,14 @@ fn issuers(call: &Call) -> &'static [&'static str] {
         Call::Kernel(_) => &[],
         Call::Module { .. } => module,
     }
+}
+
+/// Why an item or a racer failed, as the failure of the step it is `named` in.
+fn failure_of(step: &StepView, named: &str) -> Failure {
+    let error = step.error.clone();
+    let mut error = error.unwrap_or_else(|| Failure::new("failed", "it failed"));
+    error.message = format!("{named} failed: {}", error.message);
+    error
 }
 
 fn value_ref(value: Option<&Value>) -> Ref {
@@ -443,7 +455,7 @@ impl Decide<'_> {
     /// begun for one that a kept input decides.
     fn catch_up(&mut self, is_back: bool) {
         let defs = self.step_ids().into_iter().filter_map(|id| {
-            let def = self.step(&id)?.into_owned();
+            let def = self.step(&id)?;
             Some((id, def))
         });
         let (receives, others): (Vec<_>, Vec<_>) =
@@ -482,20 +494,12 @@ impl Decide<'_> {
     /// what this workflow fixes needs none, and for the rest the step fails,
     /// to ask anew by its `retry`.
     fn leave_is_void(&mut self, def: &Step, step: &StepView) {
-        let gates = self.d.state().gates.iter();
-        let of_step = gates.filter(|gate| gate.gate.step_id.as_ref() == Some(&step.step_id));
-        let open: Vec<_> = of_step.map(|gate| gate.gate.gate_id.clone()).collect();
-        for gate in open {
-            self.d.close_gate(&gate);
-        }
-        let Some(child) = def.child() else {
-            return;
-        };
-        let read = context(self.d.state());
-        match resolve(&step.step_id, child, self.bound, &read) {
-            Ok((to, true)) => self.spawn_first(def, step, &to, child.1),
-            Ok(_) => self.fail_of_another_address(def, step),
-            Err(error) => self.fail(def, step, error, true),
+        self.close_gates_of(&step.step_id);
+        match self.address(def, &step.step_id) {
+            Some(Ok((to, true))) => self.spawn_first(def, step, &to),
+            Some(Ok(_)) => self.fail_of_another_address(def, step),
+            Some(Err(error)) => self.fail(def, step, error, true),
+            None => {}
         }
     }
 
@@ -522,16 +526,22 @@ impl Decide<'_> {
         if !same {
             return self.fail_of_another_kind(def, step);
         }
-        if let StepKind::Receive { input, accepts, .. } = &def.kind {
-            return self.receive(def, step, input, accepts.as_deref(), &of);
+        match &def.kind {
+            StepKind::Receive { .. } => self.receive(def, step, &of),
+            StepKind::Run { .. } | StepKind::Loop { .. } => {
+                self.go_on_with_child(def, step, is_void);
+            }
+            _ => {}
         }
-        if def.child().is_none() {
-            return;
-        }
+    }
+
+    /// By how far its child came: it is done, may start, or is to be asked
+    /// for.
+    fn go_on_with_child(&mut self, def: &Step, step: &StepView, is_void: bool) {
         let last = self.child_of(step).cloned();
         if let Some(last) = last.filter(|last| last.status == Some(ChildStatus::Completed)) {
             if matches!(def.kind, StepKind::Loop { .. }) {
-                return self.next(def, step, &last, last.output.as_ref());
+                return self.iterate(def, step, &last, last.output.as_ref());
             }
             // A loop's iteration that was booked, of a step that is a run now.
             let output = last.output.unwrap_or_else(|| value_ref(None));
@@ -552,14 +562,11 @@ impl Decide<'_> {
     fn is_under_way(&self, step: &StepView) -> bool {
         let (state, id) = (self.d.state(), &step.step_id);
         let mut kinds = ISSUERS.iter().copied().flatten();
-        let live = |child: &ChildView| {
-            child.step_id.as_ref() == Some(id) && child.status.is_none() && !child.cancel_requested
-        };
         kinds.any(|kind| {
             let intent = intent_of(kind, id, step.attempt);
             state.in_flight_intent(&intent).is_some()
-        }) || (state.gates.iter()).any(|gate| gate.gate.step_id.as_ref() == Some(id))
-            || state.children.values().any(live)
+        }) || !self.gates_of(id).is_empty()
+            || (state.children.values()).any(|child| is_live_child_of(child, id))
             || self.waits(id)
     }
 
@@ -608,9 +615,9 @@ impl Decide<'_> {
 
     /// The step `id` runs: the workflow's own, a race's racer, which reads
     /// the race's input, or a map's item, which reads its item.
-    fn step(&self, id: &str) -> Option<Cow<'_, Step>> {
+    fn step(&self, id: &str) -> Option<Step> {
         if let Some(step) = self.flow.step(id) {
-            return Some(Cow::Borrowed(step));
+            return Some(step.clone());
         }
         for (race, step) in &self.flow.steps {
             let StepKind::Race(racers) = &step.kind else {
@@ -622,7 +629,7 @@ impl Decide<'_> {
             if let Some((_, racer)) = racers.iter().find(|(one, _)| Some(one.as_str()) == name) {
                 let mut racer = racer.clone();
                 racer.input = Some(Selector::From(format!("steps.{race}.input")));
-                return Some(Cow::Owned(racer));
+                return Some(racer);
             }
         }
         let (map, index) = item_of(id)?;
@@ -631,7 +638,7 @@ impl Decide<'_> {
         };
         let mut item = (**step).clone();
         item.input = Some(Selector::From(format!("steps.{map}.input[{index}]")));
-        Some(Cow::Owned(item))
+        Some(item)
     }
 
     fn item_ids(&self, map: &str) -> Vec<String> {
@@ -732,7 +739,7 @@ impl Decide<'_> {
         self.d.append(Decision::StepFailed(failed));
     }
 
-    fn spawn(&mut self, id: &str, to: &Address, n: u64, input: Ref, within: Option<u64>) {
+    fn spawn(&mut self, id: &str, to: &Address, n: u64, input: Ref) {
         // A step that was of another kind under another version may have used
         // the number: the next one free, for the kernel takes an id once.
         let mut ids = (n..).map(|n| child_run_id(&self.run_id(), id, n));
@@ -751,7 +758,7 @@ impl Decide<'_> {
             .pool
             .as_ref()
             .and_then(|pool| Name::new(pool.as_str()).ok());
-        spawned.schedule_to_start_ms = within.and_then(NonZeroU64::new);
+        spawned.schedule_to_start_ms = to.within.and_then(NonZeroU64::new);
         self.d.append(Decision::ChildSpawned(spawned));
     }
 
@@ -765,14 +772,14 @@ impl Decide<'_> {
             let is = |kind: &&str| intent_of(kind, &step.step_id, step.attempt) == intent.intent_id;
             step.phase == StepPhase::Running && kinds.iter().any(is)
         })?;
-        Some((step.clone(), self.step(&step.step_id).map(Cow::into_owned)))
+        Some((step.clone(), self.step(&step.step_id)))
     }
 }
 
 // Starting a step.
 impl Decide<'_> {
     fn start(&mut self, id: &str, refused: Option<Failure>) {
-        let Some(def) = self.step(id).map(Cow::into_owned) else {
+        let Some(def) = self.step(id) else {
             return;
         };
         let attempt = self.view(id).map_or(1, |step| step.attempt);
@@ -846,32 +853,8 @@ impl Decide<'_> {
     fn dispatch(&mut self, def: &Step, step: &StepView, value: Option<Value>) {
         let id = &step.step_id;
         match &def.kind {
-            StepKind::Call(called) => {
-                let input = value.unwrap_or_default();
-                let Some(op) = self.bound.part(called) else {
-                    return;
-                };
-                let shape = op.module.spec().ops().get(op.name);
-                let issues = shape.map_or_else(Vec::new, |op| op.input.issues(&input));
-                if !issues.is_empty() {
-                    let issues = issues.join("; ");
-                    let why = format!("its input does not fit {}: {issues}", op.spelled());
-                    return self.fail(def, step, invalid_input(id, &why), true);
-                }
-                // One key on every attempt: one effect per step and run.
-                let key = format!("{}/call-{id}", self.run_id());
-                self.d.push(Command::ModuleCall {
-                    module: op.module.spec().name().into(),
-                    op: op.name.into(),
-                    input,
-                    key: Some(key),
-                    intent_id: Some(intent_id(def, id, step.attempt)),
-                });
-            }
-            StepKind::Receive { input, accepts, .. } => {
-                let of = value.unwrap_or_default();
-                self.receive(def, step, input, accepts.as_deref(), &of);
-            }
+            StepKind::Call(op) => self.call_op(def, step, op, value.unwrap_or_default()),
+            StepKind::Receive { .. } => self.receive(def, step, &value.unwrap_or_default()),
             // Pure, so it settles in the decision that starts it, and trying
             // again would answer the same.
             StepKind::Compute(code) => match self.bound.call(code, &[value.unwrap_or_default()]) {
@@ -887,14 +870,11 @@ impl Decide<'_> {
             },
             StepKind::Run { .. } | StepKind::Loop { .. } => self.start_child(def, step),
             StepKind::Tool(tool) => {
-                let arguments = match value {
-                    Some(Value::Object(fields)) => fields,
-                    other => Map::from_iter(other.map(|other| ("input".to_owned(), other))),
-                };
+                let arguments = value.map(|value| fields_of(value, "input"));
                 let call = ToolCall {
                     id: format!("{id}-{}", step.attempt),
                     name: tool.clone(),
-                    arguments,
+                    arguments: arguments.unwrap_or_default(),
                 };
                 let grants = Vec::new();
                 self.issue(def, step, Issued::ToolsRun(ToolsRunInput { call, grants }));
@@ -902,10 +882,7 @@ impl Decide<'_> {
             StepKind::Send { to, subject, .. } => {
                 let mut message = OutboundMessage::new(Recipients::One(to.clone()));
                 message.subject.clone_from(subject);
-                message.payload = value.map(|value| match value {
-                    Value::Object(fields) => fields,
-                    other => Map::from_iter([("data".to_owned(), other)]),
-                });
+                message.payload = value.map(|value| fields_of(value, "data"));
                 self.issue(def, step, Issued::MessagingSend(SendInput { message }));
             }
             // A map's items and a race's racers start as the workflow
@@ -914,16 +891,35 @@ impl Decide<'_> {
         }
     }
 
+    fn call_op(&mut self, def: &Step, step: &StepView, called: &str, input: Value) {
+        let id = &step.step_id;
+        let Some(op) = self.bound.part(called) else {
+            return;
+        };
+        let shape = op.module.spec().ops().get(op.name);
+        let issues = shape.map_or_else(Vec::new, |op| op.input.issues(&input));
+        if !issues.is_empty() {
+            let issues = issues.join("; ");
+            let why = format!("its input does not fit {}: {issues}", op.spelled());
+            return self.fail(def, step, invalid_input(id, &why), true);
+        }
+        // One key on every attempt: one effect per step and run.
+        let key = format!("{}/call-{id}", self.run_id());
+        self.d.push(Command::ModuleCall {
+            module: op.module.spec().name().into(),
+            op: op.name.into(),
+            input,
+            key: Some(key),
+            intent_id: Some(intent_id(def, id, step.attempt)),
+        });
+    }
+
     /// Takes an input that came before it, or awaits one.
-    fn receive(
-        &mut self,
-        def: &Step,
-        step: &StepView,
-        input: &str,
-        accepts: Option<&str>,
-        of: &Value,
-    ) {
-        if self.take_held(def, step, input, accepts, of) {
+    fn receive(&mut self, def: &Step, step: &StepView, of: &Value) {
+        let StepKind::Receive { input, accepts, .. } = &def.kind else {
+            return;
+        };
+        if self.take_held(def, step, input, accepts.as_deref(), of) {
             return;
         }
         // Awaited under the input's kind, so a report says what it waits on.
@@ -989,21 +985,23 @@ impl Decide<'_> {
         }
     }
 
+    /// Where the child of a step that starts one goes as the run stands, and
+    /// whether the workflow fixes it.
+    fn address(&self, def: &Step, id: &str) -> Option<Result<(Address, bool), Failure>> {
+        let child = def.child()?;
+        let read = context(self.d.state());
+        Some(resolve(id, child, self.bound, &read))
+    }
+
     /// Starts a child at once when the definition fixed where it goes, else
     /// after one `access.decide`.
     fn start_child(&mut self, def: &Step, step: &StepView) {
-        let Some(child) = def.child() else {
-            return;
+        let to = match self.address(def, &step.step_id) {
+            Some(Ok((to, true))) => return self.spawn_first(def, step, &to),
+            Some(Ok((to, false))) => to,
+            Some(Err(error)) => return self.fail(def, step, error, true),
+            None => return,
         };
-        let placed = child.1;
-        let read = context(self.d.state());
-        let (to, fixed) = match resolve(&step.step_id, child, self.bound, &read) {
-            Ok(resolved) => resolved,
-            Err(error) => return self.fail(def, step, error, true),
-        };
-        if fixed {
-            return self.spawn_first(def, step, &to, placed);
-        }
         let mut context = Map::from_iter([
             ("stepId".to_owned(), json!(step.step_id)),
             ("ref".to_owned(), json!(to.reference)),
@@ -1019,36 +1017,31 @@ impl Decide<'_> {
     }
 
     /// A run's child is its attempt's; a loop's first iteration is 1.
-    fn spawn_first(&mut self, def: &Step, step: &StepView, to: &Address, placed: &Placement) {
+    fn spawn_first(&mut self, def: &Step, step: &StepView, to: &Address) {
         let n = match def.kind {
             StepKind::Run { .. } => step.attempt,
             _ => 1,
         };
         let input = step.input.clone().unwrap_or_else(|| value_ref(None));
-        self.spawn(&step.step_id, to, n, input, placed.schedule_to_start_ms);
+        self.spawn(&step.step_id, to, n, input);
     }
 
     /// Starts the child access or a person allowed.
     fn allowed(&mut self, def: &Step, step: &StepView) {
-        let Some(child) = def.child() else {
-            return;
-        };
-        let read = context(self.d.state());
-        match resolve(&step.step_id, child, self.bound, &read) {
-            Ok((to, _)) => self.spawn_first(def, step, &to, child.1),
-            Err(error) => self.fail(def, step, error, true),
+        match self.address(def, &step.step_id) {
+            Some(Ok((to, _))) => self.spawn_first(def, step, &to),
+            Some(Err(error)) => self.fail(def, step, error, true),
+            None => {}
         }
     }
 
     /// What access's leave is worth under this workflow, which may have
     /// changed since it was asked.
     fn leave(&self, def: &Step, step: &StepView, intent: &Intent) -> Leave {
-        let Some(child) = def.child() else {
-            return Leave::Counts;
-        };
-        let read = context(self.d.state());
-        let Ok((to, false)) = resolve(&step.step_id, child, self.bound, &read) else {
-            return Leave::NotNeeded;
+        let to = match self.address(def, &step.step_id) {
+            None => return Leave::Counts,
+            Some(Ok((to, false))) => to,
+            Some(_) => return Leave::NotNeeded,
         };
         let asked = match &intent.call {
             Call::Kernel(Issued::AccessDecide(request)) => request.context.as_ref(),
@@ -1074,10 +1067,7 @@ impl Decide<'_> {
     }
 
     fn word(&self, def: Option<&Step>, id: &str) -> String {
-        let read = context(self.d.state());
-        let to = def
-            .and_then(Step::child)
-            .and_then(|child| resolve(id, child, self.bound, &read).ok());
+        let to = def.and_then(|def| self.address(def, id)?.ok());
         to.map_or_else(|| "its child".into(), |(to, _)| spawn_word(&to))
     }
 
@@ -1095,6 +1085,15 @@ enum Leave {
     NotNeeded,
     Counts,
     ForAnother,
+}
+
+/// What is sent where only an object can be: a value of another kind goes
+/// under `key`.
+fn fields_of(value: Value, key: &str) -> Map<String, Value> {
+    match value {
+        Value::Object(fields) => fields,
+        other => Map::from_iter([(key.to_owned(), other)]),
+    }
 }
 
 /// Whether JavaScript's `if` takes the value, as a loop's `while` is read.
@@ -1139,10 +1138,12 @@ impl Decide<'_> {
         }
         let kind = format!("{}:{}", input.module, input.name);
         for id in self.step_ids() {
-            let (Some(step), Some(def)) = (self.running(&id), self.step(&id)) else {
+            let Some(step) = self.running(&id) else {
                 continue;
             };
-            let def = def.into_owned();
+            let Some(def) = self.step(&id) else {
+                continue;
+            };
             let StepKind::Receive {
                 input: of, accepts, ..
             } = &def.kind
@@ -1193,34 +1194,40 @@ impl Decide<'_> {
                 self.complete(&step, json_ref(&output), None);
             }
             PortResult::Ok(Recorded::AccessDecide(output)) => {
-                let reason = output.reason.as_deref();
-                let starts = def.is_some_and(|def| def.child().is_some());
-                if let Some(def) = def.filter(|_| output.decision != AccessDecision::Deny) {
-                    match self.leave(def, &step, intent) {
-                        Leave::NotNeeded => return self.may_start(Some(def), &step),
-                        Leave::ForAnother => return self.fail_of_another_address(def, &step),
-                        Leave::Counts => {}
-                    }
-                }
-                match output.decision {
-                    AccessDecision::Allow => self.may_start(def, &step),
-                    AccessDecision::Ask if !starts => self.may_start(def, &step),
-                    AccessDecision::Deny => {
-                        let what = format!("access denies {}", self.word(def, &step.step_id));
-                        self.denied(def, &step, &what, reason);
-                    }
-                    AccessDecision::Ask => {
-                        let gate = format!("approval-{}-{}", step.step_id, step.attempt);
-                        let mut opened = GateOpened::new(safe_id(&gate), GateType::Approval);
-                        opened.step_id = Some(step.step_id.clone());
-                        opened.reason.clone_from(&output.reason);
-                        opened.request = output.request.as_ref().map(to_json);
-                        self.d.append(Decision::GateOpened(opened));
-                    }
-                }
+                self.on_access(def, &step, intent, output);
             }
             PortResult::Ok(_) => {}
         }
+    }
+
+    fn on_access(
+        &mut self,
+        def: Option<&Step>,
+        step: &StepView,
+        intent: &Intent,
+        said: &AccessOutput,
+    ) {
+        if said.decision == AccessDecision::Deny {
+            let what = format!("access denies {}", self.word(def, &step.step_id));
+            return self.denied(def, step, &what, said.reason.as_deref());
+        }
+        if let Some(def) = def {
+            match self.leave(def, step, intent) {
+                Leave::NotNeeded => return self.may_start(Some(def), step),
+                Leave::ForAnother => return self.fail_of_another_address(def, step),
+                Leave::Counts => {}
+            }
+        }
+        let starts = def.is_some_and(|def| def.child().is_some());
+        if said.decision == AccessDecision::Allow || !starts {
+            return self.may_start(def, step);
+        }
+        let gate = format!("approval-{}-{}", step.step_id, step.attempt);
+        let mut opened = GateOpened::new(safe_id(&gate), GateType::Approval);
+        opened.step_id = Some(step.step_id.clone());
+        opened.reason.clone_from(&said.reason);
+        opened.request = said.request.as_ref().map(to_json);
+        self.d.append(Decision::GateOpened(opened));
     }
 
     fn on_tool(&mut self, def: Option<&Step>, name: &str, step: &StepView, result: &ToolResult) {
@@ -1272,7 +1279,7 @@ impl Decide<'_> {
             return;
         };
         if gate.gate.gate_type == GateType::Approval {
-            let def = self.step(&id).map(Cow::into_owned);
+            let def = self.step(&id);
             let def = def.as_ref();
             if answer.decision == Some(ApprovalDecision::Approved) {
                 return self.may_start(def, &step);
@@ -1295,7 +1302,7 @@ impl Decide<'_> {
         let Some(step) = self.running(&id) else {
             return;
         };
-        let def = self.step(&id).map(Cow::into_owned);
+        let def = self.step(&id);
         // A child its step let go no longer speaks for it.
         if child.cancel_requested {
             return;
@@ -1315,7 +1322,7 @@ impl Decide<'_> {
         if let Some(def) = def {
             // The next iteration is not a parked run's to begin.
             if !self.held {
-                self.next(&def, &step, &child, end.output.as_ref());
+                self.iterate(&def, &step, &child, end.output.as_ref());
             }
             return;
         }
@@ -1323,31 +1330,8 @@ impl Decide<'_> {
         self.complete(&step, output, None);
     }
 
-    fn next(
-        &mut self,
-        def: &Step,
-        step: &StepView,
-        child: &crate::state::ChildView,
-        output: Option<&Ref>,
-    ) {
-        let to = Address {
-            reference: child.director_ref.to_string(),
-            hash: child.director_hash.as_ref().map(ToString::to_string),
-            pool: child.pool.as_ref().map(ToString::to_string),
-        };
-        let input = ref_value(&child.input);
-        self.iterate(def, step, &to, &input, output.map(ref_value));
-    }
-
     /// One iteration finished: enough, too many, or another.
-    fn iterate(
-        &mut self,
-        def: &Step,
-        step: &StepView,
-        to: &Address,
-        input: &Value,
-        output: Option<Value>,
-    ) {
+    fn iterate(&mut self, def: &Step, step: &StepView, child: &ChildView, output: Option<&Ref>) {
         let StepKind::Loop {
             placed,
             again,
@@ -1363,6 +1347,7 @@ impl Decide<'_> {
         let iteration = children
             .filter(|child| child.step_id.as_ref() == Some(id))
             .count() as u64;
+        let (input, output) = (ref_value(&child.input), output.map(ref_value));
         let mut given = Map::from_iter([("input".to_owned(), input.clone())]);
         if let Some(output) = &output {
             given.insert("output".into(), output.clone());
@@ -1385,7 +1370,7 @@ impl Decide<'_> {
             let count = json!(iteration);
             let done = [
                 ("iterations", &count),
-                ("input", input),
+                ("input", &input),
                 ("output", &output),
             ];
             return self.complete(step, ordered(&done), None);
@@ -1402,27 +1387,37 @@ impl Decide<'_> {
             Some(Err(error)) => return self.fail(def, step, error, false),
         };
         // Every iteration goes where the first went, already allowed.
-        let within = placed.schedule_to_start_ms;
-        self.spawn(id, to, iteration + 1, json_ref(&next), within);
+        let to = Address {
+            reference: child.director_ref.to_string(),
+            hash: child.director_hash.as_ref().map(ToString::to_string),
+            pool: child.pool.as_ref().map(ToString::to_string),
+            within: placed.schedule_to_start_ms,
+        };
+        self.spawn(id, &to, iteration + 1, json_ref(&next));
     }
 
     /// What a step waits on is let go: its live child is asked to stop, its
     /// gate closed.
     fn let_go(&mut self, id: &str) {
         let live: Vec<Id> = (spawn_order(self.d.state()).into_iter())
-            .filter(|child| child.step_id.as_deref() == Some(id))
-            .filter(|child| child.status.is_none() && !child.cancel_requested)
+            .filter(|child| is_live_child_of(child, id))
             .map(|child| child.child_run_id.clone())
             .collect();
         for child_run_id in live {
             let child = ChildCancelRequested::new(child_run_id);
             self.d.append(Decision::ChildCancelRequested(child));
         }
-        let gates: Vec<Id> = (self.d.state().gates.iter())
-            .filter(|gate| gate.gate.step_id.as_deref() == Some(id))
-            .map(|gate| gate.gate.gate_id.clone())
-            .collect();
-        for gate in gates {
+        self.close_gates_of(id);
+    }
+
+    fn gates_of(&self, id: &str) -> Vec<Id> {
+        let gates = self.d.state().gates.iter();
+        let own = gates.filter(|gate| gate.gate.step_id.as_deref() == Some(id));
+        own.map(|gate| gate.gate.gate_id.clone()).collect()
+    }
+
+    fn close_gates_of(&mut self, id: &str) {
+        for gate in self.gates_of(id) {
             self.d.close_gate(&gate);
         }
     }
@@ -1444,7 +1439,7 @@ impl Decide<'_> {
             return self.complete(&step, input, None);
         }
         self.let_go(id);
-        let def = self.step(id).map(Cow::into_owned);
+        let def = self.step(id);
         let ms = def.as_ref().and_then(|def| def.timeout_ms);
         let ms = ms
             .map(|ms| format!(" ({})", write_number(ms)))
@@ -1571,8 +1566,27 @@ impl Decide<'_> {
         self.start(id, Some(Failure::new("invalid-when", message)));
     }
 
-    /// Starts items in order, at most `concurrency` live at once and none
-    /// once more failed than it tolerates; then settles the map.
+    /// Starts items in order, at most `limit` live at once and none once more
+    /// failed than the map tolerates.
+    fn start_items(&mut self, ids: &[String], limit: usize, tolerate: usize) {
+        for item in ids {
+            match self.phase(item) {
+                Some(StepPhase::Pending) => self.start(item, None),
+                Some(_) => {}
+                None => {
+                    let phases = || ids.iter().filter_map(|id| self.phase(id));
+                    let failed = phases().filter(|p| *p == StepPhase::Failed).count();
+                    let live = phases().filter(|p| is_live(*p)).count();
+                    if failed > tolerate || live >= limit {
+                        break;
+                    }
+                    self.start(item, None);
+                }
+            }
+        }
+    }
+
+    /// Starts the items that may start, and settles the map once none is live.
     fn fill_map(&mut self, id: &str) {
         let flow = self.flow;
         let (Some(map), Some(step)) = (flow.step(id), self.running(id)) else {
@@ -1594,21 +1608,7 @@ impl Decide<'_> {
         let within = |n: u64| usize::try_from(n).unwrap_or(usize::MAX);
         let limit = concurrency.map_or(ids.len(), within);
         let tolerate = tolerate.map_or(0, within);
-        for item in &ids {
-            match self.phase(item) {
-                Some(StepPhase::Pending) => self.start(item, None),
-                Some(_) => {}
-                None => {
-                    let phases = || ids.iter().filter_map(|id| self.phase(id));
-                    let failed = phases().filter(|p| *p == StepPhase::Failed).count();
-                    let live = phases().filter(|p| is_live(*p)).count();
-                    if failed > tolerate || live >= limit {
-                        break;
-                    }
-                    self.start(item, None);
-                }
-            }
-        }
+        self.start_items(&ids, limit, tolerate);
         let items: Vec<Option<StepView>> = ids.iter().map(|id| self.view(id).cloned()).collect();
         if items.iter().flatten().any(|item| is_live(item.phase)) {
             return;
@@ -1619,10 +1619,7 @@ impl Decide<'_> {
             .filter(|item| item.phase == StepPhase::Failed)
             .collect();
         if let (Some(first), true) = (failed.first(), failed.len() > tolerate) {
-            let error = first.error.clone();
-            let mut error = error.unwrap_or_else(|| Failure::new("failed", "it failed"));
-            let (item, why) = (&first.step_id, &error.message);
-            error.message = format!("step {id}: item {item} failed: {why}");
+            let error = failure_of(first, &format!("step {id}: item {}", first.step_id));
             return self.fail(map, &step, error, true);
         }
         if items.iter().any(Option::is_none) {
@@ -1684,10 +1681,7 @@ impl Decide<'_> {
             let done = [("winner", &json!(name)), ("output", &output)];
             return self.complete(&step, ordered(&done), None);
         }
-        let mut error = won
-            .error
-            .unwrap_or_else(|| Failure::new("failed", "it failed"));
-        error.message = format!("step {id}: racer {name} failed: {}", error.message);
+        let error = failure_of(&won, &format!("step {id}: racer {name}"));
         self.fail(race, &step, error, true);
     }
 

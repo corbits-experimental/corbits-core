@@ -7,7 +7,8 @@ use serde_json::{json, Value};
 
 use super::book::{Book, Gave};
 use super::end::NOT_UNDONE;
-use super::format::{attempt_of, child_id, is_doubtful, Kept, What};
+use super::format::{attempt_of, child_id, is_doubtful, Kept};
+use super::record::What;
 use super::refused::nests_deeper;
 use crate::event::classed::Received;
 use crate::event::decision::UsageRecorded;

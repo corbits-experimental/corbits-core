@@ -91,14 +91,61 @@ pub mod kind {
 #[must_use = "a step is in the document once `add` is given it"]
 pub struct NewStep<O, I = Unknown, K = kind::ToolStep> {
     pub(super) fields: Map<String, Value>,
-    /// What is wrong with it, and in which field.
-    pub(super) faults: Vec<(String, String)>,
-    /// The handles each field was made of.
-    pub(super) seen: Vec<(String, Seen)>,
+    pub(super) said: Said,
     pub(super) handler: Option<Box<Handler>>,
     /// What each racer of a race was given.
     racers: Vec<(String, Value)>,
     of: PhantomData<fn(I) -> (O, K)>,
+}
+
+/// What is wrong with a step or with the output, and the handles it was made
+/// of: each by its field, and forgotten once that is said again.
+#[derive(Clone, Debug, Default)]
+pub(super) struct Said {
+    pub faults: Vec<(String, String)>,
+    pub seen: Vec<(String, Seen)>,
+}
+
+impl Said {
+    fn fault(&mut self, field: &str, why: impl Into<String>) {
+        self.faults.push((field.into(), why.into()));
+    }
+
+    fn forget(&mut self, field: &str) {
+        self.faults.retain(|(of, _)| of != field);
+        self.seen.retain(|(of, _)| of != field);
+    }
+
+    /// The selector that `field` is now, whose faults and handles are kept
+    /// here.
+    pub fn take(&mut self, field: &str, read: Read) -> Value {
+        self.forget(field);
+        let of = |why| (field.to_owned(), why);
+        self.faults.extend(read.faults.into_iter().map(of));
+        let of = |seen| (field.to_owned(), seen);
+        self.seen.extend(read.seen.into_iter().map(of));
+        read.selector
+    }
+
+    /// `selector`, which `field` is, with its faults and handles.
+    fn read(&self, field: &str, selector: Value) -> Read {
+        let mut read = Read::new(selector);
+        let faults = self.faults.iter().filter(|(of, _)| of == field);
+        read.faults = faults.map(|(_, why)| why.clone()).collect();
+        let seen = self.seen.iter().filter(|(of, _)| of == field);
+        read.seen = seen.map(|(_, seen)| seen.clone()).collect();
+        read
+    }
+
+    /// Takes over what was said of a step that is held at `at`.
+    fn hold(&mut self, at: &str, held: Said) {
+        let faults = held.faults.into_iter();
+        let faults = faults.map(|(field, why)| (format!("{at}/{field}"), why));
+        self.faults.extend(faults);
+        let seen = held.seen.into_iter();
+        let seen = seen.map(|(field, seen)| (format!("{at}/{field}"), seen));
+        self.seen.extend(seen);
+    }
 }
 
 /// The step a failure goes to, written on the one that fails.
@@ -114,8 +161,7 @@ impl<O, I, K> Clone for NewStep<O, I, K> {
     fn clone(&self) -> Self {
         Self {
             fields: self.fields.clone(),
-            faults: self.faults.clone(),
-            seen: self.seen.clone(),
+            said: self.said.clone(),
             handler: self.handler.clone(),
             racers: self.racers.clone(),
             of: PhantomData,
@@ -253,8 +299,7 @@ impl<O, I, K> NewStep<O, I, K> {
     pub(super) fn of_fields(fields: Map<String, Value>) -> Self {
         Self {
             fields,
-            faults: Vec::new(),
-            seen: Vec::new(),
+            said: Said::default(),
             handler: None,
             racers: Vec::new(),
             of: PhantomData,
@@ -265,8 +310,7 @@ impl<O, I, K> NewStep<O, I, K> {
     pub(super) fn retyped<P, J, L>(self) -> NewStep<P, J, L> {
         NewStep {
             fields: self.fields,
-            faults: self.faults,
-            seen: self.seen,
+            said: self.said,
             handler: self.handler,
             racers: self.racers,
             of: PhantomData,
@@ -278,26 +322,15 @@ impl<O, I, K> NewStep<O, I, K> {
         self
     }
 
-    fn fault(&mut self, field: &str, why: impl Into<String>) {
-        self.faults.push((field.into(), why.into()));
-    }
-
     fn reading(mut self, field: &str, read: Read) -> Self {
-        // What the field was made of before is no matter now.
-        self.faults.retain(|(of, _)| of != field);
-        self.seen.retain(|(of, _)| of != field);
-        for why in read.faults {
-            self.fault(field, why);
-        }
-        self.seen
-            .extend(read.seen.into_iter().map(|seen| (field.to_owned(), seen)));
-        self.with(field, read.selector)
+        let selector = self.said.take(field, read);
+        self.with(field, selector)
     }
 
     fn naming(&mut self, field: &str, step: &impl NamesStep) -> String {
         let (id, serial) = step.step();
         let (step, gives) = (id.to_owned(), None);
-        self.seen.extend(serial.map(|serial| {
+        self.said.seen.extend(serial.map(|serial| {
             let seen = Seen {
                 step: step.clone(),
                 serial,
@@ -310,24 +343,19 @@ impl<O, I, K> NewStep<O, I, K> {
 
     /// The fields of a step held in this one, whose faults are now its own.
     fn held<P, J, L>(&mut self, at: &str, step: NewStep<P, J, L>) -> Map<String, Value> {
-        let faults = step.faults.into_iter();
-        self.faults
-            .extend(faults.map(|(field, why)| (format!("{at}/{field}"), why)));
-        let seen = step.seen.into_iter();
-        self.seen
-            .extend(seen.map(|(field, seen)| (format!("{at}/{field}"), seen)));
+        self.said.hold(at, step.said);
         step.fields
     }
 
     /// Milliseconds as the loader is told them: one that is not whole it
     /// refuses itself.
     fn millis(&mut self, field: &str, time: Duration) -> Value {
-        self.faults.retain(|(of, _)| of != field);
+        self.said.forget(field);
         let whole = time.as_millis();
         if whole > u128::from(MOST) {
             let why =
                 format!("{time:?} is past 2^53 milliseconds, where a document's numbers round");
-            self.fault(field, why);
+            self.said.fault(field, why);
             return MOST.into();
         }
         match u64::try_from(whole) {
@@ -365,13 +393,7 @@ impl<O, I, K> NewStep<O, I, K> {
     pub(super) fn only_when(self, conditions: Vec<Read>) -> Self {
         let mut all = conditions;
         if let Some(own) = self.fields.get("when") {
-            let mut own = Read::new(own.clone());
-            let of = |field: &String| field == "when";
-            let faults = self.faults.iter().filter(|(field, _)| of(field));
-            own.faults = faults.map(|(_, why)| why.clone()).collect();
-            let seen = self.seen.iter().filter(|(field, _)| of(field));
-            own.seen = seen.map(|(_, seen)| seen.clone()).collect();
-            all.insert(0, own);
+            all.insert(0, self.said.read("when", own.clone()));
         }
         if all.is_empty() {
             return self;
@@ -441,7 +463,7 @@ impl<O, I, K> NewStep<O, I, K> {
 
     fn routed(mut self, field: &str, step: &impl NamesStep) -> Self {
         self.handler = None;
-        self.seen.retain(|(of, _)| of != field);
+        self.said.forget(field);
         let id = self.naming(field, step);
         self.with(field, id)
     }
@@ -504,7 +526,8 @@ impl NewStep<Unknown, Unknown, kind::AnyStep> {
             Value::Object(fields) => Self::of_fields(fields),
             other => {
                 let mut step = Self::of_fields(Map::new());
-                step.fault("", format!("a step is an object, got {other}"));
+                step.said
+                    .fault("", format!("a step is an object, got {other}"));
                 step
             }
         }
@@ -561,7 +584,8 @@ impl NewStep<Raced, Unknown, kind::RaceStep> {
             .extend(input.map(|input| (format!("racer {name}"), input)));
         if let Some(racers) = self.fields.get_mut("race").and_then(Value::as_object_mut) {
             if racers.contains_key(&name) {
-                self.fault("race", format!("two racers are named {name}"));
+                self.said
+                    .fault("race", format!("two racers are named {name}"));
             } else {
                 racers.insert(name, Value::Object(fields));
             }
@@ -583,7 +607,7 @@ impl<O, I, K> NewStep<O, I, K> {
         let (first, input) = given.remove(0);
         if let Some((other, _)) = given.iter().find(|(_, other)| *other != input) {
             let why = format!("{first} and {other} are given different things, and all racers read one input, the race's: give each what any needs, or run them as steps of their own");
-            self.fault("race", why);
+            self.said.fault("race", why);
         }
         self.fields.insert("input".into(), input);
     }
@@ -594,7 +618,7 @@ mod tests {
     use serde_json::Value;
 
     use super::kind::TAKES;
-    use crate::WorkflowDocument;
+    use corbits_core_document::WorkflowDocument;
 
     /// The compiler's table and the format's schema say the same.
     #[test]
