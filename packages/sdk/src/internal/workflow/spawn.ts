@@ -11,13 +11,13 @@ import { resolveAddress } from "./address.ts";
 import type { Flow } from "./definition.ts";
 import {
   CHANGED,
-  effectIntentId,
   failOfAnotherKind,
   failStep,
+  intentOf,
   spawnChild,
   type Spawning,
 } from "./record.ts";
-import type { WorkflowStep } from "./steps.ts";
+import { kindOf, type WorkflowStep } from "./steps.ts";
 import { runningEffect } from "./under-way.ts";
 import { selectorContext } from "./views.ts";
 
@@ -69,7 +69,8 @@ export function startSpawn(
       ...(address.pool === undefined ? {} : { pool: address.pool }),
     },
   };
-  d.issue("access", "decide", request, effectIntentId(step, stepId, attempt));
+  const intentId = intentOf(kindOf(step), stepId, attempt);
+  d.issue("access", "decide", request, intentId);
 }
 
 function refused(

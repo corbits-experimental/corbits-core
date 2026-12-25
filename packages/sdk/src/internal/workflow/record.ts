@@ -8,11 +8,10 @@ import {
   type SignalsView,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import type { Address } from "../decision/children.ts";
+import { spawned, type Address } from "../decision/children.ts";
 import type { Draft } from "../decision/draft.ts";
 import { childRunId, safeId } from "../definition/ids.ts";
 import {
-  kindOf,
   routeOf,
   type Kind,
   type LoopStep,
@@ -33,14 +32,6 @@ export const CHANGED = "workflow-changed";
 
 export const intentOf = (kind: Kind, stepId: string, attempt: number): string =>
   safeId(`${kind}-${stepId}-${String(attempt)}`);
-
-export function effectIntentId(
-  primitive: WorkflowStep,
-  stepId: string,
-  attempt: number,
-): string {
-  return intentOf(kindOf(primitive), stepId, attempt);
-}
 
 export const deadlineTimer = (stepId: string, attempt: number): string =>
   safeId(`timeout-${stepId}-${String(attempt)}`);
@@ -133,16 +124,8 @@ export function spawnChild(
     free += 1;
     child = childRunId(d.runId, stepId, free);
   }
-  const { ref: directorRef, hash: directorHash, pool } = address;
-  const spawned = {
-    childRunId: child,
-    directorRef,
-    ...(directorHash === undefined ? {} : { directorHash }),
-    ...(pool === undefined ? {} : { pool }),
-    ...(scheduleToStartMs === undefined ? {} : { scheduleToStartMs }),
-    input,
-  };
-  d.append({ kind: "child.spawned", data: { stepId, ...spawned } });
+  const data = spawned(stepId, child, address, input, scheduleToStartMs);
+  d.append({ kind: "child.spawned", data });
 }
 
 // `final` marks a failure a retry cannot change, such as an input selector

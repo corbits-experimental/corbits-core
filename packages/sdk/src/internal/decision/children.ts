@@ -1,4 +1,8 @@
-import type { ChildView, Director } from "@corbits-experimental/core-protocol";
+import type {
+  ChildView,
+  DecisionData,
+  Director,
+} from "@corbits-experimental/core-protocol";
 
 // What a workflow step and an agent's tool share of the runs they start:
 // a director held, whose definition the parent carries, or a child named by
@@ -10,6 +14,19 @@ export interface Address {
   readonly ref: string;
   readonly hash?: string;
   readonly pool?: string;
+}
+
+// The address of a ref, without a half it has none of.
+export function addressOf(
+  ref: string,
+  hash: string | undefined,
+  pool?: string,
+): Address {
+  return {
+    ref,
+    ...(hash === undefined ? {} : { hash }),
+    ...(pool === undefined ? {} : { pool }),
+  };
 }
 
 export function isHeld(child: object): child is Director {
@@ -24,11 +41,25 @@ export function spawnWord(address: Address): string {
 }
 
 // The address a child was started at, as its `child.spawned` recorded it.
-export function addressOfChild(child: ChildView): Address {
-  const { directorRef: ref, directorHash: hash, pool } = child;
+export const addressOfChild = (child: ChildView): Address =>
+  addressOf(child.directorRef, child.directorHash, child.pool);
+
+// What the `child.spawned` of a child started at `address` holds.
+// `scheduleToStartMs`: how long it may wait for an executor.
+export function spawned(
+  stepId: string,
+  childRunId: string,
+  { ref, hash, pool }: Address,
+  input: { ref: string },
+  scheduleToStartMs?: number,
+): DecisionData<"child.spawned"> {
   return {
-    ref,
-    ...(hash === undefined ? {} : { hash }),
+    stepId,
+    childRunId,
+    directorRef: ref,
+    ...(hash === undefined ? {} : { directorHash: hash }),
     ...(pool === undefined ? {} : { pool }),
+    ...(scheduleToStartMs === undefined ? {} : { scheduleToStartMs }),
+    input,
   };
 }

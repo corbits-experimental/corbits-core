@@ -1,4 +1,5 @@
 import { jsonRef } from "@corbits-experimental/core-protocol";
+import { addressOf, spawned } from "../decision/children.ts";
 import type { Book } from "./book.ts";
 import { awaitInput, early } from "./early.ts";
 import { type Asked } from "./format.ts";
@@ -51,13 +52,10 @@ function send(
     book.issue({ type: "module", kind, data, key, intentId }, kind, input);
   } else if ("child" in asked) {
     const { director, hash, with: input } = asked.child;
-    book.append("child.spawned", {
-      stepId: step,
-      childRunId: book.childId(step, attempt),
-      directorRef: director,
-      ...(hash === undefined ? {} : { directorHash: hash }),
-      input: jsonRef(input),
-    });
+    const child = book.childId(step, attempt);
+    const address = addressOf(director, hash);
+    const data = spawned(step, child, address, jsonRef(input));
+    book.append("child.spawned", data);
   } else if ("prompt" in asked) {
     const { source, instructions: systemPrompt, about } = asked.prompt;
     const content = [{ type: "text", text: about }];

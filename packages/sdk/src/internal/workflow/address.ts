@@ -4,7 +4,7 @@ import {
   type Director,
   type Failure,
 } from "@corbits-experimental/core-protocol";
-import { isHeld, type Address } from "../decision/children.ts";
+import { addressOf, isHeld, type Address } from "../decision/children.ts";
 import { evaluate, type Selector, type SelectorContext } from "./selectors.ts";
 
 // A child named by its address and not held: whoever serves its ref, in its
@@ -149,14 +149,9 @@ export function resolveAddress(
       ? undefined
       : chosen(stepId, "pool", placed.pool, placed.pools, ctx);
   if (pool && !pool.ok) return pool;
-  const { hash } = child;
   return {
     ok: true,
-    address: {
-      ref: ref.value,
-      ...(hash === undefined ? {} : { hash }),
-      ...(pool === undefined ? {} : { pool: pool.value }),
-    },
+    address: addressOf(ref.value, child.hash, pool?.value),
     fixed: ref.fixed && (pool?.fixed ?? true),
   };
 }

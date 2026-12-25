@@ -9,7 +9,13 @@ import {
   type RunState,
   type ToolCall,
 } from "@corbits-experimental/core-protocol";
-import { isHeld, spawnWord, type Address } from "../decision/children.ts";
+import {
+  addressOf,
+  isHeld,
+  spawned,
+  spawnWord,
+  type Address,
+} from "../decision/children.ts";
 import type { Draft } from "../decision/draft.ts";
 import { childRunId } from "../definition/ids.ts";
 import { answered, refuse } from "./inference.ts";
@@ -47,15 +53,7 @@ function spawnAddress(
       : nameOf("ref", child.ref, call.arguments);
     const where =
       pool === undefined ? undefined : nameOf("pool", pool, call.arguments);
-    const { hash } = child;
-    return {
-      ok: true,
-      address: {
-        ref,
-        ...(hash === undefined ? {} : { hash }),
-        ...(where === undefined ? {} : { pool: where }),
-      },
-    };
+    return { ok: true, address: addressOf(ref, child.hash, where) };
   } catch (error) {
     return { ok: false, why: `${call.name}: ${thrownMessage(error)}` };
   }
@@ -107,20 +105,10 @@ function startChild(
 ): Shown | undefined {
   const stepId = linkOf(call);
   const child = childRunId(d.runId, stepId, d.head);
-  const { ref: directorRef, hash: directorHash, pool } = address;
+  const input = jsonRef(call.arguments);
   const { scheduleToStartMs } = spawn;
-  d.append({
-    kind: "child.spawned",
-    data: {
-      stepId,
-      childRunId: child,
-      directorRef,
-      ...(directorHash === undefined ? {} : { directorHash }),
-      ...(pool === undefined ? {} : { pool }),
-      ...(scheduleToStartMs === undefined ? {} : { scheduleToStartMs }),
-      input: jsonRef(call.arguments),
-    },
-  });
+  const data = spawned(stepId, child, address, input, scheduleToStartMs);
+  d.append({ kind: "child.spawned", data });
   return spawn.wait ? undefined : asText({ childRunId: child });
 }
 
