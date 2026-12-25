@@ -10,6 +10,9 @@ export { BASIC, type Answer, type Described } from "./describe-types.ts";
 // from it; port-descriptions.test.ts holds each port's interface to it, so
 // a member without a row, or a row without a member, fails to compile.
 // Who calls an operation and how it is carried stay `OPERATIONS`'.
+// Two kinds in `OPERATIONS` have no row here: `lease.retire`, no member of
+// `Lease`, since retiring is `release` with `retire`; and `work`'s, which are
+// the binding's, not a store's.
 
 const SAFE_INT = {
   type: "integer",

@@ -29,7 +29,9 @@
       "title": "A blob store keeps a run's values too large for its log, named by their hash.",
       "paths": [
         "packages/adapters/blobs-*/**",
-        "packages/protocol/src/internal/blobs/**"
+        "packages/protocol/src/internal/blobs/**",
+        "packages/protocol/src/internal/events/positions.ts",
+        "packages/protocol/src/internal/shapes/jcs.ts"
       ],
       "run": [
         "bun test packages/adapters/blobs-fs packages/adapters/blobs-sqlite"
@@ -46,7 +48,8 @@
       "title": "An integrity scheme links each event to the one before it and, given a key, signs it.",
       "paths": [
         "packages/adapters/integrity-*/**",
-        "packages/protocol/src/internal/integrity/**"
+        "packages/protocol/src/internal/integrity/**",
+        "packages/protocol/src/internal/shapes/proof.ts"
       ],
       "run": ["bun test packages/adapters/integrity-sha256"]
     },
@@ -118,6 +121,7 @@
       "title": "A node supplies the ports, holds the stores and leases, starts runs, carries out the duties the log asks of the world outside a run, and authenticates its callers.",
       "paths": [
         "packages/protocol/src/internal/node/node*.ts",
+        "packages/protocol/src/internal/node/leased.ts",
         "packages/protocol/src/internal/node/erase*.ts",
         "packages/sdk/src/internal/app/runtime/**"
       ],
