@@ -7,11 +7,12 @@ use std::num::NonZeroU64;
 use super::shared::Shared;
 use crate::event::classed::IntentEvent;
 use crate::event::decision::{
-    ChildSpawned, Decision, RunStarted, SignalWait, StepAttemptScheduled, StepBy, StepCompleted,
-    StepFailed, StepStarted, TurnCompacted, UsageRecorded,
+    ChildCancelRequested, ChildSpawned, Decision, DirectorResolved, RunStarted, SignalWait,
+    StepAttemptScheduled, StepBy, StepCompleted, StepFailed, StepStarted, TimerSet, TurnAppended,
+    TurnCompacted, UsageRecorded,
 };
 use crate::event::input::{Input, SignalInput};
-use crate::event::shapes::{add_usage, ContentBlock, Role, SourceUsage};
+use crate::event::shapes::{add_usage, ContentBlock, Role, SourceUsage, Turn};
 use crate::event::{Answer, Call, Event, Id, Issued, Op, Outcome, Payload, PortResult, Recorded};
 
 use super::views::{
@@ -71,16 +72,7 @@ pub fn fold<'a>(events: impl IntoIterator<Item = &'a Event>, from: Option<RunSta
 fn decide(state: &mut RunState, event: &Event, decision: &Decision) {
     match decision {
         Decision::RunStarted(started) => start(state, event, started),
-        Decision::DirectorResolved(resolved) => {
-            let status = state.status.edit();
-            let before = status.director_hash.replace(resolved.director_hash.clone());
-            let before = before.filter(|before| *before != resolved.director_hash);
-            status.times_moved += u64::from(before.is_some());
-            status.moved_at = before.is_some().then_some(event.seq);
-            status.previous_hash = before.or(status.previous_hash.take());
-            status.modules.clone_from(&resolved.modules);
-            status.modules.take_if(|modules| modules.is_empty());
-        }
+        Decision::DirectorResolved(resolved) => resolve(state, event.seq, resolved),
         Decision::RunCompleted(completed) => {
             end(state, event, RunStatus::Completed);
             state.status.edit().output.clone_from(&completed.output);
@@ -96,16 +88,7 @@ fn decide(state: &mut RunState, event: &Event, decision: &Decision) {
         Decision::StepAttemptScheduled(scheduled) => schedule_step(state, event.seq, scheduled),
         Decision::StepSkipped(skipped) => skip_step(state, event.seq, skipped),
         Decision::CancelPropagated(stopped) => stop_step(state, event.seq, stopped),
-        Decision::TimerSet(set) => {
-            let timers = state.timers.edit();
-            timers.retain(|t| t.timer_id != set.timer_id);
-            let timer = TimerView {
-                timer_id: set.timer_id.clone(),
-                at: set.at.clone(),
-                fired: false,
-            };
-            timers.push(timer.into());
-        }
+        Decision::TimerSet(set) => set_timer(state, set),
         Decision::TimerCleared(cleared) => {
             (state.timers.edit()).retain(|t| t.timer_id != cleared.timer_id);
         }
@@ -123,16 +106,7 @@ fn decide(state: &mut RunState, event: &Event, decision: &Decision) {
             (state.gates.edit()).retain(|g| g.gate.gate_id != cleared.gate_id);
         }
         Decision::ChildSpawned(spawned) => spawn(state, event, spawned),
-        Decision::ChildCancelRequested(child) => {
-            if let Some(view) = state.children.get_mut(&child.child_run_id) {
-                // A cancel outdoes an input, and the first input stands.
-                let is_first = !view.cancel_requested || child.input.is_none();
-                if is_first {
-                    view.cancel_input.clone_from(&child.input);
-                }
-                view.cancel_requested = true;
-            }
-        }
+        Decision::ChildCancelRequested(child) => cancel_child(state, child),
         Decision::MessageSent(sent) => state.messages.edit().push((**sent).clone().into()),
         Decision::ValuesErased(erased) => {
             // Only an erasure of every value marks the run erased (§3.7).
@@ -140,21 +114,7 @@ fn decide(state: &mut RunState, event: &Event, decision: &Decision) {
                 state.status.edit().erased = Some(event.at.clone());
             }
         }
-        Decision::TurnAppended(appended) => {
-            let usage = state.usage.edit();
-            if appended.turn.role == Role::Assistant {
-                usage.assistant_turns += 1;
-                usage.cycle_turns += 1;
-            }
-            usage.resting = appended.turn.role == Role::Assistant
-                && !(appended.turn.content.iter())
-                    .any(|block| matches!(block, ContentBlock::ToolCall { .. }));
-            let entry = ConversationEntry {
-                seq: event.seq,
-                turn: appended.turn.clone(),
-            };
-            state.conversation.edit().push(entry.into());
-        }
+        Decision::TurnAppended(TurnAppended { turn }) => append_turn(state, event.seq, turn),
         Decision::TurnCompacted(compacted) => compact(state, compacted),
         Decision::UsageRecorded(recorded) => record_usage(state, recorded),
         Decision::Checkpoint(_) => {}
@@ -176,6 +136,17 @@ fn start(state: &mut RunState, event: &Event, started: &RunStarted) {
         started_at: Some(event.at.clone()),
         ..StatusView::default()
     });
+}
+
+fn resolve(state: &mut RunState, seq: u64, resolved: &DirectorResolved) {
+    let status = state.status.edit();
+    let before = status.director_hash.replace(resolved.director_hash.clone());
+    let before = before.filter(|before| *before != resolved.director_hash);
+    status.times_moved += u64::from(before.is_some());
+    status.moved_at = before.is_some().then_some(seq);
+    status.previous_hash = before.or(status.previous_hash.take());
+    status.modules.clone_from(&resolved.modules);
+    status.modules.take_if(|modules| modules.is_empty());
 }
 
 fn end(state: &mut RunState, event: &Event, status: RunStatus) {
@@ -279,6 +250,18 @@ fn fire_step_timer(state: &mut RunState, seq: u64, timer_id: &Id) {
     }
 }
 
+/// A timer set again under its id takes the place of the first.
+fn set_timer(state: &mut RunState, set: &TimerSet) {
+    let timers = state.timers.edit();
+    timers.retain(|t| t.timer_id != set.timer_id);
+    let timer = TimerView {
+        timer_id: set.timer_id.clone(),
+        at: set.at.clone(),
+        fired: false,
+    };
+    timers.push(timer.into());
+}
+
 fn spawn(state: &mut RunState, event: &Event, spawned: &ChildSpawned) {
     let view = ChildView {
         child_run_id: spawned.child_run_id.clone(),
@@ -297,6 +280,33 @@ fn spawn(state: &mut RunState, event: &Event, spawned: &ChildSpawned) {
         spawned_seq: event.seq,
     };
     state.children.insert(spawned.child_run_id.clone(), view);
+}
+
+fn cancel_child(state: &mut RunState, child: &ChildCancelRequested) {
+    let Some(view) = state.children.get_mut(&child.child_run_id) else {
+        return;
+    };
+    // A cancel outdoes an input, and the first input stands.
+    let is_first = !view.cancel_requested || child.input.is_none();
+    if is_first {
+        view.cancel_input.clone_from(&child.input);
+    }
+    view.cancel_requested = true;
+}
+
+fn append_turn(state: &mut RunState, seq: u64, turn: &Turn) {
+    let is_answer = turn.role == Role::Assistant;
+    let mut blocks = turn.content.iter();
+    let mut calls = || blocks.any(|block| matches!(block, ContentBlock::ToolCall { .. }));
+    let usage = state.usage.edit();
+    if is_answer {
+        usage.assistant_turns += 1;
+        usage.cycle_turns += 1;
+    }
+    usage.resting = is_answer && !calls();
+    let turn = turn.clone();
+    let entry = ConversationEntry { seq, turn };
+    state.conversation.edit().push(entry.into());
 }
 
 /// The compacted range leaves the conversation, and the summary takes its
