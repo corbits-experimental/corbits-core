@@ -3,7 +3,7 @@
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use crate::event::{Decision, Event, Failure, NewEvent, Payload};
-use crate::executor::guard::words;
+use crate::guard::words;
 use crate::parked::parked;
 use crate::ports::AppendRequest;
 

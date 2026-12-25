@@ -38,6 +38,7 @@ mod cancelled;
 mod director_fn;
 mod draft;
 mod gates;
+mod guard;
 mod heard;
 mod ids;
 mod in_words;

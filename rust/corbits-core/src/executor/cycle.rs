@@ -16,7 +16,6 @@ use tokio_util::sync::CancellationToken;
 
 use super::batch::{Batch, Draft, Envelope, Ready, Rejection};
 use super::call::{self, aborted, asked, interrupted, unrecordable, Callers};
-use super::guard::{brief, caught};
 use super::lease::HeldLease;
 use super::{ExecutorError, RunOutcome};
 use crate::cancelled::unless_cancelled;
@@ -25,6 +24,7 @@ use crate::director::{decided, Cause, Command, Director, DirectorError};
 use crate::event::classed::{InputEvent, IntentEvent, OutcomeEvent};
 use crate::event::{Call, Event, Failure, Id, Input, InputId, Issued, NewInput, Payload};
 use crate::fnv::fnv1a64;
+use crate::guard::{brief, caught};
 use crate::modules::Module;
 use crate::ports::{AckRequest, AppendRequest, AppendResult, PullRequest};
 use crate::state::views::{SidecarStatus, SidecarView};

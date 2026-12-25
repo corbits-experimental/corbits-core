@@ -29,7 +29,7 @@ pub(crate) fn caught<T>(code: impl FnOnce() -> T) -> Result<T, String> {
 }
 
 /// What the future `code` makes answers, or what either panicked with.
-pub(super) async fn caught_async<F: Future>(code: impl FnOnce() -> F) -> Result<F::Output, String> {
+pub(crate) async fn caught_async<F: Future>(code: impl FnOnce() -> F) -> Result<F::Output, String> {
     let mut future: Pin<Box<F>> = Box::pin(caught(code)?);
     poll_fn(|cx| match caught(|| future.as_mut().poll(cx)) {
         Ok(Poll::Pending) => Poll::Pending,
@@ -42,12 +42,12 @@ pub(super) async fn caught_async<F: Future>(code: impl FnOnce() -> F) -> Result<
 /// A message cut to a length every event has room for. What it quotes may
 /// be as long as an event, and a record that does not fit is one the
 /// executor can never write, so the run would stand still.
-pub(super) fn brief(message: &str) -> String {
+pub(crate) fn brief(message: &str) -> String {
     cut(message, MOST_WORDS)
 }
 
 /// A message cut shorter still, for a record that has no room for `brief`'s.
-pub(super) fn briefest(message: &str) -> String {
+pub(crate) fn briefest(message: &str) -> String {
     cut(message, FEW_WORDS)
 }
 

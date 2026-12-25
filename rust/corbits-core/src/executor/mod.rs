@@ -5,7 +5,6 @@ mod batch;
 mod builder;
 mod call;
 mod cycle;
-pub(crate) mod guard;
 mod kept;
 mod lease;
 pub(crate) mod rehearsal;

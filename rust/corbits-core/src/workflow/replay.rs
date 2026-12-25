@@ -31,7 +31,7 @@ use super::host::{About, Host, Stand};
 use super::known::Records;
 use super::spot::{Spot, Watched};
 use crate::event::{Failure, Id};
-use crate::executor::guard::caught;
+use crate::guard::caught;
 use crate::state::views::StepPhase;
 use crate::state::RunState;
 

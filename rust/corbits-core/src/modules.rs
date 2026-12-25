@@ -23,7 +23,7 @@ use crate::event::{
     parse_event, Answer, Call, Decision, Event, Failure, Id, InputId, ParseError, Payload,
     PortResult, FORMAT,
 };
-use crate::executor::guard::caught;
+use crate::guard::caught;
 use crate::in_words::{debug_in_words, in_words};
 use crate::json::to_json;
 use crate::state::Shared;

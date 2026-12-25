@@ -16,6 +16,7 @@ const LAYERS: &[(&str, &[&str])] = &[
             "hex",
             "sha256",
             "json",
+            "guard",
             "locks",
             "recent",
             "cancelled",
@@ -76,11 +77,9 @@ const LAYERS: &[(&str, &[&str])] = &[
 const NOT_YET: &[(&str, &str)] = &[
     ("director.rs", "workflow"),
     ("executor/rehearsal.rs", "testing"),
-    ("modules.rs", "executor"),
     ("node/drive/mod.rs", "executor"),
     ("ports/driven.rs", "tool"),
     ("ports/http/mod.rs", "director"),
-    ("workflow/replay.rs", "executor"),
 ];
 
 fn layer_of(module: &str) -> Option<usize> {
