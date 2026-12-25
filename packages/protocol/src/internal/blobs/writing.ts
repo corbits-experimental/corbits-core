@@ -3,8 +3,8 @@ import type { Blobs } from "../ports/blobs.ts";
 import type { RunId } from "../shapes/ids.ts";
 import { handOffStart, unheldBytes } from "./bytes.ts";
 import {
-  SPILL_OVER_BYTES,
   spillEvents,
+  spillsOver,
   tooLarge,
   type SpillOptions,
 } from "./spill.ts";
@@ -68,7 +68,7 @@ async function stored<E extends Carrier>(
   { spill, room }: { spill?: SpillOptions | undefined; room?: number },
   signal?: AbortSignal,
 ): Promise<E | SpillRefusal> {
-  const over = blobs && (spill?.over ?? SPILL_OVER_BYTES);
+  const over = blobs && spillsOver(spill);
   const large = tooLarge(event, over, room);
   if (large !== undefined) return { code: "too-large", message: large };
   const unheld = await unheldBytes(blobs, runId, [event], signal);

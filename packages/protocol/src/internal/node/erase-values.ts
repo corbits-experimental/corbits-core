@@ -1,6 +1,5 @@
-import { SPILL_OVER_BYTES } from "../blobs/spill.ts";
 import { QUEUED_READ } from "./erase-in-use.ts";
-import { removeFacts, removeRun, type BlobNode } from "./erase.ts";
+import { ordered, removeFacts, removeRun, type BlobNode } from "./erase.ts";
 import {
   eraseValuesVerdict,
   queueNeeded,
@@ -23,7 +22,7 @@ export function eraseValues(
   values: readonly ValueRef[],
   options: EraseOptions = {},
 ): Promise<Removed> {
-  const { signal, principal } = options;
+  const { signal } = options;
   if (values.length === 0) {
     return Promise.resolve(
       refuse("invalid-request", "name at least one value to erase"),
@@ -31,11 +30,10 @@ export function eraseValues(
   }
   const positions = values.filter((ref) => isPosition(ref));
   const named = values.flatMap((ref) => (isPosition(ref) ? [] : [ref.blob]));
-  const over = node.spill?.over ?? SPILL_OVER_BYTES;
-  const by = principal === undefined ? {} : { principal };
+  const by = ordered(node, options);
   const read = async (id: RunId, lease: LeaseAnswer): Promise<ValuesFacts> => {
     const found = await removeFacts(node, id, lease, false, signal);
-    const facts = { ...found, positions, named, over, ...by };
+    const facts = { ...found, positions, named, ...by };
     if (!queueNeeded(facts)) return facts;
     const pull = { runId: id, max: QUEUED_READ };
     return { ...facts, queued: await node.ports.inbox.pull(pull, signal) };

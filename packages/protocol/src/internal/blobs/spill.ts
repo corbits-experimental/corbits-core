@@ -32,6 +32,10 @@ export interface SpillOptions {
   readonly over?: number;
 }
 
+// The size over which a node told `spill` sends a payload to its blobs.
+export const spillsOver = (spill: SpillOptions | undefined): number =>
+  spill?.over ?? SPILL_OVER_BYTES;
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -69,17 +73,16 @@ function storedBytes(event: Carrier, over?: number): number {
   return jcsBytes({ ...event, data });
 }
 
-// Whether `event` carries `sigs` and is too large even with every payload
-// in blobs: signatures are not a payload, so no blob store makes room.
-export function signedOver(event: Carrier, room = 0): boolean {
+// What a writer is told of an event whose `sigs` leave it no room even with
+// every payload in blobs: signatures are not a payload, so no blob store
+// makes room. Undefined for any other event.
+export function sigsFix(event: Carrier, room = 0): string | undefined {
   const sigs =
     valueAt(event.data, "/sigs") ?? valueAt(event.data, "/answer/sigs");
-  return sigs !== undefined && storedBytes(event, 0) + room > MAX_EVENT_BYTES;
+  return sigs !== undefined && storedBytes(event, 0) + room > MAX_EVENT_BYTES
+    ? ": its sigs never leave the log, so no blob store makes room; send fewer or smaller signatures"
+    : undefined;
 }
-
-// What a writer is told of `sigs` that leave an event no room.
-export const SIGS_FIX =
-  ": its sigs never leave the log, so no blob store makes room; send fewer or smaller signatures";
 
 // Why `event` cannot be stored, or undefined: the words the executor, a
 // node and the hub refuse a large event or input with (`too-large`).
@@ -91,11 +94,11 @@ export function tooLarge(
 ): string | undefined {
   const bytes = storedBytes(event, over) + room;
   if (bytes <= MAX_EVENT_BYTES) return undefined;
-  const fix = signedOver(event, room)
-    ? SIGS_FIX
-    : over === undefined
+  const fix =
+    sigsFix(event, room) ??
+    (over === undefined
       ? ": give the node a blob store (ports.blobs) and its payloads leave the log"
-      : "";
+      : "");
   return `${event.kind} is ${String(bytes)} bytes, over the ${String(MAX_EVENT_BYTES)} an event may be${fix}`;
 }
 
@@ -110,7 +113,7 @@ export async function spillEvents<E extends Carrier>(
   options: SpillOptions = {},
   signal?: AbortSignal,
 ): Promise<E[]> {
-  const over = options.over ?? SPILL_OVER_BYTES;
+  const over = spillsOver(options);
   return await Promise.all(
     events.map(async (event) => {
       const listed = listingBytes(event);

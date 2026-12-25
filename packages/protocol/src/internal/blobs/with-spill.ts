@@ -6,8 +6,8 @@ import type {
   LogStore,
 } from "../ports/log-store.ts";
 import {
-  SPILL_OVER_BYTES,
   spillEvents,
+  spillsOver,
   tooLarge,
   type SpillOptions,
 } from "./spill.ts";
@@ -36,7 +36,7 @@ export function withSpill(
       if (await erasedWhole(store, req, signal)) {
         return { ok: false, error: "RunErased" };
       }
-      const over = blobs && (spill.over ?? SPILL_OVER_BYTES);
+      const over = blobs && spillsOver(spill);
       const index = req.events.findIndex(
         (event) => tooLarge(event, over) !== undefined,
       );
