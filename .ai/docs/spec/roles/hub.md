@@ -1,6 +1,6 @@
 # Role: hub
 
-Generated from the rule records. Do not edit. Protocol 0.49.0.
+Generated from the rule records. Do not edit. Protocol 0.49.1.
 
 A hub is a node served over HTTP: its door, its control plane and its workers.
 

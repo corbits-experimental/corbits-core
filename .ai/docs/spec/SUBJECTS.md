@@ -1,6 +1,6 @@
 # Subjects
 
-Generated from the corpus's manifest and schemas. Do not edit. Protocol 0.49.0.
+Generated from the corpus's manifest and schemas. Do not edit. Protocol 0.49.1.
 
 What a testee is asked under each `subject` of `packages/protocol/src/conformance/manifest.json`, and what it answers. The files named here are in that folder; a row's schema gives the exact shape of its `given` and `answer`, and [CONFORMANCE.md](CONFORMANCE.md) how they are run and matched.
 

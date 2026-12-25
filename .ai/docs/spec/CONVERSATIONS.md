@@ -1,6 +1,6 @@
 # Conversations
 
-Written by scripts/spec-conversations.ts. Do not edit. Protocol 0.49.0.
+Written by scripts/spec-conversations.ts. Do not edit. Protocol 0.49.1.
 
 A row of a `stepped` file in `packages/protocol/src/conformance` is a conversation: `steps`, each a call and what it answers, with one target (`port`). Its runner binds names, matches answers, pages and races; a testee only makes the calls it is sent. `schemas/stepped-row.schema.json` gives a row's shape. The reference's testee is `bun tests/e2e/src/conversation-testee.ts`.
 

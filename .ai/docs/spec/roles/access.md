@@ -1,6 +1,6 @@
 # Role: access
 
-Generated from the rule records. Do not edit. Protocol 0.49.0.
+Generated from the rule records. Do not edit. Protocol 0.49.1.
 
 An access adapter decides whether an agent may take an action on a resource: allow, deny or ask.
 

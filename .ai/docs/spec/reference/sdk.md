@@ -1,6 +1,6 @@
 # Reference: sdk
 
-Generated from the rule records. Do not edit. Protocol 0.49.0.
+Generated from the rule records. Do not edit. Protocol 0.49.1.
 
 The engine inside `@corbits-experimental/core`: what a definition compiles to. The step and selector functions these rules name are not exported; `plan` (`core/plan`) and `load` (`core/stored`) write and read the same steps. These are facts of this TypeScript implementation; no other implementation is bound by them.
 
