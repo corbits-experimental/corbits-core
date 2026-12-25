@@ -7,9 +7,11 @@ use crate::problem::{at_step, hint, part, Problem};
 use crate::selector::Selector;
 use crate::step::{inner_at, Address, Due, Placement, Retry, Step, StepKind};
 
+type Kind = (&'static str, &'static [&'static str]);
+
 /// Each kind of step, by the one field that says what it calls, and the
 /// fields of its own.
-const KINDS: [(&str, &[&str]); 10] = [
+const KINDS: [Kind; 10] = [
     ("run", &["pool", "pools", "scheduleToStartMs", "retry"]),
     ("tool", &["retry"]),
     ("call", &["retry"]),
@@ -165,38 +167,7 @@ impl Reader {
             self.problem("field", at, format!("{of}: is not an object"));
             return None;
         };
-        let kinds: Vec<_> = KINDS
-            .iter()
-            .filter(|(kind, _)| all.contains_key(*kind))
-            .collect();
-        let names = |kinds: &mut dyn Iterator<Item = &(&'static str, _)>, with: &str| {
-            let names: Vec<&str> = kinds.map(|(kind, _)| *kind).collect();
-            names.join(with)
-        };
-        let every = names(&mut KINDS.iter(), ", ");
-        let (kind, own) = match kinds[..] {
-            [(kind, own)] => (*kind, *own),
-            [] => {
-                let known = KINDS.iter().map(|(kind, _)| *kind);
-                let slip = all.keys().filter(|key| !PLACED.contains(&key.as_str()));
-                let slip = slip.map(|key| hint(key, known.clone()));
-                let slip = slip
-                    .reduce(|a, b| if a.is_empty() { b } else { a })
-                    .unwrap_or_default();
-                let why = format!(
-                    "{of}: has none of {every}; a step has one, naming what it calls{slip}"
-                );
-                self.problem("kind", at, why);
-                return None;
-            }
-            _ => {
-                let both = names(&mut kinds.iter().copied(), " and ");
-                let why =
-                    format!("{of}: has {both}; a step has one of {every}, naming what it calls");
-                self.problem("kind", at, why);
-                return None;
-            }
-        };
+        let (kind, own) = self.kind_of(of, at, all)?;
         for field in all.keys() {
             let known = || [kind].into_iter().chain(own.iter().copied()).chain(PLACED);
             if !known().any(|one| one == field) {
@@ -219,44 +190,82 @@ impl Reader {
         step.compensate = self.text(fields, "compensate");
         step.timeout_ms = (self.count(fields, "timeoutMs", 1))
             .and_then(|_| all.get("timeoutMs").and_then(Value::as_f64));
-        step.retry = all.get("retry").and_then(|retry| {
-            let retry_at = format!("{at}/retry");
-            let Some(held) = retry.as_object() else {
-                let why = format!(
-                    "{of}: retry is {{ \"attempts\": 3, \"backoffMs\": 1000 }}, got {retry}"
-                );
-                self.problem("field", retry_at, why);
-                return None;
-            };
-            for field in held
-                .keys()
-                .filter(|key| *key != "attempts" && *key != "backoffMs")
-            {
-                let why = format!("{of}: retry takes attempts and backoffMs, not {field}");
-                self.problem("field", format!("{retry_at}/{}", part(field)), why);
-            }
-            let (Some(attempts), Some(backoff)) = (held.get("attempts"), held.get("backoffMs"))
-            else {
-                let why =
-                    format!("{of}: retry needs attempts and backoffMs, 0 for no wait, got {retry}");
-                self.problem("field", retry_at, why);
-                return None;
-            };
-            let attempts = self.counted(
-                of,
-                &format!("{retry_at}/attempts"),
-                "retry.attempts",
-                attempts,
-                1,
-            )?;
-            let backoff_at = format!("{retry_at}/backoffMs");
-            let backoff_ms = self.counted(of, &backoff_at, "retry.backoffMs", backoff, 0)?;
-            Some(Retry {
-                attempts,
-                backoff_ms,
-            })
-        });
+        step.retry = self.retry(fields);
         Some(step)
+    }
+
+    /// The one kind a step has, and the fields of its own.
+    fn kind_of(&mut self, of: &str, at: &str, all: &Map<String, Value>) -> Option<Kind> {
+        let kinds: Vec<_> = KINDS
+            .iter()
+            .filter(|(kind, _)| all.contains_key(*kind))
+            .collect();
+        let names = |kinds: &mut dyn Iterator<Item = &(&'static str, _)>, with: &str| {
+            let names: Vec<&str> = kinds.map(|(kind, _)| *kind).collect();
+            names.join(with)
+        };
+        let every = names(&mut KINDS.iter(), ", ");
+        match kinds[..] {
+            [found] => Some(*found),
+            [] => {
+                let known = KINDS.iter().map(|(kind, _)| *kind);
+                let slip = all.keys().filter(|key| !PLACED.contains(&key.as_str()));
+                let slip = slip.map(|key| hint(key, known.clone()));
+                let slip = slip
+                    .reduce(|a, b| if a.is_empty() { b } else { a })
+                    .unwrap_or_default();
+                let why = format!(
+                    "{of}: has none of {every}; a step has one, naming what it calls{slip}"
+                );
+                self.problem("kind", at, why);
+                None
+            }
+            _ => {
+                let both = names(&mut kinds.iter().copied(), " and ");
+                let why =
+                    format!("{of}: has {both}; a step has one of {every}, naming what it calls");
+                self.problem("kind", at, why);
+                None
+            }
+        }
+    }
+
+    fn retry(&mut self, fields: Fields<'_>) -> Option<Retry> {
+        let Fields { of, at, all } = fields;
+        let retry = all.get("retry")?;
+        let retry_at = format!("{at}/retry");
+        let Some(held) = retry.as_object() else {
+            let why =
+                format!("{of}: retry is {{ \"attempts\": 3, \"backoffMs\": 1000 }}, got {retry}");
+            self.problem("field", retry_at, why);
+            return None;
+        };
+        for field in held
+            .keys()
+            .filter(|key| *key != "attempts" && *key != "backoffMs")
+        {
+            let why = format!("{of}: retry takes attempts and backoffMs, not {field}");
+            self.problem("field", format!("{retry_at}/{}", part(field)), why);
+        }
+        let (Some(attempts), Some(backoff)) = (held.get("attempts"), held.get("backoffMs")) else {
+            let why =
+                format!("{of}: retry needs attempts and backoffMs, 0 for no wait, got {retry}");
+            self.problem("field", retry_at, why);
+            return None;
+        };
+        let attempts = self.counted(
+            of,
+            &format!("{retry_at}/attempts"),
+            "retry.attempts",
+            attempts,
+            1,
+        )?;
+        let backoff_at = format!("{retry_at}/backoffMs");
+        let backoff_ms = self.counted(of, &backoff_at, "retry.backoffMs", backoff, 0)?;
+        Some(Retry {
+            attempts,
+            backoff_ms,
+        })
     }
 
     fn read(&mut self, fields: Fields<'_>, field: &str) -> Option<Selector> {
@@ -446,30 +455,7 @@ impl Reader {
                     max_iterations: most?,
                 }
             }
-            "wait" => match (own.get("forMs"), own.get("until")) {
-                _ if own.as_object().map(Map::len) != Some(1) => {
-                    let why = format!("{of}: a wait is {{ \"forMs\": 1000 }} or {{ \"until\": <selector> }} and nothing more, got {own}");
-                    self.problem("field", own_at, why);
-                    return None;
-                }
-                (None, Some(until)) => StepKind::Wait(Due::Until(self.selector(
-                    of,
-                    &format!("{own_at}/until"),
-                    until,
-                )?)),
-                (Some(ms), None) => StepKind::Wait(Due::ForMs(self.counted(
-                    of,
-                    &format!("{own_at}/forMs"),
-                    "forMs",
-                    ms,
-                    1,
-                )?)),
-                _ => {
-                    let why = format!("{of}: a wait is {{ \"forMs\": 1000 }} or {{ \"until\": <selector> }}, got {own}");
-                    self.problem("field", own_at, why);
-                    return None;
-                }
-            },
+            "wait" => StepKind::Wait(self.due(of, &own_at, own)?),
             _ => {
                 let Some(racers) = own.as_object() else {
                     self.problem(
@@ -489,5 +475,29 @@ impl Reader {
                 StepKind::Race(racers.iter().filter_map(racer).collect())
             }
         })
+    }
+
+    /// When a wait ends.
+    fn due(&mut self, of: &str, at: &str, wait: &Value) -> Option<Due> {
+        let form = "a wait is { \"forMs\": 1000 } or { \"until\": <selector> }";
+        match (wait.get("forMs"), wait.get("until")) {
+            _ if wait.as_object().map(Map::len) != Some(1) => {
+                let why = format!("{of}: {form} and nothing more, got {wait}");
+                self.problem("field", at, why);
+                None
+            }
+            (None, Some(until)) => {
+                let until = self.selector(of, &format!("{at}/until"), until)?;
+                Some(Due::Until(until))
+            }
+            (Some(ms), None) => {
+                let ms = self.counted(of, &format!("{at}/forMs"), "forMs", ms, 1)?;
+                Some(Due::ForMs(ms))
+            }
+            _ => {
+                self.problem("field", at, format!("{of}: {form}, got {wait}"));
+                None
+            }
+        }
     }
 }
