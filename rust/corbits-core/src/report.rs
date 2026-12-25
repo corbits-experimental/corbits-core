@@ -8,10 +8,8 @@ use serde_json::Value;
 use crate::event::kind::{awaits_input, MESSAGE_AWAITED};
 use crate::event::shapes::present;
 use crate::event::{Failure, Id, Name};
-use crate::parked_words;
 use crate::readers::{children_to_look_up, last_reply, open_gates, OpenGate};
 use crate::refs::ref_value;
-use crate::standing::say_why_not_undone;
 use crate::state::{RunState, RunStatus};
 
 /// What a run that has not ended waits on. `Executor`, that no executor
@@ -133,23 +131,6 @@ pub fn run_report(state: &RunState, tree: &[&RunState], queued: bool) -> RunRepo
         waiting_on,
         unserved: Vec::new(),
     }
-}
-
-/// The same for a person: the gate a run is parked at says how to free it,
-/// which the log has no words for, and a run that left something not undone
-/// why that was.
-pub(crate) fn run_report_in_words(state: &RunState, tree: &[&RunState], queued: bool) -> RunReport {
-    let mut report = run_report(state, tree, queued);
-    for open in &mut report.gates {
-        let gate = &mut open.gate.gate;
-        if gate.reason.is_none() {
-            gate.reason = parked_words::why(gate).map(|why| why.message);
-        }
-    }
-    if let Some(error) = &mut report.error {
-        say_why_not_undone(state, error);
-    }
-    report
 }
 
 /// A run being asked what it waits on: its open children still to ask, and
