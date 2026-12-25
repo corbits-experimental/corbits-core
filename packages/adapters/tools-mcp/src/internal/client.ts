@@ -40,9 +40,12 @@ async function handshaken(
   }
 }
 
+type Closed = PromiseLike<void>;
+
 // One connection, shared by every call made while it is the client's: an
 // abort ends that call's wait alone, and the connecting only once no call
-// waits for it. `gone` is called when it failed to connect or was given up.
+// waits for it. `gone` is called when it failed to connect or was given up,
+// then with what resolves once it is closed.
 class Connection {
   readonly ready: Promise<Transport>;
   private readonly stop = new AbortController();
@@ -51,7 +54,7 @@ class Connection {
 
   constructor(
     connect: (signal: AbortSignal) => Promise<Transport>,
-    private readonly gone: (connection: Connection) => void,
+    private readonly gone: (connection: Connection, closed?: Closed) => void,
   ) {
     this.ready = connect(this.stop.signal);
     this.ready.then(
@@ -78,12 +81,12 @@ class Connection {
 
   // Ends the connecting; a transport ready all the same is closed.
   private giveUp(): void {
-    this.gone(this);
     this.stop.abort();
-    this.ready.then(
+    const closed = this.ready.then(
       (transport) => transport[Symbol.asyncDispose](),
       () => {},
     );
+    this.gone(this, closed);
   }
 }
 
@@ -103,8 +106,16 @@ export function client(name: string, open: () => Transport): Client {
   });
   const connect = (signal: AbortSignal): Promise<Transport> =>
     handshaken(name, open, message, signal);
-  const forget = (connection: Connection): void => {
+  // The connections let go that still close: nobody waits for them but the
+  // dispose.
+  const closing = new Set<Promise<void>>();
+  const forget = (connection: Connection, closed?: Closed): void => {
     if (current === connection) current = undefined;
+    if (closed === undefined) return;
+    const done = Promise.resolve(closed)
+      .catch(() => {})
+      .finally(() => closing.delete(done));
+    closing.add(done);
   };
   return {
     async request(method, params, signal) {
@@ -117,8 +128,9 @@ export function client(name: string, open: () => Transport): Client {
         // The first to hear that it was lost closes it; the client may be
         // on a new one by the time the others do.
         if (error instanceof Lost && current === connection) {
-          forget(connection);
-          await on[Symbol.asyncDispose]();
+          const closed = on[Symbol.asyncDispose]();
+          forget(connection, closed);
+          await closed;
         }
         throw error;
       }
@@ -127,6 +139,7 @@ export function client(name: string, open: () => Transport): Client {
       const transport = await current?.ready.catch(() => null);
       current = undefined;
       await transport?.[Symbol.asyncDispose]();
+      await Promise.all(closing);
     },
   };
 }
