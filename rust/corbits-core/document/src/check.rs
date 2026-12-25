@@ -1,12 +1,12 @@
 //! What a document is refused for beyond its form: every rule of the stored
 //! format's that needs no more than the document.
 
+use crate::flow::{item_of, racer_ids, Flow};
 use crate::order::{order, ById};
 use crate::presence::{absent, Presence};
 use crate::problem::{hint, part, Problem};
 use crate::selector::{split_path, step_field, Segment, Selector};
 use crate::step::{inner_at, Address, Placement, Step, StepKind};
-use crate::{item_of, racer_ids, Flow};
 
 const PLACEMENT: [&str; 5] = ["after", "input", "onFailure", "compensate", "when"];
 

@@ -1,11 +1,11 @@
 //! What a document that is a workflow may still not mean.
 
 use crate::check::at_step;
+use crate::flow::Flow;
 use crate::presence::{absent, Presence};
 use crate::problem::Problem;
 use crate::selector::{step_field, Selector};
 use crate::step::Step;
-use crate::Flow;
 
 /// Each step that is left out with another, though nothing it reads is, and
 /// each value the output needs and a skip leaves out.

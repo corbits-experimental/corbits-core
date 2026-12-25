@@ -2,10 +2,10 @@
 
 use serde_json::{Map, Value};
 
+use crate::flow::Flow;
 use crate::problem::{hint, part, Problem};
 use crate::selector::Selector;
 use crate::step::{inner_at, Address, Due, Placement, Retry, Step, StepKind};
-use crate::Flow;
 
 /// Each kind of step, by the one field that says what it calls, and the
 /// fields of its own.
