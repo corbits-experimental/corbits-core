@@ -35,16 +35,18 @@ export function ruleCheck(
   return (names, isAll) => {
     for (const action of left) {
       const word = action.slice(PREFIX.length);
-      const isKnown = names.some((n) => matchWord(action, PREFIX + n));
-      const near = isKnown ? undefined : names.find((n) => apart(n, word) <= 2);
-      if (isKnown || near !== undefined || isAll) left.delete(action);
-      if (!isKnown && (near !== undefined || isAll)) {
-        const hint =
-          near === undefined ? "" : `: did you mean ${PREFIX}${near}?`;
-        warn(
-          `access: a rule names ${action}, and no tool here is called ${word}, so it never applies${hint}`,
-        );
+      if (names.some((n) => matchWord(action, PREFIX + n))) {
+        left.delete(action);
+        continue;
       }
+      const near = names.find((n) => apart(n, word) <= 2);
+      // One that is close to nothing here may still come.
+      if (near === undefined && !isAll) continue;
+      left.delete(action);
+      const hint = near === undefined ? "" : `: did you mean ${PREFIX}${near}?`;
+      warn(
+        `access: a rule names ${action}, and no tool here is called ${word}, so it never applies${hint}`,
+      );
     }
   };
 }

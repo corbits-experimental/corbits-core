@@ -18,10 +18,11 @@ use crate::event::shapes::{
 };
 use crate::event::Failure;
 use crate::modules::Shape;
-use crate::names::{read, written, ToolName, ValueError};
+use crate::names::ToolName;
 use crate::ports::driven::{PortContext, Tools};
 use crate::sealed::Seal;
 use crate::shaped::Shaped;
+use crate::values::{read, written, ValueError};
 
 /// How long a tool, or an async function that serves a module's op, may go on
 /// once its call is cancelled: the run ended, or this process stops.

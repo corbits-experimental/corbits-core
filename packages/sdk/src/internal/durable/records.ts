@@ -116,7 +116,7 @@ export const unknown = (state: RunState): string[] =>
       (view) =>
         recordOf(view) === null || (isOwn(view.stepId) && isErased(view)),
     )
-    .map((view) => view.stepId as string)
+    .map((view) => view.stepId)
     .toSorted();
 
 // The function's own steps, in the order it began them. The view is keyed
@@ -124,7 +124,7 @@ export const unknown = (state: RunState): string[] =>
 export function begun(state: RunState): Begun[] {
   return Object.values(state.steps)
     .flatMap((view) => {
-      const id = view.stepId as string;
+      const id = view.stepId;
       const record = isOwn(id) ? recordOf(view) : null;
       return record === null ? [] : [{ id, record }];
     })
@@ -175,10 +175,6 @@ export function unanswered(state: RunState): (id: string) => boolean {
     return false;
   };
 }
-
-const OPEN = new Set(["running", "scheduled", "pending"]);
-export const isOpen = (view?: { readonly phase: string }): boolean =>
-  view !== undefined && OPEN.has(view.phase);
 
 export const doubted = (d: DurableState): Set<string> =>
   new Set(d.doubted.map((one) => one.step));

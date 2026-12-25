@@ -1,7 +1,4 @@
-import type { Described, Refusal } from "./describe-types.ts";
-
-const BASIC: readonly Refusal[] = ["invalid-request", "aborted"];
-const NONE = { json: { type: "null" } } as const;
+import { NONE, type Described } from "./describe-types.ts";
 
 // The lease's and the inbox's operations as data, beside the log store's
 // and the blobs' in `describe.ts`: the two ports that read a clock.
@@ -12,7 +9,6 @@ export const CLOCKED = {
     answer: { def: "AcquireResult" },
     idempotent: false,
     readsClock: true,
-    refusals: BASIC,
     rules: [
       "port.lease.increase",
       "port.lease.exclusion",
@@ -27,9 +23,7 @@ export const CLOCKED = {
     method: "renew",
     request: "RenewRequest",
     answer: { def: "RenewResult" },
-    idempotent: true,
     readsClock: true,
-    refusals: BASIC,
     rules: [
       "port.lease.renew",
       "port.lease.renew.expired",
@@ -40,9 +34,7 @@ export const CLOCKED = {
     method: "release",
     request: "ReleaseRequest",
     answer: { def: "ReleaseResult" },
-    idempotent: true,
     readsClock: true,
-    refusals: BASIC,
     rules: [
       "port.lease.release.idempotent",
       "port.lease.release.holder-only",
@@ -57,9 +49,7 @@ export const CLOCKED = {
     method: "abandoned",
     request: "AbandonedRequest",
     answer: { def: "Abandoned", list: true },
-    idempotent: true,
     readsClock: true,
-    refusals: BASIC,
     rules: [
       "port.lease.abandoned",
       "port.lease.abandoned.lists",
@@ -72,15 +62,12 @@ export const CLOCKED = {
     method: "holder",
     request: "HolderRequest",
     answer: { def: "Holder", orNull: true },
-    idempotent: true,
     readsClock: true,
-    refusals: BASIC,
     rules: ["port.lease.holder", "port.lease.holder.takeover"],
   },
   "lease.listen": {
     method: "listen",
     answer: NONE,
-    idempotent: true,
     refusals: ["aborted"],
     rules: [
       "port.lease.listen",
@@ -94,9 +81,7 @@ export const CLOCKED = {
     request: "PushRequest",
     answer: { def: "PushResult" },
     store: "PushResult.store",
-    idempotent: true,
     readsClock: true,
-    refusals: BASIC,
     rules: [
       "port.inbox.push.takes-all",
       "port.inbox.close.push",
@@ -108,9 +93,7 @@ export const CLOCKED = {
     method: "pull",
     request: "PullRequest",
     answer: { def: "NewInput", list: true },
-    idempotent: true,
     readsClock: true,
-    refusals: BASIC,
     rules: [
       "port.inbox.pull.order",
       "port.inbox.pull.max",
@@ -126,8 +109,6 @@ export const CLOCKED = {
     method: "ack",
     request: "AckRequest",
     answer: NONE,
-    idempotent: true,
-    refusals: BASIC,
     rules: [
       "port.inbox.pull.keeps",
       "port.inbox.delayed.ack",
@@ -138,9 +119,7 @@ export const CLOCKED = {
     method: "waiting",
     request: "WaitingRequest",
     answer: { def: "Waiting", list: true },
-    idempotent: true,
     readsClock: true,
-    refusals: BASIC,
     rules: [
       "port.inbox.waiting.lists",
       "port.inbox.waiting.acked",
@@ -151,7 +130,6 @@ export const CLOCKED = {
   "inbox.listen": {
     method: "listen",
     answer: NONE,
-    idempotent: true,
     refusals: ["aborted"],
     rules: ["port.inbox.listen", "port.abort.rejects", "port.cancel.held"],
   },
@@ -159,16 +137,12 @@ export const CLOCKED = {
     method: "delete",
     request: "DeleteRunRequest",
     answer: NONE,
-    idempotent: true,
-    refusals: BASIC,
     rules: ["port.inbox.delete"],
   },
   "inbox.close": {
     method: "close",
     request: "DeleteRunRequest",
     answer: NONE,
-    idempotent: true,
-    refusals: BASIC,
     rules: [
       "port.inbox.close",
       "port.inbox.close.push",

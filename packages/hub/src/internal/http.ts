@@ -1,34 +1,15 @@
 import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import {
-  MAX_DEPTH,
-  problemOf,
-  type Failure,
-  type Problem,
-} from "@corbits-experimental/core-protocol";
+import { MAX_DEPTH, type Presented } from "@corbits-experimental/core-protocol";
 import type { MiddlewareHandler } from "hono";
-import type { Presented } from "@corbits-experimental/core-protocol";
 import { bearer, forbidden, type Authenticated, type Refused } from "./auth.ts";
-
-// A refusal of a call of the binding, which the transport that carried the
-// call encodes with the call's codec.
-export class Refusal {
-  constructor(
-    readonly status: number,
-    readonly body: Problem,
-  ) {}
-}
-
-export function refusal(
-  status: number,
-  error: string,
-  detail?: string,
-): Refusal {
-  return new Refusal(status, {
-    error,
-    ...(detail === undefined ? {} : { detail }),
-  });
-}
+import {
+  badRequest,
+  MAX_BODY_BYTES,
+  Refusal,
+  refusal,
+  tooLarge,
+} from "./refusal.ts";
 
 // The caller of a call, authenticated and judged as when it arrived: a
 // held call asks again before it answers, so a credential
@@ -80,7 +61,7 @@ export function admission(
     const admit = () =>
       admitted(callerOf, presentedBy(c.req.raw), false, c.req.path);
     const caller = await admit();
-    if (caller instanceof Refusal) return json(caller.body, caller.status);
+    if (caller instanceof Refusal) throw caller;
     c.set("caller", caller);
     c.set("again", admit);
     await next();
@@ -93,27 +74,6 @@ export function json(value: unknown, status = 200): Response {
 
 export function noContent(status = 204): Response {
   return new Response(null, { status });
-}
-
-// `error` names the kind of refusal; `detail`, when there is one, says what
-// to fix in the words a runtime of `@corbits-experimental/core` throws for the
-// same mistake.
-export function problem(
-  status: number,
-  error: string,
-  detail?: string,
-): Response {
-  const body: Problem = { error, ...(detail === undefined ? {} : { detail }) };
-  return json(body, status);
-}
-
-export const badRequest = (detail: string): Response =>
-  problem(400, "bad request", detail);
-
-// A node procedure's refusal, as the HTTP binding answers it.
-export function refused(failure: Failure): Response {
-  const { status, body } = problemOf(failure);
-  return json(body, status);
 }
 
 // The request's JSON body, or undefined when it has none or it does not
@@ -157,8 +117,9 @@ function nestsTooDeep(text: string): boolean {
 // the text it read.
 export const limitDepth: MiddlewareHandler = async (c, next) => {
   if (c.req.method !== "GET" && nestsTooDeep(await c.req.text())) {
-    const detail = `the body nests deeper than ${String(MAX_DEPTH)} arrays and objects, which no value may`;
-    return problem(400, "bad request", detail);
+    throw badRequest(
+      `the body nests deeper than ${String(MAX_DEPTH)} arrays and objects, which no value may`,
+    );
   }
   await next();
 };
@@ -166,17 +127,9 @@ export const limitDepth: MiddlewareHandler = async (c, next) => {
 // The longest a held call (a pull, a claim) may wait.
 export const MAX_WAIT_MS = 30_000;
 
-// The largest request body the hub reads as a value: an append of many
-// events, each up to the size an event may be. A blob's bytes are no
-// value, and are bounded by `maxBlobBytes` instead.
-export const MAX_BODY_BYTES = 64 * 1024 * 1024;
-
 export const limitBody = bodyLimit({
   maxSize: MAX_BODY_BYTES,
-  onError: () =>
-    problem(
-      413,
-      "too large",
-      `a request body is at most ${String(MAX_BODY_BYTES)} bytes`,
-    ),
+  onError: () => {
+    throw tooLarge();
+  },
 });

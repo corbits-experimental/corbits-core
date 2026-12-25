@@ -1,16 +1,16 @@
 import { SPILL_OVER_BYTES } from "../internal/blobs/spill.ts";
-import { eraseValuesVerdict } from "../internal/erase-values-verdict.ts";
+import { eraseValuesVerdict } from "../internal/node/erase-values-verdict.ts";
 import {
   deleteRunVerdict,
   eraseRunVerdict,
   eraseUnnamedVerdict,
   type RemoveFacts,
   type Removed,
-} from "../internal/erase-verdicts.ts";
+} from "../internal/node/erase-verdicts.ts";
 import type { NewInput } from "../internal/events/schema.ts";
-import type { LeaseAnswer, Verdict } from "../internal/node-task.ts";
+import type { LeaseAnswer, Verdict } from "../internal/node/node-task.ts";
 import { isPosition, type ValueRef } from "../internal/shapes/value-ref.ts";
-import { firstVerdict, type StartResult } from "../internal/start.ts";
+import { firstVerdict, type StartResult } from "../internal/node/start.ts";
 import { eventsOf, type TransitionGiven } from "./fixtures.ts";
 import { FORK_SUBJECTS } from "./subjects-fork.ts";
 

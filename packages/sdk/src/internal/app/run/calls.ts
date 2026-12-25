@@ -80,19 +80,26 @@ function childEnded(
   return { error: end.error ?? { code: `child-${end.status}`, message } };
 }
 
-function ended(
+// A call a person or a policy refused was never made: its answer is in the conversation alone.
+function unmade(
   log: readonly Event[],
-  { id, call, intentId }: Asked,
+  { id, call }: Asked,
   reply: Block | undefined,
 ): Call {
-  // A call a person or a policy refused was never made: its answer is in the conversation alone.
-  if (intentId === undefined) {
-    const child = childEnded(log, id);
-    if (child) return { ...call, ...child };
-    return reply
-      ? { ...call, error: { code: "denied", message: said(reply) } }
-      : call;
-  }
+  const child = childEnded(log, id);
+  if (child) return { ...call, ...child };
+  return reply
+    ? { ...call, error: { code: "denied", message: said(reply) } }
+    : call;
+}
+
+function ended(
+  log: readonly Event[],
+  asked: Asked,
+  reply: Block | undefined,
+): Call {
+  const { id, call, intentId } = asked;
+  if (intentId === undefined) return unmade(log, asked, reply);
   const outcome = [
     ...ofKind(log, "outcome.tools.run"),
     ...ofKind(log, "outcome.isolation.call"),

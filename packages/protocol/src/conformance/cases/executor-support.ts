@@ -16,7 +16,7 @@ import {
   type RunId,
 } from "../../index.ts";
 import { PORT_OP_SCHEMAS } from "../../internal/events/port-ops.ts";
-import { fresh, live } from "./support.ts";
+import { fresh, live } from "../case.ts";
 
 // Scripted driven ports and directors for the executor cases: tiny,
 // deterministic stand-ins for the adapters and the SDK, over the log store,

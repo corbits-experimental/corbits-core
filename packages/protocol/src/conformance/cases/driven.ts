@@ -1,4 +1,4 @@
-import { parse } from "../../internal/events/schema.ts";
+import { parse } from "../../internal/shapes/parse.ts";
 import { Failure } from "../../internal/shapes/misc.ts";
 import { check } from "./assert.ts";
 

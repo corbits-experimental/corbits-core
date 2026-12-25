@@ -1,6 +1,6 @@
 # Role: reader
 
-Generated from the rule records. Do not edit. Protocol 0.49.0.
+Generated from the rule records. Do not edit. Protocol 0.49.1.
 
 A reader reads a run's log, in any language, and folds its views.
 

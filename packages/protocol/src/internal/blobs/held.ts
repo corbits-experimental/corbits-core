@@ -1,12 +1,17 @@
+import { valueKey } from "./erased.ts";
 import type { Event } from "../events/schema.ts";
-import type { LogReader } from "./filled-log.ts";
+import type { LogReader } from "../ports/log-store.ts";
 import { moduleFold } from "../modules/fold.ts";
-import { classifyKind } from "../modules/kinds.ts";
+import { classifyKind } from "../events/kinds.ts";
 import type { Module } from "../modules/module.ts";
 import { runState, type RunState } from "../projections/run-state.ts";
-import { valueAt, withValue } from "./positions.ts";
+import {
+  valueAt,
+  withValue,
+  absentValues,
+  type AbsentValue,
+} from "../events/positions.ts";
 import type { ValuePosition } from "../shapes/value-ref.ts";
-import { absentValues, type AbsentValue } from "./spill.ts";
 
 type Fold = (events: readonly Event[], from?: RunState) => RunState;
 
@@ -92,11 +97,13 @@ export function heldAbsent(
   const from = events[0]?.seq === 1 ? undefined : cached;
   const refs = absent.map((a) => ({ seq: a.seq ?? 0, path: a.path }));
   const held = new Set(
-    heldValues(events, refs, fold, from).map(
-      (r) => `${String(r.seq)} ${r.path}`,
+    heldValues(events, refs, fold, from).map((ref) =>
+      valueKey(ref.seq, ref.path),
     ),
   );
-  return absent.filter((a) => held.has(`${String(a.seq)} ${a.path}`));
+  return absent.filter(
+    ({ seq, path }) => seq !== undefined && held.has(valueKey(seq, path)),
+  );
 }
 
 // `reader`, keeping every event read through it in `events`, so what a fold

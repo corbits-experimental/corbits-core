@@ -1,5 +1,5 @@
 import type { Type } from "arktype";
-import type { Cause, Command } from "../director.ts";
+import type { Cause, Command } from "./director.ts";
 import type { PortResult } from "../events/intents.ts";
 import type { NewInput } from "../events/schema.ts";
 import type { RunState } from "../projections/run-state.ts";
@@ -218,7 +218,7 @@ export function defineModule<
     ops: opHandles(built, spec.ops ?? {}),
     inputs: inputHandles(built, spec.inputs ?? {}),
     read: (state: RunState) => moduleStateOf(state, built),
-    adapter: (ops: AdapterOf<O>) => ops as unknown as ModuleAdapter<N>,
+    adapter: (ops: AdapterOf<O>) => ops as ModuleAdapter<N>,
   });
   return built;
 }

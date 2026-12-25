@@ -16,7 +16,6 @@ import {
   type ListRunsRequest,
   type ListRunsResult,
   type LogStore,
-  type NewEvent,
   type ReadRequest,
   type RunId,
   withinBytes,
@@ -40,22 +39,27 @@ interface RunLog {
   readonly events: Event[];
   // Each event's seq by id, for the append rules.
   readonly seqs: Map<string, number>;
-}
-
-// What a listing reads of a run: its labels as `run.started` gives them,
-// and whether its log holds a terminal event.
-interface Listed {
+  // What a listing reads of a run: its labels as `run.started` gives them,
+  // whether its log holds a terminal event, and its last append's place
+  // among the store's appends.
   labels: Readonly<Record<string, string>> | undefined;
   ended: boolean;
+  at: number;
 }
 
-// Runs in the order of their last append: each append moves its run to the
-// end, and the cursor is that append's place in the order.
-// A page reads from the cursor on, or back from it with `newest`, passing
-// over runs `req` leaves out.
+const newLog = (): RunLog => ({
+  events: [],
+  seqs: new Map(),
+  labels: undefined,
+  ended: false,
+  at: 0,
+});
+
+// Runs in the order of their last append, and the cursor is that append's
+// place in the order. A page reads from the cursor on, or back from it with
+// `newest`, passing over runs `req` leaves out.
 function listRuns(
-  order: ReadonlyMap<RunId, number>,
-  runs: ReadonlyMap<RunId, Listed>,
+  runs: ReadonlyMap<RunId, RunLog>,
   req: ListRunsRequest,
 ): ListRunsResult {
   const {
@@ -66,18 +70,19 @@ function listRuns(
     labels,
   } = req;
   const from = cursor === undefined ? undefined : Number(cursor);
-  const all = [...order.entries()];
+  const passed = (at: number): boolean =>
+    from !== undefined && (newest ? at >= from : at <= from);
+  const wanted = (run: RunLog): boolean =>
+    !passed(run.at) && !(live && run.ended) && hasLabels(run.labels, labels);
+  const all = [...runs.entries()];
   if (newest) all.reverse();
   const runIds: RunId[] = [];
   let last: number | undefined;
-  for (const [runId, at] of all) {
+  for (const [runId, run] of all) {
     if (runIds.length >= limit) break;
-    if (from !== undefined && (newest ? at >= from : at <= from)) continue;
-    const run = runs.get(runId);
-    if (live && run?.ended) continue;
-    if (!hasLabels(run?.labels, labels)) continue;
+    if (!wanted(run)) continue;
     runIds.push(runId);
-    last = at;
+    last = run.at;
   }
   return runsPage(runIds, last);
 }
@@ -92,12 +97,12 @@ function placed(log: RunLog, req: AppendRequest): Map<string, number> {
   return found;
 }
 
-// Notes what a listing reads of the run.
-function write(log: RunLog, listed: Listed, events: readonly NewEvent[]): void {
-  listed.labels ??= startedLabels(events, log.events.length);
-  listed.ended ||= endsRun(events);
-  for (const event of sequenced(events, log.events.length)) {
-    log.events.push(frozen(event));
+// Writes `events`, which are frozen and hold their seqs.
+function write(log: RunLog, events: readonly Event[]): void {
+  log.labels ??= startedLabels(events, log.events.length);
+  log.ended ||= endsRun(events);
+  for (const event of events) {
+    log.events.push(event);
     log.seqs.set(event.id, event.seq);
   }
 }
@@ -109,13 +114,13 @@ function asked(events: readonly Event[], req: ReadRequest): Event[] {
 }
 
 export function createLogStoreMemory(): LogStore {
+  // Each append moves its run to the end, so the key order is the order of
+  // last appends.
   const runs = new Map<RunId, RunLog>();
-  const listed = new Map<RunId, Listed>();
-  // Each run's place in the order of last appends, its key order that order.
-  const order = new Map<RunId, number>();
   let appends = 0;
   // The store never sees the lease port, so "current" is the greatest lease
-  // it has accepted, by an append or a fencing append.
+  // it has accepted, by an append or a fencing append, whose run may have no
+  // log.
   const leases = new Map<RunId, number>();
   const eventsOf = (runId: RunId): readonly Event[] =>
     runs.get(runId)?.events ?? [];
@@ -125,7 +130,7 @@ export function createLogStoreMemory(): LogStore {
   const append = (request: AppendRequest): AppendResult => {
     const req = parsedAppend(request);
     const { runId, events } = req;
-    const log: RunLog = runs.get(runId) ?? { events: [], seqs: new Map() };
+    const log: RunLog = runs.get(runId) ?? newLog();
     const state = {
       placed: placed(log, req),
       head: log.events.length,
@@ -133,14 +138,15 @@ export function createLogStoreMemory(): LogStore {
     };
     const verdict = appendVerdict(state, req);
     if (verdict !== "write") return verdict;
+    // Freezing throws for a value that cannot be frozen, such as a typed
+    // array, so all of it comes before the first change.
+    const kept = sequenced(events, log.events.length).map((e) => frozen(e));
     leases.set(runId, req.lease);
     if (events.length === 0) return { ok: true, head: log.events.length };
-    const run = listed.get(runId) ?? { labels: undefined, ended: false };
-    write(log, run, events);
+    write(log, kept);
+    log.at = appends += 1;
+    runs.delete(runId);
     runs.set(runId, log);
-    listed.set(runId, run);
-    order.delete(runId);
-    order.set(runId, (appends += 1));
     return { ok: true, head: log.events.length };
   };
   return {
@@ -149,11 +155,11 @@ export function createLogStoreMemory(): LogStore {
       abortable(signal, () => asked(eventsOf(req.runId), req)),
     head: ({ runId }, signal) =>
       abortable(signal, () => eventsOf(runId).length),
-    listRuns: (req, signal) =>
-      abortable(signal, () => listRuns(order, listed, req)),
+    listRuns: (req, signal) => abortable(signal, () => listRuns(runs, req)),
     delete: ({ runId }, signal) =>
       abortable(signal, () => {
-        for (const map of [runs, listed, order, leases]) map.delete(runId);
+        runs.delete(runId);
+        leases.delete(runId);
       }),
   };
 }

@@ -82,43 +82,58 @@ function digestsOf(at: string, secret: Partial<Secret>): string[] {
 
 const RESERVED = "hub";
 
+// Why the first item of a list that is wrong cannot be taken; an item that
+// is no string is judged as an empty one.
+function itemRefusal(
+  items: readonly unknown[],
+  refusalOf: (item: string) => { readonly message: string } | undefined,
+): string | undefined {
+  for (const item of items) {
+    const why = refusalOf(typeof item === "string" ? item : "");
+    if (why !== undefined) return why.message;
+  }
+  return undefined;
+}
+
+function patternsRefusal(at: string, patterns: unknown): string | undefined {
+  if (!Array.isArray(patterns)) return `${at} must be a list of patterns`;
+  const why = itemRefusal(patterns, patternRefusal);
+  return why === undefined ? undefined : `${at}: ${why}`;
+}
+
+function poolsRefusal(at: string, pools: unknown): string | undefined {
+  if (!Array.isArray(pools)) return `${at} must be a list of names`;
+  const why = itemRefusal(pools, nameRefusal);
+  if (why === undefined) return undefined;
+  return `${at}: ${why}; a credential lists each pool by its name`;
+}
+
+function scopeRefusal(at: string, scope: unknown): string | undefined {
+  if (scope === undefined) return undefined;
+  const labels = parse(Labels, scope);
+  return labels.ok ? undefined : `${at}: ${labels.issues.join("; ")}`;
+}
+
 // Why an executor credential cannot be taken, or undefined: it says what to
 // change, and never holds the secret.
 export function credentialRefusal(
   at: string,
   c: ExecutorCredential,
 ): string | undefined {
-  const id = nameRefusal(typeof c.id === "string" ? c.id : "");
-  if (id !== undefined) return `${at}.id: ${id.message}`;
+  const id = itemRefusal([c.id], nameRefusal);
+  if (id !== undefined) return `${at}.id: ${id}`;
   if (c.id === RESERVED) {
     return `${at}.id: "hub" is the hub's own actor: give the executor another id`;
   }
   if (!Array.isArray(c.serves) || c.serves.length === 0) {
     return `${at} (${c.id}) needs serves: list the directors whose runs it runs, or ["*"] for every one`;
   }
-  for (const [key, list] of [
-    ["serves", c.serves],
-    ["spawns", c.spawns ?? []],
-  ] as const) {
-    if (!Array.isArray(list)) return `${at}.${key} must be a list of patterns`;
-    for (const pattern of list) {
-      const why = patternRefusal(typeof pattern === "string" ? pattern : "");
-      if (why !== undefined) return `${at}.${key}: ${why.message}`;
-    }
-  }
-  const pools: unknown = c.pools ?? [];
-  if (!Array.isArray(pools)) return `${at}.pools must be a list of names`;
-  for (const pool of pools) {
-    const why = nameRefusal(typeof pool === "string" ? pool : "");
-    if (why !== undefined) {
-      return `${at}.pools: ${why.message}; a credential lists each pool by its name`;
-    }
-  }
-  if (c.scope !== undefined) {
-    const scope = parse(Labels, c.scope);
-    if (!scope.ok) return `${at}.scope: ${scope.issues.join("; ")}`;
-  }
-  return undefined;
+  return (
+    patternsRefusal(`${at}.serves`, c.serves) ??
+    patternsRefusal(`${at}.spawns`, c.spawns ?? []) ??
+    poolsRefusal(`${at}.pools`, c.pools ?? []) ??
+    scopeRefusal(`${at}.scope`, c.scope)
+  );
 }
 
 // A configured credential, with the digests its secret is taken by.
@@ -157,10 +172,8 @@ function operatorOf(i: number, row: OperatorToken): Caller {
     throw new Error(`${at}.erase must be true, or left out`);
   }
   const { scope } = row;
-  if (scope !== undefined) {
-    const labels = parse(Labels, scope);
-    if (!labels.ok) throw new Error(`${at}.scope: ${labels.issues.join("; ")}`);
-  }
+  const why = scopeRefusal(`${at}.scope`, scope);
+  if (why !== undefined) throw new Error(why);
   return {
     id: row.id,
     ...(scope === undefined ? {} : { scope }),

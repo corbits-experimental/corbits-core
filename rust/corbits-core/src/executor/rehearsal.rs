@@ -15,9 +15,11 @@ use crate::event::{
 };
 use crate::ports::memory::{MemoryInbox, MemoryLease, MemoryLogStore};
 use crate::state::RunState;
-use crate::testing::RUN;
 use crate::time::Clock;
 use crate::workflow::undo_tool;
+
+/// The id of every [`TestRun`](crate::testing::TestRun), which is what its children's begin with.
+pub(crate) const RUN: &str = "test-run";
 
 pub(crate) struct Rehearsal {
     executor: Executor,

@@ -8,6 +8,7 @@ pub mod held;
 pub mod spill;
 pub mod spilling;
 pub mod store;
+pub(crate) mod writing;
 
 use std::collections::HashSet;
 

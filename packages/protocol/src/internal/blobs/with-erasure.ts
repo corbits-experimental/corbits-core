@@ -1,8 +1,9 @@
 import type { Event } from "../events/schema.ts";
-import type { RunId } from "../ids.ts";
+import type { RunId } from "../shapes/ids.ts";
 import type { Blobs } from "../ports/blobs.ts";
 import type { LogStore } from "../ports/log-store.ts";
-import { erasedBy, valueEntries } from "./spill.ts";
+import { erasedBy, valueKey } from "./erased.ts";
+import { valueEntries } from "../events/positions.ts";
 
 // What a run's records cover of its blobs, folded as its log grows: each
 // spilled value's blob, where, and the records read so far.
@@ -10,8 +11,8 @@ interface Folded {
   head: number;
   readonly entries: { seq: number; path: string; blob: string }[];
   through: number;
-  readonly named: Map<number, string[]>;
-  readonly bytes: Set<string>;
+  readonly named: Set<string>;
+  readonly blobs: Set<string>;
 }
 
 // How many runs' folds are kept; past it the least recently read is
@@ -21,29 +22,25 @@ const CAP = 10_000;
 // A value at `path` of event `seq` is covered by a record naming it or a
 // value that holds it.
 function covers(folded: Folded, seq: number, path: string): boolean {
-  return (folded.named.get(seq) ?? []).some(
-    (named) => path === named || path.startsWith(`${named}/`),
-  );
+  if (folded.named.has(valueKey(seq, path))) return true;
+  const cut = path.lastIndexOf("/");
+  return cut !== -1 && covers(folded, seq, path.slice(0, cut));
 }
 
-function fold(folded: Folded, events: readonly Event[]): void {
+// Reads that overlap ask for the same events: those another folded while
+// this one waited for its own are passed over.
+function fold(folded: Folded, read: readonly Event[]): void {
+  const events = read.filter(({ seq }) => seq > folded.head);
   for (const event of events) {
     for (const { path, blob } of valueEntries(event)) {
       folded.entries.push({ seq: event.seq, path, blob });
     }
-    const { through, named, blobs } = erasedBy([event]);
-    folded.through = Math.max(folded.through, through);
-    for (const blob of blobs) folded.bytes.add(blob);
-    for (const key of named) {
-      const space = key.indexOf(" ");
-      const seq = Number(key.slice(0, space));
-      folded.named.set(seq, [
-        ...(folded.named.get(seq) ?? []),
-        key.slice(space + 1),
-      ]);
-    }
     folded.head = event.seq;
   }
+  const { through, named, blobs } = erasedBy(events);
+  folded.through = Math.max(folded.through, through);
+  for (const key of named) folded.named.add(key);
+  for (const blob of blobs) folded.blobs.add(blob);
 }
 
 // A node's blob store whose reads answer absent for every blob a record of
@@ -63,8 +60,8 @@ export function withErasure(blobs: Blobs, log: Pick<LogStore, "read">): Blobs {
       head: 0,
       entries: [],
       through: 0,
-      named: new Map(),
-      bytes: new Set<string>(),
+      named: new Set(),
+      blobs: new Set(),
     };
     const fromSeq = folded.head + 1;
     fold(folded, await log.read({ runId, fromSeq }, signal));
@@ -75,7 +72,7 @@ export function withErasure(blobs: Blobs, log: Pick<LogStore, "read">): Blobs {
     // A run erased whole keeps no blob, those no event names included.
     if (folded.through > 0) return () => true;
     const gone = new Set([
-      ...folded.bytes,
+      ...folded.blobs,
       ...folded.entries
         .filter(({ seq, path }) => covers(folded, seq, path))
         .map(({ blob }) => blob),

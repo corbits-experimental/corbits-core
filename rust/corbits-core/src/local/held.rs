@@ -3,9 +3,9 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use super::lock;
 use crate::director::{Director, Resolver};
 use crate::event::Id;
+use crate::locks::lock;
 use crate::served::{BuildError, Served};
 use crate::serving;
 

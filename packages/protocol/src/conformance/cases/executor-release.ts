@@ -11,7 +11,7 @@ import {
   type ExecutorFixture,
   type Stores,
 } from "./executor-support.ts";
-import { live, type Case } from "./support.ts";
+import { live, type Case } from "../case.ts";
 
 async function abandoned(stores: Stores, runId: RunId): Promise<boolean> {
   const listed = await stores.lease.abandoned({ limit: 10_000 }, live());

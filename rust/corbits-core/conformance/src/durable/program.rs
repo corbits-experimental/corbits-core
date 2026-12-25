@@ -295,6 +295,55 @@ fn undo_of(undo: &Value) -> Result<(Ask, Option<String>), Failure> {
     Ok((undo, given_as))
 }
 
+impl Retry {
+    /// The step with what a row says of its retries.
+    fn said<O, K>(&self, step: Step<O, K>) -> Result<Step<O, K>, Failure> {
+        let attempts = self.attempts.as_u64().and_then(|n| u32::try_from(n).ok());
+        let attempts = attempts.ok_or_else(|| unsaid("no number of attempts"))?;
+        let mut step = step.retry(attempts, wait(&self.backoff_ms)?);
+        if let Some(longest) = &self.max_backoff_ms {
+            step = step.longest(wait(longest)?);
+        }
+        if let Some(only) = &self.only {
+            step = step.only(only.iter().map(String::as_str));
+        }
+        if let Some(unless) = &self.unless {
+            step = step.unless(unless.iter().map(String::as_str));
+        }
+        Ok(step)
+    }
+}
+
+/// The step with an undo as a row writes it.
+fn with_undo<O: Serialize, K>(
+    step: Step<O, K>,
+    undo: &Value,
+    flow: &Flow,
+    vars: &Vars,
+) -> Result<Step<O, K>, Failure> {
+    let (undo, given_as) = undo_of(undo)?;
+    let mut with = (undo.with(vars)).ok_or_else(|| unsaid("an undo does something"))?;
+    if let Some(argument) = &given_as {
+        let held = with.as_object().map(|with| with.contains_key(argument));
+        if held != Some(false) || argument.is_empty() {
+            return Err(unsaid(format!("the undo has no place for {argument:?}")));
+        }
+    }
+    // What can fail does so here: the closure of an undo only answers one.
+    drop(undo.acting(flow, vars, &with)?);
+    Ok(step.undo(|gave| {
+        if let Some(argument) = given_as {
+            with[argument] = serde_json::to_value(gave).expect("it is handed to an undo");
+        }
+        let taken_back = undo.acting(flow, vars, &with).expect("it was asked for");
+        match &undo.retry {
+            // The one thing an SDK does by itself, which the log always says.
+            None => taken_back.retry(10, Duration::from_secs(1)),
+            Some(_) => taken_back,
+        }
+    }))
+}
+
 impl Ask {
     /// The step as it is given, and nothing an SDK does by itself.
     fn said<O: Serialize, K>(
@@ -305,18 +354,7 @@ impl Ask {
     ) -> Result<Step<O, K>, Failure> {
         let mut step = step.once();
         if let Some(retry) = &self.retry {
-            let attempts = retry.attempts.as_u64().and_then(|n| u32::try_from(n).ok());
-            let attempts = attempts.ok_or_else(|| unsaid("no number of attempts"))?;
-            step = step.retry(attempts, wait(&retry.backoff_ms)?);
-            if let Some(longest) = &retry.max_backoff_ms {
-                step = step.longest(wait(longest)?);
-            }
-            if let Some(only) = &retry.only {
-                step = step.only(only.iter().map(String::as_str));
-            }
-            if let Some(unless) = &retry.unless {
-                step = step.unless(unless.iter().map(String::as_str));
-            }
+            step = retry.said(step)?;
         }
         if let Some(ms) = &self.timeout_ms {
             step = step.timeout(wait(ms)?);
@@ -332,30 +370,10 @@ impl Ask {
                 name => step.named(name.to_string()),
             },
         };
-        let Some(undo) = &self.undo else {
-            return Ok(step);
-        };
-        let (undo, given_as) = undo_of(undo)?;
-        let mut with = (undo.with(vars)).ok_or_else(|| unsaid("an undo does something"))?;
-        if let Some(argument) = &given_as {
-            let held = with.as_object().map(|with| with.contains_key(argument));
-            if held != Some(false) || argument.is_empty() {
-                return Err(unsaid(format!("the undo has no place for {argument:?}")));
-            }
+        match &self.undo {
+            None => Ok(step),
+            Some(undo) => with_undo(step, undo, flow, vars),
         }
-        // What can fail does so here: the closure of an undo only answers one.
-        drop(undo.acting(flow, vars, &with)?);
-        Ok(step.undo(|gave| {
-            if let Some(argument) = given_as {
-                with[argument] = serde_json::to_value(gave).expect("it is handed to an undo");
-            }
-            let taken_back = undo.acting(flow, vars, &with).expect("it was asked for");
-            match &undo.retry {
-                // The one thing an SDK does by itself, which the log always says.
-                None => taken_back.retry(10, Duration::from_secs(1)),
-                Some(_) => taken_back,
-            }
-        }))
     }
 
     /// What it hands on, of a step that does something.
@@ -490,10 +508,7 @@ impl Statement {
                     let mut gave = run(r#try, flow, vars).await;
                     if let (Err(why), Some(catch)) = (&gave, catch) {
                         if let Some(name) = r#as {
-                            let code = why.code().unwrap_or("threw");
-                            let caught = [("code", code), ("message", &why.message)];
-                            let caught = caught.map(|(key, said)| (key.into(), said.into()));
-                            vars.insert(name.clone(), Value::Object(caught.into_iter().collect()));
+                            vars.insert(name.clone(), caught(why));
                         }
                         gave = run(catch, flow, vars).await;
                     }
@@ -561,6 +576,12 @@ impl Statement {
             Ok(None)
         })
     }
+}
+
+/// What a `catch` is given of a failure.
+fn caught(why: &Failure) -> Value {
+    let code = why.code().unwrap_or("threw");
+    json!({ "code": code, "message": why.message })
 }
 
 async fn run(block: &Block, flow: &Flow, vars: &mut Vars) -> Result<Option<Value>, Failure> {

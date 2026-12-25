@@ -1,6 +1,6 @@
 # Reference: adapters
 
-Generated from the rule records. Do not edit. Protocol 0.49.0.
+Generated from the rule records. Do not edit. Protocol 0.49.1.
 
 The adapters of this repository and `@corbits-experimental/core-adapter-kit`. These are facts of this TypeScript implementation; no other implementation is bound by them.
 

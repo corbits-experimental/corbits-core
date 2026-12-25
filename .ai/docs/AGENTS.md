@@ -19,12 +19,16 @@ pre-commit hook runs it.
   `@corbits-experimental/core-adapter-kit` and nothing else from the workspace; never another
   adapter.
 - `packages/sdk` (`@corbits-experimental/core`) is what an application imports. It has two
-  halves. `src/internal/app` and `src/internal/local` are the composition
-  layer: they import `@corbits-experimental/core-protocol`, `@corbits-experimental/core-executor`,
+  halves. `src/internal/app` is the composition
+  layer: it imports `@corbits-experimental/core-protocol`, `@corbits-experimental/core-executor`,
   `@corbits-experimental/core-adapter-kit` and adapters, and never the hub, its client or the
   service. Everything else under `src/internal` is the engine, which turns
   definitions into directors: it imports `@corbits-experimental/core-protocol` and itself, and
   nothing of the other half.
+- The folders inside `packages/protocol` and `packages/sdk` are layers too, each
+  importing only itself and those below it. `.dependency-layers.cjs` lists them
+  and says what each is for. `lower.ts` and `durable.ts` are the engine's doors:
+  `app/` imports no other file of it but `decision/parked.ts`.
 - `packages/service` (`@corbits-experimental/core-service`) is a hub, a worker and a client for a
   program that runs in several processes. It stands over all the others and may
   import any of them. Of the packages, only this one imports
@@ -44,6 +48,10 @@ adapter against the hub, an example under the executor) lives in `tests/*`.
 check-deps` checks `package.json` and tsconfig references. There is no
 override: a change that needs another workspace dependency changes the plan
 first.
+
+In the Rust crate `corbits-core` a module imports from its own layer and those
+below. `rust/corbits-core/tests/layers.rs` places every module and names the
+one import that points up; none is added.
 
 ## Public and private API
 

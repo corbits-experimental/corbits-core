@@ -4,27 +4,20 @@ import {
   type BlobDescriptor,
 } from "@corbits-experimental/core-protocol";
 import type { HubContext } from "./context.ts";
-import {
-  badRequest,
-  json,
-  problem,
-  refused,
-  Refusal,
-  type App,
-  type Ctx,
-} from "./http.ts";
+import { json, type App, type Ctx } from "./http.ts";
 import { queryCount } from "./parse.ts";
-import { boundedPut } from "./port-operations.ts";
+import { boundedPut, toldBytes } from "./port-operations.ts";
+import { badRequest, refusal } from "./refusal.ts";
 import { runOrUnstarted, visibleRun } from "./scope.ts";
 
 // The size a request's `content-length` states, undefined for a body sent
-// chunked, or a refusal for a header that is no count.
-function statedSize(c: Ctx): number | undefined | Response {
+// chunked; 400 for a header that is no count.
+function statedSize(c: Ctx): number | undefined {
   const length = c.req.header("content-length");
   if (length === undefined) return undefined;
   const size = Number(length);
   if (Number.isSafeInteger(size) && size >= 0) return size;
-  return badRequest("content-length is not a count of bytes");
+  throw badRequest("content-length is not a count of bytes");
 }
 
 // `PUT /runs/:id/blobs`: the body is the bytes, `content-type` their media
@@ -33,18 +26,15 @@ function statedSize(c: Ctx): number | undefined | Response {
 // came. Answered 201 with the descriptor an event names them by.
 function putRoute(ctx: HubContext) {
   return async (c: Ctx): Promise<Response> => {
-    const target = await runOrUnstarted(ctx, c);
-    if (target instanceof Response) return target;
+    const runId = await runOrUnstarted(ctx, c);
     const size = statedSize(c);
-    if (size instanceof Response) return size;
     const mediaType = c.req.header("content-type")?.split(";")[0]?.trim() ?? "";
     if (!MediaType.allows(mediaType)) {
-      return badRequest(
+      throw badRequest(
         `content-type: ${JSON.stringify(mediaType)} is not a media type, type/subtype`,
       );
     }
     const bytes = c.req.raw.body ?? new Blob([]).stream();
-    const { runId } = target;
     const put = { runId, bytes, ...(size === undefined ? {} : { size }) };
     const signal = c.req.raw.signal;
     const answer = await boundedPut(
@@ -53,7 +43,6 @@ function putRoute(ctx: HubContext) {
       ctx.maxBlobBytes,
       signal,
     );
-    if (answer instanceof Refusal) return json(answer.body, answer.status);
     const descriptor: BlobDescriptor = { ...answer, mediaType };
     return json(descriptor, 201);
   };
@@ -63,30 +52,29 @@ function putRoute(ctx: HubContext) {
 // content: the bytes, raw, the content's whole size in `corbits-blob-size`.
 function getRoute(ctx: HubContext) {
   return async (c: Ctx): Promise<Response> => {
-    const found = await visibleRun(ctx, c, c.req.param("id") ?? "");
-    if (!found.ok) return refused(found.error);
+    const { runId } = await visibleRun(ctx, c, c.req.param("id") ?? "");
     const blob = c.req.param("blob") ?? "";
     if (!BlobName.allows(blob)) {
-      return badRequest(`${blob} is not a blob name, sha256-<64 hex digits>`);
+      throw badRequest(`${blob} is not a blob name, sha256-<64 hex digits>`);
     }
     const offset = queryCount("offset", c.req.query("offset"), 0);
-    if (!offset.ok) return badRequest(offset.detail);
     const length = queryCount("length", c.req.query("length"), 0);
-    if (!length.ok) return badRequest(length.detail);
-    const ranged = offset.value !== undefined || length.value !== undefined;
-    const range = ranged
-      ? {
-          offset: offset.value ?? 0,
-          length: length.value ?? Number.MAX_SAFE_INTEGER,
-        }
-      : undefined;
-    const { runId } = found;
-    const req = { runId, blob, ...(range === undefined ? {} : { range }) };
-    const held = await ctx.ports.blobs.get(req, c.req.raw.signal);
+    const range =
+      offset === undefined && length === undefined
+        ? {}
+        : {
+            range: {
+              offset: offset ?? 0,
+              length: length ?? Number.MAX_SAFE_INTEGER,
+            },
+          };
+    const req = { runId, blob, ...range };
+    const { signal } = c.req.raw;
+    const held = await ctx.ports.blobs.get(req, signal);
     if (held === undefined) {
-      return problem(404, "no such blob", `run ${runId} holds no blob ${blob}`);
+      throw refusal(404, "no such blob", `run ${runId} holds no blob ${blob}`);
     }
-    return new Response(held.bytes, {
+    return new Response(toldBytes(ctx, runId, held.bytes, signal), {
       headers: {
         "content-type": "application/octet-stream",
         "corbits-blob-size": String(held.size),

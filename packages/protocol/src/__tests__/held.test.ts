@@ -10,7 +10,7 @@ import {
   payloadPaths,
   valueAt,
   withValue,
-} from "../internal/blobs/positions.ts";
+} from "../internal/events/positions.ts";
 import { log } from "./transitions.ts";
 
 // Logs holding every payload position of every kernel kind between them:

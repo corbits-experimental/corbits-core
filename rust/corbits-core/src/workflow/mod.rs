@@ -131,6 +131,7 @@ mod early;
 mod end;
 mod flow;
 mod format;
+mod gave;
 mod group;
 mod hear;
 mod host;
@@ -139,6 +140,7 @@ mod keeper;
 mod known;
 mod perform;
 mod reading;
+mod record;
 mod refused;
 mod replay;
 mod spot;
@@ -160,20 +162,22 @@ use crate::event::Failure;
 use crate::hex;
 use crate::json::jcs;
 use crate::modules::Module;
-use crate::names::written;
 use crate::sha256::sha256;
 use crate::state::RunState;
 use crate::tool::Tool;
+use crate::values::written;
 
-pub use crate::names::{DirectorName, SignalName, DENIED};
+pub use crate::misfit::{Asked, Misfit, Problem, Why};
+pub use crate::names::{DirectorName, SignalName};
 #[doc(hidden)]
 pub use crate::parked::went_on_under;
+pub use crate::values::DENIED;
+use carried::Parts;
 pub(crate) use carried::{not_carried_undo, undo_tool, undo_tool_of_call};
 pub use carried::{INVALID_ARGUMENTS, NOT_CARRIED};
-pub use changed::{Asked, Misfit};
 pub(crate) use end::NOT_UNDONE;
 pub use flow::Flow;
-pub use format::{is_parked_at, module, Problem, Stop, Why, CHANGED, STOP};
+pub use format::{is_parked_at, module, Stop, CHANGED, STOP};
 pub(crate) use format::{step_name, undo_id};
 pub use group::{at_most, first, race, try_at_most, AtMost, Either, First, TryAtMost};
 pub use reading::{Phase, Reading};
@@ -186,19 +190,9 @@ type Function = dyn Fn(Flow, &RunState) -> replay::Body + Send + Sync;
 #[derive(Clone)]
 pub struct Workflow {
     parts: Arc<Parts>,
-    /// Beside the parts, which every function kept in it holds.
+    /// Beside the parts, which every function kept in it holds, and above
+    /// what the author's captured, to be dropped before it.
     keeper: Arc<keeper::Keeper>,
-}
-
-#[derive(Clone)]
-struct Parts {
-    id: String,
-    version: String,
-    hash: String,
-    source: InferenceSourceRef,
-    tools: Vec<Tool>,
-    children: Vec<Arc<dyn Director>>,
-    modules: Vec<Arc<dyn Module>>,
     function: Arc<Function>,
 }
 
@@ -283,10 +277,10 @@ impl Workflow {
             tools: Vec::new(),
             children: Vec::new(),
             modules: vec![module()],
-            function: Arc::new(function),
         };
         let workflow = Self {
             parts: Arc::new(parts),
+            function: Arc::new(function),
             keeper: Arc::default(),
         };
         workflow.with(|_| ())

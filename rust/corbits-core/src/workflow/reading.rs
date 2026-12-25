@@ -5,12 +5,12 @@ use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
 
-use super::format::{
-    attempt_of, call_id, doubted, undo_id, undone_by, Held, Problem, Record, NAME,
-};
-use super::hear::{answer_gave, child_gave};
+use super::format::{attempt_of, call_id, doubted, module, undo_id, undone_by, Held, NAME};
+use super::gave::{answer_gave, child_gave};
 use super::known::{Known, Place};
+use super::record::Record;
 use crate::event::{Decision, Event, Failure, Id, Input, Payload};
+use crate::misfit::Problem;
 use crate::modules::{reduce_with, Module};
 use crate::state::views::{StepPhase, StepView};
 use crate::state::{RunState, RunStatus};
@@ -106,7 +106,7 @@ impl Reading {
     /// `director-error` for events that are no run's log.
     pub fn of(log: &[Event]) -> Result<Self, Failure> {
         let mut state = RunState::default();
-        let durable = super::module();
+        let durable = module();
         for event in log {
             // The step that took a stop holds what it said. The module, which
             // makes nothing of it, would be lost at one that was erased.

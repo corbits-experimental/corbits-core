@@ -13,16 +13,36 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::director::{Director, Directors, InvalidDirectors, Resolver};
+use crate::event::port::{AccessDecision, AccessOutput, AccessRequest};
+use crate::event::shapes::GrantRef;
 use crate::event::Failure;
 use crate::executor::ExecutorOptions;
 use crate::in_words::debug_in_words;
 use crate::modules::OpName;
-use crate::names::{read, written};
-use crate::ports::driven::{DrivenPorts, ModuleAdapter, PortContext, Tools};
+use crate::ports::driven::{Access, DrivenPorts, ModuleAdapter, PortContext, Tools};
 use crate::ports::PortError;
 use crate::sealed::Seal;
 use crate::time::{system_clock, Clock};
 use crate::tool::{failure, within_grace, Carried};
+use crate::values::{read, written};
+
+/// A policy that allows everything: a runtime in one process and a worker
+/// ask nobody unless they are given another.
+struct AllowAll;
+
+#[async_trait]
+impl Access for AllowAll {
+    async fn decide(&self, _: AccessRequest, _: PortContext) -> Result<AccessOutput, Failure> {
+        // Named in the log, so a reader can tell that nobody was asked.
+        let grant = GrantRef {
+            grant_id: "allow-all".into(),
+        };
+        Ok(AccessOutput {
+            matched: Some(vec![grant]),
+            ..AccessOutput::new(AccessDecision::Allow)
+        })
+    }
+}
 
 /// Why an executor, a runtime or a worker cannot be made as it was asked.
 /// Each is met when it is built, not when a run first needs what is missing.
@@ -175,6 +195,14 @@ pub(crate) struct Served {
 }
 
 impl Served {
+    /// Nothing yet, but for a policy that allows everything.
+    pub fn allowing_all() -> Self {
+        Self {
+            ports: DrivenPorts::default().access(AllowAll),
+            ..Self::default()
+        }
+    }
+
     pub fn op<I: DeserializeOwned + 'static, O: 'static, Marker>(
         &mut self,
         op: OpName<I, O>,

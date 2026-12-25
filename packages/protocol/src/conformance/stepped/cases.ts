@@ -1,5 +1,5 @@
 import { readJsonl } from "../golden.ts";
-import type { Case } from "../cases/support.ts";
+import type { Case } from "../case.ts";
 import { inProcessTestee, type Target } from "./in-process.ts";
 import type { Json, SteppedRow } from "./row.ts";
 import { runRow } from "./run.ts";

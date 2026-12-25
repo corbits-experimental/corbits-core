@@ -15,7 +15,8 @@ use corbits_core::transition::{validate_transition, Refusal};
 use corbits_core::WorkflowDocument;
 use serde_json::{json, Value};
 
-use super::{fixtures, read, refused, text, Shown, Subject};
+use crate::fixtures;
+use crate::subject::{read, refused, text, Shown, Subject};
 
 pub(super) const SUBJECTS: &[(&str, Subject)] = &[
     ("sdk.workflow.load", load),
@@ -149,9 +150,6 @@ pub(super) struct Log {
     pub director: Arc<dyn Director>,
     clock: String,
     pub events: Vec<Event>,
-    /// The event each was decided on, intents' too: a row shows it, and the
-    /// log's own events hold it on their decisions alone.
-    causes: Vec<Option<Value>>,
     pub state: RunState,
 }
 
@@ -161,21 +159,12 @@ impl Log {
             director,
             clock: text(given, "clock")?.into(),
             events: Vec::new(),
-            causes: Vec::new(),
             state: RunState::default(),
         })
     }
 
     pub fn append(&mut self, event: &Value, judged: bool) -> Result<Event, String> {
-        let mut event = event.clone();
-        self.causes.push(event.get("causationId").cloned());
-        let kind = event["kind"].as_str().unwrap_or_default();
-        // Neither an intent nor an input answers an event, whatever a row says.
-        let answers_none = kind.starts_with("intent.") || kind.starts_with("input.");
-        if let (true, Some(fields)) = (answers_none, event.as_object_mut()) {
-            fields.shift_remove("causationId");
-        }
-        let event = filled(&self.clock, self.events.len() as u64 + 1, &event)?;
+        let event = filled(&self.clock, self.events.len() as u64 + 1, event)?;
         if judged {
             let verdict = validate_transition(&self.state, &event);
             verdict.map_err(|broken| format!("{}: {broken}", event.payload.kind()))?;
@@ -228,12 +217,11 @@ impl Log {
 
     /// Every event after the first `skipped`, as a row shows it.
     pub fn shown(&self, skipped: usize) -> impl Iterator<Item = Value> + '_ {
-        let events = self.events.iter().zip(&self.causes).skip(skipped);
-        events.map(|(event, by)| {
-            let event = json!(event);
+        self.events.iter().skip(skipped).map(|event| {
+            let mut event = json!(event);
             let mut shown = json!({ "kind": event["kind"], "data": event["data"] });
-            if let Some(by) = by {
-                shown["causationId"] = by.clone();
+            if let by @ Value::String(_) = event["causationId"].take() {
+                shown["causationId"] = by;
             }
             shown
         })
@@ -276,7 +264,10 @@ impl Log {
                 },
                 _ => json!({ "kind": "run.failed", "data": { "error": command["error"] } }),
             };
-            event["causationId"] = by.clone();
+            // An intent is no answer to an event, so it names none.
+            if !text(&event, "kind")?.starts_with("intent.") {
+                event["causationId"] = by.clone();
+            }
             self.append(&event, true)?;
         }
         Ok(())
@@ -345,4 +336,102 @@ fn run(given: &Value) -> Shown {
         log.step(&cause, &json!(event.id))?;
     }
     Ok(json!({ "log": log.shown(2).collect::<Vec<_>>() }))
+}
+
+/// The leave a loop has for its child as its run goes on under another
+/// workflow: the corpus has the rows of a run step, and a loop is answered the
+/// same.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::conformance_dir;
+
+    const APPROVED: &str = "a-child-approved-goes-where-it-goes-now";
+    const GATED: &str = "a-gate-for-a-child-is-cleared-by-a-change";
+
+    /// What the corpus gives and answers for a run step `kid`, whose log is a
+    /// loop's: it asked for its child as `loop-kid-1`.
+    fn begun_as_a_loop(id: &str) -> (Value, Value) {
+        let rows = conformance_dir().join("workflow/decide/changed.jsonl");
+        let rows = std::fs::read_to_string(rows).unwrap();
+        let mut rows = rows.lines().map(|row| serde_json::from_str(row).unwrap());
+        let row: Value = rows.find(|row: &Value| row["id"] == id).unwrap();
+        let given = row["given"].to_string().replace("run-kid-1", "loop-kid-1");
+        (serde_json::from_str(&given).unwrap(), row["answer"].clone())
+    }
+
+    /// The same, of a workflow whose step is a loop still.
+    fn looped(id: &str) -> (Value, Value) {
+        let (mut given, answer) = begun_as_a_loop(id);
+        let kid = &mut given["workflow"]["steps"]["kid"];
+        *kid = json!({ "loop": kid["run"], "while": "again", "maxIterations": 3 });
+        given["registry"] = json!({ "functions": { "again": { "fn": "const", "value": true } } });
+        (given, answer)
+    }
+
+    /// The answer without the words of its errors, which the corpus leaves open.
+    fn unworded(mut answer: Value) -> Value {
+        for command in answer["commands"].as_array_mut().unwrap() {
+            for at in ["/event/data/error/message", "/error/message"] {
+                if let Some(message) = command.pointer_mut(at) {
+                    *message = Value::Null;
+                }
+            }
+        }
+        answer
+    }
+
+    #[test]
+    fn a_loops_leave_is_void_as_its_run_goes_on_under_another_workflow() {
+        for id in [APPROVED, GATED] {
+            for (given, answer) in [looped(id), begun_as_a_loop(id)] {
+                let said = decide(&given).unwrap();
+                assert_eq!(unworded(said), unworded(answer), "{id}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_loop_that_used_its_leave_or_needed_none_goes_on_under_another_workflow() {
+        for has_asked in [true, false] {
+            let (mut given, _) = looped(APPROVED);
+            let log = given["log"].as_array().unwrap();
+            let mut log = log[..if has_asked { 6 } else { 5 }].to_vec();
+            if has_asked {
+                let result = json!({ "ok": true, "output": { "decision": "allow" } });
+                log.push(json!({
+                    "kind": "outcome.access.decide",
+                    "data": { "intentId": "loop-kid-1", "result": result },
+                    "causationId": "e6",
+                }));
+            }
+            log.push(json!({
+                "kind": "child.spawned",
+                "data": {
+                    "childRunId": "run-1-kid-1",
+                    "directorRef": "editor",
+                    "stepId": "kid",
+                    "input": { "ref": "json:{}" },
+                },
+            }));
+            let end = json!({ "status": "completed", "output": { "ref": "text:hi" } });
+            log.push(json!({
+                "kind": "input.childEnded",
+                "data": { "inputId": "i1", "childRunId": "run-1-kid-1", "end": end },
+            }));
+            let seq = log.len();
+            log.push(json!({
+                "kind": "director.resolved",
+                "data": { "directorRef": "w", "directorHash": "h2" },
+                "causationId": format!("e{seq}"),
+            }));
+            given["log"] = log.into();
+            given["cause"] = json!({ "type": "input", "seq": seq });
+            let said = decide(&given).unwrap();
+            let event = &said["commands"][0]["event"];
+            assert_eq!(event["kind"], "child.spawned", "{said}");
+            assert_eq!(event["data"]["childRunId"], "run-1-kid-2");
+            assert_eq!(event["data"]["directorRef"], "editor");
+        }
+    }
 }

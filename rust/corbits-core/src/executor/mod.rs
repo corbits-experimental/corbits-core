@@ -5,7 +5,6 @@ mod batch;
 mod builder;
 mod call;
 mod cycle;
-pub(crate) mod guard;
 mod kept;
 mod lease;
 pub(crate) mod rehearsal;
@@ -17,9 +16,8 @@ pub use builder::ExecutorBuilder;
 
 use std::collections::HashMap;
 use std::error::Error;
-use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde::ser::SerializeMap;
@@ -30,12 +28,16 @@ use tokio_util::sync::CancellationToken;
 
 use crate::blobs::spill::WrongBytes;
 use crate::blobs::store::{random_bytes, BlobStore};
+use crate::cancelled::unless_cancelled;
 use crate::director::{Directors, Resolver};
 use crate::event::{Failure, Id, Name, ParseError};
 use crate::hex;
-use crate::in_words::debug_in_words;
+pub use crate::ids::Ids;
+use crate::in_words::{debug_in_words, shows};
+use crate::locks::lock;
 use crate::ports::driven::{DrivenPorts, ModuleAdapter};
 use crate::ports::{Inbox, Lease, LogStore, PortError};
+use crate::recent::Recent;
 use crate::state::RunStatus;
 use crate::time::{system_clock, Clock};
 
@@ -46,9 +48,6 @@ const MOST_ENVELOPES: usize = 10_000;
 /// The longest lease asked for: an instant past it may be none the runtime
 /// can count to.
 const LONGEST_LEASE: Duration = Duration::from_secs(365 * 24 * 60 * 60);
-
-/// Mints the ids of events and intents; each must be new to every log.
-pub type Ids = Arc<dyn Fn() -> Id + Send + Sync>;
 
 /// Ids no one else mints: 128 random bits, then a counter.
 fn unique_ids() -> Ids {
@@ -321,7 +320,7 @@ impl Executor {
             options,
             halt: CancellationToken::new(),
             running: RwLock::new(()),
-            envelopes: Arc::new(Mutex::new(kept::Recent::new(MOST_ENVELOPES))),
+            envelopes: Arc::new(Mutex::new(Recent::new(MOST_ENVELOPES))),
             leases: lease::Kept::default(),
         }
     }
@@ -344,11 +343,8 @@ impl Executor {
     /// Outside a tokio runtime with its time driver enabled.
     pub async fn run(&self, run_id: &Id) -> Result<RunResult, ExecutorError> {
         // A `stop` that waits for its runs keeps new ones from the lock.
-        let _running = tokio::select! {
-            biased;
-            () = self.halt.cancelled() => return Err(ExecutorError::Stopped),
-            running = self.running.read() => running,
-        };
+        let running = unless_cancelled(&self.halt, self.running.read()).await;
+        let _running = running.ok_or(ExecutorError::Stopped)?;
         self.take(run_id).await
     }
 
@@ -366,7 +362,7 @@ impl Executor {
     /// and leaves no state behind.
     pub fn forget(&self, run_id: &Id) {
         self.states.forget(run_id);
-        let mut envelopes = (self.envelopes.lock()).unwrap_or_else(PoisonError::into_inner);
+        let mut envelopes = lock(&self.envelopes);
         envelopes.retain(|sealed| sealed.run_id != *run_id);
     }
 
@@ -375,23 +371,12 @@ impl Executor {
     }
 }
 
-impl fmt::Debug for ExecutorOptions {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ExecutorOptions")
-            .field("executor_id", &self.executor_id)
-            .field("lease_ttl", &self.lease_ttl)
-            .field("linger", &self.linger)
-            .field("kept_runs", &self.kept_runs)
-            .field("fail_unresolved", &self.fail_unresolved)
-            .finish_non_exhaustive()
-    }
-}
+shows!(ExecutorOptions {
+    executor_id,
+    lease_ttl,
+    linger,
+    kept_runs,
+    fail_unresolved
+});
 
-impl fmt::Debug for Executor {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Executor")
-            .field("options", &self.options)
-            .field("stopped", &self.halt.is_cancelled())
-            .finish_non_exhaustive()
-    }
-}
+shows!(Executor { options });

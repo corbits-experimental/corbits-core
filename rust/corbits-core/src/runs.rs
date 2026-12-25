@@ -3,47 +3,15 @@
 use serde::Serialize;
 
 use crate::director::Director;
+use crate::event::shapes::MediaSource;
+use crate::event::text::{BlobName, MediaType};
+use crate::event::{Failure, Id};
 use crate::local::{LocalRuntime, Run, RuntimeError, Start};
-use crate::names::DirectorName;
+use crate::misfit::Misfit;
+use crate::names::NamesDirector;
+use crate::node::NodeError;
 use crate::ports::stores::Stores;
 use crate::sealed::Seal;
-use crate::workflow::Misfit;
-
-/// A director by its name: a [`DirectorName`], which knows what it takes, or
-/// a text, which takes anything. Sealed: these are all there are.
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` names no director that takes `{I}`",
-    label = "a `DirectorName` whose input this is, or the director's ref as text"
-)]
-pub trait NamesDirector<I: ?Sized> {
-    #[doc(hidden)]
-    fn name(&self, _: Seal) -> &str;
-}
-
-impl<I, O> NamesDirector<I> for DirectorName<I, O> {
-    fn name(&self, _: Seal) -> &str {
-        self.as_str()
-    }
-}
-
-/// One that takes a text is started with one as it stands.
-impl<O> NamesDirector<str> for DirectorName<String, O> {
-    fn name(&self, _: Seal) -> &str {
-        self.as_str()
-    }
-}
-
-impl<I: ?Sized> NamesDirector<I> for &str {
-    fn name(&self, _: Seal) -> &str {
-        self
-    }
-}
-
-impl<I: ?Sized> NamesDirector<I> for &String {
-    fn name(&self, _: Seal) -> &str {
-        self
-    }
-}
 
 /// Every run of some stores: to start, find, follow and end them, from a
 /// process that need hold none of their code, such as a web server or an
@@ -164,5 +132,37 @@ impl Runs {
             }
         }
         Ok(found)
+    }
+}
+
+impl Stores {
+    /// Puts bytes beside a run, `image/png` say, and answers what a block of its
+    /// input, or of an answer to its gate, names them by. The run may be one
+    /// that is yet to start, by the id it will have: bytes for one that never
+    /// does stay until someone deletes them. [`Run::attach`](crate::Run::attach)
+    /// does it for a run there is.
+    ///
+    /// # Errors
+    ///
+    /// `invalid-request` for a media type that is none or when there are no
+    /// blobs, and as the blob store fails.
+    pub async fn attach(
+        &self,
+        run_id: &Id,
+        bytes: &[u8],
+        media_type: &str,
+    ) -> Result<MediaSource, RuntimeError> {
+        let media_type = MediaType::new(media_type).map_err(|why| RuntimeError::invalid(&why))?;
+        let Some(blobs) = &self.blobs else {
+            let why = "these stores have no blobs to attach to";
+            return Err(RuntimeError::Refused(Failure::new("invalid-request", why)));
+        };
+        let put = blobs.put(run_id, Some(bytes.len() as u64), bytes).await;
+        let put = put.map_err(|why| RuntimeError::from(NodeError::from(why)))?;
+        Ok(MediaSource::Blob {
+            blob: BlobName::new(put.blob).map_err(|why| RuntimeError::store(&why))?,
+            media_type,
+            size: put.size,
+        })
     }
 }

@@ -1,5 +1,5 @@
 import { type } from "arktype";
-import { GateId, Name, StepId, TimerId } from "../ids.ts";
+import { GateId, Name, StepId, TimerId } from "../shapes/ids.ts";
 import { Turn } from "../shapes/content.ts";
 import {
   InferenceSourceRef,
@@ -16,9 +16,9 @@ import {
   safeInteger,
 } from "../shapes/misc.ts";
 import { NODE_DECISIONS } from "./node-decisions.ts";
-import { Sigs } from "../integrity/proof.ts";
+import { Sigs } from "../shapes/proof.ts";
 import type { Envelope } from "./envelope.ts";
-import { ModuleRef } from "../modules/names.ts";
+import { ModuleRef } from "../shapes/module-names.ts";
 
 const ref = type({ "+": "reject", ref: "string" });
 

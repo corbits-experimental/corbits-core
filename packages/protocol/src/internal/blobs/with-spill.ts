@@ -1,3 +1,4 @@
+import { erasesWhole } from "./erased.ts";
 import type { Blobs } from "../ports/blobs.ts";
 import type {
   AppendRequest,
@@ -5,13 +6,13 @@ import type {
   LogStore,
 } from "../ports/log-store.ts";
 import {
-  SPILL_OVER_BYTES,
   spillEvents,
-  takingBack,
+  spillsOver,
   tooLarge,
   type SpillOptions,
 } from "./spill.ts";
 import { listingBytes } from "./bytes.ts";
+import { takingBack } from "./taking-back.ts";
 
 // A node's log store that spills and measures every append: each payload over the node's threshold goes to its blobs, and an
 // event that would still be over the size an event may be is answered
@@ -35,7 +36,7 @@ export function withSpill(
       if (await erasedWhole(store, req, signal)) {
         return { ok: false, error: "RunErased" };
       }
-      const over = blobs && (spill.over ?? SPILL_OVER_BYTES);
+      const over = blobs && spillsOver(spill);
       const index = req.events.findIndex(
         (event) => tooLarge(event, over) !== undefined,
       );
@@ -86,8 +87,5 @@ async function erasedWhole(
     { runId, fromSeq: expectedSeq, limit: 1 },
     signal,
   );
-  return (
-    head?.kind === "values.erased" &&
-    (head.data as { values?: unknown }).values === undefined
-  );
+  return erasesWhole(head);
 }

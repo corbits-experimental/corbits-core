@@ -7,9 +7,8 @@ import {
   type SidecarView,
   type ToolCall,
 } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
-import { callIndex, openCalls } from "./conversation.ts";
-import { linkOf } from "./spawn.ts";
+import type { Draft } from "../decision/draft.ts";
+import { callIndex, linkOf, openCalls } from "./conversation.ts";
 import type { Agent } from "./spec.ts";
 
 // Everything the agent knows of its sidecars is the run's `isolation` view;

@@ -1,4 +1,4 @@
-import { MAX_DEPTH } from "../events/schema.ts";
+import { MAX_DEPTH } from "../shapes/parse.ts";
 import { encodeCbor, notInModel } from "./cbor-encode.ts";
 import { addEntry, CodecError, modelNumber, type Codec } from "./codec.ts";
 

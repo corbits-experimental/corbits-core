@@ -1,6 +1,6 @@
 # Every role: reading
 
-Generated from the rule records. Do not edit. Protocol 0.49.0.
+Generated from the rule records. Do not edit. Protocol 0.49.1.
 
 ## Contents
 

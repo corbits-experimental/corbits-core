@@ -34,8 +34,8 @@ export {
   type WasmLibrary,
 } from "./internal/lower.ts";
 // `operator` of a runtime, and what is given to it and to `stores`.
-export type { ForkOptions, Operator } from "./internal/local/face.ts";
-export type { Stores } from "./internal/local/stores.ts";
+export type { ForkOptions, Operator } from "./internal/app/runtime/face.ts";
+export type { Stores } from "./internal/app/runtime/stores.ts";
 export type { Adapters } from "./internal/app/node/options.ts";
 export { agent } from "./internal/app/agent/agent.ts";
 export { extend, type Layer } from "./internal/app/agent/extend.ts";
@@ -70,7 +70,7 @@ export type {
   Standing,
   StartOptions,
 } from "./internal/app/run/types.ts";
-export type { Runs } from "./internal/app/run/face.ts";
+export type { Runs } from "./internal/app/runs/face.ts";
 export { run } from "./internal/app/runtime/once.ts";
 export {
   memory,
@@ -87,4 +87,4 @@ export {
   workflow,
   type Workflow,
   type WorkflowSpec,
-} from "./internal/app/workflow.ts";
+} from "./internal/app/flow/workflow.ts";

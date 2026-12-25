@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Deserializer, Serialize};
 
+use super::module_names::{is_local_name, is_module_input_kind, is_module_name};
 use crate::in_words::debug_in_words;
 use crate::name::without_user_info;
 
@@ -213,7 +214,7 @@ checked_string!(
     /// first, and none of the class names.
     ModuleName,
     "a module name must be lowercase letters, digits and -, a letter first, and not intent, outcome or input",
-    super::kind::is_module_name
+    is_module_name
 );
 
 checked_string!(
@@ -221,14 +222,14 @@ checked_string!(
     /// lowercase letter, then letters, digits, `_` and `-`.
     LocalName,
     "a module's event or op must be a lowercase letter, then letters, digits, _ and -",
-    super::kind::is_local_name
+    is_local_name
 );
 
 checked_string!(
     /// The kind of a module's input, `input.<module>:<name>`.
     ModuleInputKind,
     "a module input's kind must be input.<module>:<name>",
-    super::kind::awaits_input
+    is_module_input_kind
 );
 
 checked_string!(

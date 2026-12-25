@@ -198,7 +198,6 @@
 
 mod address;
 mod decide;
-mod finite;
 mod function;
 #[doc(hidden)]
 pub mod make;
@@ -210,7 +209,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use corbits_core_document::engine::{
-    hint, item_of, racer_ids, split_path, step_field, Flow, Segment,
+    hint, item_of, part, racer_ids, split_path, step_field, Flow, Segment,
 };
 pub use corbits_core_document::{
     Address, Change, ChangeKind, Due, InvalidDocument, Need, NeedKind, Placement, Problem, Retry,
@@ -230,10 +229,10 @@ pub use registry::Registry;
 pub use crate::{call, later};
 
 use crate::director::{Cause, Command, Director, DirectorError};
+use crate::misfit::Misfit;
 use crate::modules::Module;
 use crate::state::RunState;
 use crate::tool::Tool;
-use crate::workflow::Misfit;
 use registry::{Bound, Child};
 
 /// The code a run fails with when a person says that it may not go on under a

@@ -5,25 +5,25 @@ import {
   type OutcomeEvent,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import { spawnWord, type Address } from "../children.ts";
-import type { Draft } from "../draft.ts";
+import { spawnWord, type Address } from "../decision/children.ts";
+import type { Draft } from "../decision/draft.ts";
 import { resolveAddress } from "./address.ts";
 import type { Flow } from "./definition.ts";
 import {
   CHANGED,
-  effectIntentId,
   failOfAnotherKind,
   failStep,
+  intentOf,
   spawnChild,
-  type Spawning,
 } from "./record.ts";
-import type { WorkflowStep } from "./steps.ts";
+import {
+  isSpawning,
+  kindOf,
+  type Spawning,
+  type WorkflowStep,
+} from "./steps.ts";
 import { runningEffect } from "./under-way.ts";
 import { selectorContext } from "./views.ts";
-
-export function isSpawning(step: WorkflowStep): step is Spawning {
-  return "run" in step || "loop" in step;
-}
 
 // The address the step spawns to, read as it started: its selectors read
 // only steps that have settled and the run's input, so reading it again
@@ -69,7 +69,8 @@ export function startSpawn(
       ...(address.pool === undefined ? {} : { pool: address.pool }),
     },
   };
-  d.issue("access", "decide", request, effectIntentId(step, stepId, attempt));
+  const intentId = intentOf(kindOf(step), stepId, attempt);
+  d.issue("access", "decide", request, intentId);
 }
 
 function refused(
@@ -154,26 +155,17 @@ export function onSpawnAccess(
   const { result } = event.data;
   if (!result.ok) return failStep(d, step, view, result.error);
   const { decision, reason, request } = result.output;
-  const starts = step !== undefined && isSpawning(step);
-  if (decision !== "deny" && starts) {
-    const now = addressOf(d, step, view);
-    if (!now.ok || now.fixed) return mayStart(d, step, view);
-    if (!isLeaveFor(intent, now.address)) {
-      return failOfAnotherAddress(d, step, view);
-    }
-  }
-  if (decision === "allow" || (decision === "ask" && !starts)) {
-    return mayStart(d, step, view);
-  }
   if (decision === "deny") {
-    return refused(
-      d,
-      step,
-      view,
-      `access denies ${wordOf(d, step, view)}`,
-      reason,
-    );
+    const what = `access denies ${wordOf(d, step, view)}`;
+    return refused(d, step, view, what, reason);
   }
+  if (step === undefined || !isSpawning(step)) return mayStart(d, step, view);
+  const now = addressOf(d, step, view);
+  if (!now.ok || now.fixed) return mayStart(d, step, view);
+  if (!isLeaveFor(intent, now.address)) {
+    return failOfAnotherAddress(d, step, view);
+  }
+  if (decision === "allow") return mayStart(d, step, view);
   const { stepId, attempt } = view;
   const why = reason === undefined ? {} : { reason };
   d.gate(

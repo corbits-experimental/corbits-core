@@ -2,6 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import {
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   rm,
   utimes,
@@ -77,4 +78,12 @@ test("the kit's import graph loads neither bun:sqlite nor postgres", async () =>
   expect(
     [...bare].filter((path) => /^(bun:sqlite|postgres)$/u.test(path)),
   ).toEqual([]);
+});
+
+test("a writeAtomic that fails leaves no file behind and throws the cause", async () => {
+  const dir = join(root, "atomic");
+  const taken = join(dir, "taken");
+  await mkdir(join(taken, "inside"), { recursive: true });
+  await expect(writeAtomic(taken, "text")).rejects.toThrow("rename");
+  expect(await readdir(dir)).toEqual(["taken"]);
 });

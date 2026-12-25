@@ -6,7 +6,7 @@ export { blobsNodeCases } from "./blobs.ts";
 export { codecCases } from "./codec.ts";
 export { transportCases, type TransportPorts } from "./transport.ts";
 export { cryptoCases } from "./crypto.ts";
-export { specCrypto } from "./envelope.ts";
+export { specCrypto } from "../stepped/envelope.ts";
 export { executorCases } from "./executor.ts";
 export { observeScenario, runScenario } from "./executor-scenarios.ts";
 export {
@@ -38,7 +38,7 @@ export { leaseCases, leaseNodeCases } from "./lease.ts";
 export { moduleAdapterCases, type ModuleFixture } from "./module-adapter.ts";
 export { logStoreCases, logStoreNodeCases } from "./log-store.ts";
 export { logStoreSharedCases } from "./log-store-shared.ts";
-export { replayFetch, type Replayed, type ReplayOptions } from "./replay.ts";
+export { replayFetch, type Replayed, type ReplayOptions } from "../replay.ts";
 export { secretsCases, type SecretsFixture } from "./secrets.ts";
 export {
   context,
@@ -48,6 +48,6 @@ export {
   type CaseReport,
   type Factory,
   type Harness,
-} from "./support.ts";
+} from "../case.ts";
 export { toolsCases, type ToolsFixture } from "./tools.ts";
 export { messagingCases, type MessagingFixture } from "./messaging.ts";

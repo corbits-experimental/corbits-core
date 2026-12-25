@@ -8,6 +8,7 @@ use serde_json::{json, Value};
 use super::bytes::{listing_bytes, unheld_bytes};
 use super::store::{blob_name, BlobPart, BlobStore, PutError, SALT_BYTES};
 use super::{empty_of, is_empty, is_spillable, payload_paths, seq_at, value_entries};
+use crate::event::decision::ValueRef;
 use crate::event::Id;
 use crate::json::{jcs, jcs_bytes, replace_at, value_at};
 use crate::ports::PortCall;
@@ -18,7 +19,7 @@ pub const MAX_EVENT_BYTES: usize = 262_144;
 /// A value of more JCS bytes than this leaves its event for a blob.
 pub const SPILL_OVER_BYTES: usize = 16_384;
 
-pub(crate) const SIGS_FIX: &str =
+const SIGS_FIX: &str =
     ": its sigs never leave the log, so no blob store makes room; send fewer or smaller signatures";
 const STORE_FIX: &str = ": give the node a blob store (ports.blobs) and its payloads leave the log";
 
@@ -60,11 +61,12 @@ fn stored_bytes(carrier: &Value, over: Option<usize>) -> usize {
     jcs_bytes(&stored)
 }
 
-/// Whether the carrier's signatures alone keep it over the limit.
-pub(crate) fn signed_over(carrier: &Value, room: usize) -> bool {
+/// What a writer is told of a carrier whose signatures alone keep it over the
+/// limit. `None` for any other.
+pub(crate) fn sigs_fix(carrier: &Value, room: usize) -> Option<&'static str> {
     let data = &carrier["data"];
     let signed = data.get("sigs").is_some() || data.pointer("/answer/sigs").is_some();
-    signed && stored_bytes(carrier, Some(0)) + room > MAX_EVENT_BYTES
+    (signed && stored_bytes(carrier, Some(0)) + room > MAX_EVENT_BYTES).then_some(SIGS_FIX)
 }
 
 /// Why a carrier is over the limit once its values over `over` have left
@@ -78,13 +80,7 @@ pub fn too_large(carrier: &Value, over: Option<usize>, room: usize) -> Option<St
     if bytes <= MAX_EVENT_BYTES {
         return None;
     }
-    let fix = if signed_over(carrier, room) {
-        SIGS_FIX
-    } else if over.is_none() {
-        STORE_FIX
-    } else {
-        ""
-    };
+    let fix = sigs_fix(carrier, room).unwrap_or(if over.is_none() { STORE_FIX } else { "" });
     let kind = carrier["kind"].as_str().unwrap_or_default();
     Some(format!(
         "{kind} is {bytes} bytes, over the {MAX_EVENT_BYTES} an event may be{fix}"
@@ -241,6 +237,14 @@ impl Erased {
         seq.is_some_and(|seq| {
             seq <= self.through || self.positions.contains(&(seq, path.to_string()))
         })
+    }
+
+    /// Whether a record says already that this value, or these bytes, are gone.
+    pub(crate) fn covers(&self, value: &ValueRef) -> bool {
+        match value {
+            ValueRef::Position(at) => self.has(Some(at.seq.get()), &at.path),
+            ValueRef::Bytes(bytes) => self.through > 0 || self.blobs.contains(bytes.blob.as_str()),
+        }
     }
 }
 

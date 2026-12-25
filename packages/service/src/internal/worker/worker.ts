@@ -16,7 +16,6 @@ import {
 import {
   createRemotePorts,
   unservedModule,
-  type Executor,
   type ExecutorFactory,
   type ExecutorOptions,
   type RemotePorts,
@@ -24,7 +23,7 @@ import {
   type RunId,
 } from "@corbits-experimental/core-protocol";
 import { untilAsked, type Asked } from "../until-asked.ts";
-import { workCalls } from "./claim.ts";
+import { offerOf } from "./claim.ts";
 import { claimLoop, drain, type Loop } from "./loop.ts";
 
 /** What a worker takes, beside how each call reaches the hub (`codec`, `transport`, `insecure`, ..). */
@@ -74,7 +73,7 @@ function telling(warn: (message: string) => void): Loop["onError"] {
 }
 
 type Node = ReturnType<typeof nodeOf>;
-type Made = Loop["executor"];
+type Made = Loop["make"];
 // The executor behind the worker: its stores are the hub's, its other ports the node's.
 function executorsOf(options: WorkOptions, node: Node, hub: RemotePorts): Made {
   const { adapters, lease: ttl, lingerMs } = options;
@@ -118,14 +117,13 @@ export function worker<A extends Adapters = Adapters>(
   // transport, so all of them hold to one rule.
   const fetch = reaching(endpoint, options.fetch);
   const remote = createRemotePorts({ ...options, endpoint, fetch });
-  const make = executorsOf(options, node, remote);
-  let made: Executor | undefined;
   const refusedBy = Promise.withResolvers<never>();
   const stopping = new AbortController();
   const loop: Loop = {
-    executor: (executorId) => (made ??= make(executorId)),
-    made: () => made,
-    ...workCalls({ remote, endpoint, directors: uses, previous }),
+    make: executorsOf(options, node, remote),
+    work: remote.work,
+    endpoint,
+    offer: offerOf(uses, previous),
     concurrency: options.concurrency ?? 8,
     claimWaitMs: options.claimWaitMs ?? 20_000,
     backoffMs: options.backoffMs ?? 250,
@@ -143,7 +141,9 @@ export function worker<A extends Adapters = Adapters>(
     await remote[Symbol.asyncDispose]();
   });
   return {
-    stopped: Promise.race([refusedBy.promise, looping]),
+    stopped: (async () => {
+      await Promise.race([refusedBy.promise, looping]);
+    })(),
     [Symbol.asyncDispose]: dispose,
   };
 }

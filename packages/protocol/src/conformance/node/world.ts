@@ -2,8 +2,8 @@ import { randomId, systemClock } from "../../internal/ambient.ts";
 import { filledLog } from "../../internal/blobs/filled-log.ts";
 import type { Clock } from "../../internal/clock.ts";
 import type { Ports } from "../../internal/ports/ports.ts";
-import { runStates, type RunStates } from "../../internal/run-states.ts";
-import type { StartNode } from "../../internal/start.ts";
+import { runStates, type RunStates } from "../../internal/node/run-states.ts";
+import type { StartNode } from "../../internal/node/start.ts";
 import { faults, type Faults } from "./faults.ts";
 
 // The world a node conversation plays in: a node wired to

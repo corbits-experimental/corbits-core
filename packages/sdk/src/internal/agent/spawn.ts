@@ -9,16 +9,22 @@ import {
   type RunState,
   type ToolCall,
 } from "@corbits-experimental/core-protocol";
-import { isHeld, spawnWord, type Address } from "../children.ts";
-import type { Draft } from "../draft.ts";
-import { childRunId, safeId } from "../ids.ts";
+import {
+  toAddress,
+  isHeld,
+  spawned,
+  spawnWord,
+  type Address,
+} from "../decision/children.ts";
+import type { Draft } from "../decision/draft.ts";
+import { childRunId } from "../definition/ids.ts";
 import { answered, refuse } from "./inference.ts";
 import type { Shown } from "./context.ts";
 import type { Args, Spawn } from "./spawn-tool.ts";
 import type { Agent } from "./spec.ts";
 import {
   asText,
-  errorResultTurn,
+  linkOf,
   openCalls,
   toolCalls,
   toolResultTurn,
@@ -47,15 +53,7 @@ function spawnAddress(
       : nameOf("ref", child.ref, call.arguments);
     const where =
       pool === undefined ? undefined : nameOf("pool", pool, call.arguments);
-    const { hash } = child;
-    return {
-      ok: true,
-      address: {
-        ref,
-        ...(hash === undefined ? {} : { hash }),
-        ...(where === undefined ? {} : { pool: where }),
-      },
-    };
+    return { ok: true, address: toAddress(ref, child.hash, where) };
   } catch (error) {
     return { ok: false, why: `${call.name}: ${thrownMessage(error)}` };
   }
@@ -96,10 +94,6 @@ export function deniedName(spawn: Spawn | undefined, call: ToolCall): string {
   return at?.ok ? `${call.name} (${spawnWord(at.address)})` : call.name;
 }
 
-// What links a child to the call that started it: the call's id, as a
-// step id, which the child's `child.spawned` carries.
-export const linkOf = (call: ToolCall): string => safeId(`call-${call.id}`);
-
 // Starts the child a call asked for, once access allowed it. Waiting, the
 // call is answered by the child's end; not waiting, at once, with the
 // child's run id.
@@ -111,20 +105,10 @@ function startChild(
 ): Shown | undefined {
   const stepId = linkOf(call);
   const child = childRunId(d.runId, stepId, d.head);
-  const { ref: directorRef, hash: directorHash, pool } = address;
+  const input = jsonRef(call.arguments);
   const { scheduleToStartMs } = spawn;
-  d.append({
-    kind: "child.spawned",
-    data: {
-      stepId,
-      childRunId: child,
-      directorRef,
-      ...(directorHash === undefined ? {} : { directorHash }),
-      ...(pool === undefined ? {} : { pool }),
-      ...(scheduleToStartMs === undefined ? {} : { scheduleToStartMs }),
-      input: jsonRef(call.arguments),
-    },
-  });
+  const data = spawned(stepId, child, address, input, scheduleToStartMs);
+  d.append({ kind: "child.spawned", data });
   return spawn.wait ? undefined : asText({ childRunId: child });
 }
 
@@ -150,36 +134,6 @@ function endText(
     : [{ type: "text", text: `${said}:` }, ...shown];
 }
 
-// A child's end, reported by its node: the answer to the call still
-// waiting on it, or, for a call answered when it started, what the model is
-// shown of it (`show` may say otherwise).
-function childEnded(
-  d: Draft,
-  event: InputEvent<"input.childEnded">,
-  spawns: Readonly<Record<string, Spawn>> | undefined,
-  open: readonly ToolCall[],
-):
-  | { readonly answer: ReturnType<typeof toolResultTurn> }
-  | { readonly show: Shown } {
-  const { end } = event.data;
-  const child = d.state.children[event.data.childRunId] as ChildView;
-  const call = open.find((c) => linkOf(c) === child.stepId);
-  const spawn = call && spawns?.[call.name];
-  if (!call || !spawn) {
-    const by = startedBy(d.state, child);
-    return { show: endText(child, end, by && spawns?.[by.name]) };
-  }
-  if (end.status === "completed") {
-    const output = refValue(end.output);
-    const content = spawn.result ? spawn.result(output) : asText(output);
-    return { answer: toolResultTurn({ callId: call.id, content }, d.at) };
-  }
-  const why = end.error?.message ?? `run ${child.childRunId} ${end.status}`;
-  return {
-    answer: errorResultTurn(call.id, `${call.name} failed: ${why}`, d.at),
-  };
-}
-
 // A run tool's call, allowed: the child starts at the address the call
 // gives, the same as when access was asked.
 export function spawnCall(
@@ -195,16 +149,31 @@ export function spawnCall(
   answered(agent, d, toolResultTurn({ callId: call.id, content }, d.at));
 }
 
-// A child's end answers the call that waits on it, and is shown as the call
-// that did not wait says. Undefined: the call was answered, and nothing is
-// shown.
+// A child's end, reported by its node, answers the call still waiting on it,
+// also under a version whose tool of that name is gone or starts no run.
+// For a call answered when it started it is what the model is shown of the
+// end (`show` may say otherwise). Undefined: the call was answered, and
+// nothing is shown.
 export function onChildEnded(
   agent: Agent,
   d: Draft,
   event: InputEvent<"input.childEnded">,
 ): { readonly fallback?: Shown } | undefined {
-  const ended = childEnded(d, event, agent.spawns, openCalls(d.state));
-  if ("show" in ended) return { fallback: ended.show };
-  answered(agent, d, ended.answer);
+  const { childRunId: id, end } = event.data;
+  const child = d.state.children[id] as ChildView;
+  const call = openCalls(d.state).find((c) => linkOf(c) === child.stepId);
+  if (!call) {
+    const by = startedBy(d.state, child);
+    return { fallback: endText(child, end, by && agent.spawns?.[by.name]) };
+  }
+  if (end.status === "completed") {
+    const result = agent.spawns?.[call.name]?.result;
+    const output = refValue(end.output);
+    const content = result ? result(output) : asText(output);
+    answered(agent, d, toolResultTurn({ callId: call.id, content }, d.at));
+  } else {
+    const why = end.error?.message ?? `run ${child.childRunId} ${end.status}`;
+    refuse(agent, d, call, `${call.name} failed: ${why}`);
+  }
   return undefined;
 }

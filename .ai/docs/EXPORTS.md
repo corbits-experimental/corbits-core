@@ -315,7 +315,7 @@ schema` from `packages/protocol/scripts/exports.json`.
 - `Problem`: schema and type: every refusal's body over HTTP, `{ error, detail? }`.
 - `problemOf`: the status and `Problem` that answer a node procedure's Failure over HTTP.
 - `Proof`: schema and type: `{ key, sig }`, a signature by a tagged key, on an event or anything else a key vouches for.
-- `PROTOCOL_VERSION`: this document's version, `"0.49.0"`.
+- `PROTOCOL_VERSION`: this document's version, `"0.49.1"`.
 - `PullRequest`: schema and type: what `inbox.pull` takes.
 - `PushDuty`: an input a node must push to a run: `{ runId, input, notBefore?, replaces? }`, `replaces` taking back an earlier push of its id first.
 - `pushInput`: checks a caller's input against the run's state, spills its large payloads or refuses it `too-large`, and pushes it, stamping `principal` when given.

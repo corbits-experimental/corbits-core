@@ -1,4 +1,4 @@
-import { pinCheck, type Tls } from "./http.ts";
+import { pinCheck, tlsWith } from "./http.ts";
 import type { TransportOptions } from "./transport.ts";
 
 export type Held = Pick<TransportOptions, "ca" | "pin">;
@@ -10,12 +10,8 @@ export async function dial(
   { ca, pin }: Held,
 ): Promise<WebSocket> {
   const check = pin === undefined ? undefined : await pinCheck(pin);
-  const tls: Tls = {
-    ...(ca === undefined ? {} : { ca }),
-    ...(check === undefined ? {} : { checkServerIdentity: check }),
-  };
   const options: Bun.WebSocketOptions = {
-    ...(ca === undefined && check === undefined ? {} : { tls }),
+    ...tlsWith(ca, check),
     perMessageDeflate: false,
   };
   const socket = new WebSocket(endpoint, options);

@@ -8,23 +8,26 @@ import {
   type OutcomeEvent,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import { answerContent } from "../common.ts";
-import type { Draft } from "../draft.ts";
+import { answerContent, type Draft } from "../decision/draft.ts";
 import type { Flow } from "./definition.ts";
-import type { LoopContext, LoopStep } from "./steps.ts";
+import {
+  kindOf,
+  type LoopContext,
+  type LoopStep,
+  type Spawning,
+} from "./steps.ts";
 import { childOf, runningEffect, runningTimer } from "./under-way.ts";
 import { primitive, view } from "./views.ts";
 import {
   called,
   completeAnswered,
   completeStep,
-  effectIntentId,
   failStep,
+  intentOf,
   spawnChild,
-  type Spawning,
   waitTimer,
 } from "./record.ts";
-import { addressOfChild } from "../children.ts";
+import { addressOfChild } from "../decision/children.ts";
 import {
   allowed,
   leaveIsVoid,
@@ -102,7 +105,7 @@ export function spawnOn(
     const output = last.output ?? jsonRef(null);
     return completeAnswered(d, def, step, output, refValue(output));
   }
-  const asked = effectIntentId(def, stepId, attempt);
+  const asked = intentOf(kindOf(def), stepId, attempt);
   if (isVoid) leaveIsVoid(d, def, step);
   else if (d.state.intentIds.has(asked)) allowed(d, def, step);
   else startSpawn(d, flow, def, step);

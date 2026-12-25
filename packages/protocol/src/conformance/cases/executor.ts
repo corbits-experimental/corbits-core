@@ -7,7 +7,7 @@ import { releaseCases } from "./executor-release.ts";
 import { scenarioCases } from "./executor-scenarios.ts";
 import type { ExecutorFixture } from "./executor-support.ts";
 import { versionCases } from "./executor-versions.ts";
-import type { Case } from "./support.ts";
+import type { Case } from "../case.ts";
 
 // Every case an executor must pass: the scenarios, then what a scenario cannot script: modules, which
 // are code, director versions, stores that fail or answer out of the ordinary,

@@ -1,8 +1,9 @@
-import { listingBytes, unheldBytes } from "./bytes.ts";
-import { jcs, jcsBytes } from "./jcs.ts";
-import type { RunId } from "../ids.ts";
-import type { BlobEntry, Blobs } from "../ports/blobs.ts";
-import { isPosition, type ValueRef } from "../shapes/value-ref.ts";
+import type { BlobEntry } from "../shapes/blob.ts";
+import { listingBytes } from "./bytes.ts";
+import { jcs, jcsBytes } from "../shapes/jcs.ts";
+import type { RunId } from "../shapes/ids.ts";
+import type { Blobs } from "../ports/blobs.ts";
+import { erasedBy, isErased, type Erased } from "./erased.ts";
 import {
   emptyOf,
   isEmpty,
@@ -11,10 +12,11 @@ import {
   valueAt,
   withValue,
   type Carrier,
-} from "./positions.ts";
+  absentValues,
+  valueEntries,
+  type AbsentValue,
+} from "../events/positions.ts";
 import { blobName, byteStream, readAll, SALT_BYTES } from "./stored.ts";
-
-export { takingBack } from "./taking-back.ts";
 
 // An event as stored is at most this many bytes of its JCS.
 export const MAX_EVENT_BYTES = 262_144;
@@ -30,13 +32,12 @@ export interface SpillOptions {
   readonly over?: number;
 }
 
+// The size over which a node told `spill` sends a payload to its blobs.
+export const spillsOver = (spill: SpillOptions | undefined): number =>
+  spill?.over ?? SPILL_OVER_BYTES;
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-
-// The entries of `event` that name a JSON value moved out of the log, not a
-// bytes value, which stays where it is.
-export const valueEntries = (event: Carrier): BlobEntry[] =>
-  (event.blobs ?? []).filter(({ mediaType }) => mediaType === undefined);
 
 // The event as a store keeps it: every value its `blobs` names emptied.
 function emptied<E extends Carrier>(event: E): E {
@@ -72,17 +73,16 @@ function storedBytes(event: Carrier, over?: number): number {
   return jcsBytes({ ...event, data });
 }
 
-// Whether `event` carries `sigs` and is too large even with every payload
-// in blobs: signatures are not a payload, so no blob store makes room.
-export function signedOver(event: Carrier, room = 0): boolean {
+// What a writer is told of an event whose `sigs` leave it no room even with
+// every payload in blobs: signatures are not a payload, so no blob store
+// makes room. Undefined for any other event.
+export function sigsFix(event: Carrier, room = 0): string | undefined {
   const sigs =
     valueAt(event.data, "/sigs") ?? valueAt(event.data, "/answer/sigs");
-  return sigs !== undefined && storedBytes(event, 0) + room > MAX_EVENT_BYTES;
+  return sigs !== undefined && storedBytes(event, 0) + room > MAX_EVENT_BYTES
+    ? ": its sigs never leave the log, so no blob store makes room; send fewer or smaller signatures"
+    : undefined;
 }
-
-// What a writer is told of `sigs` that leave an event no room.
-export const SIGS_FIX =
-  ": its sigs never leave the log, so no blob store makes room; send fewer or smaller signatures";
 
 // Why `event` cannot be stored, or undefined: the words the executor, a
 // node and the hub refuse a large event or input with (`too-large`).
@@ -94,11 +94,11 @@ export function tooLarge(
 ): string | undefined {
   const bytes = storedBytes(event, over) + room;
   if (bytes <= MAX_EVENT_BYTES) return undefined;
-  const fix = signedOver(event, room)
-    ? SIGS_FIX
-    : over === undefined
+  const fix =
+    sigsFix(event, room) ??
+    (over === undefined
       ? ": give the node a blob store (ports.blobs) and its payloads leave the log"
-      : "";
+      : "");
   return `${event.kind} is ${String(bytes)} bytes, over the ${String(MAX_EVENT_BYTES)} an event may be${fix}`;
 }
 
@@ -113,7 +113,7 @@ export async function spillEvents<E extends Carrier>(
   options: SpillOptions = {},
   signal?: AbortSignal,
 ): Promise<E[]> {
-  const over = options.over ?? SPILL_OVER_BYTES;
+  const over = spillsOver(options);
   return await Promise.all(
     events.map(async (event) => {
       const listed = listingBytes(event);
@@ -129,76 +129,6 @@ export async function spillEvents<E extends Carrier>(
       const named = [...(listed.blobs ?? []), ...added];
       return emptied(named.length === 0 ? listed : { ...listed, blobs: named });
     }),
-  );
-}
-
-// Why a node does not write an event an operator asked for: it is too large
-// for an event, or names bytes the run does not hold.
-export interface SpillRefusal {
-  readonly code: "too-large" | "blob-not-held";
-  readonly message: string;
-}
-
-// One event a node writes, its bytes listed and its large payloads in the
-// node's blobs, or why not; `room` is kept for an envelope still to come.
-export async function spillOne<E extends Carrier>(
-  node: {
-    readonly ports: { readonly blobs?: Blobs | undefined };
-    readonly spill?: SpillOptions | undefined;
-  },
-  runId: RunId,
-  event: E,
-  room: number | undefined,
-  signal?: AbortSignal,
-): Promise<E | SpillRefusal> {
-  const { blobs } = node.ports;
-  const over = blobs && (node.spill?.over ?? SPILL_OVER_BYTES);
-  const large = tooLarge(event, over, room);
-  if (large !== undefined) return { code: "too-large", message: large };
-  const unheld = await unheldBytes(blobs, runId, [event], signal);
-  if (unheld !== undefined) return { code: "blob-not-held", message: unheld };
-  if (blobs === undefined) return event;
-  const [spilled = event] = await spillEvents(
-    blobs,
-    runId,
-    [event],
-    node.spill,
-    signal,
-  );
-  return spilled;
-}
-
-// A value whose blob a reader could not get: erased, or never there. `seq`
-// is absent for an input not yet in a log.
-export interface AbsentValue {
-  readonly seq?: number;
-  readonly kind: string;
-  readonly path: string;
-  readonly blob: string;
-}
-
-// Every value `events` name that holds the empty value of its type: what a
-// reader of stored events lacks, and after filling, what was not there.
-export function absentValues(
-  events: readonly (Carrier & { readonly seq?: number })[],
-): AbsentValue[] {
-  return events.flatMap((event) =>
-    valueEntries(event)
-      .filter(({ path }) => isEmpty(valueAt(event.data, path)))
-      .map(({ path, blob }): AbsentValue => {
-        const { seq, kind } = event;
-        return seq === undefined
-          ? { kind, path, blob }
-          : { seq, kind, path, blob };
-      }),
-  );
-}
-
-// Whether an event holds a value its `blobs` names: it has been filled, and
-// is no longer what its chain covers.
-export function isFilled(event: Carrier): boolean {
-  return valueEntries(event).some(
-    ({ path }) => !isEmpty(valueAt(event.data, path)),
   );
 }
 
@@ -219,46 +149,6 @@ async function valueOf(
   }
   const json = decoder.decode(stored.subarray(SALT_BYTES));
   return { value: JSON.parse(json) as unknown };
-}
-
-// What a run's `values.erased` records cover: every
-// value of an event at or before `through`, each value `named` lists as
-// `<seq> <path>`, and the bytes `blobs` names.
-export interface Erased {
-  readonly through: number;
-  readonly named: ReadonlySet<string>;
-  readonly blobs: ReadonlySet<string>;
-}
-
-const valueKey = (seq: number, path: string): string =>
-  `${String(seq)} ${path}`;
-
-// What the records among `events` cover.
-export function erasedBy(
-  events: readonly (Carrier & { readonly seq?: number })[],
-): Erased {
-  let through = 0;
-  const named = new Set<string>();
-  const blobs = new Set<string>();
-  for (const event of events) {
-    if (event.kind !== "values.erased" || event.seq === undefined) continue;
-    const { values } = event.data as { values?: ValueRef[] };
-    if (values === undefined) through = Math.max(through, event.seq);
-    for (const ref of values ?? []) {
-      if (isPosition(ref)) named.add(valueKey(ref.seq, ref.path));
-      else blobs.add(ref.blob);
-    }
-  }
-  return { through, named, blobs };
-}
-
-export function isErased(
-  erased: Erased,
-  seq: number | undefined,
-  path: string,
-): boolean {
-  if (seq === undefined) return false;
-  return seq <= erased.through || erased.named.has(valueKey(seq, path));
 }
 
 // `events` with each value their blobs hold put back, checked against its

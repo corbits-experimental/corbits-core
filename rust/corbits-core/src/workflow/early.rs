@@ -3,7 +3,7 @@
 use serde_json::Value;
 
 use super::book::Book;
-use super::format::What;
+use super::record::What;
 use crate::event::decision::SignalWait;
 use crate::event::{Decision, Id, InputId};
 
@@ -19,7 +19,7 @@ impl What {
     /// The kind of input the step takes, where it takes one.
     pub fn input_kind(&self) -> Option<&str> {
         match self {
-            What::Message => Some("input.message"),
+            What::Message {} => Some("input.message"),
             What::Input(input) => Some(&input.kind),
             _ => None,
         }

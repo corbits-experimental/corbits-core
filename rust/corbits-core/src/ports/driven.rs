@@ -29,7 +29,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -49,6 +49,8 @@ pub use crate::event::shapes::{
 };
 use crate::event::text::{Labels, Name, NonEmpty, Principal};
 use crate::event::{Failure, Id, Op};
+use crate::in_words::shows;
+use crate::locks::lock;
 use crate::state::RunState;
 use crate::tool::Tool;
 
@@ -145,7 +147,7 @@ impl Bytes {
     /// source is the descriptor with the key `kind` of `blob` added. Bytes
     /// the output does not name are dropped.
     pub fn hand(&self, bytes: Vec<u8>, media_type: &str) -> Value {
-        let mut handed = self.handed.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut handed = lock(&self.handed);
         let descriptor = json!({
             "blob": handed_name(handed.len()), "mediaType": media_type, "size": bytes.len(),
         });
@@ -158,7 +160,7 @@ impl Bytes {
     /// none of its events lists.
     pub(crate) async fn put_handed(&self, output: Value) -> Result<Value, Failure> {
         let handed = {
-            let mut handed = self.handed.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut handed = lock(&self.handed);
             std::mem::take(&mut *handed)
         };
         let mut blobs_named = HashSet::new();
@@ -273,14 +275,7 @@ pub struct DeliverInput {
     pub name: NonEmpty,
 }
 
-impl fmt::Debug for DeliverInput {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("DeliverInput")
-            .field("sidecar_id", &self.sidecar_id)
-            .field("name", &self.name)
-            .finish_non_exhaustive()
-    }
-}
+shows!(DeliverInput { sidecar_id, name });
 
 /// What `secrets.seal` answers. The executor keeps the envelope beside the
 /// log until it is delivered, and records its hash.
@@ -293,13 +288,7 @@ pub struct SealOutput {
     pub envelope_hash: String,
 }
 
-impl fmt::Debug for SealOutput {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("SealOutput")
-            .field("envelope_hash", &self.envelope_hash)
-            .finish_non_exhaustive()
-    }
-}
+shows!(SealOutput { envelope_hash });
 
 /// A driven port as JSON, whatever its ops: the input each op receives and
 /// the output it answers are those of the port's typed trait, such as

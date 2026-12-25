@@ -1,6 +1,9 @@
 // Layering and public/private API rules from AGENTS.md, checked on imports.
 // scripts/check-deps.ts checks the same layering on package.json and tsconfig
-// references; the two must agree.
+// references; the two must agree. The layers inside a package are in
+// .dependency-layers.cjs.
+
+const { ENGINE, layers } = require("./.dependency-layers.cjs");
 
 // One workspace package: an adapter, another package, an app, the examples,
 // a demo or a test suite.
@@ -8,7 +11,6 @@
 const PACKAGE =
   "(packages/adapters/[^/]+|packages/[^/]+|apps/[^/]+|examples|demos/[^/]+|tests/[^/]+)";
 const WORKSPACE = "^(packages|apps|examples|demos|tests)/";
-const ENGINE = "^packages/sdk/src/internal/(?!app/|local/)";
 
 // Where execution starts: a package's public entries, an app's program, an
 // example and its companion, a test, a script, and a file the code runs as a
@@ -36,6 +38,7 @@ const ENTRY = [
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
+    ...layers,
     {
       name: "protocol-imports-nothing",
       comment:
@@ -58,7 +61,7 @@ module.exports = {
     {
       name: "engine-only-protocol",
       comment:
-        "The engine of @corbits-experimental/core, everything of its src/internal but app/ and local/, compiles definitions to directors and runs nothing: it may import @corbits-experimental/core-protocol and itself, and nothing else from the workspace or of the layer above it.",
+        "The engine of @corbits-experimental/core, everything of its src/internal but app/, compiles definitions to directors and runs nothing: it may import @corbits-experimental/core-protocol and itself, and nothing else from the workspace or of the layer above it.",
       severity: "error",
       from: { path: ENGINE },
       to: { path: WORKSPACE, pathNot: ["^packages/protocol/", ENGINE] },

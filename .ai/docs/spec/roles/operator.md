@@ -1,6 +1,6 @@
 # Role: operator
 
-Generated from the rule records. Do not edit. Protocol 0.49.0.
+Generated from the rule records. Do not edit. Protocol 0.49.1.
 
 An operator deploys a node and keeps what no code can check for it.
 

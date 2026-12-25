@@ -5,6 +5,7 @@ import {
   type Event,
   type RunState,
 } from "@corbits-experimental/core-protocol";
+import { isOpen } from "../decision/views.ts";
 import { ofChild, ofOutcome } from "./answers.ts";
 import { errorOf, isWhole, problemOf } from "./noted.ts";
 import { durable, parkedAt, type Problem } from "./format.ts";
@@ -12,7 +13,6 @@ import {
   callId,
   doubted,
   inOrder,
-  isOpen,
   owed,
   recordOf,
   unanswered,
@@ -86,7 +86,7 @@ export function reading(
 // The steps whose record cannot be read, in the order the log began them.
 function unreadIn(state: RunState, log: readonly Event[]): string[] {
   const started = log.flatMap((e) =>
-    e.kind === "step.started" ? [e.data.stepId as string] : [],
+    e.kind === "step.started" ? [e.data.stepId] : [],
   );
   return [...new Set(started)].filter((id) => !recordOf(state.steps[id] ?? {}));
 }
@@ -104,7 +104,7 @@ function undoneTooEarly(log: readonly Event[]): Set<string> {
   };
   for (const event of log) {
     const { kind } = event;
-    const data = event.data as unknown as Record<string, never>;
+    const data = event.data as Record<string, never>;
     if (kind === "step.started") {
       const { stepId, attempt } = event.data as {
         stepId: string;

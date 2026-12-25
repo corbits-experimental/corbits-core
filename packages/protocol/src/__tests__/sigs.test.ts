@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mapBlobs } from "../conformance/cases/executor-versions.ts";
+import { mapBlobs } from "../conformance/cases/map-blobs.ts";
 import { FORMAT, spillEvents, startRequest, type Event } from "../index.ts";
 
 // Where the format takes `sigs` and `principal`, and that no view carries

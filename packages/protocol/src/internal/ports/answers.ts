@@ -1,7 +1,6 @@
 import { type } from "arktype";
-import { ExecutorId, RunId } from "../ids.ts";
+import { ExecutorId, RunId, LeaseNumber } from "../shapes/ids.ts";
 import { Failure, IsoTime, safeInteger } from "../shapes/misc.ts";
-import { LeaseNumber } from "./lease.ts";
 
 // The storage ports' answers as schemas, beside the plain types the ports
 // declare, so the port descriptions (`describe.ts`) and the published JSON

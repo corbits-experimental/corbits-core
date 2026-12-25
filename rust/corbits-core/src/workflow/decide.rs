@@ -4,9 +4,9 @@
 
 use super::book::Book;
 use super::carried::Carried;
-use super::changed::{Changed, Misfit};
+use super::changed::Changed;
 use super::end::stopped;
-use super::format::{Held, Problem, Why};
+use super::format::Held;
 use super::host::About;
 use super::keeper::Kept;
 use super::known::Known;
@@ -15,6 +15,7 @@ use super::{Flow, Workflow};
 use crate::director::{Cause, Command, DirectorError};
 use crate::event::classed::Received;
 use crate::event::{Id, Input};
+use crate::misfit::{Misfit, Problem, Why};
 use crate::parked::parked_gates;
 use crate::refs::json_ref;
 use crate::state::{RunState, RunStatus};
@@ -70,7 +71,7 @@ impl Workflow {
         };
         let log = book.known.records();
         let running = Running::new(about, log, &book.state, |host, state| {
-            (self.parts.function)(Flow(host), state)
+            (self.function)(Flow(host), state)
         });
         from_the_start(book, running, seen)
     }

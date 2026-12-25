@@ -8,7 +8,7 @@ import type {
   RunState,
   Turn,
 } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
+import type { Draft } from "../decision/draft.ts";
 
 // What every function of an agent's spec is given: the run's state, the
 // cause being decided on, the run's id and the spec's `config`.

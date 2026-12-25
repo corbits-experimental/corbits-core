@@ -13,7 +13,7 @@ type Build = ((data: unknown, options: never) => NewInput) & {
 /** A module, whose inputs are held against their shapes as they are made: what comes from outside is wrong before anybody is told that it was heard. */
 export const defineModule: typeof define = (spec) => {
   const module = define(spec);
-  for (const [name, handle] of Object.entries<Build>(module.inputs as never)) {
+  for (const [name, handle] of Object.entries<Build>(module.inputs)) {
     const { schema, kind: what } = handle;
     const made: Build = Object.defineProperties(
       ((data, options) => {

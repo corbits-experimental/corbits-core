@@ -11,12 +11,12 @@ use serde_json::Value;
 
 use super::issues::{self, Issues};
 use super::shapes::{
-    with_required, Failure, GrantRef, InferenceOptions, InferenceSourceRef, Object,
-    OutboundMessage, SendReceipt, SendStatus, SidecarSpec, StopReason, TokenUsage, ToolCall,
-    ToolDefinition, ToolResult, Turn,
+    shapes, Failure, GrantRef, InferenceOptions, InferenceSourceRef, Object, OutboundMessage,
+    SendReceipt, SendStatus, SidecarSpec, StopReason, TokenUsage, ToolCall, ToolDefinition,
+    ToolResult, Turn,
 };
 use super::text::{Id, MessageId, NonEmpty};
-use crate::names::{read_text, UNEXPECTED};
+use crate::values::{read_text, UNEXPECTED};
 
 /// Declares the driven ops (§4.4, `PORT_OPS`): an `Op` per row, with what a
 /// director issues for it (`Issued`), what its outcome records of an ok
@@ -229,153 +229,119 @@ impl<'de> Deserialize<'de> for Op {
     }
 }
 
-with_required! {
-    InferenceIssued(source: InferenceSourceRef, tools: Vec<ToolDefinition>) { conversation, turns, options }
-    AccessRequest(agent: String, action: String, resource: String) { context }
-    InferenceOutput(turn: Turn, usage: TokenUsage, stop_reason: StopReason) { served }
-    AccessOutput(decision: AccessDecision) { matched, reason, request }
-}
+shapes! {
+    /// `inference.complete` as issued.
+    #[non_exhaustive]
+    pub struct InferenceIssued => new {
+        /// The model source asked.
+        pub source: InferenceSourceRef,
+        /// How many entries of the run's conversation are sent, from its start. The
+        /// executor reads their turns from the log, so the log does not repeat them.
+        opt conversation: u64,
+        /// Turns sent after those of the conversation.
+        opt turns: Vec<Turn>,
+        /// The tools the model may call, none when empty.
+        pub tools: Vec<ToolDefinition>,
+        /// The adapter's defaults when absent.
+        opt options: InferenceOptions,
+    }
 
-/// `inference.complete` as issued.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[non_exhaustive]
-pub struct InferenceIssued {
-    /// The model source asked.
-    pub source: InferenceSourceRef,
-    /// How many entries of the run's conversation are sent, from its start. The
-    /// executor reads their turns from the log, so the log does not repeat them.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub conversation: Option<u64>,
-    /// Turns sent after those of the conversation.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub turns: Option<Vec<Turn>>,
-    /// The tools the model may call, none when empty.
-    pub tools: Vec<ToolDefinition>,
-    /// The adapter's defaults when absent.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub options: Option<InferenceOptions>,
-}
+    /// `tools.run`: one call of a tool.
+    pub struct ToolsRunInput {
+        /// The tool and its arguments.
+        pub call: ToolCall,
+        /// The access rules that allowed the call.
+        pub grants: Vec<GrantRef>,
+    }
 
-/// `tools.run`: one call of a tool.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ToolsRunInput {
-    /// The tool and its arguments.
-    pub call: ToolCall,
-    /// The access rules that allowed the call.
-    pub grants: Vec<GrantRef>,
-}
+    /// The input or the output of an op that has none.
+    pub struct Empty {}
 
-/// The input or the output of an op that has none.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Empty {}
+    /// `messaging.send`: a message to go out.
+    pub struct SendInput {
+        /// The message, as the adapter sends it.
+        pub message: OutboundMessage,
+    }
 
-/// `messaging.send`: a message to go out.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SendInput {
-    /// The message, as the adapter sends it.
-    pub message: OutboundMessage,
-}
+    /// `access.decide`: whether `agent` may do `action` to `resource`.
+    #[non_exhaustive]
+    pub struct AccessRequest => new {
+        /// Who asks, as an access word: `agent:<id>` or `workflow:<id>`.
+        pub agent: String,
+        /// What it asks to do, as an access word: `tool:<name>`, or
+        /// `director:<ref>` and `director:<ref>@<pool>` to start a child.
+        pub action: String,
+        /// What it asks to do it to, as an access word: `run:<runId>`.
+        pub resource: String,
+        /// What else a rule may judge by.
+        opt context: Object,
+    }
 
-/// `access.decide`: whether `agent` may do `action` to `resource`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[non_exhaustive]
-pub struct AccessRequest {
-    /// Who asks, as an access word: `agent:<id>` or `workflow:<id>`.
-    pub agent: String,
-    /// What it asks to do, as an access word: `tool:<name>`, or
-    /// `director:<ref>` and `director:<ref>@<pool>` to start a child.
-    pub action: String,
-    /// What it asks to do it to, as an access word: `run:<runId>`.
-    pub resource: String,
-    /// What else a rule may judge by.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub context: Option<Object>,
-}
+    /// `secrets.resolve`: which credential a handle stands for.
+    pub struct ResolveInput {
+        /// What the director knows the credential by.
+        pub handle: Id,
+        /// Who asks for it.
+        pub agent: String,
+    }
 
-/// `secrets.resolve`: which credential a handle stands for.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ResolveInput {
-    /// What the director knows the credential by.
-    pub handle: Id,
-    /// Who asks for it.
-    pub agent: String,
-}
+    /// `secrets.seal`: a credential to be sealed for a sidecar.
+    pub struct SealInput {
+        /// The credential, as a resolve named it.
+        pub credential_id: String,
+        /// The version of it, as the resolve named it.
+        pub version: String,
+        /// The `public_key` of the sidecar the envelope is for.
+        pub recipient_public_key: String,
+        /// Who asks for it.
+        pub agent: String,
+    }
 
-/// `secrets.seal`: a credential to be sealed for a sidecar.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct SealInput {
-    /// The credential, as a resolve named it.
-    pub credential_id: String,
-    /// The version of it, as the resolve named it.
-    pub version: String,
-    /// The `public_key` of the sidecar the envelope is for.
-    pub recipient_public_key: String,
-    /// Who asks for it.
-    pub agent: String,
-}
+    /// `isolation.start`: a sidecar to be started.
+    pub struct StartInput {
+        /// What to start.
+        pub spec: SidecarSpec,
+    }
 
-/// `isolation.start`: a sidecar to be started.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct StartInput {
-    /// What to start.
-    pub spec: SidecarSpec,
-}
+    /// `isolation.deliver` as issued: the envelope is named by its hash, and the
+    /// executor hands the port the one it kept of the seal.
+    pub struct DeliverIssued {
+        /// The sidecar it is for.
+        pub sidecar_id: Id,
+        /// The hash the seal's outcome recorded.
+        pub envelope_hash: String,
+        /// What the sidecar's tools read the material by.
+        pub name: NonEmpty,
+    }
 
-/// `isolation.deliver` as issued: the envelope is named by its hash, and the
-/// executor hands the port the one it kept of the seal.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct DeliverIssued {
-    /// The sidecar it is for.
-    pub sidecar_id: Id,
-    /// The hash the seal's outcome recorded.
-    pub envelope_hash: String,
-    /// What the sidecar's tools read the material by.
-    pub name: NonEmpty,
-}
+    /// `isolation.call`: one call of a tool inside a sidecar.
+    pub struct SidecarCallInput {
+        /// The sidecar the call runs in.
+        pub sidecar_id: Id,
+        /// The tool and its arguments.
+        pub call: ToolCall,
+        /// The access rules that allowed the call.
+        pub grants: Vec<GrantRef>,
+    }
 
-/// `isolation.call`: one call of a tool inside a sidecar.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct SidecarCallInput {
-    /// The sidecar the call runs in.
-    pub sidecar_id: Id,
-    /// The tool and its arguments.
-    pub call: ToolCall,
-    /// The access rules that allowed the call.
-    pub grants: Vec<GrantRef>,
-}
+    /// `isolation.stop`: a sidecar to be stopped.
+    pub struct StopInput {
+        /// The sidecar to stop.
+        pub sidecar_id: Id,
+    }
 
-/// `isolation.stop`: a sidecar to be stopped.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct StopInput {
-    /// The sidecar to stop.
-    pub sidecar_id: Id,
-}
-
-/// What the model answered.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct InferenceOutput {
-    /// The model's reply, an assistant turn.
-    pub turn: Turn,
-    /// The tokens the reply cost.
-    pub usage: TokenUsage,
-    /// Why the model stopped where it did.
-    pub stop_reason: StopReason,
-    /// The source that answered, when it is not the one asked.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub served: Option<InferenceSourceRef>,
+    /// What the model answered.
+    #[non_exhaustive]
+    pub struct InferenceOutput => new {
+        /// The model's reply, an assistant turn.
+        pub turn: Turn,
+        /// The tokens the reply cost.
+        pub usage: TokenUsage,
+        /// Why the model stopped where it did.
+        pub stop_reason: StopReason,
+        /// The source that answered, when it is not the one asked.
+        opt served: InferenceSourceRef,
+    }
 }
 
 impl InferenceOutput {
@@ -402,29 +368,25 @@ impl InferenceOutput {
     }
 }
 
-/// What a tool call gave.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ToolOutput {
-    /// What the tool returned. A tool that fails is a result with `is_error`;
-    /// a call that never ran is the outcome's Failure.
-    pub result: ToolResult,
-}
+shapes! {
+    /// What a tool call gave.
+    pub struct ToolOutput {
+        /// What the tool returned. A tool that fails is a result with `is_error`;
+        /// a call that never ran is the outcome's Failure.
+        pub result: ToolResult,
+    }
 
-/// The tools the run may call.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ToolsListOutput {
-    /// Each tool, as the model is offered it.
-    pub tools: Vec<ToolDefinition>,
-}
+    /// The tools the run may call.
+    pub struct ToolsListOutput {
+        /// Each tool, as the model is offered it.
+        pub tools: Vec<ToolDefinition>,
+    }
 
-/// What the sending gave.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SendOutput {
-    /// The message's id, and how far it got.
-    pub receipt: SendReceipt,
+    /// What the sending gave.
+    pub struct SendOutput {
+        /// The message's id, and how far it got.
+        pub receipt: SendReceipt,
+    }
 }
 
 impl SendOutput {
@@ -458,54 +420,42 @@ pub enum AccessDecision {
     Ask,
 }
 
-/// The decision, and what it rests on.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-#[non_exhaustive]
-pub struct AccessOutput {
-    /// Whether the action may be done.
-    pub decision: AccessDecision,
-    /// The grants the decision rests on.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub matched: Option<Vec<GrantRef>>,
-    /// Why it denies or asks; the model reads a denial's.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reason: Option<String>,
-    /// What an approver is shown for an `ask`.
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "super::shapes::present"
-    )]
-    pub request: Option<Value>,
-}
+shapes! {
+    /// The decision, and what it rests on.
+    #[non_exhaustive]
+    pub struct AccessOutput => new {
+        /// Whether the action may be done.
+        pub decision: AccessDecision,
+        /// The grants the decision rests on.
+        opt matched: Vec<GrantRef>,
+        /// Why it denies or asks; the model reads a denial's.
+        opt reason: String,
+        /// What an approver is shown for an `ask`.
+        #[serde(deserialize_with = "super::shapes::present")]
+        opt request: Value,
+    }
 
-/// The credential the handle stands for, never its material.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct ResolveOutput {
-    /// The credential, as the secrets adapter names it.
-    pub credential_id: String,
-    /// Which version of it is current.
-    pub version: String,
-}
+    /// The credential the handle stands for, never its material.
+    pub struct ResolveOutput {
+        /// The credential, as the secrets adapter names it.
+        pub credential_id: String,
+        /// Which version of it is current.
+        pub version: String,
+    }
 
-/// A seal's output as recorded: its envelope never reaches the log.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct EnvelopeHash {
-    /// The lowercase hex SHA-256 of the envelope.
-    pub envelope_hash: String,
-}
+    /// A seal's output as recorded: its envelope never reaches the log.
+    pub struct EnvelopeHash {
+        /// The lowercase hex SHA-256 of the envelope.
+        pub envelope_hash: String,
+    }
 
-/// The sidecar started.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct StartOutput {
-    /// What later calls name the sidecar by.
-    pub sidecar_id: Id,
-    /// The sidecar's X25519 key, which a credential is sealed to.
-    pub public_key: String,
+    /// The sidecar started.
+    pub struct StartOutput {
+        /// What later calls name the sidecar by.
+        pub sidecar_id: Id,
+        /// The sidecar's X25519 key, which a credential is sealed to.
+        pub public_key: String,
+    }
 }
 
 /// A port's answer, written `{ ok: true, output }` or `{ ok: false, error }`.

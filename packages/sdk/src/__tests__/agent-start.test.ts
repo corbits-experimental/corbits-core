@@ -74,3 +74,14 @@ test.each<[string, Partial<AgentSpec>, RegExp]>([
     defineAgent({ id: "editor", systemPrompt: "Be brief.", ...spec }),
   ).toThrow(error);
 });
+
+test("defineAgent refuses a `retry` that gives no `attempts`, with code `retry-attempts`", () => {
+  const spec = {
+    id: "editor",
+    systemPrompt: "Be brief.",
+    retry: { backoffMs: 1 },
+  } as unknown as AgentSpec;
+  expect(() => defineAgent(spec)).toThrow(
+    expect.objectContaining({ code: "retry-attempts" }),
+  );
+});

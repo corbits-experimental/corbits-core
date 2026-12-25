@@ -1,9 +1,9 @@
 import { type } from "arktype";
-import { Name, RunId, StepId } from "../ids.ts";
+import { Name, RunId, StepId } from "../shapes/ids.ts";
 import { InboundMessage } from "../shapes/messages.ts";
 import { excluding, PrincipalId, safeInteger } from "../shapes/misc.ts";
 import { ValueRef } from "../shapes/value-ref.ts";
-import { MODULE_KINDS } from "../modules/names.ts";
+import { MODULE_KINDS } from "../shapes/module-names.ts";
 import { INPUT_ID } from "./input-id.ts";
 
 const { pattern, reserved } = MODULE_KINDS.input;

@@ -1,16 +1,19 @@
-import { deleteRun, eraseRun } from "../../internal/erase.ts";
-import { eraseUnnamed } from "../../internal/erase-unnamed.ts";
-import { eraseValues } from "../../internal/erase-values.ts";
+import {
+  deleteRun,
+  eraseRun,
+  eraseUnnamed,
+} from "../../internal/node/erase.ts";
+import { eraseValues } from "../../internal/node/erase-values.ts";
 import type { ValueRef } from "../../internal/shapes/value-ref.ts";
 import type { NodeOp } from "./world.ts";
 
 // The node's removals as a node conversation calls them, each over `{ runId, ... }`, answering `{ ok }` or the Failure.
 
-type Request = Record<string, unknown>;
+export type Request = Record<string, unknown>;
 
-const runOf = (req: Request): string => String(req["runId"]);
+export const runOf = (req: Request): string => String(req["runId"]);
 
-const by = (req: Request): { principal?: string } =>
+export const by = (req: Request): { principal?: string } =>
   typeof req["principal"] === "string" ? { principal: req["principal"] } : {};
 
 export const REMOVE_OPS: Readonly<Record<string, NodeOp>> = {

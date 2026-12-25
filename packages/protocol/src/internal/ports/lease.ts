@@ -1,11 +1,6 @@
 import { type } from "arktype";
-import { ExecutorId, RunId } from "../ids.ts";
+import { ExecutorId, LeaseNumber, RunId } from "../shapes/ids.ts";
 import { safeInteger } from "../shapes/misc.ts";
-
-// A run's lease is numbered: 1 for its first, and each acquire one more than
-// the last, so a log store fences out a writer whose lease was handed over
-// by comparing numbers.
-export const LeaseNumber = safeInteger(1);
 
 export const AcquireRequest = type({
   runId: RunId,

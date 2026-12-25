@@ -12,17 +12,18 @@ use std::time::Duration;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use super::book::{millis, Gave};
-use super::format::{Record, Retry, UndoOf, What};
+use super::book::millis;
+use super::gave::Gave;
 use super::host::Host;
-use super::refused::{check_asked, check_undo, not_whole, refused};
+use super::record::{check_asked, check_undo, Record, Retry, UndoOf, What};
+use super::refused::{not_whole, refused};
 use super::spot::locked;
 use super::undo::{written, Given, Undoing};
 use super::Flow;
 use crate::event::shapes::{GateAnswer, InferenceSourceRef};
 use crate::event::{Failure, Id};
-use crate::names::{json_in, read, UNEXPECTED};
 use crate::shaped::Shaped;
+use crate::values::{json_in, read, UNEXPECTED};
 
 /// Marks a [`Step`] that does something: a call, an op or a child. It alone
 /// can be the [undo](Step::undo) of another.
@@ -455,35 +456,13 @@ impl<O, K> Step<O, K> {
     }
 
     fn give(&mut self, cx: &Context<'_>) -> Poll<Gave> {
-        if let At::Planned(_) = &self.at {
-            if let At::Planned(plan) = std::mem::replace(&mut self.at, At::Over) {
-                let (mut name, reads) = (plan.name.clone(), plan.reads);
-                let undoes = plan.undoes.clone();
-                self.part = plan.part;
-                let mut record = match plan.record() {
-                    Err(why) => return Poll::Ready(Err(why)),
-                    Ok(record) => record,
-                };
-                if let Some(undoes) = undoes {
-                    match self.undone(&undoes, &mut record) {
-                        Err(why) => return Poll::Ready(Err(why)),
-                        Ok(id) if name.is_empty() => name = format!("undoing-{id}"),
-                        Ok(_) => {}
-                    }
-                }
-                if let Err(why) = self.host.check_carried(&name, &record) {
+        match std::mem::replace(&mut self.at, At::Over) {
+            At::Planned(plan) => {
+                if let Err(why) = self.begin_as(*plan) {
                     return Poll::Ready(Err(why));
                 }
-                if reads {
-                    let most = record.retry.as_ref().map_or(1, |retry| retry.attempts);
-                    self.again = Some(Box::new(Again {
-                        name: name.clone(),
-                        asked: record.clone(),
-                        left: most.saturating_sub(1),
-                    }));
-                }
-                self.begin(name, record);
             }
+            begun => self.at = begun,
         }
         let At::Begun(op) = self.at else {
             panic!("a step is awaited again after it gave its answer")
@@ -493,6 +472,31 @@ impl<O, K> Step<O, K> {
             self.at = At::Gave(op);
         }
         gave
+    }
+
+    /// Begins what was planned, unless it is refused.
+    fn begin_as(&mut self, mut plan: Plan) -> Result<(), Failure> {
+        let (mut name, reads) = (plan.name.clone(), plan.reads);
+        let undoes = plan.undoes.take();
+        self.part = plan.part;
+        let mut record = plan.record()?;
+        if let Some(undoes) = undoes {
+            let id = self.undone(&undoes, &mut record)?;
+            if name.is_empty() {
+                name = format!("undoing-{id}");
+            }
+        }
+        self.host.check_carried(&name, &record)?;
+        if reads {
+            let most = record.retry.as_ref().map_or(1, |retry| retry.attempts);
+            self.again = Some(Box::new(Again {
+                name: name.clone(),
+                asked: record.clone(),
+                left: most.saturating_sub(1),
+            }));
+        }
+        self.begin(name, record);
+        Ok(())
     }
 
     /// Has the record say which step is undone, once it may be.

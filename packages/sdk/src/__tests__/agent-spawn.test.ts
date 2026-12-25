@@ -57,3 +57,64 @@ test("a call whose arguments do not fit a run tool's `input` is answered in the 
     '"text":"review: to must be',
   );
 });
+
+// A run whose call of the run tool `review` has started its child, and which
+// goes on in a version that has these tools instead.
+function changed(
+  tools: NonNullable<Parameters<typeof defineAgent>[0]["tools"]>,
+): {
+  r: ReturnType<typeof running>;
+  childRunId: string;
+} {
+  let version = lead(board, {});
+  const director: Director = {
+    ref: version.ref,
+    hash: version.hash,
+    decide: (state, cause) => version.decide(state, cause),
+  };
+  const r = running(director, "Review this.");
+  const answer = (kind: string, output: unknown): void => {
+    const intent = r.events.findLast((e) => e.kind === kind);
+    if (intent === undefined) throw new Error(`no ${kind}`);
+    const { intentId } = intent.data as { intentId: string };
+    r.outcome(intentId, { ok: true, output });
+  };
+  const turn = assistant({ id: "c1", name: "review", arguments: {} });
+  answer("intent.inference.complete", { turn, usage, stopReason: "tool-use" });
+  answer("intent.access.decide", { decision: "allow" });
+  version = defineAgent({ id: "lead", systemPrompt: "Go.", source, tools });
+  return { r, childRunId: Object.keys(r.state().children)[0] ?? "" };
+}
+
+const plain = { name: "review", description: "Reviews", inputSchema: {} };
+const other = { ...plain, name: "other" };
+const completed = { status: "completed", output: { ref: "text:fine" } };
+const failed = { status: "failed", error: { message: "no quorum" } };
+
+test.each([
+  ["completed", "starts no run any more", [plain], completed, "fine"],
+  ["completed", "is gone", [other], completed, "fine"],
+  ["completed", "is gone with all tools", [], completed, "fine"],
+  ["failed", "starts no run any more", [plain], failed, "no quorum"],
+  ["failed", "is gone", [other], failed, "no quorum"],
+] as const)(
+  "a child that %s once its tool %s answers the call that waits, and the model is asked",
+  (status, _tool, tools, end, said) => {
+    const { r, childRunId } = changed([...tools]);
+    const { head } = r.state();
+    r.input({
+      kind: "input.childEnded",
+      data: { inputId: "i1", childRunId, end },
+    });
+    const text = status === "failed" ? `review failed: ${said}` : said;
+    const result = {
+      type: "tool_result",
+      callId: "c1",
+      content: [{ type: "text", text }],
+    };
+    expect(r.events.slice(head + 1)).toMatchObject([
+      { kind: "turn.appended", data: { turn: { content: [result] } } },
+      { kind: "intent.inference.complete" },
+    ]);
+  },
+);

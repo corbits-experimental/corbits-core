@@ -104,23 +104,29 @@ export class Validator {
       errors.push({ at, why: "nothing is allowed here" });
       return;
     }
-    const fail = (why: string) => errors.push({ at, why });
     const ref = schema["$ref"];
     if (typeof ref === "string") {
       const [target = "", fragment = ""] = ref.split("#");
       const next = target === "" ? file : normal(dirOf(file) + target);
       this.walk(next, pointer(this.doc(next), fragment), value, at, errors);
     }
-    typed(schema, value, fail);
-    bounded(schema, value, fail);
-    const sub = (s: Schema, v: Json, where = at): SchemaError[] => {
-      const found: SchemaError[] = [];
-      this.walk(file, s, v, where, found);
-      return found;
+    const judge: Judge = {
+      fail: (why) => void errors.push({ at, why }),
+      under: (s, v, key) => {
+        this.walk(file, s, v, key === undefined ? at : `${at}/${key}`, errors);
+      },
+      allows: (s, v) => {
+        const found: SchemaError[] = [];
+        this.walk(file, s, v, at, found);
+        return found.length === 0;
+      },
     };
-    combined(schema, value, sub, fail, errors);
-    if (Array.isArray(value)) listed(schema, value, sub, fail, errors, at);
-    if (isObject(value)) keyed(schema, value, sub, fail, errors, at);
+    typed(schema, value, judge);
+    if (typeof value === "string") texted(schema, value, judge);
+    if (typeof value === "number") limited(schema, value, OF_NUMBERS, judge);
+    combined(schema, value, judge);
+    if (Array.isArray(value)) listed(schema, value, judge);
+    if (isObject(value)) keyed(schema, value, judge);
   }
 }
 
@@ -143,10 +149,60 @@ function known(doc: Json, file: string, at = ""): void {
   }
 }
 
-type Fail = (why: string) => void;
-type Sub = (s: Schema, v: Json, where?: string) => SchemaError[];
+// What a keyword does with the value it is asked of.
+interface Judge {
+  // The value breaks the schema, and why.
+  fail(why: string): void;
+  // Each way `value` breaks `schema` is one of this value's, at `key` of it
+  // where one is given.
+  under(schema: Schema, value: Json, key?: string | number): void;
+  // Whether `schema` allows `value`, which breaks nothing by itself.
+  allows(schema: Schema, value: Json): boolean;
+}
 
-function typed(s: Record<string, Json>, v: Json, fail: Fail): void {
+// A keyword that bounds a number (a number itself, a length, a count): when
+// `n` breaks its `bound`, and the words for it.
+type Limit = readonly [
+  keyword: string,
+  breaks: (n: number, bound: number) => boolean,
+  why: string,
+];
+
+const below = (n: number, bound: number): boolean => n < bound;
+const above = (n: number, bound: number): boolean => n > bound;
+
+const OF_NUMBERS: readonly Limit[] = [
+  ["minimum", below, "is below its minimum"],
+  ["maximum", above, "is above its maximum"],
+  ["exclusiveMinimum", (n, bound) => n <= bound, "is not above its bound"],
+  ["exclusiveMaximum", (n, bound) => n >= bound, "is not below its bound"],
+];
+const OF_LENGTHS: readonly Limit[] = [
+  ["minLength", below, "is too short"],
+  ["maxLength", above, "is too long"],
+];
+const OF_ITEMS: readonly Limit[] = [
+  ["minItems", below, "has too few items"],
+  ["maxItems", above, "has too many items"],
+];
+const OF_KEYS: readonly Limit[] = [
+  ["maxProperties", above, "has too many keys"],
+  ["minProperties", below, "has too few keys"],
+];
+
+function limited(
+  s: Record<string, Json>,
+  n: number,
+  limits: readonly Limit[],
+  { fail }: Judge,
+): void {
+  for (const [keyword, breaks, why] of limits) {
+    const bound = s[keyword] as number | undefined;
+    if (bound !== undefined && breaks(n, bound)) fail(why);
+  }
+}
+
+function typed(s: Record<string, Json>, v: Json, { fail }: Judge): void {
   const types = [s["type"] ?? []].flat() as string[];
   if (types.length > 0 && !types.some((t) => TYPES[t]?.(v))) {
     fail(`is not ${types.join(" or ")}`);
@@ -159,100 +215,72 @@ function typed(s: Record<string, Json>, v: Json, fail: Fail): void {
   }
 }
 
-function bounded(s: Record<string, Json>, v: Json, fail: Fail): void {
-  const n = (key: string) => s[key] as number | undefined;
-  if (typeof v === "string") {
-    const length = [...v].length;
-    const pattern = s["pattern"] as string | undefined;
-    if (pattern !== undefined && !new RegExp(pattern, "u").test(v)) {
-      fail(`does not match ${pattern}`);
-    }
-    if (length < (n("minLength") ?? 0)) fail("is too short");
-    if (length > (n("maxLength") ?? Infinity)) fail("is too long");
+function texted(s: Record<string, Json>, v: string, judge: Judge): void {
+  const pattern = s["pattern"] as string | undefined;
+  if (pattern !== undefined && !new RegExp(pattern, "u").test(v)) {
+    judge.fail(`does not match ${pattern}`);
   }
-  if (typeof v !== "number") return;
-  if (v < (n("minimum") ?? -Infinity)) fail("is below its minimum");
-  if (v > (n("maximum") ?? Infinity)) fail("is above its maximum");
-  if (v <= (n("exclusiveMinimum") ?? -Infinity)) fail("is not above its bound");
-  if (v >= (n("exclusiveMaximum") ?? Infinity)) fail("is not below its bound");
+  limited(s, [...v].length, OF_LENGTHS, judge);
 }
 
-function combined(
-  s: Record<string, Json>,
-  v: Json,
-  sub: Sub,
-  fail: Fail,
-  errors: SchemaError[],
-): void {
-  for (const one of (s["allOf"] ?? []) as Schema[]) errors.push(...sub(one, v));
+function combined(s: Record<string, Json>, v: Json, judge: Judge): void {
+  const { fail, under, allows } = judge;
+  for (const one of (s["allOf"] ?? []) as Schema[]) under(one, v);
   const anyOf = s["anyOf"] as Schema[] | undefined;
-  if (anyOf && !anyOf.some((one) => sub(one, v).length === 0)) {
+  if (anyOf && !anyOf.some((one) => allows(one, v))) {
     fail("matches none of anyOf");
   }
   const oneOf = s["oneOf"] as Schema[] | undefined;
   if (oneOf) {
-    const n = oneOf.filter((one) => sub(one, v).length === 0).length;
+    const n = oneOf.filter((one) => allows(one, v)).length;
     if (n !== 1) fail(`matches ${String(n)} of oneOf, not one`);
   }
-  if ("not" in s && sub(s["not"] as Schema, v).length === 0)
-    fail("matches not");
+  if ("not" in s && allows(s["not"] as Schema, v)) fail("matches not");
 }
 
-function listed(
-  s: Record<string, Json>,
-  v: Json[],
-  sub: Sub,
-  fail: Fail,
-  errors: SchemaError[],
-  at: string,
-): void {
-  if (v.length < ((s["minItems"] ?? 0) as number)) fail("has too few items");
-  if (v.length > ((s["maxItems"] ?? Infinity) as number))
-    fail("has too many items");
+function listed(s: Record<string, Json>, v: Json[], judge: Judge): void {
+  limited(s, v.length, OF_ITEMS, judge);
   if (
     s["uniqueItems"] === true &&
     new Set(v.map((one) => canonical(one))).size !== v.length
   ) {
-    fail("repeats an item");
+    judge.fail("repeats an item");
   }
   const prefix = (s["prefixItems"] ?? []) as Schema[];
   const items = (s["items"] ?? true) as Schema;
-  v.forEach((item, i) =>
-    errors.push(...sub(prefix[i] ?? items, item, `${at}/${i}`)),
-  );
+  v.forEach((item, i) => {
+    judge.under(prefix[i] ?? items, item, i);
+  });
 }
 
 function keyed(
   s: Record<string, Json>,
   v: Record<string, Json>,
-  sub: Sub,
-  fail: Fail,
-  errors: SchemaError[],
-  at: string,
+  judge: Judge,
 ): void {
-  const keys = Object.keys(v);
-  if (keys.length > ((s["maxProperties"] ?? Infinity) as number))
-    fail("has too many keys");
-  if (keys.length < ((s["minProperties"] ?? 0) as number))
-    fail("has too few keys");
+  limited(s, Object.keys(v).length, OF_KEYS, judge);
   for (const key of (s["required"] ?? []) as string[]) {
-    if (!Object.hasOwn(v, key)) fail(`lacks ${key}`);
+    if (!Object.hasOwn(v, key)) judge.fail(`lacks ${key}`);
   }
+  const names = s["propertyNames"] as Schema | undefined;
+  const schemasOf = schemasByKey(s);
+  for (const [key, item] of Object.entries(v)) {
+    if (names !== undefined) judge.under(names, key, key);
+    for (const one of schemasOf(key)) judge.under(one, item, key);
+  }
+}
+
+// The schemas the item of a key is held to: its own under `properties`, else
+// every pattern the key matches, else `additionalProperties`.
+function schemasByKey(s: Record<string, Json>): (key: string) => Schema[] {
   const properties = (s["properties"] ?? {}) as Record<string, Schema>;
   const patterned = Object.entries(
     (s["patternProperties"] ?? {}) as Record<string, Schema>,
   );
   const rest = (s["additionalProperties"] ?? true) as Schema;
-  const names = s["propertyNames"] as Schema | undefined;
-  for (const [key, item] of Object.entries(v)) {
-    const where = `${at}/${key}`;
-    if (names !== undefined) errors.push(...sub(names, key, where));
-    if (Object.hasOwn(properties, key)) {
-      errors.push(...sub(properties[key] as Schema, item, where));
-      continue;
-    }
+  return (key) => {
+    if (Object.hasOwn(properties, key)) return [properties[key] as Schema];
     const matched = patterned.filter(([p]) => new RegExp(p, "u").test(key));
-    for (const [, one] of matched) errors.push(...sub(one, item, where));
-    if (matched.length === 0) errors.push(...sub(rest, item, where));
-  }
+    return matched.length > 0 ? matched.map(([, one]) => one) : [rest];
+  };
 }

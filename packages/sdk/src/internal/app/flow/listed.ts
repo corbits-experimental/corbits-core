@@ -1,6 +1,5 @@
 import type { OpHandle } from "@corbits-experimental/core-protocol";
 import type { Tool } from "../tool.ts";
-import type { Typed } from "../typed.ts";
 
 /** A module's op, whatever it takes and gives. */
 export type AnyOp = Omit<OpHandle<never, unknown>, "issued">;
@@ -41,4 +40,3 @@ export type Listed<U, W, As = CallableOf<U>> = [U] extends [never]
 export type Ending<D> = D extends { readonly open: true }
   ? `${NameOf<D>} has conversation: true and never ends: give an agent without it`
   : unknown;
-export type AnyDefinition = Typed<unknown, unknown>;

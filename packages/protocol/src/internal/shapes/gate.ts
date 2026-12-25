@@ -1,6 +1,6 @@
 import { type } from "arktype";
 import { ResultContent } from "./content.ts";
-import { Sigs } from "../integrity/proof.ts";
+import { Sigs } from "./proof.ts";
 import { PrincipalId, objectOnly } from "./misc.ts";
 
 // An `approval` gate asks a person to allow or deny a

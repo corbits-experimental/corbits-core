@@ -1,7 +1,13 @@
-//! Ids made of an author's words, by the rules the TypeScript SDK makes them.
+//! Ids made of others: of an author's words, by the rules the TypeScript SDK
+//! makes them, and of a timer's id. And what mints the ids of events.
+
+use std::sync::Arc;
 
 use crate::event::Id;
 use crate::fnv::fnv1a64;
+
+/// Mints the ids of events and intents; each must be new to every log.
+pub type Ids = Arc<dyn Fn() -> Id + Send + Sync>;
 
 /// The longest an id may be.
 const MOST: usize = 128;
@@ -43,13 +49,21 @@ pub(crate) fn child_run_id(run: &str, step: &str, nth: u64) -> Id {
     safe_id(&format!("{run}-{step}-{nth}"))
 }
 
+/// What opens the id of every `input.timer`, and of no other input.
+pub(crate) const TIMER_IDS: &str = "_timer-";
+
+/// The input id `input.timer` fires a timer under (§3.6).
+pub fn timer_input_id(timer_id: &str) -> String {
+    format!("{TIMER_IDS}{timer_id}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn ids_are_those_of_the_reference() {
-        // What `childRunId` of `packages/sdk/src/internal/ids.ts` gives.
+        // What `childRunId` of `packages/sdk/src/internal/definition/ids.ts` gives.
         assert_eq!(&*child_run_id("r", "a-b_c", 1), "r-a_hb__c-1");
         assert_ne!(child_run_id("r-a", "b", 1), child_run_id("r", "a-b", 1));
         let long = child_run_id(&"r".repeat(126), "kid", 1);

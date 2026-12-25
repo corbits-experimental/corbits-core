@@ -29,7 +29,7 @@ export function stopOf(
   if (cause.type !== "input") return undefined;
   const { kind, data } = cause.event;
   if ((kind as string) === "input.durable:stop") {
-    const given = data as unknown as { inputId: string; data: object };
+    const given = data as { inputId: string; data: object };
     const { reason } = given.data as { reason?: string };
     const message = reason ?? "the run was asked to stop";
     return { error: { code: "stopped", message }, reason, taken: given };

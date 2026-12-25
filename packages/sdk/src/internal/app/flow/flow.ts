@@ -28,7 +28,7 @@ export class Flow<in U = never> extends Waits {
     options: EffectOptions<NoInfer<R>> = {},
   ): Effect<NoInfer<R>> {
     const { made, engine } = this.parts;
-    const one = what as Callable;
+    const one = what;
     const { name, idempotent } = one;
     this.carried("module" in one ? one.module : one, name);
     const atRisk = idempotent ? undefined : name;
@@ -38,7 +38,7 @@ export class Flow<in U = never> extends Waits {
       input,
     );
     if ("module" in one) {
-      const op = one as unknown as OpHandle<unknown, unknown>;
+      const op = one as OpHandle<unknown, unknown>;
       return new Effect(made, name, engine.op(op, given, o), { atRisk });
     }
     const { read: reads } = one as Tool;

@@ -17,6 +17,8 @@
 //
 // Vectors: conformance/transport/frames.jsonl.
 
+import { joinBytes } from "../blobs/stored.ts";
+
 export type Frame =
   | {
       readonly type: "call";
@@ -60,24 +62,14 @@ function counted(text: string, width: 1 | 2, what: string): Uint8Array {
   return Uint8Array.from([...head, ...bytes]);
 }
 
-function joined(parts: readonly Uint8Array[]): Uint8Array {
-  const out = new Uint8Array(parts.reduce((n, part) => n + part.length, 0));
-  let at = 0;
-  for (const part of parts) {
-    out.set(part, at);
-    at += part.length;
-  }
-  return out;
-}
-
 export function encodeFrame(frame: Frame): Uint8Array {
   const head = new Uint8Array(5);
   head[0] = TYPES[frame.type];
   new DataView(head.buffer).setUint32(1, frame.id);
   if (frame.type === "cancel") return head;
-  if (frame.type === "data") return joined([head, frame.bytes]);
+  if (frame.type === "data") return joinBytes([head, frame.bytes]);
   if (frame.type === "call") {
-    return joined([
+    return joinBytes([
       head,
       counted(frame.operation, 1, "operation"),
       counted(frame.mediaType, 1, "media type"),
@@ -86,7 +78,7 @@ export function encodeFrame(frame: Frame): Uint8Array {
     ]);
   }
   const status = Uint8Array.of(frame.status >> 8, frame.status & 0xff);
-  return joined([
+  return joinBytes([
     head,
     status,
     counted(frame.mediaType, 1, "media type"),

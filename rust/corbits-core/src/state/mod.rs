@@ -8,7 +8,6 @@ pub mod views;
 
 pub use id_set::IdSet;
 pub use keyed::{Iter, Keyed, Keys, Values};
-pub(crate) use reduce::add_usage;
 pub use reduce::{fold, reduce};
 pub use shared::Shared;
 pub use views::{

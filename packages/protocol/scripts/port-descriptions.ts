@@ -1,6 +1,7 @@
 import { PORT_OP_SCHEMAS } from "../src/internal/events/port-ops.ts";
 import { CRYPTO_DESCRIBED } from "../src/internal/ports/describe-crypto.ts";
 import {
+  BASIC,
   DESCRIBED,
   portOf,
   type Answer,
@@ -54,14 +55,14 @@ function storageOperation(operation: string, row: Described): Json {
     method: row.method,
     caller,
     carriage: kind,
-    idempotent: row.idempotent,
+    idempotent: row.idempotent ?? true,
     ...(row.readsClock ? { readsClock: true } : {}),
     request: row.request === undefined ? null : ref(row.request),
     ...(row.bytes ? { bytes: { ...row.bytes } } : {}),
     answer: answerOf(row.answer),
     ...(row.store ? { narrow: { store: ref(row.store) } } : {}),
     ...(row.pages ? { pages: { ...row.pages } } : {}),
-    refusals: [...row.refusals],
+    refusals: [...(row.refusals ?? BASIC)],
     rules: [...row.rules],
   };
 }

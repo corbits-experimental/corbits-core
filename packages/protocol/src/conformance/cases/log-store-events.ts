@@ -1,11 +1,11 @@
 import type { NewEvent, NewInput } from "../../internal/events/schema.ts";
-import { type RunId } from "../../internal/ids.ts";
+import { type RunId } from "../../internal/shapes/ids.ts";
 import type {
   AppendResult,
   ListRunsRequest,
   LogStore,
 } from "../../internal/ports/log-store.ts";
-import { fresh, live } from "./support.ts";
+import { fresh, live } from "../case.ts";
 
 function actor(lease: number): NewEvent["actor"] {
   return { executorId: "conformance", lease };

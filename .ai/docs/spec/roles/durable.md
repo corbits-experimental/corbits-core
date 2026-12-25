@@ -1,6 +1,6 @@
 # Role: durable
 
-Generated from the rule records. Do not edit. Protocol 0.49.0.
+Generated from the rule records. Do not edit. Protocol 0.49.1.
 
 A durable function is a workflow written as ordinary code and run again against its run's log in every decision.
 

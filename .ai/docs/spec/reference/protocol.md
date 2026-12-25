@@ -1,6 +1,6 @@
 # Reference: protocol
 
-Generated from the rule records. Do not edit. Protocol 0.49.0.
+Generated from the rule records. Do not edit. Protocol 0.49.1.
 
 `@corbits-experimental/core-protocol`, its tooling and its conformance harness. These are facts of this TypeScript implementation; no other implementation is bound by them.
 

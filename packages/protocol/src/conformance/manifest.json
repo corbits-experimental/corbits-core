@@ -1,7 +1,7 @@
 {
   "$schema": "schemas/manifest.schema.json",
   "format": 1,
-  "protocol": "0.49.0",
+  "protocol": "0.49.1",
   "operators": 1,
   "rules": "rules/",
   "capabilities": [

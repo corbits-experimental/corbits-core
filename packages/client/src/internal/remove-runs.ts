@@ -6,6 +6,8 @@ import type {
   RunsPage,
 } from "@corbits-experimental/core-protocol";
 import { HubError } from "./hub-error.ts";
+import { ENDED } from "./observe.ts";
+import { pause } from "./sse.ts";
 
 // The runs a removal by labels takes, and the cancel it ends a live one
 // with; without one a live run is refused `run-live`. Once `signal` aborts,
@@ -57,12 +59,6 @@ interface Removal {
   readonly retried: ReadonlySet<string>;
 }
 
-const ENDED: ReadonlySet<string> = new Set([
-  "completed",
-  "failed",
-  "cancelled",
-]);
-
 // Every run of the listing `query` names, following its cursor: a page
 // the hub filtered may be short, or empty, before the end.
 async function listed(
@@ -87,23 +83,13 @@ interface Rounds {
   readonly done: Set<string>;
 }
 
+const noRounds = (): Rounds => ({ removed: [], refused: [], done: new Set() });
+
 // The first and the longest wait between removals asked of a run being
 // cancelled: a pool that takes the cancel ends the run within milliseconds,
 // and a node ends one no executor takes within seconds.
 const RETRY_FIRST_MS = 50;
 const RETRY_MAX_MS = 1_000;
-
-// Resolves after `ms`, or as soon as `signal` aborts.
-const later = (ms: number, signal: AbortSignal | undefined): Promise<void> =>
-  new Promise((resolve) => {
-    const done = (): void => {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", done);
-      resolve();
-    };
-    const timer = setTimeout(done, ms);
-    signal?.addEventListener("abort", done, { once: true });
-  });
 
 // Removes a run once it has ended, asking again while it is refused with a
 // code `removal` retries, until `signal` aborts. Each removal route settles
@@ -122,7 +108,7 @@ async function removedOnceEnded(
   } catch (error) {
     const { code = "" } = failureOf(error);
     if (!removal.retried.has(code) || signal?.aborted) throw error;
-    await later(waitMs, signal);
+    await pause(waitMs, signal);
     const next = Math.min(waitMs * 2, RETRY_MAX_MS);
     await removedOnceEnded(client, removal, runId, signal, next);
   }
@@ -174,34 +160,24 @@ async function removeOne(
 // or a child a cancelled run left, is found by the next round. The runs of
 // a round are taken one at a time, so a round asks the hub for one removal
 // at a time.
-async function round(
+async function removed(
   client: Client,
   removal: Removal,
   query: RemoveRunsQuery,
-  rounds: Rounds,
-): Promise<void> {
+  rounds = noRounds(),
+): Promise<Rounds> {
   const rows = await listed(client, {
     labels: query.labels,
     ...removal.listing,
   });
   const left = rows.filter(({ runId = "" }) => !rounds.done.has(runId));
-  if (left.length === 0) return;
+  if (left.length === 0) return rounds;
   await left.reduce(
     (before, row) =>
       before.then(() => removeOne(client, removal, row, query, rounds)),
     Promise.resolve(),
   );
-  await round(client, removal, query, rounds);
-}
-
-async function removed(
-  client: Client,
-  removal: Removal,
-  query: RemoveRunsQuery,
-): Promise<Rounds> {
-  const rounds: Rounds = { removed: [], refused: [], done: new Set() };
-  await round(client, removal, query, rounds);
-  return rounds;
+  return removed(client, removal, query, rounds);
 }
 
 const ERASING: Removal = {

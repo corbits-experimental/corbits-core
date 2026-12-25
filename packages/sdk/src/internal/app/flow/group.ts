@@ -60,7 +60,7 @@ export function allOf(engine: Engine, made: Made): All {
     }: { concurrency?: number; tolerate?: number } = {},
   ): Flowing<unknown> => {
     made.end(mark);
-    const list = Object.values(given) as unknown[];
+    const list = Object.values(given);
     const spared = sparing(tolerate);
     const run = function* everyone(): Flowing<unknown> {
       const steps = tolerate > 0 ? list.map((one) => spared(one)) : list;

@@ -6,11 +6,13 @@ pub mod decision;
 pub mod input;
 pub mod issues;
 pub mod kind;
+mod module_names;
 pub mod number;
 pub mod port;
 pub mod shapes;
 pub mod text;
 mod wire;
+pub(crate) mod words;
 
 use std::borrow::Cow;
 use std::num::NonZeroU64;

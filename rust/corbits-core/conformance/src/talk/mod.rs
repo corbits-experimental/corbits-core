@@ -3,6 +3,7 @@
 
 mod faults;
 mod node;
+mod outcome;
 mod stores;
 mod tools;
 
@@ -13,16 +14,16 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use base64::prelude::{Engine, BASE64_STANDARD};
 use serde_json::{json, Value};
 use tokio::sync::mpsc;
 use tokio::task::JoinSet;
 use tokio_util::sync::CancellationToken;
 
-use super::IMPLEMENTATION;
+use crate::subject::IMPLEMENTATION;
 use corbits_core::event::{IsoTime, FORMAT};
 use corbits_core::time::{instant_ms, iso_ms, system_clock, Clock};
 use node::World;
+use outcome::{decoded, Outcome, Pieces};
 use stores::Stores;
 
 const PORTS: [&str; 7] = [
@@ -55,66 +56,6 @@ const OFFERS: [&str; 16] = [
 
 /// How long the calls still open at the end may take to answer.
 const PATIENCE: Duration = Duration::from_secs(1);
-
-/// How a call came out.
-enum Outcome {
-    Answer(Value),
-    Refused(&'static str),
-    Unsupported(String),
-}
-
-impl Outcome {
-    fn reply(self) -> Value {
-        match self {
-            Outcome::Answer(answer) => json!({ "answer": answer }),
-            Outcome::Refused(code) => json!({ "refused": { "code": code } }),
-            Outcome::Unsupported(why) => json!({ "unsupported": why }),
-        }
-    }
-}
-
-fn encoded(bytes: &[u8]) -> Value {
-    json!({ "base64": BASE64_STANDARD.encode(bytes) })
-}
-
-fn decoded(value: &Value) -> Result<Vec<u8>, String> {
-    let text = value["base64"].as_str().ok_or("bytes are { base64 }")?;
-    let bytes = BASE64_STANDARD.decode(text);
-    bytes.map_err(|error| error.to_string())
-}
-
-/// A put's bytes in the pieces they come in, `None` where they end; the
-/// sender gone before that is a stream that failed.
-struct Pieces {
-    coming: mpsc::UnboundedReceiver<Option<Vec<u8>>>,
-    /// Called once the port asks for the first.
-    reading: Option<Box<dyn FnOnce() + Send>>,
-}
-
-impl Pieces {
-    fn of(bytes: &Value) -> Result<Self, String> {
-        let (sent, coming) = mpsc::unbounded_channel();
-        let chunks = bytes["chunks"].as_array();
-        for chunk in chunks.map_or(std::slice::from_ref(bytes), Vec::as_slice) {
-            let _ = sent.send(Some(decoded(chunk)?));
-        }
-        if bytes["end"] != "error" {
-            let _ = sent.send(None);
-        }
-        Ok(Self {
-            coming,
-            reading: None,
-        })
-    }
-
-    /// The next piece, `Ok(None)` at the end, and `Err` for a failed stream.
-    async fn next(&mut self) -> Result<Option<Vec<u8>>, ()> {
-        if let Some(reading) = self.reading.take() {
-            reading();
-        }
-        self.coming.recv().await.ok_or(())
-    }
-}
 
 struct Call {
     stop: CancellationToken,

@@ -8,7 +8,8 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
-use super::format::{attempt_of, undo_id, undone_by, Held, Record, NAME, STOP_STEP};
+use super::format::{attempt_of, undo_id, undone_by, Held, NAME, STOP_STEP};
+use super::record::Record;
 use crate::event::{Failure, Id};
 use crate::readers::spawn_order;
 use crate::state::views::{StepPhase, StepView};

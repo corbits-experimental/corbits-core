@@ -1,5 +1,6 @@
 import { match } from "../match.ts";
-import { isObject, type Scope } from "./bind.ts";
+import type { Scope } from "./bind.ts";
+import { isObject } from "./bytes.ts";
 import { canonicalBytes } from "./bind.ts";
 import { isBytes } from "./bytes.ts";
 import type { Json } from "./row.ts";

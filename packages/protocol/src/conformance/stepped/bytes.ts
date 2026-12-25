@@ -8,7 +8,7 @@ import type { Json, JsonObject } from "./row.ts";
 
 const FILL_PERIOD = 251;
 
-const isObject = (value: unknown): value is JsonObject =>
+export const isObject = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const only = (value: JsonObject, ...keys: string[]): boolean =>
@@ -64,4 +64,26 @@ export function chunksOf(value: Json): Chunks {
 export function canonicalChunks(value: Json): JsonObject {
   const { chunks, end } = chunksOf(value);
   return { chunks: chunks.map((one) => encode(one)), end };
+}
+
+// A request as a port takes it: each `{ "base64" }` in it as its bytes.
+export function native(value: Json): unknown {
+  if (isBytes(value) && "base64" in value) return decode(value);
+  if (Array.isArray(value)) return value.map((item) => native(item));
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, native(item)]),
+  );
+}
+
+// The bytes of a call as the stream a port reads.
+export function streamOf(bytes: Json): ReadableStream<Uint8Array> {
+  const { chunks, end } = chunksOf(bytes);
+  return new ReadableStream<Uint8Array>({
+    start: (controller) => {
+      for (const chunk of chunks) controller.enqueue(chunk);
+      if (end === "close") controller.close();
+      else controller.error(new Error("the bytes ended in an error"));
+    },
+  });
 }

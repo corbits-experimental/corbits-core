@@ -1,5 +1,9 @@
 import type { Codec } from "../codec/codec.ts";
-import type { ClaimRequest, Claimed, ExecutorIdentity } from "../operator.ts";
+import type {
+  ClaimRequest,
+  Claimed,
+  ExecutorIdentity,
+} from "../node/operator.ts";
 import type { Blobs, ByteStream } from "../ports/blobs.ts";
 import type { Inbox } from "../ports/inbox.ts";
 import type { Lease } from "../ports/lease.ts";

@@ -9,11 +9,12 @@ import {
   type OpHandle,
   type ToolDefinition,
 } from "@corbits-experimental/core-protocol";
-import { byKey, definitionOf, moduleRef, type RetryPolicy } from "../common.ts";
-import { checkName, notAnId } from "../ids.ts";
-import { refusal } from "../refusal.ts";
-import { isHeld } from "../children.ts";
-import { isOpTool } from "../modules.ts";
+import type { RetryPolicy } from "../decision/draft.ts";
+import { byKey, definitionOf, moduleRef } from "../definition/written.ts";
+import { checkName, notAnId } from "../definition/ids.ts";
+import { refusal } from "../definition/refusal.ts";
+import { isHeld } from "../decision/children.ts";
+import { isOpTool } from "./as-tool.ts";
 import type {
   After,
   AgentContext,
@@ -172,8 +173,20 @@ function resolveIsolation(
   }
   return {
     spec: isolation.spec ?? {},
-    credentials: credentials as [string, CredentialHandle][],
+    credentials: credentials,
   };
+}
+
+// What `held` finds in the tools, by tool name; none when no tool holds any.
+function byTool<T>(
+  tools: readonly ToolDefinition[] | undefined,
+  held: (tool: ToolDefinition) => T | undefined,
+): Record<string, T> | undefined {
+  const found = (tools ?? []).flatMap((tool) => {
+    const one = held(tool);
+    return one ? [[tool.name, one] as const] : [];
+  });
+  return found.length > 0 ? Object.fromEntries(found) : undefined;
 }
 
 // The seams a spec sets, each only when given, so an agent that uses none
@@ -190,12 +203,12 @@ function seams(spec: AgentSpec<unknown>): Partial<Agent> {
     `compactor.keep must be 0 or a positive integer, got ${String(keep)}`,
     "compactor-keep",
   );
-  const results = (spec.tools ?? []).flatMap((tool) =>
-    isOpTool(tool) && tool.result ? [[tool.name, tool.result] as const] : [],
+  const results = byTool(spec.tools, (tool) =>
+    isOpTool(tool) ? tool.result : undefined,
   );
   const until = typeof conversation === "object" ? conversation : undefined;
   return {
-    ...(results.length > 0 ? { results: Object.fromEntries(results) } : {}),
+    ...(results ? { results } : {}),
     ...(until ? { open: true, conversation: until } : {}),
     ...(compactor ? { compactor } : {}),
     ...(gateTimeoutMs === undefined ? {} : { gateTimeoutMs }),
@@ -236,8 +249,25 @@ function checkSpawn(id: string, name: string, spawn: Spawn): void {
   );
 }
 
+// The tools as the model sees them, and what some of them are made of.
+function toolParts({ id, tools }: AgentSpec<unknown>): Partial<Agent> {
+  if (!tools) return {};
+  for (const tool of tools) {
+    if (isSpawnTool(tool)) checkSpawn(id, tool.name, tool.spawn);
+  }
+  const ops = byTool(tools, (tool) => (isOpTool(tool) ? tool.op : undefined));
+  const spawns = byTool(tools, (tool) =>
+    isSpawnTool(tool) ? tool.spawn : undefined,
+  );
+  return {
+    tools: tools.map((tool) => definitionOf(tool)),
+    ...(ops ? { ops } : {}),
+    ...(spawns ? { spawns } : {}),
+  };
+}
+
 export function resolveAgent(spec: AgentSpec<unknown>): Agent {
-  const { id, tools } = spec;
+  const { id, tools, compactAtTokens } = spec;
   checkName("defineAgent: id", id);
   const names = (tools ?? []).map((tool) => tool.name);
   const twice = names.find((name, i) => names.indexOf(name) !== i);
@@ -249,29 +279,18 @@ export function resolveAgent(spec: AgentSpec<unknown>): Agent {
   positive(id, "retry.attempts", retry.attempts, "retry-attempts");
   const backoff = "retry.backoffMs must be 0 or more";
   check(id, retry.backoffMs >= 0, backoff, "retry-backoff");
-  if (spec.compactAtTokens !== undefined) {
-    positive(id, "compactAtTokens", spec.compactAtTokens, "compact-at-tokens");
+  if (compactAtTokens !== undefined) {
+    positive(id, "compactAtTokens", compactAtTokens, "compact-at-tokens");
   }
-  const ops = (tools ?? []).flatMap((tool) =>
-    isOpTool(tool) ? [[tool.name, tool.op] as const] : [],
-  );
-  const spawns = (tools ?? []).flatMap((tool) =>
-    isSpawnTool(tool) ? [[tool.name, tool.spawn] as const] : [],
-  );
-  for (const [name, spawn] of spawns) checkSpawn(id, name, spawn);
   return {
     id,
     systemPrompt: spec.systemPrompt,
-    ...(tools ? { tools: tools.map((tool) => definitionOf(tool)) } : {}),
-    ...(ops.length > 0 ? { ops: Object.fromEntries(ops) } : {}),
-    ...(spawns.length > 0 ? { spawns: Object.fromEntries(spawns) } : {}),
+    ...toolParts(spec),
     source: spec.source ?? { sourceId: "default" },
     inference: spec.inference ?? {},
     maxTurns,
     open: spec.conversation === "open",
-    ...(spec.compactAtTokens === undefined
-      ? {}
-      : { compactAtTokens: spec.compactAtTokens }),
+    ...(compactAtTokens === undefined ? {} : { compactAtTokens }),
     retry,
     ...(spec.isolation
       ? { isolation: resolveIsolation(spec, spec.isolation) }

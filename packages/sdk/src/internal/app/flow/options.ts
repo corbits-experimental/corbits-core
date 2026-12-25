@@ -65,6 +65,15 @@ const lowerRetry = ({ backoff, ...rest }: Retry): EngineRetry => ({
   backoffMs: ms(backoff),
 });
 
+/** An input without the argument that stands for what the step gives, and the name of that one. */
+function apart(input: unknown): { given: unknown; as?: string } {
+  if (typeof input !== "object" || input === null) return { given: input };
+  const entries = Object.entries(input);
+  const as = entries.find(([, v]) => v === later)?.[0];
+  if (as === undefined) return { given: input };
+  return { given: Object.fromEntries(entries.filter(([k]) => k !== as)), as };
+}
+
 /** What a step is given and how it is made, in the engine's words. */
 export function lowered(
   made: Made,
@@ -74,9 +83,7 @@ export function lowered(
   const { name, timeout, retry, undo, idempotent } = options;
   const lost = idempotent ? LOST : undefined;
   const again = retry ? lowerRetry(retry) : lost;
-  const entries =
-    typeof input === "object" && input !== null ? Object.entries(input) : [];
-  const as = entries.find(([, v]) => v === later)?.[0];
+  const { given, as } = apart(input);
   const back = undo?.(later as Later<never>);
   if (back) made.use(back);
   if (back?.atRisk !== undefined) {
@@ -86,10 +93,7 @@ export function lowered(
     );
   }
   return {
-    given:
-      as === undefined
-        ? input
-        : Object.fromEntries(entries.filter(([k]) => k !== as)),
+    given,
     options: {
       ...(name ? { name } : {}),
       ...(timeout ? { timeoutMs: ms(timeout) } : {}),

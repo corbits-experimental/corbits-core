@@ -57,21 +57,24 @@ function fieldIn(json: string, field: string): string {
   return JSON.parse(`"${found?.groups?.["text"] ?? ""}"`) as string;
 }
 
-async function* textOf(
+async function* textOf(parts: AsyncIterable<Part>): AsyncGenerator<string> {
+  for await (const p of parts) if (p.type === "text") yield p.text;
+}
+
+async function* fieldOf(
   parts: AsyncIterable<Part>,
-  field: string | undefined,
+  field: string,
 ): AsyncGenerator<string> {
   let json = "";
   let shown = 0;
   for await (const p of parts) {
+    // After a call of a tool the model begins its answer anew.
     if (p.type === "tool") [json, shown] = ["", 0];
-    if (p.type === "text" && field === undefined) yield p.text;
-    if (p.type === "text" && field !== undefined) {
-      json += p.text;
-      const text = fieldIn(json, field);
-      if (text.length > shown) yield text.slice(shown);
-      shown = text.length;
-    }
+    if (p.type !== "text") continue;
+    json += p.text;
+    const text = fieldIn(json, field);
+    if (text.length > shown) yield text.slice(shown);
+    shown = text.length;
   }
 }
 
@@ -86,6 +89,7 @@ export function replyOf<Out>(
   }
   return Object.assign(done, {
     [Symbol.asyncIterator]: all,
-    text: (field?: string) => textOf(all(), field),
-  }) as unknown as Reply<Out>;
+    text: (field?: string) =>
+      field === undefined ? textOf(all()) : fieldOf(all(), field),
+  }) as Reply<Out>;
 }

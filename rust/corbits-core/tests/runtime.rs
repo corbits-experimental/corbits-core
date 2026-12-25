@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use corbits_core::event::decision::Decision;
 use corbits_core::event::port::InferenceOutput;
 use corbits_core::event::{IsoTime, NewInput};
 use corbits_core::modules::{EventName, InputName, Module, ModuleOf, OpName, StateName};
@@ -16,11 +17,12 @@ use corbits_core::ports::{
     RunsPage, Waiting, WaitingRequest,
 };
 use corbits_core::testing::{call_tool, say, tokio_clock, Scripted};
+use corbits_core::time::Clock;
 use corbits_core::tool::CANCEL_GRACE;
 use corbits_core::{
     async_trait, json, Agent, BuildError, Cause, Command, Director, DirectorError, Draft, Executor,
-    Failure, Id, LocalRuntime, Name, On, Run, RunState, RunStatus, RuntimeError, Shaped, Stores,
-    Tool, ToolUse,
+    Failure, Id, LocalRuntime, Name, On, Run, RunState, RunStatus, Runs, RuntimeError, Shaped,
+    Stores, Tool, ToolUse,
 };
 use serde::{Deserialize, Serialize};
 use tokio::time::timeout;
@@ -1682,4 +1684,287 @@ async fn a_tool_that_hangs_holds_up_no_shutdown() {
     assert!(!json!(log.unwrap())
         .to_string()
         .contains("outcome.tools.run"));
+}
+
+/// Keeps a tally of the version it is given, starts a keeper if it is a
+/// parent, and waits until that ended or a signal tells it what to do.
+#[derive(Clone)]
+struct Keeper {
+    name: &'static str,
+    version: String,
+    modules: Vec<Arc<dyn Module>>,
+    children: Vec<Arc<dyn Director>>,
+}
+
+fn keeper(version: u64) -> Keeper {
+    let tally = ModuleOf::new(TALLY, version).event(ADDED, |tally, N { n }| tally.sum += n);
+    Keeper {
+        name: "keeper",
+        version: version.to_string(),
+        modules: vec![tally.build().unwrap()],
+        children: Vec::new(),
+    }
+}
+
+fn parent(version: u64) -> Keeper {
+    Keeper {
+        name: "parent",
+        children: vec![Arc::new(keeper(version))],
+        ..keeper(version)
+    }
+}
+
+impl Director for Keeper {
+    fn director_ref(&self) -> &str {
+        self.name
+    }
+    fn hash(&self) -> &str {
+        &self.version
+    }
+    fn modules(&self) -> &[Arc<dyn Module>] {
+        &self.modules
+    }
+    fn directors(&self) -> &[Arc<dyn Director>] {
+        &self.children
+    }
+    fn decide(&self, state: &RunState, cause: &Cause) -> Result<Vec<Command>, DirectorError> {
+        let mut run = Draft::new(state, cause);
+        match run.on() {
+            On::Started => {
+                run.record(ADDED, &N { n: 1 });
+                if !self.children.is_empty() {
+                    run.start_child("c", &self.children[0], ());
+                }
+            }
+            On::ChildReply("c", _) | On::Signal("end", _) => run.complete(()),
+            On::Signal("stop", _) => run.stop_child("c"),
+            On::Signal("say", _) => {
+                let said =
+                    json!({ "messageId": "m", "to": "parent", "message": { "content": "hi" } });
+                let said = Decision::MessageSent(serde_json::from_value(said).unwrap());
+                return Ok(vec![Command::Append(said)]);
+            }
+            _ => {}
+        }
+        run.finish()
+    }
+}
+
+/// Stores with a parent `p` and its child `p-c-1`, a keeper, which were sent
+/// these signals, by run, and took them in a process that went before it did
+/// what it owed the other for them.
+async fn untold(clock: &Clock, signals: &[(&str, &str)]) -> Stores {
+    let stores = Stores::in_memory_at(clock);
+    let runs = Runs::over(stores.clone());
+    let run = runs.start("parent", &()).run_id("p").await.unwrap();
+    // An executor alone does nothing of what the log says is owed.
+    let alone = Executor::builder(Name::new("alone").unwrap(), stores.clone())
+        .director(parent(2))
+        .build()
+        .unwrap();
+    let never = CancellationToken::new();
+    alone.run(run.id()).await.unwrap();
+    // Nor does a runtime shut down, but it lends its node.
+    let shut = over(&stores).build().unwrap();
+    shut.shutdown().await;
+    let served = shut.node().serve_duties(run.id(), None, &never).await;
+    served.unwrap();
+    let child = Id::new("p-c-1").unwrap();
+    alone.run(&child).await.unwrap();
+    for (run_id, signal) in signals {
+        let run = runs.open(run_id).await.unwrap();
+        run.signal(signal, ()).await.unwrap();
+        alone.run(run.id()).await.unwrap();
+    }
+    alone.stop().await;
+    stores
+}
+
+/// Stores of which each call takes a millisecond, so a loop over them takes
+/// time too.
+fn slow(stores: Stores) -> Watched {
+    Watched {
+        takes: Some(Duration::from_millis(1)),
+        ..Watched::over(stores)
+    }
+}
+
+/// How a run stands, by its log.
+async fn status_of(stores: &Stores, run_id: &str) -> RunStatus {
+    let run = Runs::over(stores.clone()).open(run_id).await.unwrap();
+    run.state().await.unwrap().status.status
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_child_whose_parent_ended_waits_for_its_end_at_rest() {
+    let clock = tokio_clock("2026-03-02T09:00:00Z");
+    let stores = untold(&clock, &[("p", "end")]).await;
+    let watched = slow(stores.clone());
+    // It holds the director of neither.
+    let other = LocalRuntime::builder()
+        .stores(watched.stores())
+        .build()
+        .unwrap();
+    // Seen and left alone, and then asked for.
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    other.open("p-c-1").await.unwrap();
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    assert_eq!(status_of(&stores, "p-c-1").await, RunStatus::Running);
+    let asked = watched.asked.load(Ordering::SeqCst);
+    assert!(asked < 200, "a busy loop: {asked}");
+    // No worker took its cancel in time, so the node ends it.
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert_eq!(status_of(&stores, "p-c-1").await, RunStatus::Cancelled);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_child_whose_parent_ended_is_taken_up_once_its_director_is_held() {
+    let clock = tokio_clock("2026-03-02T09:00:00Z");
+    let stores = untold(&clock, &[("p", "end")]).await;
+    let watched = slow(stores.clone());
+    let other = LocalRuntime::builder()
+        .stores(watched.stores())
+        .build()
+        .unwrap();
+    // Seen and left alone, and then asked for.
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    other.open("p-c-1").await.unwrap();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert_eq!(status_of(&stores, "p-c-1").await, RunStatus::Running);
+    other.start(&keeper(2), ()).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(status_of(&stores, "p-c-1").await, RunStatus::Cancelled);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_child_that_is_refused_is_ended_once_its_parent_has() {
+    let clock = tokio_clock("2026-03-02T09:00:00Z");
+    let stores = untold(&clock, &[("p", "end")]).await;
+    let watched = slow(stores.clone());
+    // Its log is of a version of the module that this one does not read.
+    let older = LocalRuntime::builder()
+        .stores(watched.stores())
+        .director(keeper(1))
+        .build()
+        .unwrap();
+    // Seen and left alone, and then asked for.
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    older.open("p-c-1").await.unwrap();
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    assert_eq!(status_of(&stores, "p-c-1").await, RunStatus::Running);
+    let asked = watched.asked.load(Ordering::SeqCst);
+    assert!(asked < 200, "a busy loop: {asked}");
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert_eq!(status_of(&stores, "p-c-1").await, RunStatus::Cancelled);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_parent_no_director_is_held_for_is_left_once_its_child_ended() {
+    let clock = tokio_clock("2026-03-02T09:00:00Z");
+    let stores = untold(&clock, &[("p-c-1", "end")]).await;
+    let watched = slow(stores.clone());
+    let other = LocalRuntime::builder()
+        .stores(watched.stores())
+        .build()
+        .unwrap();
+    // Seen and left alone, and then asked for.
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    other.open("p").await.unwrap();
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    let asked = watched.asked.load(Ordering::SeqCst);
+    assert!(asked < 200, "a busy loop: {asked}");
+    // What it is owed waits for whoever holds its director.
+    let only = WaitingRequest::only(Id::new("p").unwrap());
+    assert_eq!(stores.inbox.waiting(only).await.unwrap().len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn two_runs_left_here_do_not_wake_one_another_without_end() {
+    let clock = tokio_clock("2026-03-02T09:00:00Z");
+    // The child is owed a cancel, and the parent a message.
+    let stores = untold(&clock, &[("p", "stop"), ("p-c-1", "say")]).await;
+    let watched = slow(stores.clone());
+    let _other = LocalRuntime::builder()
+        .stores(watched.stores())
+        .build()
+        .unwrap();
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    assert_eq!(status_of(&stores, "p-c-1").await, RunStatus::Running);
+    let asked = watched.asked.load(Ordering::SeqCst);
+    assert!(asked < 200, "a busy loop: {asked}");
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert_eq!(status_of(&stores, "p-c-1").await, RunStatus::Cancelled);
+    assert_eq!(status_of(&stores, "p").await, RunStatus::Running);
+}
+
+/// A runtime that refuses the parent and the child of [`untold`], for it reads
+/// an older version of their module, once it left them alone.
+async fn refusing(watched: &Watched, told: &Told) -> LocalRuntime {
+    let runtime = LocalRuntime::builder()
+        .stores(watched.stores())
+        .director(parent(1))
+        .on_problem(told.hear())
+        .build()
+        .unwrap();
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let told = told.all();
+    assert!(!told.is_empty());
+    let refused = |why: &String| why.contains("the run was written under tally@2");
+    assert!(told.iter().all(refused), "{told:?}");
+    runtime
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_refused_child_is_taken_up_once_its_version_is_held() {
+    let clock = tokio_clock("2026-03-02T09:00:00Z");
+    let stores = untold(&clock, &[("p", "end")]).await;
+    let (watched, told) = (slow(stores.clone()), Told::default());
+    let runtime = refusing(&watched, &told).await;
+    assert_eq!(status_of(&stores, "p-c-1").await, RunStatus::Running);
+    runtime.serving().director(parent(2)).unwrap();
+    // Not once its cancel is due: that is three seconds away.
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(status_of(&stores, "p-c-1").await, RunStatus::Cancelled);
+    assert_eq!(told.all().len(), 1, "{:?}", told.all());
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_refused_parent_is_taken_up_once_its_version_is_held() {
+    let clock = tokio_clock("2026-03-02T09:00:00Z");
+    let stores = untold(&clock, &[("p-c-1", "end")]).await;
+    let (watched, told) = (slow(stores.clone()), Told::default());
+    let runtime = refusing(&watched, &told).await;
+    // Another director changes nothing, and what is wrong is not told again.
+    let asked = watched.asked.load(Ordering::SeqCst);
+    runtime.serving().director(sleeper()).unwrap();
+    tokio::time::sleep(Duration::from_secs(20)).await;
+    let asked = watched.asked.load(Ordering::SeqCst) - asked;
+    assert!(asked < 100, "a busy loop: {asked}");
+    assert_eq!(status_of(&stores, "p").await, RunStatus::Running);
+    runtime.serving().director(parent(2)).unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(status_of(&stores, "p").await, RunStatus::Completed);
+    assert_eq!(told.all().len(), 1, "{:?}", told.all());
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_refused_child_is_ended_though_its_holder_dies_as_its_end_is_due() {
+    let clock = tokio_clock("2026-03-02T09:00:00Z");
+    let stores = untold(&clock, &[("p", "end")]).await;
+    let (watched, told) = (slow(stores.clone()), Told::default());
+    let _runtime = refusing(&watched, &told).await;
+    // Another holds it as its cancel is due, five seconds after it came, and
+    // is never heard of again.
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let acquire = AcquireRequest::new(
+        Id::new("p-c-1").unwrap(),
+        Name::new("dies").unwrap(),
+        3_000.try_into().unwrap(),
+    );
+    let held = stores.lease.acquire(acquire).await.unwrap();
+    assert!(matches!(held, AcquireResult::Acquired { .. }));
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert_eq!(status_of(&stores, "p-c-1").await, RunStatus::Running);
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert_eq!(status_of(&stores, "p-c-1").await, RunStatus::Cancelled);
 }

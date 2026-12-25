@@ -1,4 +1,4 @@
-import type { EventId, IntentId } from "../ids.ts";
+import type { EventId, IntentId } from "../shapes/ids.ts";
 import type { Failure } from "../shapes/misc.ts";
 import type { Envelope } from "./envelope.ts";
 import type {

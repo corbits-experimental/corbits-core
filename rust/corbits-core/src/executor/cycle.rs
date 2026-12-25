@@ -16,14 +16,15 @@ use tokio_util::sync::CancellationToken;
 
 use super::batch::{Batch, Draft, Envelope, Ready, Rejection};
 use super::call::{self, aborted, asked, interrupted, unrecordable, Callers};
-use super::guard::{brief, caught};
 use super::lease::HeldLease;
 use super::{ExecutorError, RunOutcome};
+use crate::cancelled::unless_cancelled;
 use crate::child::is_unrecorded;
 use crate::director::{decided, Cause, Command, Director, DirectorError};
 use crate::event::classed::{InputEvent, IntentEvent, OutcomeEvent};
 use crate::event::{Call, Event, Failure, Id, Input, InputId, Issued, NewInput, Payload};
 use crate::fnv::fnv1a64;
+use crate::guard::{brief, caught};
 use crate::modules::Module;
 use crate::ports::{AckRequest, AppendRequest, AppendResult, PullRequest};
 use crate::state::views::{SidecarStatus, SidecarView};
@@ -44,6 +45,14 @@ type Taken<T> = Result<T, ExecutorError>;
 struct Settled {
     intent: Event,
     outcome: Draft,
+}
+
+/// What became of the inputs of one pull.
+struct Recorded {
+    /// Those that are done with: in the log, or never to be.
+    acked: Vec<InputId>,
+    /// The next one's values could not be read, and it stays queued.
+    unread: bool,
 }
 
 pub(super) struct Cycle<'a> {
@@ -275,14 +284,10 @@ impl<'a> Cycle<'a> {
         }
         let waiting = !self.calls.is_empty();
         if waiting && self.state.is_terminal() {
-            let joined = tokio::select! {
-                biased;
-                () = self.lease.halt.cancelled() => return Ok(Some(RunOutcome::Lost)),
-                joined = self.calls.join_next() => joined,
-            };
-            return match joined {
-                Some(joined) => self.joined(joined).await,
-                None => Ok(None),
+            return match unless_cancelled(&self.lease.halt, self.calls.join_next()).await {
+                None => Ok(Some(RunOutcome::Lost)),
+                Some(Some(joined)) => self.joined(joined).await,
+                Some(None) => Ok(None),
             };
         }
         self.inputs(waiting).await
@@ -335,38 +340,13 @@ impl<'a> Cycle<'a> {
         if moved {
             self.rests_since = None;
         }
-        let mut acked = Vec::new();
-        let mut unread = false;
-        for input in inputs {
-            // One already in the log is a redelivery, and a timer's firing
-            // the run no longer waits on was queued before the run let go
-            // of its timer: neither is recorded (§3.2, §3.6).
-            if !is_unrecorded(&self.state, &input) {
-                let filled = tokio::select! {
-                    biased;
-                    () = self.lease.halt.cancelled() => return Ok(Some(RunOutcome::Lost)),
-                    filled = self.fill(&input) => filled,
-                };
-                let filled = match filled {
-                    Ok(filled) => filled,
-                    // As a pull that fails: the calls in flight are still
-                    // recorded, and the input stays queued.
-                    Err(_) if !self.calls.is_empty() => {
-                        unread = true;
-                        break;
-                    }
-                    Err(error) => return Err(error),
-                };
-                if !self.take(&input, &filled).await? {
-                    return Ok(Some(RunOutcome::Lost));
-                }
-            }
-            acked.push(input.input_id().clone());
-        }
-        if !self.ack(acked).await? {
+        let Some(recorded) = self.record(inputs).await? else {
+            return Ok(Some(RunOutcome::Lost));
+        };
+        if !self.ack(recorded.acked).await? {
             return Ok(Some(RunOutcome::Lost));
         }
-        if unread {
+        if recorded.unread {
             return tokio::select! {
                 biased;
                 () = self.lease.halt.cancelled() => Ok(Some(RunOutcome::Lost)),
@@ -380,6 +360,39 @@ impl<'a> Cycle<'a> {
             RunOutcome::Idle
         };
         Ok((!moved && wait_ms == 0).then_some(status))
+    }
+
+    /// Records these inputs one by one, or answers `None` when the run is no
+    /// longer this executor's.
+    async fn record(&mut self, inputs: Vec<NewInput>) -> Taken<Option<Recorded>> {
+        let mut acked = Vec::new();
+        for input in inputs {
+            // One already in the log is a redelivery, and a timer's firing
+            // the run no longer waits on was queued before the run let go
+            // of its timer: neither is recorded (§3.2, §3.6).
+            if !is_unrecorded(&self.state, &input) {
+                let filled = unless_cancelled(&self.lease.halt, self.fill(&input)).await;
+                let Some(filled) = filled else {
+                    return Ok(None);
+                };
+                let filled = match filled {
+                    Ok(filled) => filled,
+                    // As a pull that fails: the calls in flight are still
+                    // recorded, and the input stays queued.
+                    Err(_) if !self.calls.is_empty() => {
+                        let unread = true;
+                        return Ok(Some(Recorded { acked, unread }));
+                    }
+                    Err(error) => return Err(error),
+                };
+                if !self.take(&input, &filled).await? {
+                    return Ok(None);
+                }
+            }
+            acked.push(input.input_id().clone());
+        }
+        let unread = false;
+        Ok(Some(Recorded { acked, unread }))
     }
 
     async fn fill(&self, input: &NewInput) -> Taken<Value> {
@@ -409,18 +422,13 @@ impl<'a> Cycle<'a> {
         if input_ids.is_empty() {
             return Ok(true);
         }
-        let ack = AckRequest {
-            run_id: self.envelope.run_id.clone(),
-            input_ids,
+        let ack = AckRequest::new(self.envelope.run_id.clone(), input_ids);
+        let acked = self.envelope.executor.options.inbox.ack(ack);
+        let Some(acked) = unless_cancelled(&self.lease.halt, acked).await else {
+            return Ok(false);
         };
-        tokio::select! {
-            biased;
-            () = self.lease.halt.cancelled() => Ok(false),
-            acked = self.envelope.executor.options.inbox.ack(ack) => {
-                acked?;
-                Ok(true)
-            }
-        }
+        acked?;
+        Ok(true)
     }
 
     /// Records a call's outcome and, while the run is live, decides on it.
@@ -509,18 +517,13 @@ impl<'a> Cycle<'a> {
         else {
             return Ok(true);
         };
-        let append = AppendRequest {
-            run_id: self.envelope.run_id.clone(),
-            expected_seq: Some(self.state.head),
-            lease: self.envelope.lease,
-            events,
+        let run_id = self.envelope.run_id.clone();
+        let append = AppendRequest::new(run_id, self.envelope.lease, self.state.head, events);
+        let appended = self.envelope.executor.options.log_store.append(append);
+        let Some(appended) = unless_cancelled(&self.lease.halt, appended).await else {
+            return Ok(false);
         };
-        let appended = tokio::select! {
-            biased;
-            () = self.lease.halt.cancelled() => return Ok(false),
-            appended = self.envelope.executor.options.log_store.append(append) => appended?,
-        };
-        match appended {
+        match appended? {
             AppendResult::Ok { owed, .. } => self.owed |= owed,
             AppendResult::Err(_) => {
                 self.lease.refused();

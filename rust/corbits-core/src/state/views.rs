@@ -14,8 +14,8 @@ use crate::event::classed::IntentEvent;
 use crate::event::decision::{GateOpened, MessageSent, SignalWait, StopInput};
 use crate::event::input::{CancelOrigin, ChildStatus};
 use crate::event::shapes::{
-    Failure, InferenceSourceRef, ModuleRef, Ref, SourceUsage, TokenUsage, ToolDefinition, Trigger,
-    Turn,
+    shapes, Failure, InferenceSourceRef, ModuleRef, Ref, SourceUsage, TokenUsage, ToolDefinition,
+    Trigger, Turn,
 };
 use crate::event::text::{Id, InputId, IsoTime, Labels, Name, NonEmpty, Principal};
 use crate::event::ModuleInput;
@@ -58,98 +58,81 @@ impl fmt::Display for RunStatus {
     }
 }
 
-/// The first `input.cancel` of a running run, without its `inputId` and
-/// `sigs`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct CancelRequested {
-    /// Why, in the words of whoever asked.
-    pub reason: String,
-    /// On whose side the cancel was asked for.
-    pub origin: CancelOrigin,
-    /// Who asked, when the node knew.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub principal: Option<Principal>,
-}
+shapes! {
+    open;
 
-/// What the run was started as and how it stands or ended.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct StatusView {
-    /// Where it stands now.
-    pub status: RunStatus,
-    /// How many gates are open now.
-    pub open_gates: usize,
-    /// Absent until the run started, as is all that `run.started` says.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub run_id: Option<Id>,
-    /// The id of the `run.started` event, the cause of what is decided on
-    /// it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub started_id: Option<Id>,
-    /// The director the run asked for.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub director_ref: Option<Name>,
-    /// The hash of the director now deciding, as the latest
-    /// `director.resolved` records it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub director_hash: Option<String>,
-    /// The hash the log recorded before `director_hash`, where that was
-    /// another.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub previous_hash: Option<String>,
-    /// The seq of the latest `director.resolved`, where it put another hash
-    /// in the place of the one before: a director that is asked at that very
-    /// head has just taken the run over.
-    #[serde(skip)]
-    pub moved_at: Option<u64>,
-    /// How many times a `director.resolved` put another hash in the place of
-    /// the one before.
-    #[serde(skip)]
-    pub times_moved: u64,
-    /// The hash `run.started` asked for, which the run is under until a
-    /// director is resolved.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub start_hash: Option<NonEmpty>,
-    /// The modules the latest `director.resolved` declares, when it
-    /// declares any.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub modules: Option<Vec<ModuleRef>>,
-    /// What set the run off, as its starter gave it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub trigger: Option<Trigger>,
-    /// Who asked for the run, when the node knew.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub principal: Option<Principal>,
-    /// What the run is for, as its starter says.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub labels: Option<Labels>,
-    /// Where the run runs.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub pool: Option<Name>,
-    /// How long after `started_at` the node fails the run if no executor has
-    /// appended to it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub schedule_to_start_ms: Option<u64>,
-    /// The `at` of `run.started`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub started_at: Option<IsoTime>,
-    /// The `at` of the event that ended it, absent while it runs.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub ended_at: Option<IsoTime>,
-    /// What it completed with, when it completed with anything.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub output: Option<Ref>,
-    /// Why it failed, absent unless it did.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub error: Option<Failure>,
-    /// Kept once asked for, since a cancel wins over any other end.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub cancel_requested: Option<CancelRequested>,
-    /// When every value of the run was erased (§3.7).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub erased: Option<IsoTime>,
+    /// The first `input.cancel` of a running run, without its `inputId` and
+    /// `sigs`.
+    #[non_exhaustive]
+    pub struct CancelRequested {
+        /// Why, in the words of whoever asked.
+        pub reason: String,
+        /// On whose side the cancel was asked for.
+        pub origin: CancelOrigin,
+        /// Who asked, when the node knew.
+        opt principal: Principal,
+    }
+
+    /// What the run was started as and how it stands or ended.
+    #[derive(Default)]
+    #[non_exhaustive]
+    pub struct StatusView {
+        /// Where it stands now.
+        pub status: RunStatus,
+        /// How many gates are open now.
+        pub open_gates: usize,
+        /// Absent until the run started, as is all that `run.started` says.
+        opt run_id: Id,
+        /// The id of the `run.started` event, the cause of what is decided on
+        /// it.
+        opt started_id: Id,
+        /// The director the run asked for.
+        opt director_ref: Name,
+        /// The hash of the director now deciding, as the latest
+        /// `director.resolved` records it.
+        opt director_hash: String,
+        /// The hash the log recorded before `director_hash`, where that was
+        /// another.
+        opt previous_hash: String,
+        /// The seq of the latest `director.resolved`, where it put another hash
+        /// in the place of the one before: a director that is asked at that very
+        /// head has just taken the run over.
+        #[serde(skip)]
+        pub moved_at: Option<u64>,
+        /// How many times a `director.resolved` put another hash in the place of
+        /// the one before.
+        #[serde(skip)]
+        pub times_moved: u64,
+        /// The hash `run.started` asked for, which the run is under until a
+        /// director is resolved.
+        opt start_hash: NonEmpty,
+        /// The modules the latest `director.resolved` declares, when it
+        /// declares any.
+        opt modules: Vec<ModuleRef>,
+        /// What set the run off, as its starter gave it.
+        opt trigger: Trigger,
+        /// Who asked for the run, when the node knew.
+        opt principal: Principal,
+        /// What the run is for, as its starter says.
+        opt labels: Labels,
+        /// Where the run runs.
+        opt pool: Name,
+        /// How long after `started_at` the node fails the run if no executor has
+        /// appended to it.
+        opt schedule_to_start_ms: u64,
+        /// The `at` of `run.started`.
+        opt started_at: IsoTime,
+        /// The `at` of the event that ended it, absent while it runs.
+        opt ended_at: IsoTime,
+        /// What it completed with, when it completed with anything.
+        opt output: Ref,
+        /// Why it failed, absent unless it did.
+        opt error: Failure,
+        /// Kept once asked for, since a cancel wins over any other end.
+        opt cancel_requested: CancelRequested,
+        /// When every value of the run was erased (§3.7).
+        opt erased: IsoTime,
+    }
 }
 
 /// Where a step stands.
@@ -200,44 +183,38 @@ impl StepPhase {
     }
 }
 
-/// A step as its latest event left it.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct StepView {
-    /// The key it is held under.
-    pub step_id: Id,
-    /// Where it stands now.
-    pub phase: StepPhase,
-    /// The attempt it is on or, scheduled, the next one; 0 when skipped.
-    pub attempt: u64,
-    /// The retry timer it waits on.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub timer_id: Option<Id>,
-    /// What `step.started` gave it, kept through every later phase.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub input: Option<Ref>,
-    /// What it completed with, absent unless it did.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub output: Option<Ref>,
-    /// The input it took, when it completed by taking one.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub input_id: Option<InputId>,
-    /// Why its latest attempt failed, kept while a retry is scheduled or may
-    /// start.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub error: Option<Failure>,
-    /// The step the run went on at, when it is [`StepPhase::Routed`].
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub routed_to: Option<Id>,
-    /// The step that left a skipped one nothing to run on, or that won the
-    /// race a cancelled one lost.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub by: Option<Id>,
-    /// The seq of the event that settled it, absent until it has. Steps
-    /// settled in this order.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub settled_seq: Option<u64>,
+shapes! {
+    open;
+
+    /// A step as its latest event left it.
+    #[non_exhaustive]
+    pub struct StepView {
+        /// The key it is held under.
+        pub step_id: Id,
+        /// Where it stands now.
+        pub phase: StepPhase,
+        /// The attempt it is on or, scheduled, the next one; 0 when skipped.
+        pub attempt: u64,
+        /// The retry timer it waits on.
+        opt timer_id: Id,
+        /// What `step.started` gave it, kept through every later phase.
+        opt input: Ref,
+        /// What it completed with, absent unless it did.
+        opt output: Ref,
+        /// The input it took, when it completed by taking one.
+        opt input_id: InputId,
+        /// Why its latest attempt failed, kept while a retry is scheduled or may
+        /// start.
+        opt error: Failure,
+        /// The step the run went on at, when it is [`StepPhase::Routed`].
+        opt routed_to: Id,
+        /// The step that left a skipped one nothing to run on, or that won the
+        /// race a cancelled one lost.
+        opt by: Id,
+        /// The seq of the event that settled it, absent until it has. Steps
+        /// settled in this order.
+        opt settled_seq: u64,
+    }
 }
 
 impl StepView {
@@ -259,155 +236,136 @@ impl StepView {
     }
 }
 
-/// A turn of the conversation.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct ConversationEntry {
-    /// The seq that placed it. A summary takes the last seq of the range it
-    /// stands for, so the conversation stays in seq order.
-    pub seq: u64,
-    /// The turn as it was appended, or one of a summary.
-    pub turn: Turn,
-}
+shapes! {
+    open;
 
-/// An open gate: what a person was asked, and when.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct GateView {
-    /// What `gate.opened` said.
-    #[serde(flatten)]
-    pub gate: GateOpened,
-    /// The `at` of `gate.opened`.
-    pub opened_at: IsoTime,
-}
+    /// A turn of the conversation.
+    #[non_exhaustive]
+    pub struct ConversationEntry {
+        /// The seq that placed it. A summary takes the last seq of the range it
+        /// stands for, so the conversation stays in seq order.
+        pub seq: u64,
+        /// The turn as it was appended, or one of a summary.
+        pub turn: Turn,
+    }
 
-/// A signal received with no await to match it, without its `inputId`
-/// and `sigs`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct ReceivedSignal {
-    /// What an await names to take it.
-    pub signal_name: String,
-    /// Its sender's id for it: the same one again is a redelivery.
-    pub signal_id: Id,
-    /// What its sender gave with it.
-    pub payload: Value,
-    /// Only an await with the same one takes the signal; with none, only an
-    /// await with none.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub correlation_id: Option<String>,
-    /// Who sent it, when the node knew.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub principal: Option<Principal>,
-}
+    /// An open gate: what a person was asked, and when.
+    #[non_exhaustive]
+    pub struct GateView {
+        /// What `gate.opened` said.
+        #[serde(flatten)]
+        pub gate: GateOpened,
+        /// The `at` of `gate.opened`.
+        pub opened_at: IsoTime,
+    }
 
-/// The signals the run waits for and has received.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct SignalsView {
-    /// The awaits no signal has taken yet, the earliest first.
-    pub awaited: Vec<SignalWait>,
-    /// Those no await has taken yet, the earliest first.
-    pub unmatched: Vec<Shared<ReceivedSignal>>,
-    /// The id of every signal received: one seen again is a redelivery.
-    pub observed: IdSet,
-}
+    /// A signal received with no await to match it, without its `inputId`
+    /// and `sigs`.
+    #[non_exhaustive]
+    pub struct ReceivedSignal {
+        /// What an await names to take it.
+        pub signal_name: String,
+        /// Its sender's id for it: the same one again is a redelivery.
+        pub signal_id: Id,
+        /// What its sender gave with it.
+        pub payload: Value,
+        /// Only an await with the same one takes the signal; with none, only an
+        /// await with none.
+        opt correlation_id: String,
+        /// Who sent it, when the node knew.
+        opt principal: Principal,
+    }
 
-/// A timer that was set and not cleared.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct TimerView {
-    /// Fixed by the director, and spent once the timer fired.
-    pub timer_id: Id,
-    /// When it is due.
-    pub at: IsoTime,
-    /// One that fired stays listed, so it is told from one never set.
-    pub fired: bool,
-}
+    /// The signals the run waits for and has received.
+    #[derive(Default)]
+    #[non_exhaustive]
+    pub struct SignalsView {
+        /// The awaits no signal has taken yet, the earliest first.
+        pub awaited: Vec<SignalWait>,
+        /// Those no await has taken yet, the earliest first.
+        pub unmatched: Vec<Shared<ReceivedSignal>>,
+        /// The id of every signal received: one seen again is a redelivery.
+        pub observed: IdSet,
+    }
 
-/// A run this one spawned.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct ChildView {
-    /// The key it is held under, and the run to look it up by.
-    pub child_run_id: Id,
-    /// The director the child runs.
-    pub director_ref: Name,
-    /// The version of the director the child is to run, when the parent's
-    /// director carries it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub director_hash: Option<NonEmpty>,
-    /// Where the child runs, when `child.spawned` named a pool.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub pool: Option<Name>,
-    /// How many milliseconds the child may wait for its first executor before
-    /// its node fails it; no bound when absent.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub schedule_to_start_ms: Option<u64>,
-    /// The step of this run it runs for, when it runs for one.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub step_id: Option<Id>,
-    /// What it was handed.
-    pub input: Ref,
-    /// Whether this run asked for it to stop, which it may not have done yet.
-    pub cancel_requested: bool,
-    /// The module's input it was asked to stop by, until this run asks for a
-    /// cancel itself.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub cancel_input: Option<StopInput>,
-    /// How it ended, or `None` while it was not seen to end.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub status: Option<ChildStatus>,
-    /// What it completed with, absent until it is seen to.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub output: Option<Ref>,
-    /// Why it failed, absent until it is seen to.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub error: Option<Failure>,
-    /// What it and its own children spent.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub usage: Option<Vec<SourceUsage>>,
-    /// The seq of its `child.spawned`: the view is keyed, so a reader that
-    /// wants the children in the order spawned sorts by it.
-    pub spawned_seq: u64,
-}
+    /// A timer that was set and not cleared.
+    #[non_exhaustive]
+    pub struct TimerView {
+        /// Fixed by the director, and spent once the timer fired.
+        pub timer_id: Id,
+        /// When it is due.
+        pub at: IsoTime,
+        /// One that fired stays listed, so it is told from one never set.
+        pub fired: bool,
+    }
 
-/// The latest `usage.recorded`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct LastUsage {
-    /// What the one inference took, not a sum.
-    pub usage: TokenUsage,
-    /// The source it was spent at.
-    pub source: InferenceSourceRef,
-}
+    /// A run this one spawned.
+    #[non_exhaustive]
+    pub struct ChildView {
+        /// The key it is held under, and the run to look it up by.
+        pub child_run_id: Id,
+        /// The director the child runs.
+        pub director_ref: Name,
+        /// The version of the director the child is to run, when the parent's
+        /// director carries it.
+        opt director_hash: NonEmpty,
+        /// Where the child runs, when `child.spawned` named a pool.
+        opt pool: Name,
+        /// How many milliseconds the child may wait for its first executor before
+        /// its node fails it; no bound when absent.
+        opt schedule_to_start_ms: u64,
+        /// The step of this run it runs for, when it runs for one.
+        opt step_id: Id,
+        /// What it was handed.
+        pub input: Ref,
+        /// Whether this run asked for it to stop, which it may not have done yet.
+        pub cancel_requested: bool,
+        /// The module's input it was asked to stop by, until this run asks for a
+        /// cancel itself.
+        opt cancel_input: StopInput,
+        /// How it ended, or `None` while it was not seen to end.
+        opt status: ChildStatus,
+        /// What it completed with, absent until it is seen to.
+        opt output: Ref,
+        /// Why it failed, absent until it is seen to.
+        opt error: Failure,
+        /// What it and its own children spent.
+        opt usage: Vec<SourceUsage>,
+        /// The seq of its `child.spawned`: the view is keyed, so a reader that
+        /// wants the children in the order spawned sorts by it.
+        pub spawned_seq: u64,
+    }
 
-/// What the run itself spent, its children not included, and the counts a
-/// director bounds its work by. Compaction lowers none of them.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct UsageView {
-    /// A row per source and model, in the order each was first recorded.
-    pub by_source: Vec<SourceUsage>,
-    /// Absent until any usage is recorded.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub last: Option<LastUsage>,
-    /// The inference calls answered.
-    pub inferences: u64,
-    /// The inference calls that failed since the last one that answered.
-    pub attempts: u64,
-    /// The assistant turns appended, those carried in among them.
-    pub assistant_turns: u64,
-    /// The assistant turns since something from outside last reached the
-    /// run at rest.
-    pub cycle_turns: u64,
-    /// Whether the last turn is an assistant's that calls no tool.
-    pub resting: bool,
+    /// The latest `usage.recorded`.
+    #[non_exhaustive]
+    pub struct LastUsage {
+        /// What the one inference took, not a sum.
+        pub usage: TokenUsage,
+        /// The source it was spent at.
+        pub source: InferenceSourceRef,
+    }
+
+    /// What the run itself spent, its children not included, and the counts a
+    /// director bounds its work by. Compaction lowers none of them.
+    #[derive(Default)]
+    #[non_exhaustive]
+    pub struct UsageView {
+        /// A row per source and model, in the order each was first recorded.
+        pub by_source: Vec<SourceUsage>,
+        /// Absent until any usage is recorded.
+        opt last: LastUsage,
+        /// The inference calls answered.
+        pub inferences: u64,
+        /// The inference calls that failed since the last one that answered.
+        pub attempts: u64,
+        /// The assistant turns appended, those carried in among them.
+        pub assistant_turns: u64,
+        /// The assistant turns since something from outside last reached the
+        /// run at rest.
+        pub cycle_turns: u64,
+        /// Whether the last turn is an assistant's that calls no tool.
+        pub resting: bool,
+    }
 }
 
 /// Where a sidecar stands.
@@ -423,19 +381,21 @@ pub enum SidecarStatus {
     Lost,
 }
 
-/// An isolated process the run started.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct SidecarView {
-    /// The id its adapter minted.
-    pub sidecar_id: Id,
-    /// The key it was started with, which material for it is sealed to.
-    pub public_key: String,
-    /// The hash of the envelope delivered under each name, the latest one.
-    pub delivered: BTreeMap<String, String>,
-    /// Where it stands now.
-    pub status: SidecarStatus,
+shapes! {
+    open;
+
+    /// An isolated process the run started.
+    #[non_exhaustive]
+    pub struct SidecarView {
+        /// The id its adapter minted.
+        pub sidecar_id: Id,
+        /// The key it was started with, which material for it is sealed to.
+        pub public_key: String,
+        /// The hash of the envelope delivered under each name, the latest one.
+        pub delivered: BTreeMap<String, String>,
+        /// Where it stands now.
+        pub status: SidecarStatus,
+    }
 }
 
 /// Declares the views by the names readers ask for them by, in the order
@@ -542,58 +502,61 @@ pub struct ModuleState {
 /// Each module's state, by the module's name.
 pub type ModuleStates = BTreeMap<String, ModuleState>;
 
-/// A run's state: one view per name, the head, and the ids it has used.
-///
-/// It is made by [`fold`](super::fold) and changed by
-/// [`reduce`](super::reduce) alone, so a test builds the state it needs from
-/// the events that lead to it. A clone is cheap however long the run is: the
-/// two share every view until one of them changes it.
-///
-/// A state read back from its JSON holds no module's state. Continue one
-/// only for a run whose director carries no modules, and fold any other from
-/// its first event.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[non_exhaustive]
-pub struct RunState {
-    /// The seq of the last event folded, 0 before any.
-    pub head: u64,
-    /// The id of every input the run took.
-    pub input_ids: IdSet,
-    /// The id of every intent it issued.
-    pub intent_ids: IdSet,
-    /// What the run is and how it stands.
-    pub status: Shared<StatusView>,
-    /// Every step the log names, by its id, which is no order of time.
-    pub steps: Keyed<StepView>,
-    /// The turns so far, a compacted range replaced by its summary.
-    pub conversation: Shared<Vec<Shared<ConversationEntry>>>,
-    /// The intents with no outcome yet, in log order.
-    pub in_flight: Shared<Vec<Shared<IntentEvent>>>,
-    /// The gates open now.
-    pub gates: Shared<Vec<GateView>>,
-    /// The signals waited for and received.
-    pub signals: Shared<SignalsView>,
-    /// The timers set and not cleared, in the order set.
-    pub timers: Shared<Vec<Shared<TimerView>>>,
-    /// Every run this one spawned, by its id. [`spawn_order`] lists them as
-    /// they were spawned.
+shapes! {
+    open;
+
+    /// A run's state: one view per name, the head, and the ids it has used.
     ///
-    /// [`spawn_order`]: crate::readers::spawn_order
-    pub children: Keyed<ChildView>,
-    /// Every message sent, in order: only its receiver's log says whether
-    /// one arrived.
-    pub messages: Shared<Vec<Shared<MessageSent>>>,
-    /// What the run spent, and its counts of turns and inferences.
-    pub usage: Shared<UsageView>,
-    /// Every sidecar started, in order.
-    pub isolation: Shared<Vec<SidecarView>>,
-    /// What the latest `tools.list` that answered offers.
-    pub tools: Option<Shared<Vec<ToolDefinition>>>,
-    /// What a reader's modules hold of the run, beside the kernel's views
-    /// and no part of them on the wire (§3.8).
-    #[serde(skip)]
-    pub modules: Shared<ModuleStates>,
+    /// It is made by [`fold`](super::fold) and changed by
+    /// [`reduce`](super::reduce) alone, so a test builds the state it needs from
+    /// the events that lead to it. A clone is cheap however long the run is: the
+    /// two share every view until one of them changes it.
+    ///
+    /// A state read back from its JSON holds no module's state. Continue one
+    /// only for a run whose director carries no modules, and fold any other from
+    /// its first event.
+    #[derive(Default)]
+    #[non_exhaustive]
+    pub struct RunState {
+        /// The seq of the last event folded, 0 before any.
+        pub head: u64,
+        /// The id of every input the run took.
+        pub input_ids: IdSet,
+        /// The id of every intent it issued.
+        pub intent_ids: IdSet,
+        /// What the run is and how it stands.
+        pub status: Shared<StatusView>,
+        /// Every step the log names, by its id, which is no order of time.
+        pub steps: Keyed<StepView>,
+        /// The turns so far, a compacted range replaced by its summary.
+        pub conversation: Shared<Vec<Shared<ConversationEntry>>>,
+        /// The intents with no outcome yet, in log order.
+        pub in_flight: Shared<Vec<Shared<IntentEvent>>>,
+        /// The gates open now.
+        pub gates: Shared<Vec<GateView>>,
+        /// The signals waited for and received.
+        pub signals: Shared<SignalsView>,
+        /// The timers set and not cleared, in the order set.
+        pub timers: Shared<Vec<Shared<TimerView>>>,
+        /// Every run this one spawned, by its id. [`spawn_order`] lists them as
+        /// they were spawned.
+        ///
+        /// [`spawn_order`]: crate::readers::spawn_order
+        pub children: Keyed<ChildView>,
+        /// Every message sent, in order: only its receiver's log says whether
+        /// one arrived.
+        pub messages: Shared<Vec<Shared<MessageSent>>>,
+        /// What the run spent, and its counts of turns and inferences.
+        pub usage: Shared<UsageView>,
+        /// Every sidecar started, in order.
+        pub isolation: Shared<Vec<SidecarView>>,
+        /// What the latest `tools.list` that answered offers.
+        pub tools: Option<Shared<Vec<ToolDefinition>>>,
+        /// What a reader's modules hold of the run, beside the kernel's views
+        /// and no part of them on the wire (§3.8).
+        #[serde(skip)]
+        pub modules: Shared<ModuleStates>,
+    }
 }
 
 impl RunState {

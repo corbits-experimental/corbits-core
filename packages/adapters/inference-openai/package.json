@@ -1,6 +1,6 @@
 {
   "name": "@corbits-experimental/core-adapter-inference-openai",
-  "version": "0.49.0",
+  "version": "0.49.1",
   "type": "module",
   "files": [
     "src",

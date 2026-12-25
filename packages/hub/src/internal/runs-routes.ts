@@ -17,19 +17,10 @@ import {
 } from "@corbits-experimental/core-protocol";
 import type { HubContext } from "./context.ts";
 import { serve, settled } from "./duties.ts";
-import {
-  badRequest,
-  bodyOf,
-  json,
-  noContent,
-  problem,
-  refused,
-  type App,
-  type Ctx,
-} from "./http.ts";
-import type { Authenticated } from "./auth.ts";
+import { bodyOf, json, noContent, type App, type Ctx } from "./http.ts";
 import { listRoutes } from "./lists.ts";
-import { checker, queryCount, inputIdGiven, type Checked } from "./parse.ts";
+import { checker, queryCount, inputIdGiven } from "./parse.ts";
+import { badRequest, refusal, refused, type Refusal } from "./refusal.ts";
 import { removeRoutes } from "./remove-routes.ts";
 import { hidden, sees, visibleRun, withScope } from "./scope.ts";
 import { eventStream } from "./stream.ts";
@@ -52,12 +43,11 @@ type RunHandler = (
 ) => Response | Promise<Response>;
 
 // Resolves `:id` to a run that exists, in the caller's scope, and its
-// state, or answers why not.
+// state.
 function withRun(ctx: HubContext, handler: RunHandler) {
   return async (c: Ctx): Promise<Response> => {
-    const found = await visibleRun(ctx, c, c.req.param("id") ?? "");
-    if (!found.ok) return refused(found.error);
-    return handler(found.runId, found.state, c);
+    const run = await visibleRun(ctx, c, c.req.param("id") ?? "");
+    return handler(run.runId, run.state, c);
   };
 }
 
@@ -83,7 +73,7 @@ function inputRoute(
           : { ok: false, error: hidden(state) },
       { principal: caller.id, signal },
     );
-    if (!pushed.ok) return refused(pushed.error);
+    if (!pushed.ok) throw refused(pushed.error);
     if (settles) await settled(ctx, runId, signal);
     return noContent(202);
   };
@@ -93,15 +83,17 @@ function inputRoute(
 // the id is taken.
 async function startRefused(
   ctx: HubContext,
-  caller: Authenticated,
+  c: Ctx,
   req: StartRequest,
   error: Failure,
-): Promise<Response> {
+): Promise<Refusal> {
   if (error.code !== "run-exists" || req.runId === undefined) {
     return refused(error);
   }
   const state = await ctx.states.state(req.runId);
-  return sees(caller, state) ? refused(error) : problem(409, "run exists");
+  return sees(c.get("caller"), state)
+    ? refused(error)
+    : refusal(409, "run exists");
 }
 
 // The run is started by the caller the hub authenticated, whatever
@@ -109,12 +101,10 @@ async function startRefused(
 function startRoute(ctx: HubContext) {
   return async (c: Ctx): Promise<Response> => {
     const req = asStart(await bodyOf(c));
-    if (!req.ok) return badRequest(req.detail);
+    if (!req.ok) throw badRequest(req.detail);
     const caller = c.get("caller");
-    const scoped = withScope(caller, req.value.labels);
-    if (!scoped.ok) return scoped.response;
+    const labels = withScope(caller, req.value.labels);
     const { labels: _given, ...rest } = req.value;
-    const { labels } = scoped;
     const start = {
       ...rest,
       principal: caller.id,
@@ -122,7 +112,9 @@ function startRoute(ctx: HubContext) {
     };
     const { signal } = c.req.raw;
     const started = await startRequested(ctx, start, signal);
-    if (!started.ok) return startRefused(ctx, caller, req.value, started.error);
+    if (!started.ok) {
+      throw await startRefused(ctx, c, req.value, started.error);
+    }
     const { runId } = started;
     // The run stands whatever its duties do; a claim that finds it left
     // unfinished serves them again.
@@ -187,15 +179,9 @@ function readRoutes(app: App, ctx: HubContext): void {
   app.get(
     "/runs/:id/events",
     withRun(ctx, async (runId, _, c) => {
-      const fromSeq = queryCount("from", c.req.query("from"), 1);
-      if (!fromSeq.ok) return badRequest(fromSeq.detail);
+      const fromSeq = queryCount("from", c.req.query("from"), 1) ?? 1;
       const limit = queryCount("limit", c.req.query("limit"), 1);
-      if (!limit.ok) return badRequest(limit.detail);
-      const req = {
-        runId,
-        fromSeq: fromSeq.value ?? 1,
-        ...(limit.value ? { limit: limit.value } : {}),
-      };
+      const req = { runId, fromSeq, ...(limit ? { limit } : {}) };
       // `?stored`: as the log holds them, what a chain covers.
       const log =
         c.req.query("stored") === undefined ? ctx.reader : ctx.ports.logStore;
@@ -205,9 +191,7 @@ function readRoutes(app: App, ctx: HubContext): void {
   app.get(
     "/runs/:id/stream",
     withRun(ctx, (runId, state, c) => {
-      const from = streamFrom(c);
-      if (!from.ok) return badRequest(from.detail);
-      const run = { runId, state, from: from.value };
+      const run = { runId, state, from: streamFrom(c) };
       return eventStream(ctx, run, c.req.raw.signal);
     }),
   );
@@ -215,18 +199,19 @@ function readRoutes(app: App, ctx: HubContext): void {
     "/runs/:id/:view",
     withRun(ctx, (_, state, c) => {
       const view = c.req.param("view") ?? "";
-      return isView(view) ? json(state[view]) : problem(404, "no such view");
+      if (!isView(view)) throw refusal(404, "no such view");
+      return json(state[view]);
     }),
   );
 }
 
 // Where a stream starts: `?from`, else after the `Last-Event-ID` a
 // reconnecting client sends, else the first event.
-function streamFrom(c: Ctx): Checked<number> {
+function streamFrom(c: Ctx): number {
   const from = queryCount("from", c.req.query("from"), 1);
-  if (!from.ok || from.value !== undefined) return from as Checked<number>;
+  if (from !== undefined) return from;
   const last = queryCount("Last-Event-ID", c.req.header("last-event-id"), 0);
-  return last.ok ? { ok: true, value: (last.value ?? 0) + 1 } : last;
+  return (last ?? 0) + 1;
 }
 
 export function runRoutes(app: App, ctx: HubContext): void {

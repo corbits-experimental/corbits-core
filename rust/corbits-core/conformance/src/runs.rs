@@ -9,8 +9,9 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
 use super::fixtures::{module, scoped};
-use super::{failed, read, refused, state_of, text, RunGiven, Shown, Subject};
+use crate::corpus::{state_of, RunGiven};
 use crate::json::to_json;
+use crate::subject::{failed, read, refused, text, Shown, Subject};
 use corbits_core::blobs::held::held_values;
 use corbits_core::child::parent_of;
 use corbits_core::event::decision::ValuePosition;

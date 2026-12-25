@@ -7,7 +7,7 @@ import {
 } from "@corbits-experimental/core-protocol";
 import { defineAgent } from "../agent/define.ts";
 import type { AgentSpec } from "../agent/spec.ts";
-import { asTool } from "../modules.ts";
+import { asTool } from "../agent/as-tool.ts";
 
 // An agent as plain data (schemas/agent-description.schema.json): what a
 // row in any language gives the agent it decides with. It is AgentSpec with

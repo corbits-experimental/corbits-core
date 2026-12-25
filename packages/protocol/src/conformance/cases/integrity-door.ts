@@ -1,5 +1,5 @@
 import type { NewEvent } from "../../internal/events/schema.ts";
-import type { RunId } from "../../internal/ids.ts";
+import type { RunId } from "../../internal/shapes/ids.ts";
 import type { IntegrityScheme } from "../../internal/integrity/scheme.ts";
 import { withIntegrity } from "../../internal/integrity/store.ts";
 import { verifyLog } from "../../internal/integrity/verify.ts";
@@ -7,7 +7,7 @@ import type { LogStore } from "../../internal/ports/log-store.ts";
 import { equal, rejects } from "./assert.ts";
 import { memoryStore } from "./integrity-store.ts";
 import { batch } from "./log-store-events.ts";
-import { fresh, live, type Case } from "./support.ts";
+import { fresh, live, type Case } from "../case.ts";
 
 // The node's door in front of a store, `withIntegrity`,
 // under every scheme: it seals what writers send bare and refuses a batch

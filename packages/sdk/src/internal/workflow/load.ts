@@ -1,5 +1,5 @@
 import type { Director } from "@corbits-experimental/core-protocol";
-import { isRecord } from "../common.ts";
+import { isRecord } from "../definition/json.ts";
 import type { NamedChild } from "./address.ts";
 import { defineWorkflow } from "./define.ts";
 import { refusal, within } from "./refusal.ts";
@@ -43,7 +43,7 @@ function stepOf(doc: unknown, registry: WorkflowRegistry): WorkflowStep {
     field,
     fieldOf(fields[field], value, registry),
   ]);
-  return Object.fromEntries(step) as unknown as WorkflowStep;
+  return Object.fromEntries(step) as WorkflowStep;
 }
 
 // A field's value as `defineWorkflow` takes it: `what` says what it names,

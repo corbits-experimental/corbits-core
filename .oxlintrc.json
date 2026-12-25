@@ -149,8 +149,7 @@
     {
       "files": [
         "packages/*/src/internal/ambient.ts",
-        "packages/sdk/src/internal/app/**",
-        "packages/sdk/src/internal/local/**"
+        "packages/sdk/src/internal/app/**"
       ],
       "rules": {
         "no-restricted-globals": "off",

@@ -3,15 +3,15 @@
 use serde_json::json;
 
 use super::book::Book;
-use super::format::{
-    call_id, changed_gate, child_id, id, Call, Child, Gate, Op, Problem, Prompt, Record, What,
-};
+use super::format::{call_id, changed_gate, child_id, id};
+use super::record::{Call, Child, Gate, Op, Prompt, Record, What};
 use crate::director::Command;
 use crate::event::decision::{ChildSpawned, GateOpened, GateType, Parked};
 use crate::event::port::{InferenceIssued, ToolsRunInput};
 use crate::event::shapes::{InferenceOptions, ToolCall, Turn};
 use crate::event::text::NonEmpty;
 use crate::event::{Decision, Id, IsoTime, Issued, Name};
+use crate::misfit::Problem;
 use crate::refs::json_ref;
 
 impl Book<'_> {
@@ -33,12 +33,12 @@ impl Book<'_> {
                 self.set_timer(&format!("sleep-{step}"), at);
             }
             What::Until(until) => self.set_timer(&format!("sleep-{step}"), until.at.clone()),
-            What::Now => return false,
-            what @ (What::Signal(_) | What::Message | What::Input(_)) => {
+            What::Now {} => return false,
+            what @ (What::Signal(_) | What::Message {} | What::Input(_)) => {
                 return self.wait(step, what);
             }
             // Whoever sets it to work sees to the undo.
-            What::Undo(_) | What::Stop => {}
+            What::Undo(_) | What::Stop {} => {}
         }
         true
     }

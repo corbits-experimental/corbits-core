@@ -5,10 +5,10 @@ use std::num::NonZeroU64;
 use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
 
-use super::{asked, unless_stopped, unput, Node, NodeError};
-use crate::blobs::spill::{spill_one, SpillRefusal};
-use crate::blobs::spilling::TakingBack;
-use crate::blobs::store::{BlobStore, PutError};
+use super::{asked, settled, unless_stopped, Node, NodeError};
+use crate::blobs::spill::SpillRefusal;
+use crate::blobs::store::PutError;
+use crate::blobs::writing::Writing;
 use crate::blobs::{stored_form, value_entries};
 use crate::event::text::Principal;
 use crate::event::{Failure, Id, NewInput};
@@ -62,25 +62,18 @@ impl Node {
         if accepted.kind() == "input.answer" {
             self.refuse_answered(run_id, &accepted, stop).await?;
         }
-        let taking = self.blob_store().map(TakingBack::new);
-        let blobs = taking.as_ref().map(|taking| taking as &dyn BlobStore);
+        let own = self.writing(run_id);
         let given = under(principal, &accepted);
         let mut sent = false;
         let pushed = self
-            .push_spilled(run_id, &given, blobs, &mut sent, stop)
+            .push_spilled(run_id, &given, &own, &mut sent, stop)
             .await;
         let kept = match &pushed {
             Ok(Queued::Now(_)) => true,
             Ok(Queued::Before(_)) => false,
             Err(_) => sent,
         };
-        if let Some(taking) = taking.filter(|_| !kept) {
-            let taken = unput(taking, run_id, stop).await;
-            if pushed.is_ok() {
-                taken?;
-            }
-        }
-        match pushed? {
+        match settled(pushed, own, kept, stop).await? {
             Queued::Now(input) | Queued::Before(input) => Ok(input),
         }
     }
@@ -113,12 +106,12 @@ impl Node {
         &self,
         run_id: &Id,
         given: &Value,
-        blobs: Option<&dyn BlobStore>,
+        own: &Writing<'_>,
         sent: &mut bool,
         stop: &CancellationToken,
     ) -> Result<Queued, NodeError> {
-        let spilling = spill_one(blobs, run_id, given, self.spill_over, ENVELOPE_BYTES);
-        let stored = match unless_stopped(stop, spilling).await? {
+        let storing = own.input(given, ENVELOPE_BYTES);
+        let stored = match unless_stopped(stop, storing).await? {
             Ok(stored) => stored,
             Err(SpillRefusal::TooLarge(why)) => return Err(Failure::new("too-large", why).into()),
             Err(SpillRefusal::BlobNotHeld(why)) => {

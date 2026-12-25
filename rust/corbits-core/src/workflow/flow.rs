@@ -8,21 +8,21 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::book::millis;
-use super::format::{
-    Call, Child, Gate as Question, Input, Op, Prompt, Retry, Signal, Sleep, UndoOf, Until, What,
-};
 use super::group::{race, Either};
 use super::host::Host;
+use super::record::{
+    Call, Child, Gate as Question, Input, Op, Prompt, Retry, Signal, Sleep, UndoOf, Until, What,
+};
 use super::refused::{not_whole, refused};
 use super::step::{Acts, Step, StepHandle, Sure, Waits};
 use crate::arguments::Arguments;
-use crate::director::{Command, Gate};
+use crate::director::Gate;
 use crate::event::decision::GateOpened;
 use crate::event::shapes::GateAnswer;
 use crate::event::{Failure, IsoTime};
 use crate::modules::{InputName, OpName};
-use crate::names::{written, DirectorName, SignalName, ToolName, ValueError};
-use crate::runs::NamesDirector;
+use crate::names::{DirectorName, NamesDirector, SignalName, ToolName};
+use crate::values::{written, ValueError};
 
 /// What a workflow's function does things through. Cloning it is cheap, and
 /// gives the same one: hand it on to functions of your own.
@@ -90,16 +90,12 @@ impl Flow {
     /// the module and the log does not hold the step, and as [`invalid-arguments`](super::INVALID_ARGUMENTS)
     /// where that does not take this input.
     pub fn call_op<I: Serialize, O>(&self, op: OpName<I, O>, input: &I) -> Step<O> {
-        let call = op.call(None, input).map_err(no_value);
-        let call = call.and_then(|command| match command {
-            Command::ModuleCall {
-                module, op, input, ..
-            } => Ok(What::Op(Op {
-                module,
-                op,
+        let call = op.input(input).map_err(no_value).map(|input| {
+            What::Op(Op {
+                module: op.module().into(),
+                op: op.as_str().into(),
                 with: Some(input),
-            })),
-            _ => Err(refused("an op is called")),
+            })
         });
         let is_repeatable = matches!(&call, Ok(What::Op(op)) if self.0.carried().is_idempotent(op));
         let step = self.step::<O, Acts>(op.as_str(), call);
@@ -261,7 +257,7 @@ impl Flow {
     /// to first is given it. A message that holds a value and no text is
     /// [read](Step::read) as that.
     pub fn message(&self) -> Step<String, Waits> {
-        self.step("message", Ok(What::Message))
+        self.step("message", Ok(What::Message {}))
     }
 
     /// Waits for an input of a module. Those that came before are kept, and
@@ -285,7 +281,7 @@ impl Flow {
 
     /// The time, which the log keeps.
     pub fn now(&self) -> Sure<IsoTime> {
-        Sure(self.step("now", Ok(What::Now)))
+        Sure(self.step("now", Ok(What::Now {})))
     }
 
     /// Waits for `what`, but no longer than `wait`: then it is dropped, and

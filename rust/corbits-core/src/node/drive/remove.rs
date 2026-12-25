@@ -10,7 +10,7 @@ use super::state::Folded;
 use super::{asked, events_of, tidied, Node, NodeError};
 use crate::event::decision::ValueRef;
 use crate::event::text::Principal;
-use crate::event::{Decision, Event, Failure, Id, Payload};
+use crate::event::{Event, Failure, Id, Payload};
 use crate::node::erase::{
     delete_run, erase_run, erase_unnamed, plan_values, run_busy, Facts, Reconcile, Verdict,
     QUEUED_READ,
@@ -88,14 +88,7 @@ impl Drop for Forget<'_> {
 }
 
 fn has_ended(events: &[Event]) -> bool {
-    let ends = |event: &Event| {
-        matches!(
-            event.payload,
-            Payload::Decision(
-                Decision::RunCompleted(_) | Decision::RunFailed(_) | Decision::RunCancelled(_)
-            )
-        )
-    };
+    let ends = |event: &Event| matches!(&event.payload, Payload::Decision(it) if it.is_terminal());
     events.iter().any(ends)
 }
 
@@ -277,12 +270,7 @@ impl Node {
                 let Some(held) = held else {
                     return Err(run_busy(run_id).into());
                 };
-                let retire = ReleaseRequest {
-                    run_id: run_id.clone(),
-                    lease: held.number,
-                    unfinished: false,
-                    retire: true,
-                };
+                let retire = ReleaseRequest::new(run_id.clone(), held.number).retire(true);
                 let retired = tidied(stop, self.lease.release(retire)).await;
                 if let ReleaseResult::Lost = retired.ok_or(NodeError::Aborted)?? {
                     return Err(run_busy(run_id).into());

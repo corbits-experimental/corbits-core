@@ -4,8 +4,8 @@ import {
   type RunState,
   type StepView,
 } from "@corbits-experimental/core-protocol";
-import type { Draft } from "../draft.ts";
-import { childRunId } from "../ids.ts";
+import type { Draft } from "../decision/draft.ts";
+import { childRunId } from "../definition/ids.ts";
 import type { Flow } from "./definition.ts";
 import { awaitedBy, deadlineTimer, intentOf, waitTimer } from "./record.ts";
 import { idOrder, type Kind, type WorkflowStep } from "./steps.ts";
@@ -106,13 +106,15 @@ export function begunAs(d: Draft, step: StepView): readonly Kind[] {
 // Whether access has answered for a child the step has not started, before
 // the cause of this decision.
 export function hadLeave(d: Draft, step: StepView): boolean {
-  const asked = intentOf("run", step.stepId, step.attempt);
   const { cause, state } = d;
-  const isNow = cause.type === "outcome" && cause.event.data.intentId === asked;
+  const now = cause.type === "outcome" ? cause.event.data.intentId : undefined;
+  const asked = ISSUERS["intent.access.decide"]
+    .map((kind) => intentOf(kind, step.stepId, step.attempt))
+    .filter((id) => state.intentIds.has(id));
+  const open = new Set([now, ...state.inFlight.map((i) => i.data.intentId)]);
   return (
-    !isNow &&
-    state.intentIds.has(asked) &&
-    !state.inFlight.some(({ data }) => data.intentId === asked) &&
+    asked.length > 0 &&
+    !asked.some((id) => open.has(id)) &&
     childOf(d, step) === undefined
   );
 }

@@ -1,19 +1,10 @@
 import {
-  AckRequest,
-  AcquireRequest,
-  GetBlobRequest,
-  HeadRequest,
   parse,
   parseAppendRequest,
-  PullRequest,
-  PutBlobHead,
-  ReadRequest,
-  ReleaseRequest,
-  RenewRequest,
-  StatBlobsRequest,
   type AppendRequest,
   type Parsed,
 } from "@corbits-experimental/core-protocol";
+import { badRequest } from "./refusal.ts";
 
 // Request checks, all through the protocol's parsers. Each gives the
 // request's own type, or the parser's message, which a 400 carries as
@@ -51,36 +42,21 @@ export function inputIdGiven(body: unknown): Checked<unknown> {
   return { ok: false, detail };
 }
 
-// The bodies of the executor's port operations, one-to-one with the
-// ports' request schemas. `parseAppendRequest` adds what
-// the schema cannot say: each event names the run, and an append that
-// writes names `expectedSeq`.
-export const PORT_BODIES = {
-  append: (body: unknown): Checked<AppendRequest> =>
-    checked(parseAppendRequest(body)),
-  read: checker(ReadRequest),
-  head: checker(HeadRequest),
-  acquire: checker(AcquireRequest),
-  renew: checker(RenewRequest),
-  release: checker(ReleaseRequest),
-  pull: checker(PullRequest),
-  ack: checker(AckRequest),
-  putBlob: checker(PutBlobHead),
-  getBlob: checker(GetBlobRequest),
-  statBlobs: checker(StatBlobsRequest),
-};
+// An append's body: `parseAppendRequest` adds what the schema cannot say,
+// that each event names the run, and that an append that writes names
+// `expectedSeq`.
+export const asAppend: Check<AppendRequest> = (body) =>
+  checked(parseAppendRequest(body));
 
-// A query parameter as a count of at least `min`; absent is undefined.
+// A query parameter as a count of at least `min`, 400 for any other; absent
+// is undefined.
 export function queryCount(
   name: string,
   value: string | undefined,
   min: number,
-): Checked<number | undefined> {
-  if (value === undefined) return { ok: true, value };
+): number | undefined {
+  if (value === undefined) return undefined;
   const count = /^\d+$/u.test(value) ? Number(value) : Number.NaN;
-  if (Number.isSafeInteger(count) && count >= min) {
-    return { ok: true, value: count };
-  }
-  const detail = `${name} must be an integer of at least ${String(min)}`;
-  return { ok: false, detail };
+  if (Number.isSafeInteger(count) && count >= min) return count;
+  throw badRequest(`${name} must be an integer of at least ${String(min)}`);
 }

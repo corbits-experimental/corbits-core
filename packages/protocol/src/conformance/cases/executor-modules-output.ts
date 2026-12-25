@@ -8,7 +8,7 @@ import {
   nodeStart,
   type ExecutorFixture,
 } from "./executor-support.ts";
-import { fresh, type Case } from "./support.ts";
+import { fresh, type Case } from "../case.ts";
 
 // What the executor records of a module adapter's answer.
 

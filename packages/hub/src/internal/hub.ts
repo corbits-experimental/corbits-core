@@ -1,19 +1,18 @@
 import { Hono } from "hono";
-import { UnsupportedFormat } from "@corbits-experimental/core-protocol";
 import { authenticator } from "./auth.ts";
-import { bindingHandle, bindingRoutes } from "./binding.ts";
+import { answering, bindingHandle, bindingRoutes } from "./binding.ts";
 import { blobRoutes } from "./blob-routes.ts";
 import { hubContext, type Hub, type HubOptions } from "./context.ts";
 import {
   admission,
   limitBody,
   limitDepth,
+  json,
   noContent,
-  problem,
-  refused,
   type App,
 } from "./http.ts";
 import { portOperations, type Operations } from "./port-operations.ts";
+import { refusal, refusalFor } from "./refusal.ts";
 import { runRoutes } from "./runs-routes.ts";
 import { workOperations, workRoutes } from "./work.ts";
 
@@ -38,22 +37,19 @@ export function createHub(options: HubOptions): Hub {
   app.use("*", limitDepth);
   workRoutes(app, ctx);
   runRoutes(app, ctx);
-  app.notFound(() => problem(404, "not found"));
-  // A port that rejected because the client went away has no one to answer;
-  // a log in a format the hub does not read is its typed refusal; anything else is answered without its message, which may carry
-  // details of the deployment, and told to `onError`.
+  app.notFound(() => {
+    throw refusal(404, "not found");
+  });
   app.onError((error) => {
-    if (error.name === "AbortError") return noContent(499);
-    if (error instanceof UnsupportedFormat) return refused(error.failure);
-    ctx.onError(error);
-    return problem(500, "internal error");
+    const { status, body } = refusalFor(ctx, error);
+    return body === undefined ? noContent(status) : json(body, status);
   });
   const fetch = (input: Request | string, init?: RequestInit) =>
     Promise.resolve(
       app.fetch(typeof input === "string" ? new Request(input, init) : input),
     );
   const serving = (options.transports ?? []).map((transport) =>
-    transport.serve(handle),
+    transport.serve(answering(ctx, handle)),
   );
   return {
     fetch,

@@ -151,8 +151,13 @@ impl fmt::Display for InvalidDocument {
 impl std::error::Error for InvalidDocument {}
 
 /// `key` as one part of a JSON Pointer.
-pub(crate) fn part(key: &str) -> String {
+pub fn part(key: &str) -> String {
     key.replace('~', "~0").replace('/', "~1")
+}
+
+/// Where a step is, as a JSON Pointer.
+pub fn at_step(id: &str) -> String {
+    format!("/steps/{}", part(id))
 }
 
 /// What was meant by `said`, of `known`, when it is but a slip away.

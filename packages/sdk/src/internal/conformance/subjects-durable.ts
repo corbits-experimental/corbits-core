@@ -1,12 +1,9 @@
 import {
   moduleFold,
-  parseEvent,
   validateTransition,
   type Cause,
-  type Command,
   type Director,
   type Event,
-  type IntentEvent,
 } from "@corbits-experimental/core-protocol";
 import { MODULES } from "@corbits-experimental/core-protocol/conformance";
 import { durableDirector } from "../durable/engine.ts";
@@ -15,7 +12,13 @@ import type { DurableFunction } from "../durable/replay.ts";
 import { reading } from "../durable/reading.ts";
 import { programmed, type Program } from "./durable-program.ts";
 import type { Subject } from "./subjects-common.ts";
-import { envelope, filled } from "./workflow-log.ts";
+import {
+  decided,
+  filled,
+  next,
+  outcomeOf,
+  type OutcomeGiven,
+} from "./workflow-log.ts";
 
 export type Fed =
   | { readonly deploy: Deployed }
@@ -25,9 +28,7 @@ export type Fed =
         readonly data: { inputId: string };
       };
     }
-  | {
-      readonly outcome: { readonly intentId: string; readonly result: unknown };
-    };
+  | { readonly outcome: OutcomeGiven };
 
 export interface Deployed {
   readonly program: Program;
@@ -47,29 +48,6 @@ export interface RunGiven {
   readonly log?: readonly object[];
   readonly feed: readonly Fed[];
 }
-
-function recorded(command: Command): object {
-  switch (command.type) {
-    case "append":
-      return command.event;
-    case "module": {
-      const { kind, data, intentId, key } = command;
-      if (!kind.startsWith("intent.")) return { kind, data: { data } };
-      return { kind, data: { intentId, input: data, ...(key ? { key } : {}) } };
-    }
-    case "issue": {
-      const { port, op, input, intentId } = command;
-      return { kind: `intent.${port}.${op}`, data: { intentId, input } };
-    }
-    case "complete":
-      return { kind: "run.completed", data: { output: command.output } };
-    case "fail":
-      return { kind: "run.failed", data: { error: command.error } };
-  }
-}
-
-const isIntent = (event: object): boolean =>
-  (event as { kind: string }).kind.startsWith("intent.");
 
 const REF = "durable-row";
 
@@ -116,11 +94,7 @@ export class Run {
   }
 
   private event(draft: object): Event {
-    const { clock } = this.given;
-    const held = { ...envelope(clock, this.log.length + 1), ...draft };
-    const parsed = parseEvent(held);
-    if (!parsed.ok) throw new Error(parsed.issues.join("; "));
-    return frozen(parsed.value);
+    return frozen(next(this.given.clock, this.log, draft));
   }
 
   private append(draft: object): Event {
@@ -144,9 +118,7 @@ export class Run {
     this.resolve(causationId);
     const state = this.state();
     for (const command of this.director.decide(state, cause)) {
-      const event = recorded(command);
-      // An intent is no answer to an event, so it names none.
-      this.append(isIntent(event) ? event : { ...event, causationId });
+      this.append(decided(command, causationId));
     }
     const isCancel =
       cause.type === "input" && cause.event.kind === "input.cancel";
@@ -190,15 +162,7 @@ export class Run {
       this.decide({ type: "input", event } as never, event.id);
       return;
     }
-    const { intentId, result } = fed.outcome;
-    const intent = this.log.find(
-      (e): e is IntentEvent =>
-        e.kind.startsWith("intent.") &&
-        (e as IntentEvent).data.intentId === intentId,
-    );
-    if (!intent) throw new Error(`no intent ${intentId}`);
-    const kind = intent.kind.replace("intent.", "outcome.");
-    const draft = { kind, data: { intentId, result }, causationId: intent.id };
+    const { intent, draft } = outcomeOf(this.log, fed.outcome);
     const event = this.append(draft);
     this.decide({ type: "outcome", event, intent } as never, event.id);
   }

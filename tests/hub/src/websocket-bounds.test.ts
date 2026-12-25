@@ -9,6 +9,7 @@ import {
 } from "@corbits-experimental/core-hub";
 import {
   createBlobsMemory,
+  createClientTransportWebSocket,
   encodeFrame,
   type Blobs,
 } from "@corbits-experimental/core-protocol";
@@ -86,4 +87,39 @@ test("put bytes a connection sends past `maxUnreadBytes`, the most of its puts t
     );
   }
   expect(await closed).toBe(1008);
+});
+
+test("an answer's bytes are cancelled when its caller went before it was ready", async () => {
+  const websocket = createServerTransportWebSocket();
+  const asked = Promise.withResolvers<void>();
+  const gone = Promise.withResolvers<void>();
+  const cancelled = Promise.withResolvers<string>();
+  const bytes = new ReadableStream<Uint8Array>({
+    cancel: () => {
+      cancelled.resolve("cancelled");
+    },
+  });
+  await using _ = websocket.serve(async (_call, _presented, signal) => {
+    signal.addEventListener("abort", () => {
+      gone.resolve();
+    });
+    asked.resolve();
+    await gone.promise;
+    const body = encoder.encode("{}");
+    return { status: 200, mediaType: "application/json", body, bytes };
+  });
+  const { endpoint } = websocket;
+  const client = createClientTransportWebSocket({ endpoint, insecure: true });
+  const leaving = new AbortController();
+  const call = {
+    operation: "blobs.get",
+    mediaType: "application/json",
+    body: encoder.encode("{}"),
+  };
+  const answered = client.call(call, EXECUTOR, leaving.signal);
+  await asked.promise;
+  leaving.abort();
+  await expect(answered).rejects.toThrow();
+  const late = Bun.sleep(1_000).then(() => "left open");
+  expect(await Promise.race([cancelled.promise, late])).toBe("cancelled");
 });

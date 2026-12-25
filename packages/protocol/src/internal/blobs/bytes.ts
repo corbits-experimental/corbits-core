@@ -1,14 +1,13 @@
-import { childLink } from "../child.ts";
-import type { RunId } from "../ids.ts";
 import {
   BlobName,
   type BlobDescriptor,
   type BlobEntry,
-  type Blobs,
-  type ByteStream,
-} from "../ports/blobs.ts";
+} from "../shapes/blob.ts";
+import { childLink } from "../shapes/child-link.ts";
+import type { RunId } from "../shapes/ids.ts";
+import { type Blobs, type ByteStream } from "../ports/blobs.ts";
 import type { BytesReader } from "../ports/driven.ts";
-import { payloadPaths, valueAt, type Carrier } from "./positions.ts";
+import { payloadPaths, valueAt, type Carrier } from "../events/positions.ts";
 
 // What a writer has the bytes of: a buffer, or a `Blob` (a file, say), whose
 // size is known before its first byte is read, or a stream of bytes still
@@ -195,15 +194,15 @@ export async function unheldBytes(
   return `events[${String(index)}] names blob ${entry.blob} of ${String(entry.size)} bytes at ${entry.path}, ${what}: put the bytes into the run first`;
 }
 
-// The one place a run's blobs reach another run: a child's input, a
-// child's end to its parent, a fork's prefix. A blob belongs to one run
+// Copies blobs of one run into another: a child's input, a child's end to its
+// parent, a fork's prefix. A blob belongs to one run
 //, so each is read and put into the run it reaches,
 // which salts it anew: the copy has a name of its own, and erasing one run
 // leaves no name in another that its content could be checked against.
 // Answers each name copied and its copy's; a blob the source no longer
 // holds is not copied, keeps its name, and reads as absent where it
 // arrives.
-export async function copyBlobs(
+async function copyBlobs(
   blobs: Pick<Blobs, "get" | "put">,
   from: RunId,
   to: RunId,
@@ -223,11 +222,25 @@ export async function copyBlobs(
 // `value` with every blob name `renamed` holds replaced by its copy's. A
 // name is a hash no other text spells, so a value's JSON text, a ref's
 // included, is renamed by replacing it wherever it stands.
-export function renamed<T>(value: T, names: ReadonlyMap<string, string>): T {
+function renamed<T>(value: T, names: ReadonlyMap<string, string>): T {
   if (names.size === 0) return value;
   let json = JSON.stringify(value);
   for (const [from, to] of names) json = json.replaceAll(from, to);
   return JSON.parse(json) as T;
+}
+
+// `carriers` of run `from` as run `to` holds them: every blob their `blobs`
+// lists copied into `to`, and named there wherever they name it.
+export async function copyInto<C extends Carrier>(
+  blobs: Pick<Blobs, "get" | "put">,
+  from: RunId,
+  to: RunId,
+  carriers: readonly C[],
+  signal?: AbortSignal,
+): Promise<C[]> {
+  const ids = carriers.flatMap((c) => (c.blobs ?? []).map(({ blob }) => blob));
+  const names = await copyBlobs(blobs, from, to, ids, signal);
+  return carriers.map((carrier) => renamed(carrier, names));
 }
 
 // A value run `from` hands run `to` (a child's input, a child's end), with

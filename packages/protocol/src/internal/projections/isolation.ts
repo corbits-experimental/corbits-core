@@ -1,6 +1,6 @@
 import type { OutcomeEvent } from "../events/intents.ts";
 import type { AnyIntentEvent } from "../events/schema.ts";
-import type { SidecarId } from "../ids.ts";
+import type { SidecarId } from "../shapes/ids.ts";
 import { list, type Cell, type Reducer } from "./projection.ts";
 
 // `live` from its start until a stop is asked for (`stopped`; a stop is

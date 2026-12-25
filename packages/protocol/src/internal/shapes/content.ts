@@ -1,5 +1,5 @@
+import { BlobDescriptor, MediaType } from "./blob.ts";
 import { type } from "arktype";
-import { BlobDescriptor, MediaType } from "../ports/blobs.ts";
 import { Fields, IsoTime, objectOnly } from "./misc.ts";
 
 // Every shape here is defined by the content rules. Optional `signature` fields are

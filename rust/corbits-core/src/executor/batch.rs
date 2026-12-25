@@ -5,7 +5,6 @@ use std::sync::Arc;
 
 use serde_json::{json, Value};
 
-use super::guard::{brief, briefest, caught};
 use super::{Executor, ExecutorError};
 use crate::blobs::bytes::listing_bytes;
 use crate::blobs::spill::too_large;
@@ -16,6 +15,7 @@ use crate::event::{
     event_issues, parse_event, parse_new_event, Event, Failure, Id, NewEvent, NewInput, Payload,
     FORMAT,
 };
+use crate::guard::{brief, briefest, caught};
 use crate::json::object;
 use crate::modules::{reduce_with, Module};
 use crate::node::unserved::refused_input;

@@ -1,26 +1,35 @@
 import {
+  AckRequest,
+  AcquireRequest,
   BlobSizeError,
   BlobTooLargeError,
   capped,
+  GetBlobRequest,
+  HeadRequest,
   NO_SUCH_BLOB,
+  PullRequest,
+  PutBlobHead,
+  ReadRequest,
+  ReleaseRequest,
+  RenewRequest,
   RUN_CLOSED,
   RunClosedError,
+  StatBlobsRequest,
   type AppendRequest,
   type ExecutorOperation,
   type AppendResult,
   type Blobs,
   type ByteStream,
-  type PutBlobHead,
   type PutBlobResult,
-  type ReleaseRequest,
   type ReleaseResult,
+  type RunId,
 } from "@corbits-experimental/core-protocol";
 import type { HubContext } from "./context.ts";
 import { afterAppend } from "./duties.ts";
 import { door } from "./door.ts";
-import { MAX_WAIT_MS, refusal, type Call, type Refusal } from "./http.ts";
-import type { Check } from "./parse.ts";
-import { PORT_BODIES as B } from "./parse.ts";
+import { MAX_WAIT_MS, type Call } from "./http.ts";
+import { asAppend, checker, type Check } from "./parse.ts";
+import { badRequest, refusal, type Refusal } from "./refusal.ts";
 
 // An operation of the binding as the hub serves it: its body's check, and
 // the call behind the door.
@@ -79,24 +88,40 @@ export function portOperations(ctx: HubContext, served: Operations): void {
       call: door(ctx, operation, call) as Call<unknown>,
     });
   };
-  on("log-store.append", B.append, (r, s) => append(ctx, r, s));
-  on("log-store.read", B.read, (r, s) => store.read(r, s));
-  on("log-store.head", B.head, (r, s) => store.head(r, s));
-  on("lease.acquire", B.acquire, (r, s) => lease.acquire(r, s));
-  on("lease.renew", B.renew, (r, s) => lease.renew(r, s));
-  on("lease.release", B.release, (r, s) =>
+  on("log-store.append", asAppend, (r, s) => append(ctx, r, s));
+  on("log-store.read", checker(ReadRequest), (r, s) => store.read(r, s));
+  on("log-store.head", checker(HeadRequest), (r, s) => store.head(r, s));
+  on("lease.acquire", checker(AcquireRequest), (r, s) => lease.acquire(r, s));
+  on("lease.renew", checker(RenewRequest), (r, s) => lease.renew(r, s));
+  on("lease.release", checker(ReleaseRequest), (r, s) =>
     r.retire === true
       ? Promise.resolve(unknownOperation("lease.retire"))
       : release(ctx, r, s),
   );
-  on("inbox.pull", B.pull, (r, s) =>
+  on("inbox.pull", checker(PullRequest), (r, s) =>
     inbox.pull(
       { ...r, waitMs: Math.min(r.waitMs ?? 0, MAX_WAIT_MS) },
       AbortSignal.any([s, ctx.closing]),
     ),
   );
-  on("inbox.ack", B.ack, (r, s) => inbox.ack(r, s));
-  blobOperations(on, blobs, ctx.maxBlobBytes);
+  on("inbox.ack", checker(AckRequest), (r, s) => inbox.ack(r, s));
+  // Bytes raw beside each call's head. The node names what it is put, so a
+  // log never names content the store holds under another name.
+  on("blobs.put", checker(PutBlobHead), (head, s) =>
+    boundedPut(blobs, head as BytesCall, ctx.maxBlobBytes, s),
+  );
+  on("blobs.get", checker(GetBlobRequest), async (r, s) => {
+    const held = await blobs.get(r, s);
+    if (held !== undefined)
+      return new BytesAnswer(
+        { size: held.size },
+        toldBytes(ctx, r.runId, held.bytes, s),
+      );
+    throw refusal(404, NO_SUCH_BLOB, `run ${r.runId} holds no blob ${r.blob}`);
+  });
+  on("blobs.stat", checker(StatBlobsRequest), async (r, s) =>
+    (await blobs.stat(r, s)).map((size) => size ?? null),
+  );
 }
 
 // What a node's own operation, or any other name, answers: it is no
@@ -109,12 +134,6 @@ export function unknownOperation(what: string): Refusal {
   );
 }
 
-type On = <Req>(
-  operation: ExecutorOperation,
-  check: Check<Req>,
-  call: Call<Req>,
-) => void;
-
 // A bytes answer: its head, encoded as any answer is,
 // then the blob's bytes, raw.
 export class BytesAnswer {
@@ -124,16 +143,33 @@ export class BytesAnswer {
   ) {}
 }
 
+// A run's bytes as the store reads them out. An answer whose bytes fail
+// midway does not say why, so `onError` is told, unless the caller left.
+export function toldBytes(
+  ctx: HubContext,
+  runId: RunId,
+  bytes: ByteStream,
+  signal: AbortSignal,
+): ByteStream {
+  const reader = bytes.getReader();
+  return new ReadableStream<Uint8Array>(
+    {
+      pull: async (controller) => {
+        const { done, value } = await reader.read().catch((error: unknown) => {
+          if (!signal.aborted) ctx.onError(error, runId);
+          throw error;
+        });
+        if (done) controller.close();
+        else controller.enqueue(value);
+      },
+      cancel: (reason) => reader.cancel(reason),
+    },
+    { highWaterMark: 0 },
+  );
+}
+
 // What a put is handed: its head, checked, and the bytes after it.
 export type BytesCall = PutBlobHead & { readonly bytes: ByteStream };
-
-// A put stating more than the node keeps in one blob, refused before any
-// of its bytes is read.
-export function tooLargeBlob(size: number, max: number): Refusal | undefined {
-  if (size <= max) return undefined;
-  const detail = `a blob is at most ${String(max)} bytes, and this put states ${String(size)}`;
-  return refusal(413, "too large", detail);
-}
 
 // A put as the node takes it, over any transport: refused before any byte
 // when it states more than `max`, and when it states nothing, its bytes cut
@@ -145,9 +181,14 @@ export async function boundedPut(
   { runId, size, bytes }: BytesCall,
   max: number,
   signal?: AbortSignal,
-): Promise<PutBlobResult | Refusal> {
-  const large = size === undefined ? undefined : tooLargeBlob(size, max);
-  if (large !== undefined) return large;
+): Promise<PutBlobResult> {
+  if (size !== undefined && size > max) {
+    throw refusal(
+      413,
+      "too large",
+      `a blob is at most ${String(max)} bytes, and this put states ${String(size)}`,
+    );
+  }
   try {
     const put =
       size === undefined
@@ -156,34 +197,12 @@ export async function boundedPut(
     return await blobs.put(put, signal);
   } catch (error) {
     if (error instanceof BlobTooLargeError) {
-      return refusal(413, "too large", error.message);
+      throw refusal(413, "too large", error.message);
     }
     if (error instanceof RunClosedError) {
-      return refusal(409, RUN_CLOSED, error.message);
+      throw refusal(409, RUN_CLOSED, error.message);
     }
     if (!(error instanceof BlobSizeError)) throw error;
-    return refusal(400, "bad request", error.message);
+    throw badRequest(error.message);
   }
-}
-
-// Bytes raw beside each call's head. The node names what it
-// is put, so a log never names content the store holds under another name.
-function blobOperations(on: On, blobs: Blobs, maxBlobBytes: number): void {
-  on("blobs.put", B.putBlob, (head, s) =>
-    boundedPut(blobs, head as BytesCall, maxBlobBytes, s),
-  );
-  on("blobs.get", B.getBlob, async (r, s) => {
-    const held = await blobs.get(r, s);
-    if (held === undefined) {
-      return refusal(
-        404,
-        NO_SUCH_BLOB,
-        `run ${r.runId} holds no blob ${r.blob}`,
-      );
-    }
-    return new BytesAnswer({ size: held.size }, held.bytes);
-  });
-  on("blobs.stat", B.statBlobs, async (r, s) =>
-    (await blobs.stat(r, s)).map((size) => size ?? null),
-  );
 }

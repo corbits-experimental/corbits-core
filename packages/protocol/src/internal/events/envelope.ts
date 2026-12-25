@@ -1,8 +1,7 @@
+import { BlobEntry } from "../shapes/blob.ts";
 import { type } from "arktype";
-import { EventId, ExecutorId, RunId } from "../ids.ts";
-import { Proof } from "../integrity/proof.ts";
-import { BlobEntry } from "../ports/blobs.ts";
-import { LeaseNumber } from "../ports/lease.ts";
+import { EventId, ExecutorId, RunId, LeaseNumber } from "../shapes/ids.ts";
+import { Proof } from "../shapes/proof.ts";
 import type { Failure } from "../shapes/misc.ts";
 import { IsoTime, safeInteger } from "../shapes/misc.ts";
 

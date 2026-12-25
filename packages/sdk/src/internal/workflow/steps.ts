@@ -3,7 +3,7 @@ import type {
   OpHandle,
   parse,
 } from "@corbits-experimental/core-protocol";
-import type { RetryPolicy } from "../common.ts";
+import type { RetryPolicy } from "../decision/draft.ts";
 import type { Child, Placed } from "./address.ts";
 import { refusal } from "./refusal.ts";
 import type { Selector } from "./selectors.ts";
@@ -210,6 +210,13 @@ export type WorkflowStep =
   | LoopStep
   | WaitStep
   | RaceStep;
+
+// A step that starts a child.
+export type Spawning = RunStep | LoopStep;
+
+export function isSpawning(step: WorkflowStep): step is Spawning {
+  return "run" in step || "loop" in step;
+}
 
 // What a step calls, the one kind it has; one with none or several is not
 // a step, refused as `where`'s when given.

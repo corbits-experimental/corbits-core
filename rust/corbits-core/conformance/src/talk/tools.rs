@@ -6,7 +6,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
 
-use super::Outcome;
+use super::outcome::Outcome;
 use corbits_core::event::{parse_event, Failure, Id, Op};
 use corbits_core::ports::driven::{DrivenPorts, PortContext};
 use corbits_core::state::fold;

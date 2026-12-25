@@ -6,7 +6,7 @@
 use serde_json::{json, Value};
 
 use super::shapes;
-use super::{read, refused, text, Shown, Subject};
+use crate::subject::{read, refused, text, Shown, Subject};
 use corbits_core::event::{event_issues, parse_event, parse_new_input, ParseError};
 use corbits_core::integrity::chain_content;
 use corbits_core::modules::{read_run, ReadRunError};

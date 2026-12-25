@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { FUEL, FUEL_GLOBAL, meter, START } from "../fuel.ts";
-import { wasm } from "../wasm.ts";
+import { FUEL, FUEL_GLOBAL, meter, START } from "../definition/fuel.ts";
+import { read, wasm } from "../definition/wasm.ts";
 import { refusedOf, type Subject } from "./subjects-common.ts";
 
 // Function ABI 1's subjects (rows under wasm/ in the protocol's corpus): a
@@ -78,16 +78,6 @@ interface MeterGiven {
   // Each call is also made on the library as shipped, and metered again.
   readonly shipped?: true;
 }
-
-const decoder = new TextDecoder();
-const read = (memory: WebAssembly.Memory, packed: bigint): string =>
-  decoder.decode(
-    new Uint8Array(
-      memory.buffer,
-      Number(packed >> 32n),
-      Number(packed & 0xffff_ffffn),
-    ),
-  );
 
 type Exports = Record<string, unknown> & {
   readonly alloc: (length: number) => number;

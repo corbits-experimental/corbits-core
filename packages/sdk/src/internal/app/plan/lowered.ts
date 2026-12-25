@@ -35,11 +35,16 @@ export interface AnyRounds {
 export const roundsOf = (
   where: string,
   { while: goes, carry, maxIterations }: AnyRounds,
-): { while: never; carry?: never; maxIterations: number } => ({
-  while: pure(`${where}: while`, goes) as never,
+): Lowered => ({
+  while: pure(`${where}: while`, goes),
   maxIterations,
-  ...(carry ? { carry: pure(`${where}: carry`, carry) as never } : {}),
+  ...(carry ? { carry: pure(`${where}: carry`, carry) } : {}),
 });
+
+export const takesOf = (
+  where: string,
+  takes?: (...given: never[]) => unknown,
+): Lowered => (takes ? { where: pure(`${where}: where`, takes) } : {});
 
 export const poolOf = ({ pool, pools, startWithin }: Where): Lowered => ({
   ...(pool === undefined

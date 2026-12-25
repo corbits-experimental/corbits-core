@@ -1,6 +1,6 @@
+import { BlobDescriptor } from "./blob.ts";
 import { type } from "arktype";
-import { RunId } from "../ids.ts";
-import { BlobDescriptor } from "../ports/blobs.ts";
+import { RunId } from "./ids.ts";
 import { Fields, matching, objectOnly } from "./misc.ts";
 
 // Adapter-neutral JSON messages (PLAN.md D6). Mail-only fields from

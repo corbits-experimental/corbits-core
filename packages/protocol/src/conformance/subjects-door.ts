@@ -5,7 +5,7 @@ import {
   type Event,
   type LogStore,
 } from "../index.ts";
-import { stubIntegrity } from "./cases/integrity-stub.ts";
+import { stubIntegrity } from "./integrity-stub.ts";
 
 // `integrity.door`: what the node's door in front of its log store asks of
 // that store and answers its caller, under the conformance scheme. The

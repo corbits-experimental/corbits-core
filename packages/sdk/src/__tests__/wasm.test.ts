@@ -15,7 +15,7 @@ import {
   defineWorkflow,
   wasm,
 } from "../internal/lower.ts";
-import { wasmAddress } from "../internal/wasm.ts";
+import { wasmAddress } from "../internal/definition/wasm.ts";
 import { Log, STARTED } from "./log.ts";
 import { answer, library, sleb, SPIN, TRAP } from "./wasm-fixtures.ts";
 import { lines } from "./workflow-fixtures.ts";

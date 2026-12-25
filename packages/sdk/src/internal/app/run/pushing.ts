@@ -60,15 +60,9 @@ async function heardOf(
     }
     return undefined;
   })();
-  const { promise: threw, reject } = Promise.withResolvers<never>();
-  void (async (): Promise<void> => {
-    try {
-      await door.report(id, d);
-    } catch (error) {
-      reject(error);
-    }
-  })();
   try {
+    // A drive that ends well says nothing: the log does.
+    const threw = door.report(id, d).then(() => new Promise<never>(() => {}));
     return await Promise.race([seen, threw]);
   } finally {
     over.abort();
@@ -127,7 +121,7 @@ function watched({ door, id }: One, inputId: string, from: number): void {
 const holds = (ids: unknown, id: string): boolean =>
   typeof (ids as { has?: unknown }).has === "function"
     ? (ids as { has(one: string): boolean }).has(id)
-    : id in (ids as object);
+    : Object.hasOwn(ids as object, id);
 
 type Given = (
   input: NewInput,

@@ -3,10 +3,11 @@ import type {
   Executor,
   ExecutorId,
   Failure,
+  RemotePorts,
   RunId,
   RunResult,
 } from "@corbits-experimental/core-protocol";
-import { Refused, type Claim, type Identify } from "./claim.ts";
+import { Refused, refusedBy, type Offer } from "./claim.ts";
 import { Napper } from "./napper.ts";
 
 // The worker's claim loop: what it claims, runs and drains.
@@ -15,10 +16,11 @@ const DRAIN_MS = 30_000;
 
 export interface Loop {
   // The executor, made once `work.identity` has named it.
-  readonly executor: (executorId: ExecutorId) => Executor;
-  readonly made: () => Executor | undefined;
-  readonly identify: Identify;
-  readonly claim: Claim;
+  readonly make: (executorId: ExecutorId) => Executor;
+  readonly work: RemotePorts["work"];
+  // Named in a refusal, so the message says which hub refused.
+  readonly endpoint: string;
+  readonly offer: Offer;
   readonly concurrency: number;
   readonly claimWaitMs: number;
   readonly backoffMs: number;
@@ -61,8 +63,9 @@ async function answered<T>(
   } catch (error) {
     // A call cut short by the worker's own stop says nothing.
     if (signal.aborted) return undefined;
-    if (error instanceof Refused) loop.refuse(error);
-    else loop.onError(error);
+    const why = refusedBy(loop.endpoint, error);
+    if (why instanceof Refused) loop.refuse(why);
+    else loop.onError(why);
     return undefined;
   }
 }
@@ -74,7 +77,7 @@ async function identified(
   napper: Napper,
 ): Promise<ExecutorId | undefined> {
   if (loop.stopping.signal.aborted) return undefined;
-  const identity = await answered(loop, loop.identify);
+  const identity = await answered(loop, (signal) => loop.work.identity(signal));
   if (identity !== undefined) return identity.executorId;
   await napper.nap(loop.backoffMs);
   return identified(loop, napper);
@@ -86,10 +89,12 @@ async function identified(
 // out a backoff first. A run busy elsewhere, unresolved, or whose cycle
 // threw waits out a backoff before it is tried again; a refused one is not
 // tried again. A full worker claims nothing until a run of its ends.
-export async function claimLoop(loop: Loop): Promise<void> {
+export async function claimLoop(loop: Loop): Promise<Executor | undefined> {
   const napper = new Napper(loop.stopping.signal);
   const executorId = await identified(loop, napper);
-  if (executorId !== undefined) await claiming(loop, napper, executorId);
+  return executorId === undefined
+    ? undefined
+    : claiming(loop, napper, executorId);
 }
 
 // Starts a run's cycle, which cools the run off when it was busy, threw
@@ -122,37 +127,58 @@ function launcher(
   };
 }
 
-async function claiming(
+// Of the runs offered, those to start now: at most `free`, none at work here
+// already, and none that still cools off.
+function startable(
+  offered: readonly RunId[],
+  free: number,
+  active: Loop["active"],
+  cooling: Map<RunId, number>,
+): RunId[] {
+  const now = Date.now();
+  for (const [runId, until] of cooling) if (until <= now) cooling.delete(runId);
+  return offered
+    .filter((runId) => !active.has(runId) && !cooling.has(runId))
+    .slice(0, free);
+}
+
+// The runs the hub offers for the free places; undefined where it did not
+// answer, or answered with no list of runs: that is no claim it held, so the
+// loop waits out a backoff rather than ask again at once.
+async function claimed(
+  loop: Loop,
+  max: number,
+): Promise<readonly RunId[] | undefined> {
+  const { work, offer, claimWaitMs: waitMs } = loop;
+  const request = { ...offer, max, ...(waitMs > 0 ? { waitMs } : {}) };
+  const answer = await answered(loop, (signal) => work.claim(request, signal));
+  return answer?.runIds;
+}
+
+function claiming(
   loop: Loop,
   napper: Napper,
   executorId: ExecutorId,
-): Promise<void> {
+): Promise<Executor | undefined> {
   const { stopping, active } = loop;
+  let executor: Executor | undefined;
   const cooling = new Map<RunId, number>();
   const launch = launcher(loop, napper, cooling);
-  await repeat(async () => {
-    if (stopping.signal.aborted) return "stopped";
+  return repeat(async () => {
+    if (stopping.signal.aborted) return executor;
     const free = loop.concurrency - active.size;
     if (free <= 0) {
       await napper.nap(Infinity);
       return "continue";
     }
-    const answer = await answered(loop, (signal) =>
-      loop.claim(free, loop.claimWaitMs, signal),
-    );
-    const now = Date.now();
-    for (const [runId, until] of cooling)
-      if (until <= now) cooling.delete(runId);
-    const offered = answer?.runIds ?? [];
-    const fresh = offered
-      .filter((runId) => !active.has(runId) && !cooling.has(runId))
-      .slice(0, free);
-    if (answer !== undefined) {
-      const executor = loop.executor(executorId);
+    const offered = await claimed(loop, free);
+    const fresh = startable(offered ?? [], free, active, cooling);
+    if (offered !== undefined) {
+      executor ??= loop.make(executorId);
       for (const runId of fresh) launch(executor, runId);
     }
-    const held = answer !== undefined && loop.claimWaitMs > 0;
-    const rested = held && offered.length === 0;
+    // The hub held the claim: that was the wait.
+    const rested = offered?.length === 0 && loop.claimWaitMs > 0;
     if (fresh.length === 0 && !rested) await napper.nap(loop.backoffMs);
     return "continue";
   });
@@ -160,10 +186,12 @@ async function claiming(
 
 // Stops claiming, lets running cycles finish, and cuts off any still
 // running after DRAIN_MS, as a crash would.
-export async function drain(loop: Loop, looping: Promise<void>): Promise<void> {
+export async function drain(
+  loop: Loop,
+  looping: ReturnType<typeof claimLoop>,
+): Promise<void> {
   loop.stopping.abort();
-  await looping;
-  const executor = loop.made();
+  const executor = await looping;
   const cutoff = setTimeout(() => {
     void executor?.stop();
   }, DRAIN_MS);

@@ -20,7 +20,7 @@ import {
   type ExecutorFixture,
   type Stores,
 } from "./executor-support.ts";
-import { fresh, live, type Case } from "./support.ts";
+import { fresh, live, type Case } from "../case.ts";
 
 // A module's ops served from the adapter given under its name, its inputs
 // taken through the inbox, and a director whose module no adapter serves

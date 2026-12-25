@@ -106,7 +106,7 @@ function hearOutcome(book: Book, cause: Cause & { type: "outcome" }): void {
     result: { ok: boolean; output: never; error: Failure };
   };
   if (kind === "outcome.inference.complete" && result.ok) {
-    const { usage, served } = result.output as never;
+    const { usage, served } = result.output;
     const { source } = (cause.intent.data as { input: { source: object } })
       .input;
     book.append("usage.recorded", { usage, source: served ?? source });

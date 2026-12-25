@@ -1,4 +1,6 @@
-import { bytesFor, canonicalBytes, isObject, Scope } from "./bind.ts";
+import { sleep } from "../case.ts";
+import { bytesFor, canonicalBytes, Scope } from "./bind.ts";
+import { isObject } from "./bytes.ts";
 import { matcher } from "./expect.ts";
 import type { Play } from "./play.ts";
 import { pages } from "./pages.ts";
@@ -28,11 +30,6 @@ export class Skip extends Error {}
 // may depend on it (a pull woken by a push answers the same input whether
 // the push lands before or after it waits).
 const SETTLE_MS = 20;
-
-const pause = (ms: number): Promise<void> =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
 
 export async function judge(
   play: Play,
@@ -102,7 +99,7 @@ async function call(play: Play, step: CallStep): Promise<void> {
   const started = await start(play, step);
   if (step.pending !== undefined) {
     play.pending.set(step.pending, started);
-    await (started.reading ?? pause(SETTLE_MS));
+    await (started.reading ?? sleep(SETTLE_MS));
     return;
   }
   const outcome = await started.outcome;
@@ -115,7 +112,7 @@ async function awaited(play: Play, step: AwaitStep): Promise<void> {
   if (started === undefined) throw new Error(`${step.await} is not pending`);
   play.pending.delete(step.await);
   const at = performance.now();
-  const late = step.within === undefined ? undefined : pause(step.within);
+  const late = step.within === undefined ? undefined : sleep(step.within);
   const outcome = await (late === undefined
     ? started.outcome
     : Promise.race([started.outcome, late.then((): undefined => {})]));
