@@ -87,6 +87,12 @@ const LAYERS: &[(&str, &[&str])] = &[
 /// idea in two layers. A trait to part them would box each tool per call.
 const KNOWN: &[(&str, &str)] = &[("ports/driven.rs", "tool")];
 
+/// Files of a module that another does not reach into, for it has a door to
+/// ask at: whose, of which module, and which files. A node writes its events
+/// through `blobs::writing`, and knows neither how values and bytes get into
+/// the blobs nor how they are taken back.
+const CLOSED: &[(&str, &str, &[&str])] = &[("node", "blobs", &["bytes", "spilling"])];
+
 fn layer_of(module: &str) -> Option<usize> {
     LAYERS
         .iter()
@@ -113,21 +119,42 @@ fn sources(src: &Path, dir: &Path, found: &mut BTreeMap<String, String>) {
     }
 }
 
-/// The first name of each path in `group`, the `a::b, c` of a `{a::b, c}`.
-fn heads(group: &str) -> Vec<String> {
-    let (mut depth, mut heads, mut path) = (0, Vec::new(), String::new());
-    for c in group.chars() {
+/// The paths that `text` begins with: `a::b` of `a::b;`, and `a::b` and `a::c`
+/// of `a::{b, c}`.
+fn paths(text: &str) -> Vec<String> {
+    let name = word(text);
+    let rest = &text[name.len()..];
+    if name.is_empty() {
+        return text.strip_prefix('{').map(group).unwrap_or_default();
+    }
+    match rest.strip_prefix("::").map(paths) {
+        Some(inner) if !inner.is_empty() => {
+            let whole = inner.iter().map(|path| format!("{name}::{path}"));
+            whole.collect()
+        }
+        _ => vec![name],
+    }
+}
+
+/// The paths of the `a::b, c` that a `{a::b, c}` holds.
+fn group(text: &str) -> Vec<String> {
+    let (mut depth, mut start, mut found) = (0, 0, Vec::new());
+    for (at, c) in text.char_indices() {
         match c {
             '{' => depth += 1,
-            '}' if depth == 0 => break,
-            '}' => depth -= 1,
-            ',' if depth == 0 => heads.push(std::mem::take(&mut path)),
-            _ if depth == 0 => path.push(c),
+            '}' if depth > 0 => depth -= 1,
+            ',' if depth == 0 => {
+                found.extend(paths(text[start..at].trim()));
+                start = at + 1;
+            }
+            '}' => {
+                found.extend(paths(text[start..at].trim()));
+                return found;
+            }
             _ => {}
         }
     }
-    heads.push(path);
-    heads.iter().map(|path| word(path.trim())).collect()
+    found
 }
 
 fn word(text: &str) -> String {
@@ -135,14 +162,14 @@ fn word(text: &str) -> String {
     text.chars().take_while(is_word).collect()
 }
 
-/// What `code` names of the crate: the first name after each `crate::`.
+/// The paths `code` takes from the crate, without the `crate::` of each.
+fn taken(code: &str) -> Vec<String> {
+    code.split("crate::").skip(1).flat_map(paths).collect()
+}
+
+/// What `code` names of the crate: the first name of each path.
 fn named(code: &str) -> BTreeSet<String> {
-    let after = code.split("crate::").skip(1);
-    let names = after.flat_map(|rest| match rest.strip_prefix('{') {
-        Some(group) => heads(group),
-        None => vec![word(rest)],
-    });
-    names.filter(|name| !name.is_empty()).collect()
+    taken(code).iter().map(|path| word(path)).collect()
 }
 
 /// The module that each name `lib.rs` hands out is of.
@@ -209,4 +236,31 @@ fn no_module_imports_from_a_layer_above_its_own() {
         }
     }
     assert_eq!(up, KNOWN, "left: what points up; right: what is known to");
+}
+
+#[test]
+fn no_module_reaches_past_the_door_of_another() {
+    let found = crate_sources();
+    let mut past = Vec::new();
+    for (file, code) in &found {
+        for (whose, module, closed) in CLOSED {
+            let inside = |path: &String| {
+                let mut names = path.split("::");
+                names.next() == Some(module)
+                    && names.next().is_some_and(|name| closed.contains(&name))
+            };
+            if top_module(file) == *whose {
+                let paths = taken(code).into_iter().filter(inside);
+                past.extend(paths.map(|path| format!("{file}: {path}")));
+            }
+        }
+    }
+    assert!(past.is_empty(), "{past:#?}");
+}
+
+#[test]
+fn an_import_is_read_as_the_paths_it_takes() {
+    let code = "use crate::a::{b::{self, c}, d};\nuse crate::{e, f::g};\nlet x = crate::h::i(1);";
+    let is = ["a::b::self", "a::b::c", "a::d", "e", "f::g", "h::i"];
+    assert_eq!(taken(code), is);
 }
