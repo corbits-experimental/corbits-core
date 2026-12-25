@@ -20,7 +20,7 @@ use crate::ports::{
 
 /// A blob store that remembers what was put through it, so what was put
 /// for an append that was refused is deleted again.
-pub(crate) struct TakingBack<'a> {
+pub(super) struct TakingBack<'a> {
     blobs: &'a dyn BlobStore,
     put: Mutex<Vec<String>>,
 }

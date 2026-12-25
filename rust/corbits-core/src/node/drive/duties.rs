@@ -9,10 +9,10 @@ use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
 
 use super::{asked, settled, unless_stopped, Node, NodeError};
-use crate::blobs::bytes::{hand_off, listing_bytes};
+use crate::blobs::bytes::listing_bytes;
 use crate::blobs::entries;
-use crate::blobs::spilling::TakingBack;
-use crate::blobs::store::{BlobStore, PutError};
+use crate::blobs::store::PutError;
+use crate::blobs::writing::Writing;
 use crate::event::{Id, InputId, IsoTime, NewInput};
 use crate::node::duties::{node_duties, push_plan, NodeDuties, PushDuty, StartDuty};
 use crate::node::start::StartResult;
@@ -158,14 +158,14 @@ impl Node {
                 return Ok(());
             }
         }
-        let taking = self.blob_store().map(TakingBack::new);
         let run_id = duty.run_id.clone();
+        let own = self.writing(&run_id);
         let mut sent = false;
-        let pushed = self.push_copied(duty, taking.as_ref(), &mut sent, stop);
+        let pushed = self.push_copied(duty, &own, &mut sent, stop);
         let pushed = pushed.await;
         // A push sent and not answered may be queued, and names its copies.
         let queued = *pushed.as_ref().unwrap_or(&sent);
-        let settled = settled(pushed, taking, queued, &run_id, stop).await;
+        let settled = settled(pushed, own, queued, stop).await;
         settled.map(drop)
     }
 
@@ -174,7 +174,7 @@ impl Node {
     async fn push_copied(
         &self,
         duty: PushDuty,
-        blobs: Option<&TakingBack<'_>>,
+        own: &Writing<'_>,
         sent: &mut bool,
         stop: &CancellationToken,
     ) -> Result<bool, NodeError> {
@@ -184,8 +184,7 @@ impl Node {
             not_before,
             replaces,
         } = duty;
-        let blobs = blobs.map(|blobs| blobs as &dyn BlobStore);
-        let handing = hand_off(blobs, &run_id, input.as_value().clone());
+        let handing = own.handed(input.as_value().clone());
         let handed = match unless_stopped(stop, handing).await? {
             Err(PutError::Closed(_)) => return Ok(false),
             handed => handed?,
