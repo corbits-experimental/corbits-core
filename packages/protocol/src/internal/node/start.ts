@@ -1,5 +1,5 @@
-import { handOffStart } from "../blobs/bytes.ts";
-import { spillOne, takingBack, type SpillOptions } from "../blobs/spill.ts";
+import type { SpillOptions } from "../blobs/spill.ts";
+import { writing } from "../blobs/writing.ts";
 import { randomId, systemClock } from "../ambient.ts";
 import type { DecisionData } from "../events/decisions.ts";
 import { FORMAT } from "../events/envelope.ts";
@@ -130,20 +130,16 @@ export async function startRun(
   const id = (node.ids ?? randomId)();
   const { runId, ...data } = duty;
   const given = { kind: "run.started", data };
-  const { blobs } = node.ports;
-  const puts = blobs && takingBack(blobs, runId);
-  const ports = { ...node.ports, ...(puts ? { blobs: puts.blobs } : {}) };
-  const spilling = { ...node, ports };
+  const own = writing(node, runId, signal);
   const first: FirstEvents = async (lease) => {
-    const draft = await handOffStart(ports.blobs, runId, given, signal);
-    const spilled = await spillOne(spilling, runId, draft, undefined, signal);
-    if ("code" in spilled) return spilled.code;
+    const stored = await own.start(given);
+    if ("code" in stored) return stored.code;
     return [
-      { v: FORMAT, runId, id, at, actor: { executorId, lease }, ...spilled },
+      { v: FORMAT, runId, id, at, actor: { executorId, lease }, ...stored },
     ] as NewEvent[];
   };
   const result = await appendFirst(node, runId, first, true, signal);
   // A start that is refused keeps nothing for the run.
-  if (result !== "started") await puts?.unput();
+  if (result !== "started") await own.takeBack();
   return result;
 }

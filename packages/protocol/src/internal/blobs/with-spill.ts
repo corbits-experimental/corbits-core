@@ -8,11 +8,11 @@ import type {
 import {
   SPILL_OVER_BYTES,
   spillEvents,
-  takingBack,
   tooLarge,
   type SpillOptions,
 } from "./spill.ts";
 import { listingBytes } from "./bytes.ts";
+import { takingBack } from "./taking-back.ts";
 
 // A node's log store that spills and measures every append: each payload over the node's threshold goes to its blobs, and an
 // event that would still be over the size an event may be is answered

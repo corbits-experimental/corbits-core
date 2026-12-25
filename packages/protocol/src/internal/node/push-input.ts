@@ -1,5 +1,5 @@
 import type { Accepted } from "../transition/accept.ts";
-import { spilledBy, spillOne, type SpillOptions } from "../blobs/spill.ts";
+import { writing, type Writing } from "../blobs/writing.ts";
 import type { NewInput } from "../events/schema.ts";
 import type { RunId } from "../shapes/ids.ts";
 import { ENVELOPE_BYTES, findRun, noSuchRun } from "./operate.ts";
@@ -48,9 +48,8 @@ async function answeredAlready(
 
 // What `pushInput` needs of a node: its inbox, where an input's large
 // payloads go and over what size (§3.7), and its folded runs.
-export interface InputNode {
+export interface InputNode extends Pick<StartNode, "spill"> {
   readonly ports: Pick<StartNode["ports"], "inbox" | "blobs">;
-  readonly spill?: SpillOptions;
   readonly states: Pick<RunStates, "state">;
 }
 
@@ -60,13 +59,11 @@ export interface InputNode {
 // hold.
 // A run erased whole or deleted since it was read: its blob store closed.
 async function spilled(
-  node: InputNode,
-  runId: RunId,
+  own: Writing,
   input: NewInput,
-  signal?: AbortSignal,
 ): Promise<Accepted | "closed"> {
   try {
-    const out = await spillOne(node, runId, input, ENVELOPE_BYTES, signal);
+    const out = await own.input(input, ENVELOPE_BYTES);
     if ("code" in out) return refuse(out.code, out.message);
     return { ok: true, input: out };
   } catch (error) {
@@ -97,18 +94,18 @@ export async function pushInput(
   if (found.state.status.erased !== undefined) return noSuchRun(runId);
   const accepted = accept(found.state);
   if (!accepted.ok) return accepted;
-  const { inbox, blobs } = node.ports;
+  const { inbox } = node.ports;
   const twice = await answeredAlready(inbox, runId, accepted.input, signal);
   if (twice) return twice;
   const given = stamped(accepted.input, principal);
-  const sized = await spilled(node, runId, given, signal);
+  const own = writing(node, runId, signal);
+  const sized = await spilled(own, given);
   if (sized === "closed") return noSuchRun(runId);
   if (!sized.ok) return sized;
   const { input } = sized;
   const pushed = await inbox.push({ runId, input }, signal);
   if (pushed.ok) return { ok: true, input };
   // Refused, the input names its spilled values nowhere (§3.7).
-  const put = spilledBy(given, input);
-  if (put.length > 0) await blobs?.delete({ runId, ids: put }, signal);
+  await own.takeBack(signal);
   return pushed.error.code === "run-closed" ? noSuchRun(runId) : pushed;
 }
