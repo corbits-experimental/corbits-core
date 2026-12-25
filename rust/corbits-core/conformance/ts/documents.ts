@@ -14,7 +14,10 @@
 
 import { readFileSync } from "node:fs";
 import { fnv1a64, readRun } from "../../../../packages/protocol/src/index.ts";
-import { MODULES } from "../../../../packages/protocol/src/conformance/index.ts";
+import {
+  corpusValidator,
+  MODULES,
+} from "../../../../packages/protocol/src/conformance/index.ts";
 import {
   causeOf,
   filled,
@@ -29,7 +32,6 @@ import {
   documentsOf,
   rng,
 } from "./random-documents.ts";
-import { fits } from "./stored-schema.ts";
 
 const [testee, many = "1500", from = "1"] = process.argv.slice(2);
 if (testee === undefined) {
@@ -113,6 +115,11 @@ async function ask(calls: { subject: string; given: Json }[]): Promise<Json[]> {
   if (lines.length !== calls.length) throw new Error("the testee stopped");
   return lines.map((line) => JSON.parse(line).answer);
 }
+
+// Whether a document fits the JSON Schema of the stored form.
+const validator = corpusValidator();
+const fits = (document: Json): boolean =>
+  validator.check("schemas/workflow-stored.schema.json", document).length === 0;
 
 const problems: string[] = [];
 function disagree(what: string, about: unknown): void {
