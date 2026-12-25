@@ -186,3 +186,25 @@ test("material a sidecar holds is not in its environment, which its children inh
   expect(result.output.result.content).toStartWith("{");
   expect(result.output.result.content).not.toContain("material-7f3a");
 });
+
+// Stops a sidecar and is then done; prints how long it stayed up after.
+const STOP_AND_EXIT = `
+  import { Sidecar } from ${JSON.stringify(join(import.meta.dir, "../internal/sidecar.ts"))};
+  const { promise: exited, resolve } = Promise.withResolvers();
+  const stdin = { write: () => resolve(0), flush: () => 0 };
+  const stdout = new ReadableStream();
+  const child = { stdin, stdout, exited, terminate: async () => {} };
+  const times = { helloTimeoutMs: 1000, stopGraceMs: 4000 };
+  await new Sidecar(child, times).stop();
+  const from = performance.now();
+  process.on("exit", () => console.log(performance.now() - from));
+`;
+
+test("a sidecar that exits on `stop` leaves no timer of its grace that keeps the process up", async () => {
+  const program = [process.execPath, "-e", STOP_AND_EXIT];
+  const proc = Bun.spawn(program, { stdout: "pipe" });
+  const stayedMs = await proc.stdout.text();
+  expect(await proc.exited).toBe(0);
+  expect(stayedMs).not.toBe("");
+  expect(Number(stayedMs)).toBeLessThan(1_000);
+});

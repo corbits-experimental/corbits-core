@@ -112,10 +112,14 @@ export class Sidecar {
     );
     if (this.#alive) {
       this.#send({ type: "stop" });
-      const grace = sleep(this.#options.stopGraceMs).then(() => false);
-      if (!(await Promise.race([exited, grace]))) {
-        await this.#process.terminate();
-      }
+      // Ended with the wait, so the timer does not keep a program up that is
+      // done.
+      const waited = new AbortController();
+      const { signal } = waited;
+      const grace = sleep(this.#options.stopGraceMs, false, { signal });
+      const left = await Promise.race([exited, grace.catch(() => false)]);
+      waited.abort();
+      if (!left) await this.#process.terminate();
     }
     await exited;
   }

@@ -173,7 +173,13 @@ async function stop({ child, rpc }: Connection): Promise<void> {
     const unbounded = new AbortController().signal;
     await rpc.request("shutdown", null, SHUTDOWN_GRACE_MS, unbounded);
     rpc.notify("exit", null);
-    await Promise.race([child.exited, sleep(SHUTDOWN_GRACE_MS)]);
+    // Ended with the wait, so the timer does not keep a program up that is
+    // done.
+    const waited = new AbortController();
+    const { signal } = waited;
+    const grace = sleep(SHUTDOWN_GRACE_MS, undefined, { signal });
+    await Promise.race([child.exited, grace.catch(() => {})]);
+    waited.abort();
   } catch {
     // A server that will not shut down cleanly is killed below.
   }
