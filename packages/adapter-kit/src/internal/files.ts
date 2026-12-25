@@ -47,20 +47,33 @@ export async function readJson<T>(path: string): Promise<T | undefined> {
   return text === undefined ? undefined : (JSON.parse(text) as T);
 }
 
-// Readers see the old file or the new one, never a torn write.
-export async function writeAtomic(
+async function writeSynced(
   path: string,
   content: string | Uint8Array,
 ): Promise<void> {
-  const temp = `${path}.${crypto.randomUUID()}.tmp`;
-  const handle = await open(temp, "w");
+  const handle = await open(path, "w");
   try {
     await handle.writeFile(content);
     await handle.sync();
   } finally {
     await handle.close();
   }
-  await rename(temp, path);
+}
+
+// Readers see the old file or the new one, never a torn write; nothing else
+// is left when it fails.
+export async function writeAtomic(
+  path: string,
+  content: string | Uint8Array,
+): Promise<void> {
+  const temp = `${path}.${crypto.randomUUID()}.tmp`;
+  try {
+    await writeSynced(temp, content);
+    await rename(temp, path);
+  } catch (error) {
+    await unlink(temp).catch(() => {});
+    throw error;
+  }
 }
 
 // Either call may lose a race with the holder releasing; both are harmless.

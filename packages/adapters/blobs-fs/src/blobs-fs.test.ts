@@ -1,5 +1,5 @@
-import { afterAll, expect, test } from "bun:test";
-import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { afterAll, expect, spyOn, test } from "bun:test";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { byteStream } from "@corbits-experimental/core-protocol";
@@ -54,4 +54,22 @@ test("on a `dir` shared with the fs log, lease and inbox, a delete of blobs-fs r
     "lease.json",
     "log.jsonl",
   ]);
+});
+
+test("a put whose file cannot take the blob's name leaves no file behind", async () => {
+  const dir = freshDir();
+  const blobs = createBlobsFs({ dir });
+  const put = () =>
+    blobs.put({ runId: "run", size: 1, bytes: byteStream(Uint8Array.of(7)) });
+  // The salt that names it is fixed, so the second put has the first's name.
+  const salted = spyOn(crypto, "getRandomValues").mockImplementation(
+    (array) => array,
+  );
+  const { blob } = await put();
+  const folder = join(dir, "run", "blobs");
+  await rm(join(folder, blob));
+  await mkdir(join(folder, blob, "inside"), { recursive: true });
+  await expect(put()).rejects.toThrow("rename");
+  salted.mockRestore();
+  expect(await readdir(folder)).toEqual([blob]);
 });

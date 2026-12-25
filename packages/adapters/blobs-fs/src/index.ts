@@ -48,6 +48,24 @@ async function removeFrom(dir: string, asked: Deleting): Promise<void> {
 const isClosed = async (marker: string): Promise<boolean> =>
   (await ifExists(stat(marker))) !== undefined;
 
+async function writePartial(
+  path: string,
+  req: PutBlobRequest,
+  signal?: AbortSignal,
+): Promise<PutBlobResult> {
+  const file = await open(path, "wx");
+  try {
+    const write = async (chunk: Uint8Array): Promise<void> => {
+      await file.write(chunk);
+    };
+    const put = await writeBlob(req, write, signal);
+    await file.sync();
+    return put;
+  } finally {
+    await file.close();
+  }
+}
+
 // The put's bytes to a file of its own, renamed to the blob's name once
 // whole; nothing is left when they fail.
 async function store(
@@ -57,22 +75,14 @@ async function store(
 ): Promise<PutBlobResult> {
   await mkdir(folder, { recursive: true });
   const partial = join(folder, `.put-${crypto.randomUUID()}`);
-  const file = await open(partial, "wx");
-  let put: PutBlobResult;
   try {
-    const write = async (chunk: Uint8Array): Promise<void> => {
-      await file.write(chunk);
-    };
-    put = await writeBlob(req, write, signal);
-    await file.sync();
+    const put = await writePartial(partial, req, signal);
+    await rename(partial, join(folder, put.blob));
+    return put;
   } catch (error) {
-    await file.close();
     await rm(partial, { force: true });
     throw error;
   }
-  await file.close();
-  await rename(partial, join(folder, put.blob));
-  return put;
 }
 
 // Checked, written, then checked again: a close writes its marker before
