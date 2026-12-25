@@ -163,6 +163,7 @@ async function documents(): Promise<void> {
   console.log(
     `documents: ${made.length}, both load ${both}, both refuse ${neither}, only Rust refuses ${known}, for a tool nobody holds`,
   );
+  if (both === 0) disagree("nothing compared: no document of these", COUNT);
 }
 
 // Keys in one order, and the text of a ref as it is. What a module's shape
@@ -255,6 +256,8 @@ async function decisions(): Promise<void> {
     new Played(g, versions, tally, decide).play();
   }
 
+  if (calls.length === 0)
+    return disagree("nothing compared: no run of these", COUNT);
   const answers = await ask(calls);
   answers.forEach((answer, i) => {
     const [ts, rust] = [sorted(expected[i]), sorted(answer)].map((one) =>

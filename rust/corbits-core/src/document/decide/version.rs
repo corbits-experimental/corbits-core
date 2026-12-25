@@ -248,12 +248,14 @@ impl Decide<'_> {
     /// Whether access has answered for a child the step has not started,
     /// before the cause of this decision.
     fn had_leave(&self, step: &StepView) -> bool {
-        let asked = intent_of("run", &step.step_id, step.attempt);
         let state = self.d.state();
-        self.answered.as_ref() != Some(&asked)
-            && state.intent_ids.has(&asked)
-            && state.in_flight_intent(&asked).is_none()
-            && self.child_of(step).is_none()
+        let ids = CHILD
+            .iter()
+            .map(|kind| intent_of(kind, &step.step_id, step.attempt));
+        let asked: Vec<Id> = ids.filter(|id| state.intent_ids.has(id)).collect();
+        let is_open =
+            |id: &Id| self.answered.as_ref() == Some(id) || state.in_flight_intent(id).is_some();
+        !asked.is_empty() && !asked.iter().any(is_open) && self.child_of(step).is_none()
     }
 
     /// The run goes on under another workflow, and the step had leave for a

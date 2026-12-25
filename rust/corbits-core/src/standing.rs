@@ -15,9 +15,9 @@ use crate::ports::Holder;
 use crate::report::{run_report, WaitingOn};
 use crate::state::{fold, RunState, RunStatus, StepPhase, StepView};
 use crate::time::instant_ms;
-use crate::workflow::{self, undo_id, Misfit, Phase, Reading};
+use crate::workflow::{undo_id, Misfit, Phase, Reading};
 
-use page::listed;
+pub(crate) use page::run_report_in_words;
 
 /// What a run waits for at one of its steps.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -84,20 +84,6 @@ pub struct NotUndone {
     pub step: String,
     /// Why its undo failed, where one was tried.
     pub why: Option<Failure>,
-}
-
-/// The error of a run that ended with undos not made names their steps. Here it
-/// says of each why, which the log has at the undo.
-pub(crate) fn say_why_not_undone(state: &RunState, error: &mut Failure) {
-    if error.code() != Some(workflow::NOT_UNDONE) {
-        return;
-    }
-    let Some((why, steps)) = error.message.rsplit_once("; not undone: ") else {
-        return;
-    };
-    let steps: Vec<String> = steps.split(", ").map(Into::into).collect();
-    let left = listed(&not_undone(state, &steps));
-    error.message = format!("{why}; not undone: {left}");
 }
 
 impl FailedAt {

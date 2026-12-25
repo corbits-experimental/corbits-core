@@ -337,3 +337,101 @@ fn run(given: &Value) -> Shown {
     }
     Ok(json!({ "log": log.shown(2).collect::<Vec<_>>() }))
 }
+
+/// The leave a loop has for its child as its run goes on under another
+/// workflow: the corpus has the rows of a run step, and a loop is answered the
+/// same.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::conformance_dir;
+
+    const APPROVED: &str = "a-child-approved-goes-where-it-goes-now";
+    const GATED: &str = "a-gate-for-a-child-is-cleared-by-a-change";
+
+    /// What the corpus gives and answers for a run step `kid`, whose log is a
+    /// loop's: it asked for its child as `loop-kid-1`.
+    fn begun_as_a_loop(id: &str) -> (Value, Value) {
+        let rows = conformance_dir().join("workflow/decide/changed.jsonl");
+        let rows = std::fs::read_to_string(rows).unwrap();
+        let mut rows = rows.lines().map(|row| serde_json::from_str(row).unwrap());
+        let row: Value = rows.find(|row: &Value| row["id"] == id).unwrap();
+        let given = row["given"].to_string().replace("run-kid-1", "loop-kid-1");
+        (serde_json::from_str(&given).unwrap(), row["answer"].clone())
+    }
+
+    /// The same, of a workflow whose step is a loop still.
+    fn looped(id: &str) -> (Value, Value) {
+        let (mut given, answer) = begun_as_a_loop(id);
+        let kid = &mut given["workflow"]["steps"]["kid"];
+        *kid = json!({ "loop": kid["run"], "while": "again", "maxIterations": 3 });
+        given["registry"] = json!({ "functions": { "again": { "fn": "const", "value": true } } });
+        (given, answer)
+    }
+
+    /// The answer without the words of its errors, which the corpus leaves open.
+    fn unworded(mut answer: Value) -> Value {
+        for command in answer["commands"].as_array_mut().unwrap() {
+            for at in ["/event/data/error/message", "/error/message"] {
+                if let Some(message) = command.pointer_mut(at) {
+                    *message = Value::Null;
+                }
+            }
+        }
+        answer
+    }
+
+    #[test]
+    fn a_loops_leave_is_void_as_its_run_goes_on_under_another_workflow() {
+        for id in [APPROVED, GATED] {
+            for (given, answer) in [looped(id), begun_as_a_loop(id)] {
+                let said = decide(&given).unwrap();
+                assert_eq!(unworded(said), unworded(answer), "{id}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_loop_that_used_its_leave_or_needed_none_goes_on_under_another_workflow() {
+        for has_asked in [true, false] {
+            let (mut given, _) = looped(APPROVED);
+            let log = given["log"].as_array().unwrap();
+            let mut log = log[..if has_asked { 6 } else { 5 }].to_vec();
+            if has_asked {
+                let result = json!({ "ok": true, "output": { "decision": "allow" } });
+                log.push(json!({
+                    "kind": "outcome.access.decide",
+                    "data": { "intentId": "loop-kid-1", "result": result },
+                    "causationId": "e6",
+                }));
+            }
+            log.push(json!({
+                "kind": "child.spawned",
+                "data": {
+                    "childRunId": "run-1-kid-1",
+                    "directorRef": "editor",
+                    "stepId": "kid",
+                    "input": { "ref": "json:{}" },
+                },
+            }));
+            let end = json!({ "status": "completed", "output": { "ref": "text:hi" } });
+            log.push(json!({
+                "kind": "input.childEnded",
+                "data": { "inputId": "i1", "childRunId": "run-1-kid-1", "end": end },
+            }));
+            let seq = log.len();
+            log.push(json!({
+                "kind": "director.resolved",
+                "data": { "directorRef": "w", "directorHash": "h2" },
+                "causationId": format!("e{seq}"),
+            }));
+            given["log"] = log.into();
+            given["cause"] = json!({ "type": "input", "seq": seq });
+            let said = decide(&given).unwrap();
+            let event = &said["commands"][0]["event"];
+            assert_eq!(event["kind"], "child.spawned", "{said}");
+            assert_eq!(event["data"]["childRunId"], "run-1-kid-2");
+            assert_eq!(event["data"]["directorRef"], "editor");
+        }
+    }
+}

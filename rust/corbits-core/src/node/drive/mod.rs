@@ -30,8 +30,8 @@ use super::duties::ChildTaken;
 use super::erasure::WithErasure;
 use super::kept::Kept;
 use crate::blobs::spill::{WrongBytes, SPILL_OVER_BYTES};
-use crate::blobs::spilling::TakingBack;
 use crate::blobs::store::{random_bytes, BlobStore, PutError, RunClosed};
+use crate::blobs::writing::Writing;
 use crate::cancelled::unless_cancelled;
 use crate::event::{parse_new_event, Failure, Id, Name, NewEvent, NewInput, ParseError, FORMAT};
 use crate::hex;
@@ -206,15 +206,14 @@ async fn tidied<T>(stop: &CancellationToken, call: impl Future<Output = T>) -> O
 /// error is told before one of the deleting.
 async fn settled<T>(
     came: Result<T, NodeError>,
-    taking: Option<TakingBack<'_>>,
+    own: Writing<'_>,
     named: bool,
-    run_id: &Id,
     stop: &CancellationToken,
 ) -> Result<T, NodeError> {
-    let Some(taking) = taking.filter(|_| !named) else {
+    if named {
         return came;
-    };
-    let taken = tidied(stop, taking.unput(run_id)).await;
+    }
+    let taken = tidied(stop, own.take_back()).await;
     let came = came?;
     taken.ok_or(NodeError::Aborted)??;
     Ok(came)
@@ -298,6 +297,11 @@ impl Node {
     /// Its blobs, those a log says are erased absent.
     fn blob_store(&self) -> Option<&dyn BlobStore> {
         self.blobs.as_deref().map(|blobs| blobs as &dyn BlobStore)
+    }
+
+    /// The blobs of an event the node writes into the run itself.
+    fn writing<'a>(&'a self, run_id: &'a Id) -> Writing<'a> {
+        Writing::new(self.blob_store(), run_id, self.spill_over)
     }
 
     /// The first `max` inputs queued for the run that are due.

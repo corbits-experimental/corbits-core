@@ -1,12 +1,15 @@
-//! A run's standing as a person reads it: a line for the run, and one for each
-//! thing it waits for.
+//! A run's standing as a person reads it, a line for the run and one for each
+//! thing it waits for; and a report of a run with what a person needs beside it.
 
 use std::fmt;
 use std::time::Duration;
 
-use super::{ms, FailedAt, NotUndone, Standing, Waiting, WaitsFor};
-use crate::event::IsoTime;
-use crate::workflow::Phase;
+use super::{ms, not_undone, FailedAt, NotUndone, Standing, Waiting, WaitsFor};
+use crate::event::{Failure, IsoTime};
+use crate::parked_words;
+use crate::report::{run_report, RunReport};
+use crate::state::RunState;
+use crate::workflow::{self, Phase};
 
 impl fmt::Display for WaitsFor {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -203,6 +206,37 @@ fn unheard(kinds: &[String]) -> String {
         Some(last) => format!("{} and {last} {waits}", said.join(", ")),
         None => String::new(),
     }
+}
+
+/// [`run_report`] for a person: the gate a run is parked at says how to free it,
+/// which the log has no words for, and a run that left something not undone
+/// why that was.
+pub(crate) fn run_report_in_words(state: &RunState, tree: &[&RunState], queued: bool) -> RunReport {
+    let mut report = run_report(state, tree, queued);
+    for open in &mut report.gates {
+        let gate = &mut open.gate.gate;
+        if gate.reason.is_none() {
+            gate.reason = parked_words::why(gate).map(|why| why.message);
+        }
+    }
+    if let Some(error) = &mut report.error {
+        say_why_not_undone(state, error);
+    }
+    report
+}
+
+/// The error of a run that ended with undos not made names their steps. Here it
+/// says of each why, which the log has at the undo.
+fn say_why_not_undone(state: &RunState, error: &mut Failure) {
+    if error.code() != Some(workflow::NOT_UNDONE) {
+        return;
+    }
+    let Some((why, steps)) = error.message.rsplit_once("; not undone: ") else {
+        return;
+    };
+    let steps: Vec<String> = steps.split(", ").map(Into::into).collect();
+    let left = listed(&not_undone(state, &steps));
+    error.message = format!("{why}; not undone: {left}");
 }
 
 #[cfg(test)]

@@ -1,17 +1,14 @@
 //! A run's first append: a start's `run.started`, or a fork's prefix.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
 use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
 
 use super::lease::{Held, Left};
 use super::{asked, events_of, settled, unless_stopped, Node, NodeError};
-use crate::blobs::bytes::{copy_blobs, hand_off, renamed};
-use crate::blobs::entries;
-use crate::blobs::spill::{signed_over, spill_one, SpillRefusal, MAX_EVENT_BYTES, SIGS_FIX};
-use crate::blobs::spilling::TakingBack;
-use crate::blobs::store::BlobStore;
+use crate::blobs::spill::{sigs_fix, SpillRefusal, MAX_EVENT_BYTES};
+use crate::blobs::writing::Writing;
 use crate::child::PARENT_TRIGGER;
 use crate::event::decision::RunStarted;
 use crate::event::text::Labels;
@@ -112,13 +109,10 @@ impl Node {
             .map_err(|error| invalid(format!("run.started: {error}")))?;
         let duty = StartDuty { run_id, started };
         let result = self.start_duty(&duty, stop).await?;
-        let fix = if signed_over(&draft, 0) {
-            SIGS_FIX
-        } else if self.blobs.is_some() {
-            SPILLED_FIX
-        } else {
-            NO_BLOBS_FIX
-        };
+        let fix = sigs_fix(&draft, 0).unwrap_or(match self.blobs {
+            Some(_) => SPILLED_FIX,
+            None => NO_BLOBS_FIX,
+        });
         Ok(new_run(result, duty.run_id, fix)?)
     }
 
@@ -203,17 +197,16 @@ impl Node {
                 return Ok(first_verdict(facts, first.refuse_logged()).answer);
             }
         };
-        let taking = self.blob_store().map(TakingBack::new);
-        let blobs = taking.as_ref().map(|taking| taking as &dyn BlobStore);
+        let own = self.writing(run_id);
         let mut sent = false;
         let result = self
-            .append_held(run_id, &mut held, first, blobs, &mut sent, stop)
+            .append_held(run_id, &mut held, first, &own, &mut sent, stop)
             .await;
         let written = match &result {
             Ok(answer) => *answer == StartResult::Started,
             Err(_) => sent,
         };
-        let result = settled(result, taking, written, run_id, stop).await;
+        let result = settled(result, own, written, stop).await;
         held.release(stop).await;
         result
     }
@@ -223,7 +216,7 @@ impl Node {
         run_id: &Id,
         held: &mut Held,
         first: &First<'_>,
-        blobs: Option<&dyn BlobStore>,
+        own: &Writing<'_>,
         sent: &mut bool,
         stop: &CancellationToken,
     ) -> Result<StartResult, NodeError> {
@@ -236,7 +229,7 @@ impl Node {
         let events = if first.refuse_logged() && !fresh {
             None
         } else {
-            let making = self.first_events(run_id, first, held.number, fresh, blobs);
+            let making = self.first_events(run_id, first, held.number, fresh, own);
             Some(unless_stopped(stop, making).await??)
         };
         let facts = FirstFacts {
@@ -275,15 +268,14 @@ impl Node {
         first: &First<'_>,
         lease: u64,
         fresh: bool,
-        blobs: Option<&dyn BlobStore>,
+        own: &Writing<'_>,
     ) -> Result<Result<Vec<NewEvent>, FirstRefusal>, NodeError> {
         match first {
             First::Start { started, id } => {
                 let draft = json!({ "kind": "run.started", "data": started });
                 // Measured with its envelope, as the log will store it.
                 let event = self.stamped(run_id, lease, &draft, id, None);
-                let event = hand_off(blobs, run_id, event).await?;
-                match spill_one(blobs, run_id, &event, self.spill_over, 0).await {
+                match own.start(event).await {
                     Ok(event) => Ok(Ok(events_of([event])?)),
                     Err(SpillRefusal::TooLarge(_)) => Ok(Err(FirstRefusal::TooLarge)),
                     Err(SpillRefusal::BlobNotHeld(_)) => Ok(Err(FirstRefusal::BlobNotHeld)),
@@ -291,23 +283,18 @@ impl Node {
                 }
             }
             First::Fork { from, prefix } => {
-                let names = match blobs.filter(|_| fresh) {
-                    Some(blobs) => {
-                        let listed = prefix.iter().flat_map(entries);
-                        let ids = listed.map(|entry| entry.blob.to_string()).collect();
-                        copy_blobs(blobs, from, run_id, ids).await?
-                    }
-                    None => HashMap::new(),
-                };
-                let rehomed = prefix.iter().map(|event| rehome(event, run_id, &names));
-                Ok(Ok(events_of(rehomed)?))
+                let mut events = prefix.iter().map(|event| rehomed(event, run_id)).collect();
+                if fresh {
+                    events = own.copied(from, events).await?;
+                }
+                Ok(Ok(events_of(events)?))
             }
         }
     }
 }
 
-/// An event of the source as the fork's, its blobs under their names there.
-fn rehome(event: &Value, run_id: &Id, names: &HashMap<String, String>) -> Value {
+/// An event of the source as the fork's.
+fn rehomed(event: &Value, run_id: &Id) -> Value {
     let mut event = event.clone();
     if let Some(fields) = event.as_object_mut() {
         for key in ["seq", "prev", "proof"] {
@@ -315,7 +302,7 @@ fn rehome(event: &Value, run_id: &Id, names: &HashMap<String, String>) -> Value 
         }
     }
     event["runId"] = json!(run_id);
-    renamed(event, names)
+    event
 }
 
 /// What a caller is told of how a first append came out, `fix` saying what

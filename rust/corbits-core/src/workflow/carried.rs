@@ -10,12 +10,13 @@ use serde_json::Value;
 use super::changed::is_same;
 use super::format::{attempt_of, NAME};
 use super::record::{Child, Op, Record, What};
-use super::Parts;
+use crate::director::Director;
 use crate::event::kind::{classify, KindOf};
-use crate::event::shapes::{ModuleRef, Ref};
+use crate::event::shapes::{InferenceSourceRef, ModuleRef, Ref};
 use crate::event::{Failure, Name};
-use crate::modules::{ModuleSpec, Shape};
+use crate::modules::{Module, ModuleSpec, Shape};
 use crate::state::RunState;
+use crate::tool::Tool;
 
 /// The code of a step refused, or of an attempt that failed at once, since
 /// the workflow lacks what it asks for: an op or an input of a module it was
@@ -101,7 +102,19 @@ enum Unmet<'r> {
 
 type Judge = fn(&Shape, &Value) -> Vec<String>;
 
-/// What the workflow was put together with, and what of it the run knows.
+/// What a workflow was put together with, beside its function.
+#[derive(Clone)]
+pub(super) struct Parts {
+    pub id: String,
+    pub version: String,
+    pub hash: String,
+    pub source: InferenceSourceRef,
+    pub tools: Vec<Tool>,
+    pub children: Vec<Arc<dyn Director>>,
+    pub modules: Vec<Arc<dyn Module>>,
+}
+
+/// What the workflow has, and what of it the run knows.
 pub(super) struct Carried {
     pub parts: Arc<Parts>,
     /// None where all it has will be.

@@ -160,7 +160,7 @@ impl WorkerBuilder {
     /// Hears what the worker carries on from, in place of a line on stderr
     /// for each: with no run, a hub that did not answer; with one, why it did
     /// not get on. The worker tries again each time, but after a
-    /// [`RunRefused`], a [`RunParked`] and a [`FailedAt`](crate::FailedAt),
+    /// [`RunRefused`], a [`RunParked`] and a [`FailedAt`],
     /// by which a run failed, and at which step.
     ///
     /// It is called on the worker's own tasks, so it must not block.
