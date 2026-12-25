@@ -18,9 +18,7 @@ interface Pending {
 }
 
 // The bytes of an answer as its data frames arrive.
-interface Incoming {
-  readonly controller: ReadableStreamDefaultController<Uint8Array>;
-}
+type Incoming = ReadableStreamDefaultController<Uint8Array>;
 
 function abortError(): Error {
   return new DOMException("the call was aborted", "AbortError");
@@ -102,6 +100,12 @@ function ending(done: () => void): TransformStream<Uint8Array, Uint8Array> {
   } as Transformer<Uint8Array, Uint8Array>);
 }
 
+// Tells the node a call is given up, while there is a connection to say so.
+function cancel(socket: WebSocket, id: number): void {
+  if (socket.readyState !== WebSocket.OPEN) return;
+  socket.send(encodeFrame({ type: "cancel", id }));
+}
+
 // One connection, opened at the first call and again at the first call
 // after it closed: the node keeps nothing of a connection, so a call made
 // after a reconnect, to this node process or another, is judged as any
@@ -133,11 +137,9 @@ class ClientTransportWebSocket implements ClientTransport {
       if (waiting === undefined && streaming === undefined) return;
       this.pending.delete(id);
       this.incoming.delete(id);
-      if (socket.readyState === WebSocket.OPEN) {
-        socket.send(encodeFrame({ type: "cancel", id }));
-      }
+      cancel(socket, id);
       waiting?.reject(abortError());
-      streaming?.controller.error(abortError());
+      streaming?.error(abortError());
     };
     signal?.addEventListener("abort", onAbort, { once: true });
     const { operation, mediaType, body, bytes } = call;
@@ -169,9 +171,7 @@ class ClientTransportWebSocket implements ClientTransport {
   // A call that failed before its answer, its bytes' own error say: the
   // node abandons it, and a put keeps nothing.
   private abandon(socket: WebSocket, id: number): void {
-    if (this.pending.delete(id) && socket.readyState === WebSocket.OPEN) {
-      socket.send(encodeFrame({ type: "cancel", id }));
-    }
+    if (this.pending.delete(id)) cancel(socket, id);
   }
 
   async [Symbol.asyncDispose](): Promise<void> {
@@ -217,11 +217,11 @@ class ClientTransportWebSocket implements ClientTransport {
       const streaming = this.incoming.get(frame.id);
       if (streaming === undefined) return;
       if (frame.bytes.length > 0) {
-        streaming.controller.enqueue(frame.bytes);
+        streaming.enqueue(frame.bytes);
         return;
       }
       this.incoming.delete(frame.id);
-      streaming.controller.close();
+      streaming.close();
       return;
     }
     const waiting = this.pending.get(frame.id);
@@ -232,7 +232,7 @@ class ClientTransportWebSocket implements ClientTransport {
       waiting.bytesOut && ok
         ? new ReadableStream<Uint8Array>({
             start: (controller) => {
-              this.incoming.set(frame.id, { controller });
+              this.incoming.set(frame.id, controller);
             },
           })
         : undefined;
@@ -247,17 +247,11 @@ class ClientTransportWebSocket implements ClientTransport {
 
   private closed(why: string): void {
     this.open = undefined;
-    for (const waiting of this.pending.values()) {
-      waiting.reject(
-        new Error(`the connection to ${this.endpoint} closed: ${why}`),
-      );
-    }
+    const lost = (): Error =>
+      new Error(`the connection to ${this.endpoint} closed: ${why}`);
+    for (const waiting of this.pending.values()) waiting.reject(lost());
     this.pending.clear();
-    for (const streaming of this.incoming.values()) {
-      streaming.controller.error(
-        new Error(`the connection to ${this.endpoint} closed: ${why}`),
-      );
-    }
+    for (const streaming of this.incoming.values()) streaming.error(lost());
     this.incoming.clear();
   }
 }

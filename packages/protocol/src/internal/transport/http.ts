@@ -1,7 +1,7 @@
 import { routeOf, type ExecutorOperation } from "../ports/operations.ts";
 import { HEAD_LENGTH, headOff, prefixed } from "./bytes.ts";
 import { endpointRefusal, loopback, parseEndpoint } from "./endpoint.ts";
-import type { ClientTransport, TransportOptions } from "./transport.ts";
+import type { Answer, ClientTransport, TransportOptions } from "./transport.ts";
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -16,7 +16,7 @@ export interface ClientTransportHttp extends ClientTransport {
 
 // What Bun and Node take as fetch's `tls`: the CAs to trust, and a check
 // of the server's certificate after the chain was validated.
-export interface Tls {
+interface Tls {
   readonly ca?: string;
   readonly checkServerIdentity?: (
     host: string,
@@ -28,9 +28,7 @@ export interface Tls {
 // certificate names, since a check given to TLS replaces its own, and the
 // key must be the pinned one. Loaded at the first call, so a client with
 // no pin loads no TLS module.
-export async function pinCheck(
-  pin: string,
-): Promise<Tls["checkServerIdentity"]> {
+async function pinCheck(pin: string): Promise<Tls["checkServerIdentity"]> {
   const [{ checkServerIdentity }, { createHash, X509Certificate }] =
     await Promise.all([import("node:tls"), import("node:crypto")]);
   return (host, cert) => {
@@ -58,31 +56,64 @@ export function checkedEndpoint(options: TransportOptions): string {
   return options.endpoint.replace(/\/+$/u, "");
 }
 
+// The TLS options that hold a connection to `ca` and `pin`: none for
+// neither, which leaves TLS its own.
+export async function tlsOf({
+  ca,
+  pin,
+}: Pick<TransportOptions, "ca" | "pin">): Promise<{ readonly tls?: Tls }> {
+  const check = pin === undefined ? undefined : await pinCheck(pin);
+  if (ca === undefined && check === undefined) return {};
+  return {
+    tls: {
+      ...(ca === undefined ? {} : { ca }),
+      ...(check === undefined ? {} : { checkServerIdentity: check }),
+    },
+  };
+}
+
 // The fetch every request goes out with. No request follows a redirect:
 // one would carry its body, and maybe the credential, to an origin the
 // rule never judged, and take that origin's answer as the node's. A
 // loopback endpoint is dialed directly, never through a proxy the
 // environment names, which would read the token in clear.
 function sender(options: TransportOptions, direct: boolean): Fetch {
-  const { ca, pin } = options;
   const given: Fetch = options.fetch ?? ((url, init) => fetch(url, init));
   // Bun's fetch takes `proxy: false` as no proxy.
   const route = direct ? { proxy: false } : {};
-  let checked: Promise<Tls["checkServerIdentity"]> | undefined;
+  let held: ReturnType<typeof tlsOf> | undefined;
   return async (url, init) => {
-    checked ??= pin === undefined ? undefined : pinCheck(pin);
-    const check = await checked;
-    const tls: Tls = {
-      ...(ca === undefined ? {} : { ca }),
-      ...(check === undefined ? {} : { checkServerIdentity: check }),
-    };
+    held ??= tlsOf(options);
     const sent: RequestInit & { tls?: Tls; proxy?: boolean } = {
       ...init,
       ...route,
-      ...(ca === undefined && check === undefined ? {} : { tls }),
+      ...(await held),
       redirect: "error",
     };
     return given(url, sent);
+  };
+}
+
+// A response as a call's answer: its head apart from the bytes after it when
+// it says how long the head is, else the whole of it.
+async function answerOf(response: Response): Promise<Answer> {
+  const type = response.headers.get("content-type")?.split(";")[0];
+  const length = response.headers.get(HEAD_LENGTH);
+  if (length !== null && response.body !== null && type !== undefined) {
+    const { head, rest } = await headOff(response.body, Number(length));
+    return {
+      status: response.status,
+      mediaType: type,
+      body: head,
+      bytes: rest,
+    };
+  }
+  const answer = new Uint8Array(await response.arrayBuffer());
+  return {
+    status: response.status,
+    ...(answer.length === 0 || type === undefined
+      ? {}
+      : { mediaType: type, body: answer }),
   };
 }
 
@@ -118,24 +149,7 @@ export function createClientTransportHttp(
         ...(bytes === undefined ? {} : { duplex: "half" }),
         ...(signal === undefined ? {} : { signal }),
       } as RequestInit);
-      const type = response.headers.get("content-type")?.split(";")[0];
-      const length = response.headers.get(HEAD_LENGTH);
-      if (length !== null && response.body !== null && type !== undefined) {
-        const { head, rest } = await headOff(response.body, Number(length));
-        return {
-          status: response.status,
-          mediaType: type,
-          body: head,
-          bytes: rest,
-        };
-      }
-      const answer = new Uint8Array(await response.arrayBuffer());
-      return {
-        status: response.status,
-        ...(answer.length === 0 || type === undefined
-          ? {}
-          : { mediaType: type, body: answer }),
-      };
+      return answerOf(response);
     },
     [Symbol.asyncDispose]: () => Promise.resolve(),
   };
