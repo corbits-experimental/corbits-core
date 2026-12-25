@@ -108,6 +108,16 @@ struct Trouble {
 }
 
 impl Trouble {
+    /// Whether the run is left to a runtime that can go on with it: nobody
+    /// here holds its director, or the one held cannot serve it.
+    fn is_left(&self) -> bool {
+        let is_left = matches!(
+            self.why,
+            RuntimeError::Unresolved { .. } | RuntimeError::Refused(_)
+        );
+        self.parked && is_left
+    }
+
     /// Whether telling of `why` too would tell nothing new.
     fn is(&self, why: &RuntimeError) -> bool {
         match (&self.why, why) {
@@ -389,16 +399,13 @@ impl Inner {
         });
     }
 
-    /// Whether to look now if a cancel came for a run that is left alone since
-    /// nobody here holds its director: no other input changes that, and the
-    /// node ends one that was cancelled.
+    /// Whether to look now if a cancel came for a run that is left to another
+    /// runtime: no other input changes that, and the node ends one that was
+    /// cancelled.
     pub fn looks_for_cancel(&self, run_id: &Id) -> Cancel {
         let mut driven = lock(&self.driven);
         let trouble = driven.troubles.get_mut(run_id);
-        let left = trouble.filter(|trouble| {
-            trouble.parked && matches!(trouble.why, RuntimeError::Unresolved { .. })
-        });
-        let Some(trouble) = left else {
+        let Some(trouble) = trouble.filter(|trouble| trouble.is_left()) else {
             return Cancel::NoMatter;
         };
         if trouble.looked.is_some_and(|at| at.elapsed() < CANCEL_GAP) {
@@ -408,16 +415,18 @@ impl Inner {
         Cancel::Now
     }
 
-    /// Goes on with the runs no director was held for, now that one more is.
-    pub fn retry_unresolved(self: &Arc<Self>) {
-        let unresolved: Vec<Id> = {
+    /// Goes on with the runs left to another runtime, now that one more
+    /// director is held here.
+    pub fn retry_left(self: &Arc<Self>) {
+        let left: Vec<Id> = {
             let driven = lock(&self.driven);
-            let unresolved = driven.troubles.iter().filter(|(_, trouble)| {
-                trouble.parked && matches!(trouble.why, RuntimeError::Unresolved { .. })
-            });
-            unresolved.map(|(run_id, _)| run_id.clone()).collect()
+            let left = driven
+                .troubles
+                .iter()
+                .filter(|(_, trouble)| trouble.is_left());
+            left.map(|(run_id, _)| run_id.clone()).collect()
         };
-        for run_id in unresolved {
+        for run_id in left {
             self.retry(&run_id);
         }
     }
