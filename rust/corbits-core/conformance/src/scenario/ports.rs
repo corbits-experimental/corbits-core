@@ -12,9 +12,9 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::sync::oneshot;
 
-use super::super::fixtures::module;
-use super::matches;
+use super::matches::matches;
 use super::world::{CallRecord, CallScript, World};
+use crate::fixtures::module;
 use crate::json::to_json;
 use corbits_core::blobs::store::{
     BlobBody, BlobPart, BlobStore, Deleting, MemoryBlobs, PutError, PutResult,

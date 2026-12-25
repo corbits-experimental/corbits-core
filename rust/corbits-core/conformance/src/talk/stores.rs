@@ -5,9 +5,9 @@ use std::sync::Arc;
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
-use super::super::shapes as wire;
-use super::{decoded, encoded, Outcome, Pieces};
+use super::outcome::{decoded, encoded, Outcome, Pieces};
 use crate::json::to_json;
+use crate::shapes as wire;
 use corbits_core::blobs::store::{
     BlobPart, BlobStore, BlobWriter, Deleting, MemoryBlobs, PutError,
 };

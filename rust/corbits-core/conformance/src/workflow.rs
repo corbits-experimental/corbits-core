@@ -15,7 +15,8 @@ use corbits_core::transition::{validate_transition, Refusal};
 use corbits_core::WorkflowDocument;
 use serde_json::{json, Value};
 
-use super::{fixtures, read, refused, text, Shown, Subject};
+use crate::fixtures;
+use crate::subject::{read, refused, text, Shown, Subject};
 
 pub(super) const SUBJECTS: &[(&str, Subject)] = &[
     ("sdk.workflow.load", load),

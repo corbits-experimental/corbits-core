@@ -19,7 +19,7 @@ use corbits_core::modules::{
 use corbits_core::ports::{PortCall, PortError};
 use corbits_core::state::RunState;
 
-use super::conformance_dir;
+use crate::corpus::conformance_dir;
 use crate::json::to_json;
 
 /// How a fixture's state is made of its events.

@@ -9,7 +9,7 @@ use serde::{Deserialize, Deserializer};
 use serde_json::{json, Value};
 
 use super::fixtures::{module, scoped};
-use super::{read, text, Shown, Subject};
+use crate::subject::{read, text, Shown, Subject};
 use corbits_core::blobs::spill::{MAX_EVENT_BYTES, SPILL_OVER_BYTES};
 use corbits_core::blobs::store::MAX_BLOB_BYTES;
 use corbits_core::commands::check_written;

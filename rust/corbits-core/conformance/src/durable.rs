@@ -16,7 +16,8 @@ use corbits_core::{RunState, Workflow};
 use serde_json::{json, Value};
 
 use super::workflow::Log;
-use super::{fixtures, text, Shown, Subject};
+use crate::fixtures;
+use crate::subject::{text, Shown, Subject};
 use program::Program;
 
 pub(super) const SUBJECTS: &[(&str, Subject)] = &[
